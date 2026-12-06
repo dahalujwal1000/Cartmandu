@@ -229,6 +229,25 @@
         "operationId": "list_products_api_v1_products_get",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search: English, Nepali or Romanized (juta, जुत्ता)",
+              "title": "Q"
+            },
+            "description": "Search: English, Nepali or Romanized (juta, जुत्ता)"
+          },
+          {
             "name": "category",
             "in": "query",
             "required": false,
@@ -290,7 +309,7 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/ProductSort",
-              "default": "newest"
+              "default": "relevance"
             }
           },
           {
@@ -371,6 +390,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/suggest": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Autosuggest categories and products while typing",
+        "operationId": "suggest_api_v1_search_suggest_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Partial search text",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Partial search text"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
                 }
               }
             }
@@ -818,6 +883,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any",
+              "none"
+            ],
+            "title": "Match",
+            "description": "With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them",
+            "default": "none"
           }
         },
         "type": "object",
@@ -830,6 +906,7 @@
       "ProductSort": {
         "type": "string",
         "enum": [
+          "relevance",
           "newest",
           "price_asc",
           "price_desc",
@@ -1054,6 +1131,80 @@
           "rejected"
         ],
         "title": "SellerVerificationStatus"
+      },
+      "SuggestProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "best_price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Price Paisa"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name_en",
+          "category",
+          "best_price_paisa",
+          "image"
+        ],
+        "title": "SuggestProduct"
+      },
+      "SuggestResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRef"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "categories",
+          "products"
+        ],
+        "title": "SuggestResponse"
       },
       "UserResponse": {
         "properties": {

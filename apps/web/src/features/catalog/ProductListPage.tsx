@@ -6,7 +6,7 @@ import type { Category, ProductSort } from "../../api/client";
 import { categoryName, type ProductFilters, useCategories } from "./api";
 import { ProductGrid } from "./ProductGrid";
 
-const SORTS: ProductSort[] = ["newest", "price_asc", "price_desc", "name"];
+const SORTS: ProductSort[] = ["relevance", "newest", "price_asc", "price_desc", "name"];
 
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
 function rupeesParam(value: string | null): number | undefined {
@@ -29,10 +29,15 @@ export function ProductListPage() {
   const [params, setParams] = useSearchParams();
   const categories = useCategories();
 
+  const q = params.get("q")?.trim() || undefined;
+  // "Best match" only means something with a search; otherwise newest is the default.
+  const sorts = q ? SORTS : SORTS.filter((s) => s !== "relevance");
+  const defaultSort: ProductSort = q ? "relevance" : "newest";
   const sortParam = params.get("sort") as ProductSort | null;
   const filters: ProductFilters = {
+    q,
     category: params.get("category") ?? undefined,
-    sort: sortParam && SORTS.includes(sortParam) ? sortParam : "newest",
+    sort: sortParam && sorts.includes(sortParam) ? sortParam : defaultSort,
     minPrice: rupeesParam(params.get("min")),
     maxPrice: rupeesParam(params.get("max")),
   };
@@ -64,7 +69,10 @@ export function ProductListPage() {
     update({ min: String(form.get("min") ?? ""), max: String(form.get("max") ?? "") });
   }
 
-  const title = selected ? categoryName(selected.current, i18n.language) : t("catalog.allProducts");
+  const categoryTitle = selected
+    ? categoryName(selected.current, i18n.language)
+    : t("catalog.allProducts");
+  const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   const chip = (active: boolean) =>
     `whitespace-nowrap rounded-full border px-3 py-1 text-sm ${
       active
@@ -125,11 +133,11 @@ export function ProductListPage() {
           <select
             value={filters.sort}
             onChange={(e) =>
-              update({ sort: e.target.value === "newest" ? undefined : e.target.value })
+              update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
             }
             className="mt-1 rounded-md border border-stone-300 px-2 py-1.5"
           >
-            {SORTS.map((sort) => (
+            {sorts.map((sort) => (
               <option key={sort} value={sort}>
                 {t(`catalog.sort.${sort}`)}
               </option>

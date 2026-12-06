@@ -70,3 +70,4 @@ export type Offer = components["schemas"]["OfferResponse"];
 export type PricePoint = components["schemas"]["PricePoint"];
 export type ProductImage = components["schemas"]["ImageResponse"];
 export type ProductSort = components["schemas"]["ProductSort"];
+export type SuggestResponse = components["schemas"]["SuggestResponse"];

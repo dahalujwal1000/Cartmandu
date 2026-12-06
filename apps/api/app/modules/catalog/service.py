@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -28,8 +28,11 @@ from app.modules.catalog.schemas import (
     ProductPage,
     ProductSort,
     ProductSummary,
+    SuggestProduct,
+    SuggestResponse,
     VariantResponse,
 )
+from app.modules.search import service as search_service
 from app.modules.users import service as users_service
 
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
@@ -69,8 +72,14 @@ def category_tree(session: Session) -> list[CategoryResponse]:
     ]
 
 
-def encode_cursor(offset: int) -> str:
-    return base64.urlsafe_b64encode(f"o:{offset}".encode()).decode()
+def encode_cursor(offset: int, *, any_match: bool = False) -> str:
+    """`any_match` remembers that page 1 fell back to any-word matching, so later pages do too."""
+    prefix = "a" if any_match else "o"
+    return base64.urlsafe_b64encode(f"{prefix}:{offset}".encode()).decode()
+
+
+def _any_cursor(cursor: str | None) -> bool:
+    return cursor is not None and base64.urlsafe_b64decode(cursor.encode()).startswith(b"a:")
 
 
 def decode_cursor(cursor: str | None) -> int:
@@ -82,7 +91,7 @@ def decode_cursor(cursor: str | None) -> int:
         offset = int(value)
     except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
         raise InvalidCursorError() from exc
-    if prefix != "o" or offset < 0:
+    if prefix not in ("o", "a") or offset < 0:
         raise InvalidCursorError()
     return offset
 
@@ -90,13 +99,17 @@ def decode_cursor(cursor: str | None) -> int:
 def list_products(
     session: Session,
     *,
+    q: str | None = None,
     category: str | None = None,
     min_price: int | None = None,
     max_price: int | None = None,
-    sort: ProductSort = ProductSort.NEWEST,
+    sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: int = 24,
 ) -> ProductPage:
+    query = search_service.parse_query(q)
+    if query.is_empty and sort is ProductSort.RELEVANCE:
+        sort = ProductSort.NEWEST
     category_ids: list[uuid.UUID] | None = None
     if category is not None:
         cat = repository.get_category_by_slug(session, category)
@@ -106,15 +119,28 @@ def list_products(
 
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
-    rows = repository.list_products(
-        session,
-        category_ids=category_ids,
-        min_price=min_price,
-        max_price=max_price,
-        sort=sort,
-        offset=offset,
-        limit=limit + 1,  # one extra row tells us whether another page exists
-    )
+
+    def fetch(match_all: bool) -> list[repository.ProductRow]:
+        return repository.list_products(
+            session,
+            search=query.expansions,
+            match_all=match_all,
+            category_ids=category_ids,
+            min_price=min_price,
+            max_price=max_price,
+            sort=sort,
+            offset=offset,
+            limit=limit + 1,  # one extra row tells us whether another page exists
+        )
+
+    match: Literal["all", "any", "none"] = "none"
+    if not query.is_empty:
+        # A cursor from a fallback page keeps later pages on any-word matching.
+        match = "any" if _any_cursor(cursor) else "all"
+    rows = fetch(match_all=match != "any")
+    if match == "all" and not rows and offset == 0 and len(query.tokens) > 1:
+        # Nothing matched every word: show products matching some of them, and say so.
+        rows, match = fetch(match_all=False), "any"
     items = [
         ProductSummary(
             id=row.product.id,
@@ -132,8 +158,38 @@ def list_products(
         )
         for row in rows[:limit]
     ]
-    next_cursor = encode_cursor(offset + limit) if len(rows) > limit else None
-    return ProductPage(items=items, next_cursor=next_cursor)
+    next_cursor = (
+        encode_cursor(offset + limit, any_match=match == "any") if len(rows) > limit else None
+    )
+    return ProductPage(items=items, next_cursor=next_cursor, match=match)
+
+
+def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
+    """Autosuggest: up to 3 matching categories and `limit` best-matching products."""
+    query = search_service.parse_query(q)
+    if query.is_empty:
+        return SuggestResponse(query="", categories=[], products=[])
+
+    terms = {term for terms in query.expansions for term in terms}
+    categories = [
+        CategoryRef.model_validate(cat)
+        for cat in repository.list_categories(session)
+        if any(
+            term in cat.name_en.lower() or (cat.name_ne and term in cat.name_ne) for term in terms
+        )
+    ][:3]
+    page = list_products(session, q=q, sort=ProductSort.RELEVANCE, limit=limit)
+    products = [
+        SuggestProduct(
+            slug=item.slug,
+            name_en=item.name_en,
+            category=item.category,
+            best_price_paisa=item.best_price_paisa,
+            image=item.image,
+        )
+        for item in page.items
+    ]
+    return SuggestResponse(query=query.text, categories=categories, products=products)
 
 
 def get_product(session: Session, slug: str, *, now: datetime | None = None) -> ProductDetail:

@@ -27,6 +27,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/categories"),
     ("GET", "/api/v1/products"),
     ("GET", "/api/v1/products/{slug}"),
+    ("GET", "/api/v1/search/suggest"),
 }
 
 

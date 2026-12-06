@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { ApiStatus } from "../components/ApiStatus";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { AccountMenu } from "../features/auth/AccountMenu";
+import { SearchBox } from "../features/search/SearchBox";
 
 export function Layout() {
   const { t } = useTranslation();
@@ -24,6 +25,9 @@ export function Layout() {
             >
               {t("catalog.allProducts")}
             </NavLink>
+          </div>
+          <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:px-4">
+            <SearchBox />
           </div>
           <div className="flex items-center gap-3">
             <AccountMenu />

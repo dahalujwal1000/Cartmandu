@@ -10,13 +10,13 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Register, log in, log out, secure cookie sessions, CSRF | 2 | `auth`, `users` | `features/auth` | `apps/api/tests/integration/test_auth.py`, `tests/unit/test_security.py`, `src/tests/auth.test.tsx` | Done |
 | R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
-| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login); others Planned |
+| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login, search suggest); OTP and checkout Planned |
 | R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
 | R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
 | R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/catalog` (`PriceHistoryChart`) | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
 | R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/integration/test_catalog.py` (`TestProductPage`), `src/tests/catalog.test.tsx` | Done |
-| R8 | Search with autosuggest, filters, sorting | 2 | `search` | `features/storefront` | `tests/integration/test_search.py` | Planned |
-| R9 | Devanagari and Romanized matching (`juta` = `जुत्ता`) | 2 | `search` (transliteration table) | `features/storefront` | `tests/unit/test_transliteration.py` (fixed word list) | Planned |
+| R8 | Search with autosuggest, filters, sorting | 2 | `search`, `catalog` | `features/search` (`SearchBox`), `features/catalog` | `tests/integration/test_search.py`, `src/tests/search.test.tsx` | Done |
+| R9 | Devanagari and Romanized matching (`juta` = `जुत्ता`) | 2 | `search` (transliteration table) | `features/search` | `tests/unit/test_search_terms.py` (fixed word list), `tests/integration/test_search.py` | Done |
 | R10 | Persistent cart, guest checkout | 2 | `cart`, `checkout` | `features/cart`, `features/checkout` | `tests/integration/test_cart.py` | Planned |
 | R11 | Saved addresses, landmark form, address quality check | 2 | `checkout` (addresses) | `features/checkout` | `tests/unit/test_address_quality.py` | Planned |
 | R12 | Delivery estimate by area | 2 | `checkout` | `features/checkout` | `tests/unit/test_delivery_estimate.py` | Planned |

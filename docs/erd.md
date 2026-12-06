@@ -58,7 +58,7 @@ erDiagram
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
 | `categories` | parent_id FK self, slug (unique), name_en, name_ne, sort_order | unique(slug), index(parent_id) |
-| `products` | external_ref (catalogue id, unique), category_id FK, slug (unique), brand, name_en, name_ne, name_romanized, description, mrp_paisa, attributes (jsonb), images (jsonb, hotlinked URLs + credit), deleted_at | index(category_id); GIN `pg_trgm` on name_en, name_ne, name_romanized added with search |
+| `products` | external_ref (catalogue id, unique), category_id FK, slug (unique), brand, name_en, name_ne, name_romanized, description, mrp_paisa, attributes (jsonb), images (jsonb, hotlinked URLs + credit), deleted_at | index(category_id); GIN `pg_trgm` on name_en, name_ne, name_romanized (search migration, ADR 0004) |
 | `product_variants` | product_id FK, sku (unique), attributes (jsonb: size, colour) | unique(sku) |
 | `offers` | variant_id FK, seller_id FK, price_paisa, delivery_fee_paisa, stock, cod_available, delivery_days_min, delivery_days_max, is_active | unique(variant_id, seller_id), index(seller_id); check price_paisa > 0, delivery_fee_paisa >= 0, stock >= 0, delivery day range |
 | `price_history` | offer_id FK, price_paisa, recorded_at | index(offer_id, recorded_at) for 30-day window |
