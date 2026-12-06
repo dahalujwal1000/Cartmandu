@@ -6,7 +6,7 @@ released only after an OTP-verified delivery. Supports COD, eSewa and Khalti (**
 real money**), landmark-based addresses, and Nepali plus Romanized search, with four ML trust
 features compared against honest baselines.
 
-> Status: **Phase 1 (setup and design).** See `AGENTS.md` for the full plan, rules and phase gates.
+> Status: **Phase 2 (core shop and search).** Phase 1 gate passed on 2026-12-06. See `AGENTS.md` for the full plan, rules and phase gates.
 
 ## Quick start
 
@@ -14,6 +14,8 @@ Requirements: Docker with Compose (or Podman with a compose provider), `make`.
 
 ```bash
 make up          # creates .env from .env.example, starts db, api, ml, web
+make migrate     # create the database tables
+make seed        # load the synthetic catalogue: 195 products, 15 sellers, offers, price history
 ```
 
 | Service | URL |
@@ -44,6 +46,7 @@ make setup                                             # install deps and pre-co
 | `make lint` | ruff, mypy, eslint, prettier, tsc |
 | `make openapi` | Export OpenAPI and regenerate frontend types |
 | `make migrate` | Apply database migrations |
+| `make seed` | Load or refresh the synthetic catalogue (safe to re-run) |
 | `make help` | List all targets |
 
 ## Repository layout
@@ -67,4 +70,12 @@ scripts/       Seeding, synthetic data, OpenAPI export
 - [docs/adr/](docs/adr/)
 - [docs/api/outline.md](docs/api/outline.md)
 
-Demo accounts (synthetic) will be listed here from Phase 2.
+## Demo accounts (synthetic)
+
+`make seed` creates 15 seller accounts, `s001.seller@example.com` to `s015.seller@example.com`,
+with the password `cartmandu-demo` (override with `SEED_DEMO_PASSWORD`). They are fake: the
+domain is the RFC 2606 documentation domain and the PAN/VAT numbers are made up. Buyer accounts
+are created through the register page.
+
+Product photos are generic Unsplash stand-ins credited in
+[data/catalogue/ATTRIBUTION.md](data/catalogue/ATTRIBUTION.md). Price history is synthetic.

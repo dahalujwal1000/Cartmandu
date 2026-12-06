@@ -1,0 +1,197 @@
+[
+  {
+    "seller_id": "S001",
+    "name": "Kathmandu Gadget Hub",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 3.24,
+    "joined_year": 2022,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Electronic Devices",
+      "Electronic Accessories",
+      "TV & Home Appliances"
+    ]
+  },
+  {
+    "seller_id": "S002",
+    "name": "Newroad Electronics",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 3.44,
+    "joined_year": 2019,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Electronic Devices",
+      "Electronic Accessories",
+      "TV & Home Appliances"
+    ]
+  },
+  {
+    "seller_id": "S003",
+    "name": "Patan Mart",
+    "city": "Lalitpur",
+    "verified": true,
+    "trust_score": 4.72,
+    "joined_year": 2019,
+    "ships_from": "Lalitpur",
+    "categories": "all"
+  },
+  {
+    "seller_id": "S004",
+    "name": "Bhaktapur Bazaar",
+    "city": "Bhaktapur",
+    "verified": true,
+    "trust_score": 3.25,
+    "joined_year": 2019,
+    "ships_from": "Bhaktapur",
+    "categories": "all"
+  },
+  {
+    "seller_id": "S005",
+    "name": "Pokhara Lakeside Store",
+    "city": "Pokhara",
+    "verified": true,
+    "trust_score": 4.06,
+    "joined_year": 2018,
+    "ships_from": "Pokhara",
+    "categories": "all"
+  },
+  {
+    "seller_id": "S006",
+    "name": "Biratnagar Traders",
+    "city": "Biratnagar",
+    "verified": true,
+    "trust_score": 4.42,
+    "joined_year": 2024,
+    "ships_from": "Biratnagar",
+    "categories": [
+      "Electronic Devices",
+      "Electronic Accessories",
+      "TV & Home Appliances",
+      "Home & Lifestyle",
+      "Automotive & Motorbike"
+    ]
+  },
+  {
+    "seller_id": "S007",
+    "name": "Butwal Mega Store",
+    "city": "Butwal",
+    "verified": true,
+    "trust_score": 4.2,
+    "joined_year": 2018,
+    "ships_from": "Butwal",
+    "categories": "all"
+  },
+  {
+    "seller_id": "S008",
+    "name": "Chitwan Daily Needs",
+    "city": "Chitwan",
+    "verified": false,
+    "trust_score": 3.47,
+    "joined_year": 2024,
+    "ships_from": "Chitwan",
+    "categories": [
+      "Groceries & Pets",
+      "Health & Beauty",
+      "Babies & Toys",
+      "Home & Lifestyle"
+    ]
+  },
+  {
+    "seller_id": "S009",
+    "name": "Thamel Handicraft House",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 3.46,
+    "joined_year": 2023,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Nepali Handicrafts",
+      "Home & Lifestyle"
+    ]
+  },
+  {
+    "seller_id": "S010",
+    "name": "Himalayan Fashion Point",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 3.85,
+    "joined_year": 2023,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Women's Fashion",
+      "Men's Fashion",
+      "Watches, Bags & Jewellery",
+      "Nepali Handicrafts"
+    ]
+  },
+  {
+    "seller_id": "S011",
+    "name": "Koteshwor Home Store",
+    "city": "Kathmandu",
+    "verified": false,
+    "trust_score": 4.23,
+    "joined_year": 2018,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Home & Lifestyle",
+      "TV & Home Appliances"
+    ]
+  },
+  {
+    "seller_id": "S012",
+    "name": "Dharan Style Corner",
+    "city": "Dharan",
+    "verified": true,
+    "trust_score": 4.11,
+    "joined_year": 2024,
+    "ships_from": "Dharan",
+    "categories": [
+      "Women's Fashion",
+      "Men's Fashion",
+      "Watches, Bags & Jewellery",
+      "Health & Beauty"
+    ]
+  },
+  {
+    "seller_id": "S013",
+    "name": "Baneshwor Book Corner",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 3.7,
+    "joined_year": 2023,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Books & Stationery"
+    ]
+  },
+  {
+    "seller_id": "S014",
+    "name": "Everest Sports Nepal",
+    "city": "Lalitpur",
+    "verified": true,
+    "trust_score": 4.4,
+    "joined_year": 2018,
+    "ships_from": "Lalitpur",
+    "categories": [
+      "Sports & Outdoor",
+      "Automotive & Motorbike",
+      "Men's Fashion"
+    ]
+  },
+  {
+    "seller_id": "S015",
+    "name": "Kalimati Kirana Pasal",
+    "city": "Kathmandu",
+    "verified": true,
+    "trust_score": 4.51,
+    "joined_year": 2019,
+    "ships_from": "Kathmandu",
+    "categories": [
+      "Groceries & Pets",
+      "Babies & Toys",
+      "Health & Beauty"
+    ]
+  }
+]
