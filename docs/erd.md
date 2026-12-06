@@ -102,3 +102,14 @@ erDiagram
 - `products` and `users` use soft delete (`deleted_at`) because orders reference them. The ledger and
   audit tables are never deleted.
 - Guest checkout creates a `users` row with `is_guest = true` so orders always have a buyer id.
+
+## Phase 1 design review (AGENTS.md 12.4), 2026-12-06
+
+| Check | Result |
+| --- | --- |
+| Every table has a primary key | Pass. UUID `id` on every table (ADR 0001) |
+| Every relation has a foreign key | Pass. All lines in the diagram map to an FK column in the tables above |
+| Indexes exist for known queries | Pass with three additions to make when the tables are created: `index(seller_id)` on `offers` (seller panel lists own offers; the unique key starts with `variant_id`), `index(offer_id)` on `order_items` (sales per offer), `index(author_id)` on `reviews` (reviewer-behaviour features for the fraud model) |
+| Each Core requirement maps to a module and a test | Pass. See `docs/requirements-traceability.md` |
+
+Outstanding: owner sign-off on the three index additions. Status stays **Draft** until then.
