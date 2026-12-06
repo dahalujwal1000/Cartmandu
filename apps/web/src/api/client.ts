@@ -1,0 +1,64 @@
+import createClient, { type Middleware } from "openapi-fetch";
+
+import type { components, paths } from "./schema";
+
+export const CSRF_COOKIE = "tcn_csrf";
+export const CSRF_HEADER = "X-CSRF-Token";
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+export function readCookie(name: string): string | undefined {
+  const prefix = `${name}=`;
+  const match = document.cookie.split("; ").find((part) => part.startsWith(prefix));
+  return match ? decodeURIComponent(match.slice(prefix.length)) : undefined;
+}
+
+/** Double-submit CSRF: echo the readable CSRF cookie in a header on state-changing requests. */
+const csrfMiddleware: Middleware = {
+  onRequest({ request }) {
+    if (!SAFE_METHODS.has(request.method)) {
+      const token = readCookie(CSRF_COOKIE);
+      if (token) request.headers.set(CSRF_HEADER, token);
+    }
+    return request;
+  },
+};
+
+/** Typed API client generated from docs/api/openapi.json. Same-origin; cookies are sent. */
+// An absolute origin is required: `new Request("/api/...")` throws outside the browser (tests).
+export const api = createClient<paths>({
+  baseUrl: window.location.origin,
+  credentials: "include",
+  // Resolve fetch per call (not once at import) so tests and future interceptors can replace it.
+  fetch: (request) => globalThis.fetch(request),
+});
+api.use(csrfMiddleware);
+
+/** RFC 7807 problem details returned by the API for every error. */
+export interface ApiProblem {
+  title: string;
+  status: number;
+  detail: string;
+  code: string;
+  errors?: { loc: (string | number)[]; msg: string; type: string }[];
+}
+
+export class ApiError extends Error {
+  readonly problem: ApiProblem;
+
+  constructor(problem: ApiProblem) {
+    super(problem.detail);
+    this.problem = problem;
+  }
+}
+
+export function toApiError(error: unknown, status: number): ApiError {
+  if (error && typeof error === "object" && "code" in error) {
+    return new ApiError(error as ApiProblem);
+  }
+  return new ApiError({ title: "Error", status, detail: "Unexpected error", code: "unknown" });
+}
+
+export type HealthResponse = components["schemas"]["HealthResponse"];
+export type User = components["schemas"]["UserResponse"];
+export type RegisterRequest = components["schemas"]["RegisterRequest"];
+export type LoginRequest = components["schemas"]["LoginRequest"];

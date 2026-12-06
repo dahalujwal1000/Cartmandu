@@ -1,0 +1,74 @@
+# Single entry point for common tasks. See AGENTS.md section 14.
+# Uses Docker Compose if docker is installed, otherwise Podman. Override with COMPOSE="...".
+COMPOSE ?= $(shell command -v docker >/dev/null 2>&1 && echo "docker compose" || echo "podman compose")
+API_DIR := apps/api
+ML_DIR := services/ml
+WEB_DIR := apps/web
+
+.PHONY: help setup env up down logs migrate test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+
+help: ## List targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
+
+setup: env ## Install dependencies and git hooks
+	cd $(API_DIR) && uv sync
+	cd $(ML_DIR) && uv sync
+	cd $(WEB_DIR) && npm ci
+	uvx pre-commit install
+
+env: ## Create .env from .env.example if missing
+	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
+
+up: env ## Start db, api, ml and web
+	$(COMPOSE) up -d --build
+
+down: ## Stop the stack
+	$(COMPOSE) down
+
+logs: ## Follow stack logs
+	$(COMPOSE) logs -f
+
+migrate: ## Apply Alembic migrations inside the api container
+	$(COMPOSE) exec api alembic upgrade head
+
+test-db: ## Start the throwaway PostgreSQL used by integration tests (port 5433)
+	$(COMPOSE) -f docker-compose.test.yml up -d
+	@for i in $$(seq 1 30); do $(COMPOSE) -f docker-compose.test.yml exec -T db-test pg_isready -U app -d commerce_test >/dev/null 2>&1 && exit 0; sleep 1; done; echo "test db did not start"; exit 1
+
+test-db-down: ## Stop the integration-test database
+	$(COMPOSE) -f docker-compose.test.yml down
+
+test: test-api test-ml test-web ## Run all tests (start `make test-db` first for API integration tests)
+
+test-api:
+	cd $(API_DIR) && uv run pytest
+
+test-ml:
+	cd $(ML_DIR) && uv run pytest
+
+test-web:
+	cd $(WEB_DIR) && npm test
+
+lint: lint-api lint-ml lint-web ## ruff, mypy, eslint, prettier --check, tsc
+
+lint-api:
+	cd $(API_DIR) && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+lint-ml:
+	cd $(ML_DIR) && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+lint-web:
+	cd $(WEB_DIR) && npm run lint && npm run format:check && npm run typecheck
+
+fmt: ## Auto-format Python and web code
+	cd $(API_DIR) && uv run ruff check --fix . && uv run ruff format .
+	cd $(ML_DIR) && uv run ruff check --fix . && uv run ruff format .
+	cd $(WEB_DIR) && npm run format
+
+openapi: ## Export OpenAPI and regenerate the frontend client types
+	./scripts/export_openapi.sh
+
+clean: ## Remove caches and build output (never touches data/raw)
+	find . -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache -o -name htmlcov \) -prune -exec rm -rf {} +
+	rm -rf $(WEB_DIR)/dist $(WEB_DIR)/coverage
+	find . -name .coverage -delete

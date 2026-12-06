@@ -1,0 +1,39 @@
+import { vi } from "vitest";
+
+type Handler = (request: Request) => Response | Promise<Response>;
+
+export function json(body: unknown, status = 200): Response {
+  return new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": status >= 400 ? "application/problem+json" : "application/json" },
+  });
+}
+
+export function problem(status: number, code: string, detail = code): Response {
+  return json({ type: "about:blank", title: detail, status, detail, code }, status);
+}
+
+export const HEALTH = { status: "ok", version: "0.1.0", environment: "test" };
+
+/**
+ * Route fetch calls by "METHOD /path". Unmatched requests fail the test loudly.
+ * Defaults: health is OK and nobody is signed in.
+ */
+export function mockApi(routes: Record<string, Handler> = {}) {
+  const handlers: Record<string, Handler> = {
+    "GET /api/v1/health": () => json(HEALTH),
+    "GET /api/v1/auth/me": () => problem(401, "not_authenticated"),
+    "POST /api/v1/auth/refresh": () => problem(401, "not_authenticated"),
+    ...routes,
+  };
+  const requests: Request[] = [];
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input instanceof Request ? input : new Request(String(input));
+    requests.push(request.clone());
+    const key = `${request.method} ${new URL(request.url).pathname}`;
+    const handler = handlers[key];
+    if (!handler) throw new Error(`Unmocked request: ${key}`);
+    return handler(request);
+  });
+  return { spy, requests };
+}

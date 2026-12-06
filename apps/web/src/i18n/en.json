@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "Trusted Commerce Nepal",
+    "tagline": "Shop from many sellers. Pay only when your order reaches you."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ne": "नेपाली"
+  },
+  "home": {
+    "comingSoon": "The store is being built. Search, cart and checkout arrive in the next milestone.",
+    "trust": {
+      "escrowTitle": "Payment held safely",
+      "escrowBody": "Your money is released to the seller only after you confirm delivery with an OTP.",
+      "paymentTitle": "Pay your way",
+      "paymentBody": "Cash on delivery, eSewa or Khalti.",
+      "addressTitle": "Addresses that work here",
+      "addressBody": "Describe your Tole, ward and nearest landmark so riders can find you."
+    }
+  },
+  "status": {
+    "label": "System status",
+    "checking": "Checking API…",
+    "ok": "API online (v{{version}})",
+    "down": "API unreachable"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Go to home"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
+  "auth": {
+    "menu": {
+      "label": "Account"
+    },
+    "logout": "Sign out",
+    "roles": {
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "rider": "Rider",
+      "admin": "Admin"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "fullName": "Full name",
+      "accountType": "Account type",
+      "businessName": "Business name",
+      "pan": "PAN / VAT number",
+      "panHint": "9 digits, used to verify your business"
+    },
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "link": "Sign in",
+      "noAccount": "New here?"
+    },
+    "register": {
+      "title": "Create an account",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "link": "Create account",
+      "haveAccount": "Already have an account?"
+    },
+    "validation": {
+      "email": "Enter a valid email address",
+      "passwordRequired": "Enter your password",
+      "passwordLength": "Use 8 to 128 characters",
+      "fullName": "Enter your full name",
+      "businessName": "Enter your business name",
+      "pan": "PAN / VAT number must be 9 digits"
+    },
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "emailTaken": "An account with this email already exists. Try signing in.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again.",
+      "validation": "Some details are not valid. Check the form and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "Could not reach the server. Check your connection."
+    },
+    "forbidden": {
+      "title": "No access",
+      "body": "Your account type cannot open this page."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "sellerStatus": {
+      "pending": "Your seller account is waiting for verification. You can list products once an admin approves it.",
+      "verified": "Your seller account is verified.",
+      "rejected": "Your seller verification was not approved. Contact support."
+    }
+  }
+}

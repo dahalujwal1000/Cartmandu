@@ -1,0 +1,54 @@
+# API outline
+
+Status: **Phase 1 outline.** The generated `openapi.json` in this folder is the binding contract;
+this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cursor=` and return
+`{items, next_cursor}`. Errors are RFC 7807 with a `code`. Endpoints marked **(idem)** require an
+`Idempotency-Key` header.
+
+| Method | Path | Role | Phase |
+| --- | --- | --- | --- |
+| GET | `/health`, `/health/ready` | public | 1 (done) |
+| **Auth** | | | |
+| POST | `/auth/register` | public | 2 (done) |
+| POST | `/auth/login`, `/auth/logout`, `/auth/refresh` | public | 2 (done) |
+| GET | `/auth/me` | any signed-in | 2 (done) |
+| **Catalogue and search** | | | |
+| GET | `/categories` | public | 2 |
+| GET | `/products?category=&q=&sort=&min_price=&max_price=` | public | 2 |
+| GET | `/products/{id}` (variants, offers by landed price, 30-day price history) | public | 2 |
+| GET | `/search/suggest?q=` | public | 2 |
+| GET | `/delivery/estimate?district=&municipality=&offer_id=` | public | 2 |
+| **Cart and checkout** | | | |
+| GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` | buyer or guest session | 2 |
+| GET / POST / PATCH / DELETE | `/addresses`, `/addresses/{id}` | buyer | 2 |
+| POST | `/coupons/validate` | buyer or guest | 3 |
+| POST | `/checkout` **(idem)** | buyer or guest | 3 |
+| **Orders and payments** | | | |
+| GET | `/orders`, `/orders/{id}` (timeline) | buyer (own) | 3 |
+| POST | `/orders/{id}/cancel` **(idem)** | buyer | 3 |
+| POST | `/payments/{order_id}/initiate` **(idem)** | buyer | 3 |
+| POST | `/payments/callback/esewa`, `/payments/callback/khalti` | gateway (verified) | 3 |
+| POST | `/orders/{id}/return`, `/orders/{id}/dispute` | buyer | 3 |
+| **Reviews** | | | |
+| GET | `/products/{id}/reviews` | public | 3 |
+| POST | `/order-items/{id}/review` | buyer (verified purchase) | 3 |
+| POST | `/reviews/{id}/vote` | buyer | 3 |
+| **Seller** | | | |
+| GET / POST / PATCH | `/seller/products`, `/seller/offers/{id}` | seller (own) | 3 |
+| POST | `/seller/products/import` (CSV) | seller | 3 |
+| GET | `/seller/orders`, `/seller/dashboard`, `/seller/payouts` | seller (own) | 3 |
+| POST | `/seller/orders/{id}/ship` **(idem)** | seller (own) | 3 |
+| GET | `/seller/forecast?product_id=` | seller (own) | 4 |
+| **Rider** | | | |
+| GET | `/rider/tasks` | rider (assigned) | 3 |
+| POST | `/rider/tasks/{id}/arrived` (issues OTP) | rider | 3 |
+| POST | `/rider/tasks/{id}/verify-otp` **(idem)** | rider | 3 |
+| POST | `/rider/tasks/{id}/failed` | rider | 3 |
+| **Admin** | | | |
+| GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verify` | admin | 3 |
+| GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 |
+| GET | `/admin/flagged-orders`, `/admin/flagged-reviews` | admin | 3 to 4 |
+| GET | `/admin/audit-log` | admin | 3 |
+| GET | `/admin/models` (metrics from ML reports) | admin | 4 |
+| **Recommendations** | | | |
+| GET | `/recommendations?context=home|product&product_id=` | public / buyer | 4 |

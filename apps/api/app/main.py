@@ -1,0 +1,56 @@
+"""App factory and router registration."""
+
+from collections.abc import Iterator
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from app import __version__
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+from app.core.middleware import register_middleware
+from app.modules.auth.router import router as auth_router
+from app.modules.health.router import router as health_router
+
+API_PREFIX = "/api/v1"
+
+# Every API router is mounted from this list. Declare auth on routes or in the APIRouter
+# constructor, never as include-time dependencies, so tests/integration/test_rbac.py sees them.
+API_ROUTERS: list[APIRouter] = [health_router, auth_router]
+
+
+def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
+    """Yield (method, full path, route) for every API endpoint. Used by the RBAC tests."""
+    for router in API_ROUTERS:
+        for route in router.routes:
+            if isinstance(route, APIRoute):
+                for method in sorted(route.methods or ()):
+                    yield method, f"{API_PREFIX}{route.path}", route
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="Trusted Commerce Nepal API",
+        version=__version__,
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        docs_url="/api/docs",
+        redoc_url=None,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Idempotency-Key", "X-Request-ID", "X-CSRF-Token"],
+    )
+    register_middleware(app)
+    register_error_handlers(app)
+
+    for router in API_ROUTERS:
+        app.include_router(router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()

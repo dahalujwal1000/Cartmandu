@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Navigate, useLocation } from "react-router-dom";
+
+import type { User } from "../../api/client";
+import { useCurrentUser } from "./api";
+
+interface RequireRoleProps {
+  /** Allowed roles. Omit to allow any signed-in user. The API enforces the same rule. */
+  roles?: User["role"][];
+  children: ReactNode;
+}
+
+/** Route guard for role-gated screens. A UX convenience only: the API is the real check. */
+export function RequireRole({ roles, children }: RequireRoleProps) {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const { data: user, isPending } = useCurrentUser();
+
+  if (isPending) return <p className="text-stone-600">{t("common.loading")}</p>;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (roles && !roles.includes(user.role)) {
+    return (
+      <div role="alert" className="space-y-2">
+        <h1 className="text-xl font-bold">{t("auth.forbidden.title")}</h1>
+        <p className="text-stone-600">{t("auth.forbidden.body")}</p>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}

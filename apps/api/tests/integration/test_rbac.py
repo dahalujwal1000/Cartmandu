@@ -1,0 +1,114 @@
+"""Role-based access: default deny, role isolation and CSRF on state-changing requests."""
+
+from collections.abc import Callable
+from typing import Annotated, Any
+
+import pytest
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.dependencies.models import Dependant
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.main import create_app, iter_api_routes
+from app.modules.auth.dependencies import get_current_user, require_roles
+from app.modules.users.service import User, UserRole
+from tests.factories.users import csrf_headers, login, make_user
+
+# Every route NOT listed here must require a signed-in user. Adding a public route means
+# adding it here on purpose, in review.
+PUBLIC_ROUTES = {
+    ("GET", "/api/v1/health"),
+    ("GET", "/api/v1/health/ready"),
+    ("POST", "/api/v1/auth/register"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/refresh"),  # authenticates with the refresh cookie itself
+    ("POST", "/api/v1/auth/logout"),
+}
+
+
+def _calls(dependant: Dependant) -> set[Callable[..., Any]]:
+    found: set[Callable[..., Any]] = set()
+    for dep in dependant.dependencies:
+        if dep.call is not None:
+            found.add(dep.call)
+        found |= _calls(dep)
+    return found
+
+
+def test_every_non_public_route_requires_authentication() -> None:
+    unprotected = [
+        f"{method} {path}"
+        for method, path, route in iter_api_routes()
+        if (method, path) not in PUBLIC_ROUTES and get_current_user not in _calls(route.dependant)
+    ]
+
+    assert unprotected == [], f"Routes missing an auth dependency: {unprotected}"
+
+
+def test_route_registry_covers_every_documented_endpoint() -> None:
+    """Guards against a router mounted outside API_ROUTERS, which the check above would miss."""
+    documented = {
+        (method.upper(), path)
+        for path, operations in create_app().openapi()["paths"].items()
+        for method in operations
+    }
+
+    assert documented == {(method, path) for method, path, _ in iter_api_routes()}
+
+
+def test_public_allow_list_has_no_stale_entries() -> None:
+    assert {(method, path) for method, path, _ in iter_api_routes()} >= PUBLIC_ROUTES
+
+
+# --- role isolation, using probe routes guarded the same way real endpoints will be -----------
+
+ROLES = list(UserRole)
+
+
+@pytest.fixture
+def probe_app(app: FastAPI) -> FastAPI:
+    router = APIRouter(prefix="/api/v1/_probe")
+    for role in ROLES:
+        guard = require_roles(role)
+
+        def endpoint(user: Annotated[User, Depends(guard)]) -> dict[str, str]:
+            return {"role": user.role.value}
+
+        router.add_api_route(f"/{role.value}", endpoint, methods=["GET"])
+        router.add_api_route(f"/{role.value}", endpoint, methods=["POST"])
+    app.include_router(router)
+    return app
+
+
+@pytest.mark.parametrize("actor", ROLES, ids=lambda r: r.value)
+def test_each_role_reaches_only_its_own_endpoints(
+    actor: UserRole, probe_app: FastAPI, client: TestClient, db_session: Session
+) -> None:
+    login(client, make_user(db_session, actor))
+
+    for target in ROLES:
+        response = client.get(f"/api/v1/_probe/{target.value}")
+        expected = 200 if target is actor else 403
+        assert response.status_code == expected, f"{actor} -> {target}: {response.text}"
+
+
+def test_anonymous_gets_401_not_403(probe_app: FastAPI, client: TestClient) -> None:
+    assert client.get("/api/v1/_probe/buyer").status_code == 401
+
+
+def test_state_changing_request_without_csrf_header_is_refused(
+    probe_app: FastAPI, client: TestClient, db_session: Session
+) -> None:
+    login(client, make_user(db_session, UserRole.ADMIN))
+
+    refused = client.post("/api/v1/_probe/admin")
+    allowed = client.post("/api/v1/_probe/admin", headers=csrf_headers(client))
+
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "csrf_failed"
+    assert allowed.status_code == 200
+
+
+def test_require_roles_needs_at_least_one_role() -> None:
+    with pytest.raises(ValueError, match="at least one role"):
+        require_roles()

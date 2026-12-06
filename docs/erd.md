@@ -1,0 +1,104 @@
+# Entity relationship design
+
+Status: **Draft for Phase 1 review.** Tables are created by Alembic migrations as each module lands
+(Phase 2: identity, catalogue, cart, addresses; Phase 3: orders, payments, ledger, delivery, reviews,
+disputes, audit). Conventions from ADR 0001: UUID `id`, `created_at`/`updated_at` (UTC) on every
+table, money as `bigint` paisa, plural `snake_case` names.
+
+## Diagram
+
+```mermaid
+erDiagram
+    users ||--o| seller_profiles : "may be"
+    users ||--o{ addresses : saves
+    users ||--o{ carts : owns
+    users ||--o{ reviews : writes
+
+    seller_profiles ||--o{ offers : lists
+    categories ||--o{ categories : parent
+    categories ||--o{ products : contains
+    products ||--o{ product_variants : has
+    product_variants ||--o{ offers : "sold as"
+    offers ||--o{ price_history : records
+
+    carts ||--o{ cart_items : contains
+    offers ||--o{ cart_items : "added as"
+
+    checkouts ||--|{ orders : "splits into (one per seller)"
+    users ||--o{ checkouts : places
+    addresses ||--o{ checkouts : "ships to (snapshot)"
+    coupons ||--o{ checkouts : "applied to"
+    orders ||--|{ order_items : contains
+    offers ||--o{ order_items : "bought as"
+    orders ||--o{ order_events : "audit trail"
+    orders ||--o{ payments : "paid by"
+    orders ||--o{ ledger_entries : "money movements"
+    orders ||--o{ delivery_tasks : "delivered by"
+    users ||--o{ delivery_tasks : "rider"
+    delivery_tasks ||--o{ delivery_otps : issues
+    orders ||--o{ disputes : "may have"
+    order_items ||--o| reviews : "verified purchase"
+    reviews ||--o{ review_votes : "helpful votes"
+    orders ||--o| cod_risk_scores : "scored"
+    users ||--o{ audit_logs : "actor"
+```
+
+## Tables
+
+### Identity
+
+| Table | Key columns | Indexes / constraints |
+| --- | --- | --- |
+| `users` | email (citext, unique, nullable for guest), phone (nullable), password_hash (Argon2), role (`buyer`/`seller`/`rider`/`admin`), is_guest, deleted_at | unique(email) where not null |
+| `seller_profiles` | user_id (FK, unique), business_name, pan_vat_number (synthetic), verification_status (`pending`/`verified`/`rejected`), verified_by, verified_at | index(verification_status) |
+| `addresses` | user_id FK (nullable for guest checkout snapshot), recipient_name, phone, province, district, municipality, ward (int), tole, landmark, lat, lng, quality_flags (jsonb) | index(user_id) |
+
+### Catalogue and search
+
+| Table | Key columns | Indexes / constraints |
+| --- | --- | --- |
+| `categories` | parent_id FK self, slug (unique), name_en, name_ne | unique(slug) |
+| `products` | category_id FK, name_en, name_ne, name_romanized, description, attributes (jsonb), deleted_at | GIN `pg_trgm` on name_en, name_ne, name_romanized |
+| `product_variants` | product_id FK, sku (unique), attributes (jsonb: size, colour) | unique(sku) |
+| `offers` | variant_id FK, seller_id FK, price_paisa, delivery_fee_paisa, stock, is_active | unique(variant_id, seller_id); check price_paisa > 0, stock >= 0 |
+| `price_history` | offer_id FK, price_paisa, recorded_at | index(offer_id, recorded_at) for 30-day window |
+| `search_synonyms` | term, canonical (transliteration table, e.g. `juta` -> `जुत्ता`) | unique(term) |
+
+### Cart and checkout
+
+| Table | Key columns | Indexes / constraints |
+| --- | --- | --- |
+| `carts` | user_id FK (nullable), session_token_hash (guest) | index(user_id), unique(session_token_hash) |
+| `cart_items` | cart_id FK, offer_id FK, quantity | unique(cart_id, offer_id); check quantity > 0 |
+| `coupons` | code (unique), kind (`percent`/`fixed`), value, min_order_paisa, valid_from, valid_to, max_uses, used_count | unique(code) |
+| `checkouts` | buyer_id FK, address_snapshot (jsonb), coupon_id FK, payment_method, total_paisa, idempotency_key (unique) | unique(idempotency_key) |
+
+### Orders, money and delivery
+
+| Table | Key columns | Indexes / constraints |
+| --- | --- | --- |
+| `orders` | checkout_id FK, buyer_id FK, seller_id FK, status (state enum), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, deposit_paisa, risk_level | index(buyer_id), index(seller_id, status), index(status) |
+| `order_items` | order_id FK, offer_id FK, quantity, unit_price_paisa (snapshot), product_name (snapshot) | index(order_id) |
+| `order_events` | order_id FK, actor_id FK, actor_role, from_status, to_status, reason, request_id | index(order_id, created_at). Append-only |
+| `payments` | order_id FK, gateway (`cod`/`esewa`/`khalti`/`mock`), purpose (`prepaid`/`deposit`/`refund`), gateway_txn_id, amount_paisa, status, raw_response (jsonb, no secrets) | unique(gateway, gateway_txn_id) |
+| `ledger_entries` | see ADR 0002 | unique(idempotency_key, account, direction); index(order_id); UPDATE/DELETE blocked by trigger |
+| `delivery_tasks` | order_id FK, rider_id FK, attempt_no, status, failure_reason (`not_home`/`refused`/`wrong_address`/`unreachable`/`other`), cod_collected_paisa | index(rider_id, status) |
+| `delivery_otps` | delivery_task_id FK, code_hash, expires_at, attempts, reissue_count, status | index(delivery_task_id) |
+
+### Trust, admin and ML outputs
+
+| Table | Key columns | Indexes / constraints |
+| --- | --- | --- |
+| `reviews` | order_item_id FK (unique: verified purchase), author_id FK, product_id FK, rating (1-5), body, photos (jsonb), fraud_score, fraud_flags, status (`published`/`flagged`/`hidden`) | unique(order_item_id); index(product_id, status) |
+| `review_votes` | review_id FK, user_id FK, helpful (bool) | unique(review_id, user_id) |
+| `disputes` | order_id FK, opened_by FK, kind (`return`/`dispute`/`otp_lockout`), reason, status, resolution, resolved_by FK | index(status) |
+| `cod_risk_scores` | order_id FK (unique), level, score, reasons (jsonb), model_version, fallback_used | |
+| `audit_logs` | actor_id FK, actor_role, action, entity_type, entity_id, details (jsonb, no personal data), request_id | index(entity_type, entity_id), index(created_at) |
+| `notifications` | user_id FK, channel (`console`/`email_stub`), template, payload, sent_at | index(user_id) |
+
+## Notes
+
+- Order lines snapshot price and name so later catalogue edits never change past orders.
+- `products` and `users` use soft delete (`deleted_at`) because orders reference them. The ledger and
+  audit tables are never deleted.
+- Guest checkout creates a `users` row with `is_guest = true` so orders always have a buyer id.

@@ -1,0 +1,68 @@
+# Local development stack: `make up`. See AGENTS.md sections 3 and 14.
+# Bind mounts use `:z` so they work on SELinux hosts (Fedora, RHEL); Docker ignores it elsewhere.
+name: trusted-commerce-nepal
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-commerce}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-commerce}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/api/app:/app/app:z
+      - ./apps/api/migrations:/app/migrations:z
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  ml:
+    build:
+      context: ./services/ml
+      dockerfile: ../../infra/docker/ml.Dockerfile
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./services/ml/app:/app/app:z
+      - ./services/ml/artifacts:/app/artifacts:ro,z
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web/src:/app/src:z
+      - ./apps/web/index.html:/app/index.html:z
+
+volumes:
+  db-data:

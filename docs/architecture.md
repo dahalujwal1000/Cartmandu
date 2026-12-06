@@ -1,0 +1,73 @@
+# Architecture
+
+## System context
+
+```mermaid
+flowchart TD
+    U["Buyer / Seller / Rider / Admin<br/>(one React app, role-gated routes)"]
+    W["web: Vite dev server or static build"]
+    A["api: FastAPI<br/>auth, RBAC, rate limits, domain modules"]
+    D[("PostgreSQL 16<br/>catalogue, orders, ledger, reviews")]
+    M["ml: FastAPI + scikit-learn<br/>recommend, cod-risk, review-fraud, forecast"]
+    P["Payment adapters<br/>COD, eSewa sandbox, Khalti sandbox, mock"]
+    O["OTP / notification sender<br/>console or local mail catcher in dev"]
+
+    U -->|HTTPS + JSON| W
+    W -->|/api proxy, same origin| A
+    A --> D
+    A -->|HTTP, short timeout, fallbacks| M
+    A --> P
+    A --> O
+```
+
+- The browser only talks to `/api` on its own origin. It never calls the ML service.
+- The ML service is stateless at request time; it loads versioned artifacts produced offline by
+  `make train`.
+- If ML is slow or down the API uses fallbacks (AGENTS.md 9.5). Checkout never fails because of ML.
+
+## Backend module map
+
+Each module in `apps/api/app/modules/` follows `router -> service -> repository -> models`. Modules
+call each other only through `service`.
+
+| Module | Responsibility | Phase |
+| --- | --- | --- |
+| `health` | Liveness and readiness probes | 1 |
+| `auth`, `users` | Registration, login, JWT cookies, CSRF, `require_roles`, rate limits (done, ADR 0003); guest users in Phase 3 | 2 |
+| `catalog` | Categories, products, variants, offers, price history | 2 |
+| `search` | Autosuggest, Devanagari/Romanized matching, filters, sorting | 2 |
+| `cart`, `checkout` | Persistent cart, addresses, delivery estimate, coupons, checkout split per seller | 2 to 3 |
+| `orders` | Order queries and timelines (state changes delegated to `escrow`) | 3 |
+| `payments` | `PaymentGateway` protocol and adapters; verifies callbacks | 3 |
+| `escrow` | **Only** place that changes order/payment state and writes ledger entries | 3 |
+| `delivery` | Rider tasks, OTP issue and verify, failed-delivery reasons | 3 |
+| `reviews`, `disputes` | Verified reviews, returns, disputes | 3 |
+| `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 |
+| `notifications` | Email/SMS stub | 3 |
+| `ml_client` | HTTP client with timeouts and fallbacks | 4 |
+
+## Cross-cutting concerns (already in place)
+
+| Concern | Where |
+| --- | --- |
+| Settings from environment, unsafe production config rejected | `app/core/config.py` |
+| RFC 7807 problem details for domain, validation and HTTP errors | `app/core/errors.py` |
+| Request id (`X-Request-ID`) and baseline security headers | `app/core/middleware.py` |
+| Password hashing, JWT, CSRF token helpers | `app/core/security.py` |
+| Per-IP sliding-window rate limits | `app/core/rate_limit.py` |
+| Role check and default deny (test-enforced) | `app/modules/auth/dependencies.py`, `tests/integration/test_rbac.py` |
+| CORS limited to `CORS_ORIGINS`, credentials allowed | `app/main.py` |
+| UUID primary keys, UTC timestamps, constraint naming | `app/core/db.py` |
+| OpenAPI contract and generated frontend types | `scripts/export_openapi.sh`, `docs/api/openapi.json` |
+
+## Data flow: a prepaid order (target, Phase 3)
+
+1. Buyer checks out; `checkout.service` validates cart, address and stock, applies coupon, splits
+   by seller, and asks `escrow.service` to create orders in `PLACED`.
+2. `ml_client` scores COD risk (fallback `medium`); `escrow.service` moves the order to
+   `PAYMENT_PENDING` or `COD_PENDING`.
+3. Gateway redirects back; `payments.service` verifies server-side and calls `escrow.service`
+   (`PAID_HELD`, ledger buyer -> escrow).
+4. Seller ships; rider reaches the buyer; `delivery.service` issues an OTP.
+5. Rider enters the OTP; `escrow.service` verifies, moves to `COMPLETED` and releases escrow to
+   seller and platform in the same transaction.

@@ -1,0 +1,15 @@
+# Ephemeral PostgreSQL for integration tests: `make test-db`. Data lives in tmpfs and
+# disappears when the container stops. Never point tests at the development database.
+name: tcn-test
+
+services:
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: commerce_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
