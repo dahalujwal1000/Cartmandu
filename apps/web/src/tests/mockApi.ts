@@ -17,13 +17,15 @@ export const HEALTH = { status: "ok", version: "0.1.0", environment: "test" };
 
 /**
  * Route fetch calls by "METHOD /path". Unmatched requests fail the test loudly.
- * Defaults: health is OK and nobody is signed in.
+ * Defaults: health is OK, nobody is signed in and the catalogue is empty.
  */
 export function mockApi(routes: Record<string, Handler> = {}) {
   const handlers: Record<string, Handler> = {
     "GET /api/v1/health": () => json(HEALTH),
     "GET /api/v1/auth/me": () => problem(401, "not_authenticated"),
     "POST /api/v1/auth/refresh": () => problem(401, "not_authenticated"),
+    "GET /api/v1/categories": () => json([]),
+    "GET /api/v1/products": () => json({ items: [], next_cursor: null }),
     ...routes,
   };
   const requests: Request[] = [];
