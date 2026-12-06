@@ -1,0 +1,144 @@
+"""Database access for the catalogue. No business rules here."""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
+from app.modules.catalog.schemas import ProductSort
+
+
+@dataclass(frozen=True)
+class ProductRow:
+    product: Product
+    best_price_paisa: int | None
+    offer_count: int
+    total_stock: int
+    cod_available: bool
+
+
+def list_categories(session: Session) -> Sequence[Category]:
+    return session.scalars(select(Category).order_by(Category.sort_order, Category.name_en)).all()
+
+
+def get_category_by_slug(session: Session, slug: str) -> Category | None:
+    return session.scalar(select(Category).where(Category.slug == slug))
+
+
+def child_category_ids(session: Session, parent_id: uuid.UUID) -> list[uuid.UUID]:
+    return list(session.scalars(select(Category.id).where(Category.parent_id == parent_id)))
+
+
+def _offer_stats() -> Select[tuple[uuid.UUID, int, int, int, bool]]:
+    """Per product: lowest landed price, offer count, total stock, any COD, over active offers."""
+    landed = Offer.price_paisa + Offer.delivery_fee_paisa
+    return (
+        select(
+            ProductVariant.product_id.label("product_id"),
+            func.min(landed).label("best_price"),
+            func.count(Offer.id).label("offer_count"),
+            func.coalesce(func.sum(Offer.stock), 0).label("total_stock"),
+            func.bool_or(Offer.cod_available).label("cod_available"),
+        )
+        .join(Offer, Offer.variant_id == ProductVariant.id)
+        .where(Offer.is_active.is_(True))
+        .group_by(ProductVariant.product_id)
+    )
+
+
+def list_products(
+    session: Session,
+    *,
+    category_ids: list[uuid.UUID] | None,
+    min_price: int | None,
+    max_price: int | None,
+    sort: ProductSort,
+    offset: int,
+    limit: int,
+) -> list[ProductRow]:
+    stats = _offer_stats().subquery()
+    query = (
+        select(
+            Product,
+            stats.c.best_price,
+            func.coalesce(stats.c.offer_count, 0),
+            func.coalesce(stats.c.total_stock, 0),
+            func.coalesce(stats.c.cod_available, False),
+        )
+        .outerjoin(stats, stats.c.product_id == Product.id)
+        .where(Product.deleted_at.is_(None))
+    )
+    if category_ids is not None:
+        query = query.where(Product.category_id.in_(category_ids))
+    if min_price is not None:
+        query = query.where(stats.c.best_price >= min_price)
+    if max_price is not None:
+        query = query.where(stats.c.best_price <= max_price)
+
+    order = {
+        ProductSort.NEWEST: (Product.created_at.desc(), Product.external_ref.desc()),
+        ProductSort.PRICE_ASC: (stats.c.best_price.asc().nulls_last(),),
+        ProductSort.PRICE_DESC: (stats.c.best_price.desc().nulls_last(),),
+        ProductSort.NAME: (Product.name_en.asc(),),
+    }[sort]
+    # Product.id last makes the order total, so offset pages never skip or repeat rows.
+    query = query.order_by(*order, Product.id).offset(offset).limit(limit)
+    return [ProductRow(*row) for row in session.execute(query).all()]
+
+
+def get_product_by_slug(session: Session, slug: str) -> Product | None:
+    return session.scalar(select(Product).where(Product.slug == slug, Product.deleted_at.is_(None)))
+
+
+def get_product_by_ref(session: Session, external_ref: str) -> Product | None:
+    return session.scalar(select(Product).where(Product.external_ref == external_ref))
+
+
+def get_variant_by_sku(session: Session, sku: str) -> ProductVariant | None:
+    return session.scalar(select(ProductVariant).where(ProductVariant.sku == sku))
+
+
+def get_offer(session: Session, variant_id: uuid.UUID, seller_id: uuid.UUID) -> Offer | None:
+    return session.scalar(
+        select(Offer).where(Offer.variant_id == variant_id, Offer.seller_id == seller_id)
+    )
+
+
+def price_history_since(
+    session: Session, offer_ids: list[uuid.UUID], since: datetime
+) -> Sequence[PriceHistory]:
+    """Every price row recorded after `since`, plus the last row before it for each offer
+    (the price that was in force when the window opened)."""
+    if not offer_ids:
+        return []
+    last_before = (
+        select(PriceHistory.offer_id, func.max(PriceHistory.recorded_at).label("at"))
+        .where(PriceHistory.offer_id.in_(offer_ids), PriceHistory.recorded_at <= since)
+        .group_by(PriceHistory.offer_id)
+        .subquery()
+    )
+    query = (
+        select(PriceHistory)
+        .outerjoin(
+            last_before,
+            and_(
+                last_before.c.offer_id == PriceHistory.offer_id,
+                last_before.c.at == PriceHistory.recorded_at,
+            ),
+        )
+        .where(
+            PriceHistory.offer_id.in_(offer_ids),
+            or_(PriceHistory.recorded_at > since, last_before.c.at.is_not(None)),
+        )
+        .order_by(PriceHistory.recorded_at)
+    )
+    return session.scalars(query).all()
+
+
+def add(session: Session, obj: object) -> None:
+    session.add(obj)
+    session.flush()

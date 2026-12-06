@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.db import Base
 
 # Import every models module so autogenerate sees all tables.
+from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 
 config = context.config

@@ -57,10 +57,10 @@ erDiagram
 
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
-| `categories` | parent_id FK self, slug (unique), name_en, name_ne | unique(slug) |
-| `products` | category_id FK, name_en, name_ne, name_romanized, description, attributes (jsonb), deleted_at | GIN `pg_trgm` on name_en, name_ne, name_romanized |
+| `categories` | parent_id FK self, slug (unique), name_en, name_ne, sort_order | unique(slug), index(parent_id) |
+| `products` | external_ref (catalogue id, unique), category_id FK, slug (unique), brand, name_en, name_ne, name_romanized, description, mrp_paisa, attributes (jsonb), images (jsonb, hotlinked URLs + credit), deleted_at | index(category_id); GIN `pg_trgm` on name_en, name_ne, name_romanized added with search |
 | `product_variants` | product_id FK, sku (unique), attributes (jsonb: size, colour) | unique(sku) |
-| `offers` | variant_id FK, seller_id FK, price_paisa, delivery_fee_paisa, stock, is_active | unique(variant_id, seller_id); check price_paisa > 0, stock >= 0 |
+| `offers` | variant_id FK, seller_id FK, price_paisa, delivery_fee_paisa, stock, cod_available, delivery_days_min, delivery_days_max, is_active | unique(variant_id, seller_id), index(seller_id); check price_paisa > 0, delivery_fee_paisa >= 0, stock >= 0, delivery day range |
 | `price_history` | offer_id FK, price_paisa, recorded_at | index(offer_id, recorded_at) for 30-day window |
 | `search_synonyms` | term, canonical (transliteration table, e.g. `juta` -> `जुत्ता`) | unique(term) |
 
@@ -109,7 +109,7 @@ erDiagram
 | --- | --- |
 | Every table has a primary key | Pass. UUID `id` on every table (ADR 0001) |
 | Every relation has a foreign key | Pass. All lines in the diagram map to an FK column in the tables above |
-| Indexes exist for known queries | Pass with three additions to make when the tables are created: `index(seller_id)` on `offers` (seller panel lists own offers; the unique key starts with `variant_id`), `index(offer_id)` on `order_items` (sales per offer), `index(author_id)` on `reviews` (reviewer-behaviour features for the fraud model) |
+| Indexes exist for known queries | Pass with three additions to make when the tables are created: `index(seller_id)` on `offers` (**added** in the catalogue migration) (seller panel lists own offers; the unique key starts with `variant_id`), `index(offer_id)` on `order_items` (sales per offer), `index(author_id)` on `reviews` (reviewer-behaviour features for the fraud model) |
 | Each Core requirement maps to a module and a test | Pass. See `docs/requirements-traceability.md` |
 
 Outstanding: owner sign-off on the three index additions. Status stays **Draft** until then.
