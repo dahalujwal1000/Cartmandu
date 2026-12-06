@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Operating manual for humans and AI coding agents working on **Trusted Multi-Seller Ecommerce Platform for Nepal**.
+Operating manual for humans and AI coding agents working on **Cartmandu**, a Trusted Multi-Seller Ecommerce Platform for Nepal.
 Read this file fully before changing anything. If this file and another document disagree, this file wins until an ADR (Architecture Decision Record) says otherwise.
 
 | Item | Value |
@@ -10,7 +10,7 @@ Read this file fully before changing anything. If this file and another document
 | Supervisor | Mr. Sisab Bhattrai |
 | Status | Pre-implementation. Commands and paths below describe the target layout and become valid as each phase finishes. |
 | Plan | 14 weeks, assumed start 14 Dec 2026, final demo 21 Mar 2027 (adjust dates if the college calendar differs) |
-| Repo name (suggested) | `trusted-commerce-nepal` |
+| Product name and repo | **Cartmandu** (`github.com/dahalujwal1000/Cartmandu`); Compose project and paths keep the internal id `trusted-commerce-nepal` |
 
 ---
 

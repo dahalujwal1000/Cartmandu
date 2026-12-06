@@ -32,7 +32,7 @@ def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="Trusted Commerce Nepal API",
+        title="Cartmandu API",
         version=__version__,
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url="/api/docs",
