@@ -1,0 +1,269 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+
+import i18n from "../i18n";
+import { discountPercent, formatNpr } from "../lib/money";
+import { json, mockApi, problem } from "./mockApi";
+import { renderApp } from "./renderApp";
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+const CATEGORIES = [
+  {
+    id: "c1",
+    slug: "mens-fashion",
+    name_en: "Men's Fashion",
+    name_ne: "पुरुष फेसन",
+    children: [
+      { id: "c2", slug: "mens-fashion-footwear", name_en: "Footwear", name_ne: null, children: [] },
+    ],
+  },
+];
+
+function summary(n: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id: `p${n}`,
+    slug: `shoe-${n}`,
+    name_en: `Running Shoe ${n}`,
+    name_ne: "जुत्ता",
+    brand: "Goldstar",
+    category: { slug: "mens-fashion-footwear", name_en: "Footwear", name_ne: null },
+    best_price_paisa: 125000000,
+    mrp_paisa: 150000000,
+    offer_count: 2,
+    in_stock: true,
+    cod_available: true,
+    image: null,
+    ...overrides,
+  };
+}
+
+const IMAGE = {
+  url: "https://images.example.com/full.jpg",
+  thumb: "https://images.example.com/thumb.jpg",
+  alt: "white running shoes",
+  credit_name: "Asha Photographer",
+  credit_url: "https://unsplash.com/@asha",
+  source: "unsplash",
+};
+
+function offer(id: string, seller: string, price: number, fee: number) {
+  return {
+    id,
+    seller_id: `s-${id}`,
+    seller_name: seller,
+    seller_verified: seller !== "New Pasal",
+    price_paisa: price,
+    delivery_fee_paisa: fee,
+    landed_price_paisa: price + fee,
+    stock: 4,
+    cod_available: true,
+    delivery_days_min: 2,
+    delivery_days_max: 3,
+  };
+}
+
+const DETAIL = {
+  id: "p1",
+  slug: "shoe-1",
+  name_en: "Running Shoe 1",
+  name_ne: "जुत्ता",
+  brand: "Goldstar",
+  description: null,
+  category: { slug: "mens-fashion-footwear", name_en: "Footwear", name_ne: null },
+  parent_category: { slug: "mens-fashion", name_en: "Men's Fashion", name_ne: "पुरुष फेसन" },
+  mrp_paisa: 300000,
+  best_price_paisa: 250000,
+  is_local_product: true,
+  images: [IMAGE],
+  variants: [
+    {
+      id: "v1",
+      sku: "SKU-1",
+      attributes: {},
+      offers: [offer("o1", "Patan Mart", 250000, 0), offer("o2", "New Pasal", 240000, 15000)],
+    },
+  ],
+  price_history: [
+    { day: "2026-11-07", price_paisa: 280000 },
+    { day: "2026-12-05", price_paisa: 260000 },
+    { day: "2026-12-06", price_paisa: 250000 },
+  ],
+  lowest_in_30_days: true,
+};
+
+describe("money formatting", () => {
+  it("formats paisa as rupees with South Asian digit grouping", () => {
+    expect(formatNpr(12500000)).toBe("Rs. 1,25,000");
+    expect(formatNpr(125050)).toBe("Rs. 1,250.5");
+    expect(formatNpr(12500000, "ne")).toBe("रु. १,२५,०००");
+  });
+
+  it("computes the discount against MRP only when there is one", () => {
+    expect(discountPercent(250000, 300000)).toBe(16);
+    expect(discountPercent(300000, 300000)).toBeNull();
+    expect(discountPercent(300000, null)).toBeNull();
+  });
+});
+
+describe("product list", () => {
+  it("shows product cards with prices, discount and sellers", async () => {
+    mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+    });
+
+    renderApp("/products");
+
+    const card = (await screen.findByRole("link", { name: "Running Shoe 1" })).closest("li");
+    expect(card).not.toBeNull();
+    const scope = within(card as HTMLElement);
+    expect(scope.getByText("Rs. 12,50,000")).toBeInTheDocument();
+    expect(scope.getByText("16% off")).toBeInTheDocument();
+    expect(scope.getByText(/2 sellers · Cash on delivery/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Running Shoe 1" })).toHaveAttribute(
+      "href",
+      "/products/shoe-1",
+    );
+  });
+
+  it("sends category, sort and price filters (rupees in the URL, paisa to the API)", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/products?category=mens-fashion");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Men's Fashion" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Footwear" })).toHaveAttribute(
+      "href",
+      "/products?category=mens-fashion-footwear",
+    );
+
+    await user.selectOptions(screen.getByLabelText("Sort by"), "price_asc");
+    await user.type(screen.getByLabelText("Min price (Rs.)"), "1000");
+    await user.type(screen.getByLabelText("Max price (Rs.)"), "5000");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => {
+      const last = new URL(requests.filter((r) => r.url.includes("/products")).at(-1)!.url);
+      expect(Object.fromEntries(last.searchParams)).toMatchObject({
+        category: "mens-fashion",
+        sort: "price_asc",
+        min_price: "100000",
+        max_price: "500000",
+      });
+    });
+  });
+
+  it("loads the next page with the cursor", async () => {
+    mockApi({
+      "GET /api/v1/products": (request) =>
+        new URL(request.url).searchParams.get("cursor") === "page2"
+          ? json({ items: [summary(2)], next_cursor: null })
+          : json({ items: [summary(1)], next_cursor: "page2" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/products");
+    await user.click(await screen.findByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByRole("link", { name: "Running Shoe 2" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Running Shoe 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
+  it("explains empty results, unknown categories and errors", async () => {
+    mockApi();
+    const { unmount } = renderApp("/products");
+    expect(await screen.findByText("No products match these filters.")).toBeInTheDocument();
+    unmount();
+
+    mockApi({ "GET /api/v1/products": () => problem(404, "category_not_found") });
+    renderApp("/products?category=nope");
+    expect(await screen.findByText("This category does not exist.")).toBeInTheDocument();
+  });
+
+  it("offers a retry when the API fails", async () => {
+    mockApi({ "GET /api/v1/products": () => problem(500, "server_error") });
+
+    renderApp("/products");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load products.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("product page", () => {
+  it("shows price, badge, credit and offers cheapest landed price first", async () => {
+    mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
+
+    renderApp("/products/shoe-1");
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Running Shoe 1");
+    // The headline price; the same amount also appears in the offer list and the chart.
+    expect(screen.getAllByText("Rs. 2,500")[0]).toHaveClass("text-3xl");
+    expect(screen.getByText("Lowest price in 30 days")).toBeInTheDocument();
+    expect(screen.getByText("Made in Nepal")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "white running shoes" })).toHaveAttribute(
+      "src",
+      IMAGE.url,
+    );
+    expect(screen.getByRole("link", { name: "Asha Photographer" })).toHaveAttribute(
+      "href",
+      IMAGE.credit_url,
+    );
+
+    const sellers = within(screen.getByRole("region", { name: "Compare 2 sellers" })).getAllByRole(
+      "listitem",
+    );
+    expect(sellers[0]).toHaveTextContent("Patan Mart");
+    expect(sellers[0]).toHaveTextContent("Best price");
+    expect(sellers[1]).toHaveTextContent("New Pasal");
+    expect(sellers[1]).toHaveTextContent("Rs. 2,400 + Rs. 150 delivery");
+    expect(sellers[1]).not.toHaveTextContent("Verified");
+
+    const chart = screen.getByRole("figure");
+    expect(within(chart).getByText("30-day high").nextSibling).toHaveTextContent("Rs. 2,800");
+  });
+
+  it("hides the badge when the price has not dropped", async () => {
+    mockApi({ "GET /api/v1/products/shoe-1": () => json({ ...DETAIL, lowest_in_30_days: false }) });
+
+    renderApp("/products/shoe-1");
+
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText("Lowest price in 30 days")).not.toBeInTheDocument();
+  });
+
+  it("shows a not-found message for a missing product", async () => {
+    mockApi({ "GET /api/v1/products/gone": () => problem(404, "product_not_found") });
+
+    renderApp("/products/gone");
+
+    expect(
+      await screen.findByText("This product does not exist or was removed."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to all products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  });
+
+  it("uses Nepali category names and digits in Nepali mode", async () => {
+    mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
+    await i18n.changeLanguage("ne");
+
+    renderApp("/products/shoe-1");
+
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByRole("link", { name: "पुरुष फेसन" })).toBeInTheDocument();
+    expect(screen.getAllByText("रु. २,५००")[0]).toHaveClass("text-3xl");
+  });
+});

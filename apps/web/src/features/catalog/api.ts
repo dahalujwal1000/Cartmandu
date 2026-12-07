@@ -1,0 +1,77 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+
+import {
+  api,
+  toApiError,
+  type Category,
+  type ProductDetail,
+  type ProductPage,
+  type ProductSort,
+} from "../../api/client";
+
+export interface ProductFilters {
+  category?: string;
+  sort?: ProductSort;
+  minPrice?: number; // paisa
+  maxPrice?: number; // paisa
+}
+
+export const PAGE_SIZE = 24;
+
+export function useCategories() {
+  return useQuery<Category[]>({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      // This endpoint declares no error body, so there is no problem detail to convert.
+      const { data, response } = await api.GET("/api/v1/categories");
+      if (!data) throw toApiError(undefined, response.status);
+      return data;
+    },
+    staleTime: 10 * 60 * 1000, // categories rarely change
+  });
+}
+
+export function useProducts(filters: ProductFilters, limit = PAGE_SIZE) {
+  return useInfiniteQuery<ProductPage>({
+    queryKey: ["products", filters, limit],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const { data, error, response } = await api.GET("/api/v1/products", {
+        params: {
+          query: {
+            category: filters.category,
+            sort: filters.sort,
+            min_price: filters.minPrice,
+            max_price: filters.maxPrice,
+            cursor: (pageParam as string | null) ?? undefined,
+            limit,
+          },
+        },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+}
+
+export function useProduct(slug: string) {
+  return useQuery<ProductDetail>({
+    queryKey: ["product", slug],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/v1/products/{slug}", {
+        params: { path: { slug } },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+  });
+}
+
+/** Category names come in English and (for top-level categories) Nepali. */
+export function categoryName(
+  category: { name_en: string; name_ne?: string | null },
+  language: string,
+): string {
+  return language.startsWith("ne") && category.name_ne ? category.name_ne : category.name_en;
+}

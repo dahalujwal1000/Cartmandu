@@ -146,7 +146,10 @@ describe("session", () => {
     renderApp("/");
     await screen.findByRole("link", { name: "Create account" });
 
-    expect(requests.map((r) => new URL(r.url).pathname)).toEqual(["/api/v1/health"]);
+    // The storefront loads products for everyone; auth endpoints must stay untouched.
+    const paths = requests.map((r) => new URL(r.url).pathname);
+    expect(paths).toContain("/api/v1/health");
+    expect(paths.filter((path) => path.startsWith("/api/v1/auth/"))).toEqual([]);
   });
 
   it("silently refreshes an expired access token", async () => {

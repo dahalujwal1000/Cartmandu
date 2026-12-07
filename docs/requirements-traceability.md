@@ -12,9 +12,9 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
 | R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login); others Planned |
 | R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
-| R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py` | Done (API; web pages pending) |
-| R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/product` | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py` | Done (API; web page pending) |
-| R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/integration/test_catalog.py` (`TestProductPage`) | Done (API; web page pending) |
+| R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
+| R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/catalog` (`PriceHistoryChart`) | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
+| R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/integration/test_catalog.py` (`TestProductPage`), `src/tests/catalog.test.tsx` | Done |
 | R8 | Search with autosuggest, filters, sorting | 2 | `search` | `features/storefront` | `tests/integration/test_search.py` | Planned |
 | R9 | Devanagari and Romanized matching (`juta` = `जुत्ता`) | 2 | `search` (transliteration table) | `features/storefront` | `tests/unit/test_transliteration.py` (fixed word list) | Planned |
 | R10 | Persistent cart, guest checkout | 2 | `cart`, `checkout` | `features/cart`, `features/checkout` | `tests/integration/test_cart.py` | Planned |
