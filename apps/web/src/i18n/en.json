@@ -258,6 +258,8 @@
     "none": "No saved addresses yet."
   },
   "checkout": {
+    "editCart": "Edit cart",
+    "deliveryAtReview": "Delivery for your address is added at the review step.",
     "title": "Checkout",
     "addressStep": "1. Delivery address",
     "reviewStep": "2. Review your order",

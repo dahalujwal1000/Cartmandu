@@ -74,7 +74,7 @@ export function ProductListPage() {
     : t("catalog.allProducts");
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full border px-3 py-1 text-sm ${
+    `inline-block whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${
       active
         ? "border-brand-700 bg-brand-700 text-white"
         : "border-stone-300 bg-white text-stone-700 hover:border-brand-600"
@@ -85,7 +85,7 @@ export function ProductListPage() {
       <h1 className="text-2xl font-bold text-brand-900">{title}</h1>
 
       <nav aria-label={t("catalog.categories")} className="space-y-2">
-        <ul className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <li>
             <Link
               to={categoryHref()}
@@ -109,7 +109,7 @@ export function ProductListPage() {
         </ul>
         {selected && (selected.top.children?.length ?? 0) > 0 && (
           <ul
-            className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
             aria-label={t("catalog.subcategories")}
           >
             {selected.top.children?.map((sub) => (
@@ -128,14 +128,14 @@ export function ProductListPage() {
       </nav>
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stone-200 bg-white p-3">
-        <label className="flex flex-col text-sm">
+        <label className="flex flex-col text-sm max-sm:w-full">
           <span className="text-stone-600">{t("catalog.sortBy")}</span>
           <select
             value={filters.sort}
             onChange={(e) =>
               update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
             }
-            className="mt-1 rounded-md border border-stone-300 px-2 py-1.5"
+            className="mt-1 rounded-md border border-stone-300 bg-white px-2 py-1.5"
           >
             {sorts.map((sort) => (
               <option key={sort} value={sort}>
@@ -148,9 +148,9 @@ export function ProductListPage() {
         <form
           key={`${params.get("min")}-${params.get("max")}`}
           onSubmit={applyPrice}
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-2 max-sm:w-full"
         >
-          <label className="flex flex-col text-sm">
+          <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
             <span className="text-stone-600">{t("catalog.minPrice")}</span>
             <input
               name="min"
@@ -158,10 +158,10 @@ export function ProductListPage() {
               min={0}
               inputMode="numeric"
               defaultValue={params.get("min") ?? ""}
-              className="mt-1 w-28 rounded-md border border-stone-300 px-2 py-1.5"
+              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 sm:w-28"
             />
           </label>
-          <label className="flex flex-col text-sm">
+          <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
             <span className="text-stone-600">{t("catalog.maxPrice")}</span>
             <input
               name="max"
@@ -169,12 +169,12 @@ export function ProductListPage() {
               min={0}
               inputMode="numeric"
               defaultValue={params.get("max") ?? ""}
-              className="mt-1 w-28 rounded-md border border-stone-300 px-2 py-1.5"
+              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 sm:w-28"
             />
           </label>
           <button
             type="submit"
-            className="rounded-md bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-900"
+            className="rounded-md bg-brand-700 px-4 py-1.5 text-sm font-medium leading-6 text-white hover:bg-brand-900"
           >
             {t("catalog.apply")}
           </button>

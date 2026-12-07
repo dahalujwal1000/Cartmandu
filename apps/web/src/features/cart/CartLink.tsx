@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 
+import { formatNumber } from "../../lib/money";
 import { useCart } from "./api";
 
 export function CartLink() {
   const { t, i18n } = useTranslation();
   const cart = useCart();
   const count = cart.data?.item_count ?? 0;
-  const shown = count > 99 ? "99+" : new Intl.NumberFormat(i18n.language).format(count);
+  const shown = count > 99 ? "99+" : formatNumber(count, i18n.language);
 
   return (
     <NavLink

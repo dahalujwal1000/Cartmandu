@@ -13,15 +13,16 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        {/* Phones: brand and controls on one row, search full width below. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 sm:py-3">
           <div className="flex items-center gap-5">
-            <Link to="/" className="text-lg font-bold text-brand-700">
+            <Link to="/" className="text-lg font-bold tracking-tight text-brand-700">
               {t("app.name")}
             </Link>
             <NavLink
               to="/products"
               className={({ isActive }) =>
-                `text-sm font-medium ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
+                `hidden text-sm font-medium sm:inline ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
               }
             >
               {t("catalog.allProducts")}
@@ -30,19 +31,28 @@ export function Layout() {
           <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:px-4">
             <SearchBox />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
+            <LanguageSwitcher />
             <CartLink />
             <AccountMenu />
-            <LanguageSwitcher />
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         <Outlet />
       </main>
-      <footer className="border-t border-stone-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-3 text-stone-600">
-          <ApiStatus />
+      <footer className="mt-8 border-t border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <span className="font-semibold text-brand-700">{t("app.name")}</span>
+            <span className="mx-2 text-stone-300" aria-hidden="true">
+              ·
+            </span>
+            {t("app.tagline")}
+          </p>
+          <div className="text-xs text-stone-500">
+            <ApiStatus />
+          </div>
         </div>
       </footer>
     </div>

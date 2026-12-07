@@ -11,10 +11,18 @@ export function HomePage() {
   const categories = useCategories();
 
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <h1 className="text-2xl font-bold text-brand-900 sm:text-3xl">{t("app.name")}</h1>
-        <p className="text-lg text-stone-700">{t("app.tagline")}</p>
+    <div className="space-y-10 sm:space-y-12">
+      <section className="rounded-xl border border-brand-100 bg-brand-50 px-5 py-7 sm:px-8 sm:py-10">
+        <h1 className="text-3xl font-bold tracking-tight text-brand-900 sm:text-4xl">
+          {t("app.name")}
+        </h1>
+        <p className="mt-2 max-w-xl text-lg text-stone-700 text-pretty">{t("app.tagline")}</p>
+        <Link
+          to="/products"
+          className="mt-5 inline-block rounded-md bg-brand-700 px-4 py-2.5 font-medium text-white hover:bg-brand-900"
+        >
+          {t("cart.browse")}
+        </Link>
       </section>
 
       {categories.data && categories.data.length > 0 && (
@@ -27,7 +35,7 @@ export function HomePage() {
               <li key={cat.slug}>
                 <Link
                   to={`/products?category=${cat.slug}`}
-                  className="flex h-full items-center rounded-md border border-stone-200 bg-white px-3 py-2 text-sm hover:border-brand-600 hover:text-brand-700"
+                  className="flex h-full min-h-11 items-center rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm leading-snug hover:border-brand-600 hover:text-brand-700"
                 >
                   {categoryName(cat, i18n.language)}
                 </Link>
@@ -49,11 +57,11 @@ export function HomePage() {
         <ProductGrid filters={{ sort: "newest" }} limit={8} paged={false} />
       </section>
 
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <ul className="grid divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {TRUST_POINTS.map((key) => (
-          <li key={key} className="rounded-lg border border-stone-200 bg-white p-4">
-            <h2 className="font-semibold">{t(`home.trust.${key}Title`)}</h2>
-            <p className="mt-1 text-sm text-stone-600">{t(`home.trust.${key}Body`)}</p>
+          <li key={key} className="p-5">
+            <h2 className="font-semibold text-stone-900">{t(`home.trust.${key}Title`)}</h2>
+            <p className="mt-1 text-sm text-stone-600 text-pretty">{t(`home.trust.${key}Body`)}</p>
           </li>
         ))}
       </ul>

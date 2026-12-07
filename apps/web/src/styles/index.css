@@ -4,11 +4,55 @@
   --font-sans: "Noto Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
   --color-brand-50: #f0fdfa;
   --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
   --color-brand-600: #0d9488;
   --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
   --color-brand-900: #134e4a;
 }
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-color: var(--color-stone-300) transparent;
+  }
+
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+
+  /* Radios and checkboxes take the brand colour instead of the browser's blue. */
+  input[type="radio"],
+  input[type="checkbox"] {
+    accent-color: var(--color-brand-700);
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* One keyboard focus ring everywhere; mouse clicks do not show it. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  a,
+  button {
+    text-underline-offset: 3px;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Prices line up in columns. */
+@utility money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

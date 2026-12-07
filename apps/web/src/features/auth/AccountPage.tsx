@@ -1,16 +1,29 @@
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 
 import { AddressBook } from "../checkout/AddressBook";
-import { useCurrentUser } from "./api";
+import { useCurrentUser, useLogout } from "./api";
 
 export function AccountPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { data: user } = useCurrentUser();
+  const logout = useLogout();
   if (!user) return null; // RequireRole guarantees a user
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("account.title")}</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">{t("account.title")}</h1>
+        <button
+          type="button"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/") })}
+          className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:border-stone-400 hover:text-stone-900 disabled:opacity-60"
+        >
+          {t("auth.logout")}
+        </button>
+      </div>
       <dl className="grid gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:grid-cols-2">
         <div>
           <dt className="text-sm text-stone-500">{t("auth.fields.fullName")}</dt>
