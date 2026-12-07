@@ -162,5 +162,133 @@
     "resultsFor": "Results for “{{q}}”",
     "noResults": "No products found for “{{q}}”. Try another word or spelling.",
     "partialMatch": "No product matched every word, so these match some of them."
+  },
+  "cart": {
+    "title": "Your cart",
+    "linkLabel_one": "Cart, {{count}} item",
+    "linkLabel_other": "Cart, {{count}} items",
+    "itemCount_one": "({{count}} item)",
+    "itemCount_other": "({{count}} items)",
+    "empty": "Your cart is empty.",
+    "browse": "Browse products",
+    "add": "Add to cart",
+    "adding": "Adding…",
+    "added": "Added to your cart.",
+    "view": "View cart",
+    "summary": "Order summary",
+    "subtotal": "Items",
+    "delivery": "Delivery",
+    "total": "Total",
+    "deliveryNote": "Delivery shown is each seller's base fee. The fee for your area is worked out at checkout.",
+    "checkout": "Proceed to checkout",
+    "fixIssues": "Fix the items marked above to continue to checkout.",
+    "fromSeller": "Items from {{seller}}",
+    "shipsFrom": "Ships from {{district}}",
+    "quantity": "Qty",
+    "remove": "Remove",
+    "removeItem": "Remove {{name}}",
+    "issues": {
+      "unavailable": "No longer sold. Remove it to continue.",
+      "outOfStock": "Out of stock. Remove it to continue.",
+      "exceedsStock_one": "Only {{count}} left. Lower the quantity.",
+      "exceedsStock_other": "Only {{count}} left. Lower the quantity."
+    },
+    "errors": {
+      "stock": "Not enough stock for that quantity.",
+      "unavailable": "This offer is no longer available.",
+      "quantityLimit": "You can buy up to 10 of one item.",
+      "full": "Your cart is full. Remove something first.",
+      "itemGone": "That item was already removed. Refresh the page.",
+      "buyersOnly": "Only buyer accounts can shop. Sign in with a buyer account.",
+      "rateLimited": "Too many changes at once. Wait a moment and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "Cannot reach the server. Check your connection."
+    },
+    "freeDelivery": "Free delivery"
+  },
+  "delivery": {
+    "deliverTo": "Deliver to",
+    "chooseDistrict": "Choose district",
+    "noCod": "No cash on delivery"
+  },
+  "address": {
+    "fields": {
+      "recipient": "Recipient's name",
+      "phone": "Mobile number",
+      "province": "Province",
+      "district": "District",
+      "municipality": "Municipality / Rural municipality",
+      "ward": "Ward no.",
+      "tole": "Tole / Chowk",
+      "landmark": "Nearest landmark"
+    },
+    "hints": {
+      "municipality": "e.g. Pokhara Metropolitan City",
+      "tole": "e.g. Lakeside, Pulchowk",
+      "landmark": "Something a rider can ask for: “Opposite Bhatbhateni, blue gate”"
+    },
+    "chooseProvince": "Choose province",
+    "provinceFirst": "Choose a province first",
+    "validation": {
+      "name": "Enter the recipient's name",
+      "phone": "Enter a 10-digit mobile number starting with 9",
+      "province": "Choose a province",
+      "district": "Choose a district",
+      "municipality": "Enter the municipality",
+      "ward": "Ward numbers run from 1 to 35",
+      "tooLong": "This is too long"
+    },
+    "quality": {
+      "title": "Riders find you faster with these:",
+      "missing_ward": "Add your ward number.",
+      "missing_tole": "Add your Tole or Chowk.",
+      "missing_landmark": "Add a nearby landmark.",
+      "short_landmark": "Describe the landmark a little more."
+    },
+    "municipalityWard": "{{municipality}}-{{ward}}",
+    "near": "Landmark: {{landmark}}",
+    "default": "Default address",
+    "makeDefault": "Make default",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add": "Add address",
+    "save": "Save address",
+    "cancel": "Cancel",
+    "bookTitle": "Saved addresses",
+    "none": "No saved addresses yet."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "addressStep": "1. Delivery address",
+    "reviewStep": "2. Review your order",
+    "paymentStep": "Payment method",
+    "guestNote": "You are checking out as a guest.",
+    "signIn": "Sign in to use saved addresses",
+    "savedAddresses": "Saved addresses",
+    "newAddress": "Deliver to a new address",
+    "saveAddress": "Save this address to my account",
+    "continue": "Continue",
+    "deliveringTo": "Delivering to",
+    "backToCart": "Back to cart",
+    "shipment": "Shipment {{n}} · {{seller}}",
+    "arrivesOn": "Arrives {{date}}",
+    "arrivesBetween": "Arrives {{from}} to {{to}}",
+    "deliveryFrom": "Delivery from {{district}}",
+    "payment": {
+      "cod": "Cash on delivery",
+      "esewa": "eSewa",
+      "khalti": "Khalti",
+      "codNotOffered": "Not offered by every seller in this order",
+      "codNotInArea": "Not available in your district",
+      "comingSoon": "Coming soon"
+    },
+    "placeOrder": "Place order",
+    "placeOrderSoon": "Placing orders opens in the next release. This demo stops before payment.",
+    "errors": {
+      "cartNotReady": "Your cart is empty or has items that need attention.",
+      "addressGone": "That address no longer exists. Choose another.",
+      "addressLimit": "You can save up to 10 addresses. Delete one first.",
+      "validation": "Some address details are invalid. Check the form."
+    }
   }
 }

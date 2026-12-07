@@ -11,7 +11,9 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import register_middleware
 from app.modules.auth.router import router as auth_router
+from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
+from app.modules.checkout.router import router as checkout_router
 from app.modules.health.router import router as health_router
 from app.modules.search.router import router as search_router
 
@@ -19,7 +21,14 @@ API_PREFIX = "/api/v1"
 
 # Every API router is mounted from this list. Declare auth on routes or in the APIRouter
 # constructor, never as include-time dependencies, so tests/integration/test_rbac.py sees them.
-API_ROUTERS: list[APIRouter] = [health_router, auth_router, catalog_router, search_router]
+API_ROUTERS: list[APIRouter] = [
+    health_router,
+    auth_router,
+    catalog_router,
+    search_router,
+    cart_router,
+    checkout_router,
+]
 
 
 def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:

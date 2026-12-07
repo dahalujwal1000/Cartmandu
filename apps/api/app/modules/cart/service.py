@@ -1,0 +1,275 @@
+"""Cart rules: guest and buyer carts, stock and quantity limits, merging on sign-in.
+
+Prices are never stored in the cart: every view reads the live offer, so the buyer always sees
+the current price and stock. Other modules use this service, never the cart repository.
+"""
+
+import hashlib
+import secrets
+import uuid
+from dataclasses import dataclass
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import ConflictError, NotFoundError
+from app.modules.cart import repository
+from app.modules.cart.models import Cart, CartItem
+from app.modules.cart.schemas import (
+    MAX_QUANTITY,
+    CartIssue,
+    CartItemResponse,
+    CartResponse,
+    CartSellerGroup,
+)
+from app.modules.catalog import service as catalog_service
+from app.modules.users import service as users_service
+
+MAX_LINES = 30
+
+
+class CartItemNotFoundError(NotFoundError):
+    code = "cart_item_not_found"
+    title = "This item is no longer in your cart"
+
+
+class OfferUnavailableError(ConflictError):
+    code = "offer_unavailable"
+    title = "This offer is no longer available"
+
+
+class InsufficientStockError(ConflictError):
+    code = "insufficient_stock"
+    title = "Not enough stock"
+
+
+class QuantityLimitError(ConflictError):
+    code = "quantity_limit"
+    title = f"You can buy up to {MAX_QUANTITY} of one item"
+
+
+class CartFullError(ConflictError):
+    code = "cart_full"
+    title = f"Your cart can hold up to {MAX_LINES} different items"
+
+
+@dataclass(frozen=True)
+class Shopper:
+    """Who owns the cart: a signed-in buyer, or a guest browser holding a cart token."""
+
+    user_id: uuid.UUID | None = None
+    guest_token: str | None = None
+
+
+def new_guest_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _find(session: Session, shopper: Shopper) -> Cart | None:
+    if shopper.user_id is not None:
+        return repository.get_by_user(session, shopper.user_id)
+    if shopper.guest_token:
+        return repository.get_by_token_hash(session, hash_token(shopper.guest_token))
+    return None
+
+
+def _get_or_create(session: Session, shopper: Shopper) -> tuple[Cart, str | None]:
+    """The shopper's cart, creating it if needed. Returns a new guest token when one was issued.
+
+    A guest whose token matches no cart gets a fresh server-generated token: client-chosen
+    tokens are never trusted as cart keys.
+    """
+    cart = _find(session, shopper)
+    if cart is not None:
+        return cart, None
+    if shopper.user_id is not None:
+        cart = Cart(user_id=shopper.user_id)
+        try:
+            repository.add(session, cart)
+        except IntegrityError:  # a parallel request created it first
+            session.rollback()
+            existing = repository.get_by_user(session, shopper.user_id)
+            assert existing is not None  # noqa: S101
+            return existing, None
+        return cart, None
+    token = new_guest_token()
+    cart = Cart(session_token_hash=hash_token(token))
+    repository.add(session, cart)
+    return cart, token
+
+
+def _check_quantity(quantity: int, info: catalog_service.OfferInfo) -> None:
+    if not info.purchasable:
+        raise OfferUnavailableError()
+    if quantity > MAX_QUANTITY:
+        raise QuantityLimitError()
+    if info.stock == 0:
+        raise InsufficientStockError("This item is out of stock.")
+    if quantity > info.stock:
+        raise InsufficientStockError(f"Only {info.stock} left in stock.")
+
+
+def _offer(session: Session, offer_id: uuid.UUID) -> catalog_service.OfferInfo:
+    info = catalog_service.get_offer_infos(session, [offer_id]).get(offer_id)
+    if info is None:
+        raise OfferUnavailableError()
+    return info
+
+
+def _item(cart: Cart | None, item_id: uuid.UUID) -> CartItem:
+    item = next((i for i in cart.items if i.id == item_id), None) if cart else None
+    if item is None:
+        raise CartItemNotFoundError()
+    return item
+
+
+def view(session: Session, shopper: Shopper) -> CartResponse:
+    return _build(session, _find(session, shopper))
+
+
+def add_item(
+    session: Session, shopper: Shopper, offer_id: uuid.UUID, quantity: int
+) -> tuple[CartResponse, str | None]:
+    """Add an offer, or raise the quantity if it is already in the cart."""
+    info = _offer(session, offer_id)
+    cart, new_token = _get_or_create(session, shopper)
+    existing = next((i for i in cart.items if i.offer_id == offer_id), None)
+    total = quantity + (existing.quantity if existing else 0)
+    _check_quantity(total, info)
+    if existing is not None:
+        existing.quantity = total
+    else:
+        if len(cart.items) >= MAX_LINES:
+            raise CartFullError()
+        cart.items.append(CartItem(offer_id=offer_id, quantity=quantity))
+    session.commit()
+    return _build(session, cart), new_token
+
+
+def update_item(
+    session: Session, shopper: Shopper, item_id: uuid.UUID, quantity: int
+) -> CartResponse:
+    cart = _find(session, shopper)
+    item = _item(cart, item_id)
+    _check_quantity(quantity, _offer(session, item.offer_id))
+    item.quantity = quantity
+    session.commit()
+    return _build(session, cart)
+
+
+def remove_item(session: Session, shopper: Shopper, item_id: uuid.UUID) -> CartResponse:
+    cart = _find(session, shopper)
+    item = _item(cart, item_id)
+    assert cart is not None  # noqa: S101 - _item raised otherwise
+    cart.items.remove(item)
+    session.commit()
+    return _build(session, cart)
+
+
+def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> None:
+    """Move a guest cart into the buyer's cart after sign-in, then delete the guest cart.
+
+    Quantities of the same offer are added, capped at the per-item limit and the stock left,
+    so merging never creates a line the buyer could not have added by hand.
+    """
+    guest = repository.get_by_token_hash(session, hash_token(guest_token))
+    if guest is None:
+        return
+    cart, _ = _get_or_create(session, Shopper(user_id=user_id))
+    infos = catalog_service.get_offer_infos(session, [i.offer_id for i in guest.items])
+    for guest_item in guest.items:
+        info = infos.get(guest_item.offer_id)
+        if info is None or not info.purchasable:
+            continue
+        existing = next((i for i in cart.items if i.offer_id == guest_item.offer_id), None)
+        wanted = guest_item.quantity + (existing.quantity if existing else 0)
+        quantity = min(wanted, MAX_QUANTITY, max(info.stock, 1))
+        if existing is not None:
+            existing.quantity = quantity
+        elif len(cart.items) < MAX_LINES:
+            cart.items.append(CartItem(offer_id=guest_item.offer_id, quantity=quantity))
+    repository.delete(session, guest)
+    session.commit()
+
+
+def _issue(info: catalog_service.OfferInfo | None, quantity: int) -> CartIssue | None:
+    if info is None or not info.purchasable:
+        return "unavailable"
+    if info.stock == 0:
+        return "out_of_stock"
+    if quantity > info.stock:
+        return "exceeds_stock"
+    return None
+
+
+def _build(session: Session, cart: Cart | None) -> CartResponse:
+    items = list(cart.items) if cart else []
+    infos = catalog_service.get_offer_infos(session, [i.offer_id for i in items])
+    sellers = users_service.get_seller_summaries(
+        session, list({info.seller_id for info in infos.values()})
+    )
+
+    lines: dict[uuid.UUID, list[CartItemResponse]] = {}
+    for item in items:
+        info = infos.get(item.offer_id)
+        if info is None:  # offers are never deleted, but stay safe
+            continue
+        issue = _issue(info, item.quantity)
+        line_total = (
+            0 if issue in ("unavailable", "out_of_stock") else info.price_paisa * item.quantity
+        )
+        lines.setdefault(info.seller_id, []).append(
+            CartItemResponse(
+                id=item.id,
+                offer_id=item.offer_id,
+                product_slug=info.product_slug,
+                name_en=info.name_en,
+                name_ne=info.name_ne,
+                image=info.image,
+                variant_attributes=info.variant_attributes,
+                unit_price_paisa=info.price_paisa,
+                quantity=item.quantity,
+                line_total_paisa=line_total,
+                max_quantity=max(0, min(info.stock, MAX_QUANTITY)),
+                cod_available=info.cod_available,
+                delivery_days_min=info.delivery_days_min,
+                delivery_days_max=info.delivery_days_max,
+                issue=issue,
+            )
+        )
+
+    groups = []
+    for seller_id, group_items in lines.items():
+        seller = sellers.get(seller_id)
+        fees = [
+            infos[i.offer_id].delivery_fee_paisa
+            for i in group_items
+            if i.issue not in ("unavailable", "out_of_stock")
+        ]
+        groups.append(
+            CartSellerGroup(
+                seller_id=seller_id,
+                seller_name=seller.business_name if seller else "Unknown seller",
+                seller_verified=seller.verified if seller else False,
+                ships_from_district=seller.ships_from_district if seller else None,
+                items=group_items,
+                subtotal_paisa=sum(i.line_total_paisa for i in group_items),
+                delivery_fee_paisa=max(fees, default=0),
+            )
+        )
+
+    subtotal = sum(g.subtotal_paisa for g in groups)
+    delivery = sum(g.delivery_fee_paisa for g in groups)
+    all_items = [i for g in groups for i in g.items]
+    return CartResponse(
+        groups=groups,
+        item_count=sum(i.quantity for i in all_items),
+        subtotal_paisa=subtotal,
+        delivery_fee_paisa=delivery,
+        total_paisa=subtotal + delivery,
+        can_checkout=bool(all_items) and all(i.issue is None for i in all_items),
+    )

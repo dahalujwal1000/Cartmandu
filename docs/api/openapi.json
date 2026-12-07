@@ -452,10 +452,1012 @@
           }
         }
       }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "The current buyer's or guest's cart, priced live",
+        "operationId": "get_cart_api_v1_cart_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Add an offer to the cart (adds to the quantity if already there)",
+        "operationId": "add_item_api_v1_cart_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Change a line's quantity",
+        "operationId": "update_item_api_v1_cart_items__item_id__patch",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Remove a line from the cart",
+        "operationId": "remove_item_api_v1_cart_items__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/locations": {
+      "get": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Provinces and their districts, for address forms",
+        "operationId": "list_locations_api_v1_locations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/delivery/estimate": {
+      "get": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Delivery days, fee and COD for offers shipped to a district",
+        "operationId": "delivery_estimate_api_v1_delivery_estimate_get",
+        "parameters": [
+          {
+            "name": "district",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "title": "District"
+            }
+          },
+          {
+            "name": "offer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 20,
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryEstimateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "The buyer's saved addresses, default first",
+        "operationId": "list_addresses_api_v1_addresses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AddressResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Addresses Api V1 Addresses Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Save an address",
+        "operationId": "create_address_api_v1_addresses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/addresses/{address_id}": {
+      "put": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Replace a saved address",
+        "operationId": "update_address_api_v1_addresses__address_id__put",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Address Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAddressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Delete a saved address",
+        "operationId": "delete_address_api_v1_addresses__address_id__delete",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Address Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checkout/quote": {
+      "post": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Price the cart for an address: shipments, delivery dates, totals, payment options",
+        "operationId": "checkout_quote_api_v1_checkout_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuote"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AddItemRequest": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id"
+        ],
+        "title": "AddItemRequest"
+      },
+      "AddressInput": {
+        "properties": {
+          "recipient_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Recipient Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "description": "Nepali mobile number, 98XXXXXXXX (synthetic in demos)"
+          },
+          "province": {
+            "type": "string",
+            "title": "Province"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Municipality"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 35.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          },
+          "tole": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tole",
+            "description": "Tole or Chowk"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark",
+            "description": "e.g. 'Opposite Bhatbhateni, blue gate'"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.5,
+                "minimum": 26.3
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 88.3,
+                "minimum": 80.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_name",
+          "phone",
+          "province",
+          "district",
+          "municipality"
+        ],
+        "title": "AddressInput",
+        "description": "Province → district → municipality → ward → Tole/Chowk → nearest landmark."
+      },
+      "AddressResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "province": {
+            "type": "string",
+            "title": "Province"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "title": "Municipality"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          },
+          "tole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tole"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "missing_ward",
+                "missing_tole",
+                "missing_landmark",
+                "short_landmark"
+              ]
+            },
+            "type": "array",
+            "title": "Quality Flags",
+            "description": "Hints for the rider's sake: a missing ward or landmark is allowed but flagged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "recipient_name",
+          "phone",
+          "province",
+          "district",
+          "municipality",
+          "ward",
+          "tole",
+          "landmark",
+          "lat",
+          "lng",
+          "is_default",
+          "quality_flags"
+        ],
+        "title": "AddressResponse"
+      },
+      "AddressSnapshot": {
+        "properties": {
+          "recipient_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Recipient Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "description": "Nepali mobile number, 98XXXXXXXX (synthetic in demos)"
+          },
+          "province": {
+            "type": "string",
+            "title": "Province"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Municipality"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 35.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          },
+          "tole": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tole",
+            "description": "Tole or Chowk"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark",
+            "description": "e.g. 'Opposite Bhatbhateni, blue gate'"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "missing_ward",
+                "missing_tole",
+                "missing_landmark",
+                "short_landmark"
+              ]
+            },
+            "type": "array",
+            "title": "Quality Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_name",
+          "phone",
+          "province",
+          "district",
+          "municipality",
+          "quality_flags"
+        ],
+        "title": "AddressSnapshot"
+      },
+      "CartItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
+          "unit_price_paisa": {
+            "type": "integer",
+            "title": "Unit Price Paisa"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "line_total_paisa": {
+            "type": "integer",
+            "title": "Line Total Paisa"
+          },
+          "max_quantity": {
+            "type": "integer",
+            "title": "Max Quantity",
+            "description": "Most this line can hold: stock, capped at 10"
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available"
+          },
+          "delivery_days_min": {
+            "type": "integer",
+            "title": "Delivery Days Min"
+          },
+          "delivery_days_max": {
+            "type": "integer",
+            "title": "Delivery Days Max"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unavailable",
+                  "out_of_stock",
+                  "exceeds_stock"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue",
+            "description": "unavailable: withdrawn; out_of_stock; exceeds_stock: lower the quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "offer_id",
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "image",
+          "variant_attributes",
+          "unit_price_paisa",
+          "quantity",
+          "line_total_paisa",
+          "max_quantity",
+          "cod_available",
+          "delivery_days_min",
+          "delivery_days_max"
+        ],
+        "title": "CartItemResponse"
+      },
+      "CartResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CartSellerGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count",
+            "description": "Total quantity across all lines"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "can_checkout": {
+            "type": "boolean",
+            "title": "Can Checkout",
+            "description": "Has items and none of them has an issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "item_count",
+          "subtotal_paisa",
+          "delivery_fee_paisa",
+          "total_paisa",
+          "can_checkout"
+        ],
+        "title": "CartResponse"
+      },
+      "CartSellerGroup": {
+        "properties": {
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "seller_verified": {
+            "type": "boolean",
+            "title": "Seller Verified"
+          },
+          "ships_from_district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships From District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa",
+            "description": "One shipment per seller: the highest delivery fee among its items, before any area surcharge (shown at checkout)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "seller_name",
+          "seller_verified",
+          "ships_from_district",
+          "items",
+          "subtotal_paisa",
+          "delivery_fee_paisa"
+        ],
+        "title": "CartSellerGroup"
+      },
       "CategoryRef": {
         "properties": {
           "slug": {
@@ -528,6 +1530,96 @@
           "name_ne"
         ],
         "title": "CategoryResponse"
+      },
+      "CheckoutQuote": {
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/AddressSnapshot"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentQuote"
+            },
+            "type": "array",
+            "title": "Shipments"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "payment_options": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOption"
+            },
+            "type": "array",
+            "title": "Payment Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "shipments",
+          "subtotal_paisa",
+          "delivery_fee_paisa",
+          "total_paisa",
+          "payment_options"
+        ],
+        "title": "CheckoutQuote"
+      },
+      "DeliveryEstimateResponse": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/OfferEstimate"
+            },
+            "type": "array",
+            "title": "Estimates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "district",
+          "estimates"
+        ],
+        "title": "DeliveryEstimateResponse"
+      },
+      "DistrictList": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "type": "string",
+            "title": "Name Ne"
+          },
+          "districts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Districts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "name_ne",
+          "districts"
+        ],
+        "title": "DistrictList"
       },
       "HTTPValidationError": {
         "properties": {
@@ -622,6 +1714,22 @@
         ],
         "title": "ImageResponse"
       },
+      "LocationsResponse": {
+        "properties": {
+          "provinces": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictList"
+            },
+            "type": "array",
+            "title": "Provinces"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provinces"
+        ],
+        "title": "LocationsResponse"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -642,6 +1750,44 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "OfferEstimate": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/Zone"
+          },
+          "days_min": {
+            "type": "integer",
+            "title": "Days Min"
+          },
+          "days_max": {
+            "type": "integer",
+            "title": "Days Max"
+          },
+          "fee_paisa": {
+            "type": "integer",
+            "title": "Fee Paisa"
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "zone",
+          "days_min",
+          "days_max",
+          "fee_paisa",
+          "cod_available"
+        ],
+        "title": "OfferEstimate"
       },
       "OfferResponse": {
         "properties": {
@@ -707,6 +1853,45 @@
           "delivery_days_max"
         ],
         "title": "OfferResponse"
+      },
+      "PaymentOption": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "esewa",
+              "khalti"
+            ],
+            "title": "Method"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cod_not_offered",
+                  "cod_not_in_area",
+                  "coming_soon"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "available"
+        ],
+        "title": "PaymentOption"
       },
       "PricePoint": {
         "properties": {
@@ -1018,6 +2203,35 @@
         "title": "ProductSummary",
         "description": "One card in a product list."
       },
+      "QuoteRequest": {
+        "properties": {
+          "address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Id"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "QuoteRequest",
+        "description": "Either a saved address (signed-in buyers) or a typed one (guests, or a one-off)."
+      },
       "ReadinessResponse": {
         "properties": {
           "status": {
@@ -1106,6 +2320,120 @@
         ],
         "title": "RegisterRequest"
       },
+      "SaveAddressRequest": {
+        "properties": {
+          "recipient_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Recipient Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "description": "Nepali mobile number, 98XXXXXXXX (synthetic in demos)"
+          },
+          "province": {
+            "type": "string",
+            "title": "Province"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "municipality": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Municipality"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 35.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          },
+          "tole": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tole",
+            "description": "Tole or Chowk"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark",
+            "description": "e.g. 'Opposite Bhatbhateni, blue gate'"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.5,
+                "minimum": 26.3
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 88.3,
+                "minimum": 80.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipient_name",
+          "phone",
+          "province",
+          "district",
+          "municipality"
+        ],
+        "title": "SaveAddressRequest"
+      },
       "SellerProfileResponse": {
         "properties": {
           "business_name": {
@@ -1131,6 +2459,85 @@
           "rejected"
         ],
         "title": "SellerVerificationStatus"
+      },
+      "ShipmentQuote": {
+        "properties": {
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "seller_verified": {
+            "type": "boolean",
+            "title": "Seller Verified"
+          },
+          "ships_from_district": {
+            "type": "string",
+            "title": "Ships From District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/Zone"
+          },
+          "days_min": {
+            "type": "integer",
+            "title": "Days Min"
+          },
+          "days_max": {
+            "type": "integer",
+            "title": "Days Max"
+          },
+          "earliest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Date",
+            "description": "Kathmandu calendar date"
+          },
+          "latest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Date"
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_id",
+          "seller_name",
+          "seller_verified",
+          "ships_from_district",
+          "items",
+          "subtotal_paisa",
+          "delivery_fee_paisa",
+          "zone",
+          "days_min",
+          "days_max",
+          "earliest_date",
+          "latest_date",
+          "cod_available"
+        ],
+        "title": "ShipmentQuote"
       },
       "SuggestProduct": {
         "properties": {
@@ -1205,6 +2612,21 @@
           "products"
         ],
         "title": "SuggestResponse"
+      },
+      "UpdateItemRequest": {
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "UpdateItemRequest"
       },
       "UserResponse": {
         "properties": {
@@ -1342,6 +2764,16 @@
           "offers"
         ],
         "title": "VariantResponse"
+      },
+      "Zone": {
+        "type": "string",
+        "enum": [
+          "local",
+          "city",
+          "hill",
+          "remote"
+        ],
+        "title": "Zone"
       }
     }
   }

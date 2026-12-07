@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import create_app, iter_api_routes
-from app.modules.auth.dependencies import get_current_user, require_roles
+from app.modules.auth.dependencies import get_current_user, get_shopper, require_roles
 from app.modules.users.service import User, UserRole
 from tests.factories.users import csrf_headers, login, make_user
 
@@ -28,6 +28,19 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/products"),
     ("GET", "/api/v1/products/{slug}"),
     ("GET", "/api/v1/search/suggest"),
+    # Address form data and delivery estimates are shown on public product pages.
+    ("GET", "/api/v1/locations"),
+    ("GET", "/api/v1/delivery/estimate"),
+}
+
+# Routes a guest may use (cart, checkout quote). They must depend on `get_shopper`, which
+# applies every signed-in check (token, CSRF, buyer role) whenever a session cookie is present.
+GUEST_ROUTES = {
+    ("GET", "/api/v1/cart"),
+    ("POST", "/api/v1/cart/items"),
+    ("PATCH", "/api/v1/cart/items/{item_id}"),
+    ("DELETE", "/api/v1/cart/items/{item_id}"),
+    ("POST", "/api/v1/checkout/quote"),
 }
 
 
@@ -44,10 +57,19 @@ def test_every_non_public_route_requires_authentication() -> None:
     unprotected = [
         f"{method} {path}"
         for method, path, route in iter_api_routes()
-        if (method, path) not in PUBLIC_ROUTES and get_current_user not in _calls(route.dependant)
+        if (method, path) not in PUBLIC_ROUTES | GUEST_ROUTES
+        and get_current_user not in _calls(route.dependant)
     ]
 
     assert unprotected == [], f"Routes missing an auth dependency: {unprotected}"
+
+
+def test_guest_routes_use_the_shopper_check() -> None:
+    routes = {(method, path): route for method, path, route in iter_api_routes()}
+
+    missing = [key for key in GUEST_ROUTES if get_shopper not in _calls(routes[key].dependant)]
+
+    assert missing == []
 
 
 def test_route_registry_covers_every_documented_endpoint() -> None:
@@ -62,7 +84,7 @@ def test_route_registry_covers_every_documented_endpoint() -> None:
 
 
 def test_public_allow_list_has_no_stale_entries() -> None:
-    assert {(method, path) for method, path, _ in iter_api_routes()} >= PUBLIC_ROUTES
+    assert {(method, path) for method, path, _ in iter_api_routes()} >= PUBLIC_ROUTES | GUEST_ROUTES
 
 
 # --- role isolation, using probe routes guarded the same way real endpoints will be -----------

@@ -44,6 +44,7 @@ class EmailAlreadyRegisteredError(ConflictError):
 class SellerDetails:
     business_name: str
     pan_vat_number: str
+    ships_from_district: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class SellerSummary:
     user_id: uuid.UUID
     business_name: str
     verified: bool
+    ships_from_district: str | None = None
 
 
 def normalize_email(email: str) -> str:
@@ -96,7 +98,9 @@ def create_user(
     )
     if seller is not None:
         user.seller_profile = SellerProfile(
-            business_name=seller.business_name, pan_vat_number=seller.pan_vat_number
+            business_name=seller.business_name,
+            pan_vat_number=seller.pan_vat_number,
+            ships_from_district=seller.ships_from_district,
         )
     try:
         repository.add(session, user)
@@ -118,9 +122,17 @@ def get_seller_summaries(
             user_id=profile.user_id,
             business_name=profile.business_name,
             verified=profile.verification_status is SellerVerificationStatus.VERIFIED,
+            ships_from_district=profile.ships_from_district,
         )
         for profile in repository.get_seller_profiles(session, user_ids)
     }
+
+
+def set_ships_from(user: User, district: str | None) -> None:
+    """Used by the catalogue import to keep a seller's dispatch district up to date."""
+    if user.seller_profile is None:
+        raise ValueError("user has no seller profile")
+    user.seller_profile.ships_from_district = district
 
 
 def mark_seller_verified(user: User) -> None:

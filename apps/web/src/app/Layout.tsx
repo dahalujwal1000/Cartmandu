@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { ApiStatus } from "../components/ApiStatus";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { AccountMenu } from "../features/auth/AccountMenu";
+import { CartLink } from "../features/cart/CartLink";
 import { SearchBox } from "../features/search/SearchBox";
 
 export function Layout() {
@@ -30,6 +31,7 @@ export function Layout() {
             <SearchBox />
           </div>
           <div className="flex items-center gap-3">
+            <CartLink />
             <AccountMenu />
             <LanguageSwitcher />
           </div>

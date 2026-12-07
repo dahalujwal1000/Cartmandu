@@ -7,14 +7,21 @@ allow-list does not depend on `get_current_user`.
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.errors import NotAuthenticatedError, PermissionDeniedError
 from app.core.security import tokens_match
 from app.modules.auth import service as auth_service
-from app.modules.auth.cookies import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER
+from app.modules.auth.cookies import (
+    ACCESS_COOKIE,
+    CART_COOKIE,
+    CSRF_COOKIE,
+    CSRF_HEADER,
+    clear_cart_cookie,
+)
+from app.modules.cart import service as cart_service
 from app.modules.users.service import User, UserRole
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -41,6 +48,35 @@ def get_current_user(request: Request, session: DbSession) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+class BuyersOnlyError(PermissionDeniedError):
+    code = "buyers_only"
+    title = "Only buyer accounts can shop. Sign in with a buyer account to continue."
+
+
+def get_shopper(request: Request, response: Response, session: DbSession) -> cart_service.Shopper:
+    """For endpoints open to guests (cart, checkout quote). The ONLY other way past default deny.
+
+    - Signed in: the same checks as `get_current_user` (token, CSRF), and the role must be buyer.
+      A guest cart left in this browser is merged into the buyer's cart and its cookie cleared.
+    - Not signed in: a guest, identified by the cart cookie if it has one.
+    `test_rbac.py` lists these routes in GUEST_ROUTES and checks they depend on this function.
+    """
+    guest_token = request.cookies.get(CART_COOKIE)
+    if not request.cookies.get(ACCESS_COOKIE):
+        return cart_service.Shopper(guest_token=guest_token)
+
+    user = get_current_user(request, session)
+    if user.role is not UserRole.BUYER:
+        raise BuyersOnlyError()
+    if guest_token:
+        cart_service.merge_guest_cart(session, user.id, guest_token)
+        clear_cart_cookie(response, get_settings())
+    return cart_service.Shopper(user_id=user.id)
+
+
+CurrentShopper = Annotated[cart_service.Shopper, Depends(get_shopper)]
 
 
 def require_roles(*roles: UserRole) -> Callable[[User], User]:

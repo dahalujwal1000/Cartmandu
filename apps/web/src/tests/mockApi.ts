@@ -13,6 +13,22 @@ export function problem(status: number, code: string, detail = code): Response {
   return json({ type: "about:blank", title: detail, status, detail, code }, status);
 }
 
+export const EMPTY_CART = {
+  groups: [],
+  item_count: 0,
+  subtotal_paisa: 0,
+  delivery_fee_paisa: 0,
+  total_paisa: 0,
+  can_checkout: false,
+};
+
+export const LOCATIONS = {
+  provinces: [
+    { name_en: "Bagmati", name_ne: "बागमती", districts: ["Bhaktapur", "Kathmandu", "Lalitpur"] },
+    { name_en: "Gandaki", name_ne: "गण्डकी", districts: ["Gorkha", "Kaski"] },
+  ],
+};
+
 export const HEALTH = { status: "ok", version: "0.1.0", environment: "test" };
 
 /**
@@ -26,6 +42,8 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "POST /api/v1/auth/refresh": () => problem(401, "not_authenticated"),
     "GET /api/v1/categories": () => json([]),
     "GET /api/v1/products": () => json({ items: [], next_cursor: null }),
+    "GET /api/v1/cart": () => json(EMPTY_CART),
+    "GET /api/v1/locations": () => json(LOCATIONS),
     ...routes,
   };
   const requests: Request[] = [];

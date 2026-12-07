@@ -258,6 +258,49 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
     )
 
 
+@dataclass(frozen=True)
+class OfferInfo:
+    """What the cart and checkout need to know about one offer and its product."""
+
+    offer_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    image: ImageResponse | None
+    variant_attributes: dict[str, str]
+    seller_id: uuid.UUID
+    price_paisa: int
+    delivery_fee_paisa: int
+    stock: int
+    cod_available: bool
+    delivery_days_min: int
+    delivery_days_max: int
+    purchasable: bool  # offer active and product not withdrawn
+
+
+def get_offer_infos(session: Session, offer_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, OfferInfo]:
+    infos: dict[uuid.UUID, OfferInfo] = {}
+    for offer in repository.get_offers_with_products(session, list(set(offer_ids))):
+        product = offer.variant.product
+        infos[offer.id] = OfferInfo(
+            offer_id=offer.id,
+            product_slug=product.slug,
+            name_en=product.name_en,
+            name_ne=product.name_ne,
+            image=_first_image(product.images),
+            variant_attributes={str(k): str(v) for k, v in offer.variant.attributes.items()},
+            seller_id=offer.seller_id,
+            price_paisa=offer.price_paisa,
+            delivery_fee_paisa=offer.delivery_fee_paisa,
+            stock=offer.stock,
+            cod_available=offer.cod_available,
+            delivery_days_min=offer.delivery_days_min,
+            delivery_days_max=offer.delivery_days_max,
+            purchasable=offer.is_active and product.deleted_at is None,
+        )
+    return infos
+
+
 def _first_image(images: list[dict[str, Any]]) -> ImageResponse | None:
     return ImageResponse(**images[0]) if images else None
 
@@ -315,6 +358,7 @@ class SellerRecord:
     pan_vat_number: str
     email: str
     verified: bool
+    ships_from_district: str | None = None
 
 
 @dataclass(frozen=True)
@@ -383,9 +427,12 @@ def import_catalogue(
                 password=demo_password,
                 full_name=seller.business_name,
                 role=users_service.UserRole.SELLER,
-                seller=users_service.SellerDetails(seller.business_name, seller.pan_vat_number),
+                seller=users_service.SellerDetails(
+                    seller.business_name, seller.pan_vat_number, seller.ships_from_district
+                ),
             )
             result.sellers_created += 1
+        users_service.set_ships_from(user, seller.ships_from_district)
         if seller.verified:
             users_service.mark_seller_verified(user)
         seller_ids[seller.ref] = user.id

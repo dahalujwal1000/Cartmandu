@@ -1,8 +1,13 @@
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { ApiError, type Offer } from "../../api/client";
+import { ApiError, type DeliveryEstimate, type Offer } from "../../api/client";
 import { discountPercent, formatNpr } from "../../lib/money";
+import { useAddToCart } from "../cart/api";
+import { cartErrorKey } from "../cart/errors";
+import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
+import { DistrictSelect } from "../checkout/DistrictSelect";
 import { categoryName, useProduct } from "./api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ImageCredit, ProductImage } from "./ProductImage";
@@ -11,6 +16,9 @@ export function ProductPage() {
   const { slug = "" } = useParams();
   const { t, i18n } = useTranslation();
   const query = useProduct(slug);
+  const [district, setDistrict] = useDeliveryDistrict();
+  const offerIds = query.data?.variants.flatMap((v) => v.offers.map((o) => o.id)) ?? [];
+  const estimates = useDeliveryEstimates(district, offerIds);
 
   if (query.isPending) {
     return (
@@ -125,13 +133,12 @@ export function ProductPage() {
           )}
 
           {best && (
-            <p className="text-sm text-stone-700">
-              {t("catalog.deliveryDays", {
-                min: best.delivery_days_min,
-                max: best.delivery_days_max,
-              })}
-              {best.cod_available && ` · ${t("catalog.cod")}`}
-            </p>
+            <DeliverTo
+              district={district}
+              onChange={setDistrict}
+              estimate={estimates.data?.get(best.id)}
+              offer={best}
+            />
           )}
 
           <div className="rounded-lg border border-stone-200 bg-white p-4">
@@ -149,7 +156,12 @@ export function ProductPage() {
         ) : (
           <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
             {offers.map((offer, index) => (
-              <OfferRow key={offer.id} offer={offer} best={index === 0} />
+              <OfferRow
+                key={offer.id}
+                offer={offer}
+                best={index === 0}
+                estimate={estimates.data?.get(offer.id)}
+              />
             ))}
           </ul>
         )}
@@ -158,9 +170,80 @@ export function ProductPage() {
   );
 }
 
-function OfferRow({ offer, best }: { offer: Offer; best: boolean }) {
+function DeliverTo({
+  district,
+  onChange,
+  estimate,
+  offer,
+}: {
+  district: string;
+  onChange: (district: string) => void;
+  estimate: DeliveryEstimate | undefined;
+  offer: Offer;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+
+  return (
+    <div className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={id} className="font-medium text-stone-800">
+          {t("delivery.deliverTo")}
+        </label>
+        <DistrictSelect
+          id={id}
+          value={district}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t("delivery.chooseDistrict")}
+          className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-1"
+        />
+      </div>
+      <p className="text-stone-700" aria-live="polite">
+        {estimate ? (
+          <EstimateText estimate={estimate} />
+        ) : (
+          <>
+            {t("catalog.deliveryDays", {
+              min: offer.delivery_days_min,
+              max: offer.delivery_days_max,
+            })}
+            {offer.cod_available && ` · ${t("catalog.cod")}`}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function EstimateText({ estimate }: { estimate: DeliveryEstimate }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <>
+      {t("catalog.deliveryDays", { min: estimate.days_min, max: estimate.days_max })}
+      {" · "}
+      {estimate.fee_paisa > 0
+        ? t("catalog.deliveryFee", { fee: formatNpr(estimate.fee_paisa, i18n.language) })
+        : t("catalog.freeDelivery")}
+      {" · "}
+      {estimate.cod_available ? t("catalog.cod") : t("delivery.noCod")}
+    </>
+  );
+}
+
+function OfferRow({
+  offer,
+  best,
+  estimate,
+}: {
+  offer: Offer;
+  best: boolean;
+  estimate: DeliveryEstimate | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const add = useAddToCart();
+  const [added, setAdded] = useState(false);
+  const inStock = offer.stock > 0;
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -174,18 +257,55 @@ function OfferRow({ offer, best }: { offer: Offer; best: boolean }) {
           )}
         </p>
         <p className="text-xs text-stone-600">
-          {formatNpr(offer.price_paisa, lang)} +{" "}
-          {offer.delivery_fee_paisa > 0
-            ? t("catalog.deliveryFee", { fee: formatNpr(offer.delivery_fee_paisa, lang) })
-            : t("catalog.freeDelivery")}
+          {formatNpr(offer.price_paisa, lang)}
+          {!estimate && (
+            <>
+              {" + "}
+              {offer.delivery_fee_paisa > 0
+                ? t("catalog.deliveryFee", { fee: formatNpr(offer.delivery_fee_paisa, lang) })
+                : t("catalog.freeDelivery")}
+            </>
+          )}
           {" · "}
-          {offer.stock > 0 ? t("catalog.inStock", { count: offer.stock }) : t("catalog.outOfStock")}
+          {inStock ? t("catalog.inStock", { count: offer.stock }) : t("catalog.outOfStock")}
         </p>
+        {estimate && (
+          <p className="text-xs text-stone-600">
+            <EstimateText estimate={estimate} />
+          </p>
+        )}
       </div>
-      <div className="text-right">
-        <p className="font-semibold">{formatNpr(offer.landed_price_paisa, lang)}</p>
-        {best && <p className="text-xs font-medium text-brand-700">{t("catalog.bestPrice")}</p>}
+      <div className="flex items-center gap-4">
+        <div className="text-right">
+          {/* With a district chosen, the total uses that area's delivery fee. */}
+          <p className="font-semibold">
+            {formatNpr(
+              estimate ? offer.price_paisa + estimate.fee_paisa : offer.landed_price_paisa,
+              lang,
+            )}
+          </p>
+          {best && <p className="text-xs font-medium text-brand-700">{t("catalog.bestPrice")}</p>}
+        </div>
+        <button
+          type="button"
+          disabled={!inStock || add.isPending}
+          onClick={() => add.mutate({ offerId: offer.id }, { onSuccess: () => setAdded(true) })}
+          className="rounded-md bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+        >
+          {add.isPending ? t("cart.adding") : t("cart.add")}
+        </button>
       </div>
+      <p aria-live="polite" className="w-full text-sm empty:hidden">
+        {added && !add.isError && (
+          <span className="text-brand-800">
+            {t("cart.added")}{" "}
+            <Link to="/cart" className="font-medium underline">
+              {t("cart.view")}
+            </Link>
+          </span>
+        )}
+        {add.isError && <span className="text-red-700">{t(cartErrorKey(add.error))}</span>}
+      </p>
     </li>
   );
 }

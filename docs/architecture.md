@@ -36,7 +36,7 @@ call each other only through `service`.
 | `auth`, `users` | Registration, login, JWT cookies, CSRF, `require_roles`, rate limits (done, ADR 0003); guest users in Phase 3 | 2 |
 | `catalog` | Categories, products, variants, offers, price history, catalogue import (done) | 2 |
 | `search` | Query normalisation and Devanagari/Romanized/English expansion (pure); `/search/suggest`. Matching is applied by `catalog` with `pg_trgm` (ADR 0004) (done) | 2 |
-| `cart`, `checkout` | Persistent cart, addresses, delivery estimate, coupons, checkout split per seller | 2 to 3 |
+| `cart`, `checkout` | Persistent cart with guest token and merge on sign-in; landmark addresses and quality check; delivery estimate by district; checkout quote (done, ADR 0005). Coupons and placing the order split per seller: Phase 3 | 2 to 3 |
 | `orders` | Order queries and timelines (state changes delegated to `escrow`) | 3 |
 | `payments` | `PaymentGateway` protocol and adapters; verifies callbacks | 3 |
 | `escrow` | **Only** place that changes order/payment state and writes ledger entries | 3 |

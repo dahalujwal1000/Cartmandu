@@ -1,0 +1,176 @@
+import re
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.modules.cart.schemas import CartItemResponse
+from app.modules.checkout.locations import DISTRICT_PROVINCE, PROVINCES, Zone, canonical_district
+
+_PHONE_SEPARATORS = re.compile(r"[\s\-()]")
+_NEPAL_MOBILE = re.compile(r"^9\d{9}$")
+_PROVINCES = {p.name_en.casefold(): p.name_en for p in PROVINCES}
+
+QualityFlag = Literal["missing_ward", "missing_tole", "missing_landmark", "short_landmark"]
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = " ".join(value.split())
+    return value or None
+
+
+class AddressInput(BaseModel):
+    """Province → district → municipality → ward → Tole/Chowk → nearest landmark."""
+
+    recipient_name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(description="Nepali mobile number, 98XXXXXXXX (synthetic in demos)")
+    province: str
+    district: str
+    municipality: str = Field(min_length=2, max_length=80)
+    ward: int | None = Field(default=None, ge=1, le=35)
+    tole: str | None = Field(default=None, max_length=80, description="Tole or Chowk")
+    landmark: str | None = Field(
+        default=None, max_length=120, description="e.g. 'Opposite Bhatbhateni, blue gate'"
+    )
+    lat: Decimal | None = Field(default=None, ge=Decimal("26.3"), le=Decimal("30.5"))
+    lng: Decimal | None = Field(default=None, ge=Decimal("80.0"), le=Decimal("88.3"))
+
+    @field_validator("recipient_name", "municipality", mode="before")
+    @classmethod
+    def _squash_spaces(cls, value: object) -> object:
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+    @field_validator("tole", "landmark", mode="before")
+    @classmethod
+    def _optional_text(cls, value: object) -> object:
+        return _blank_to_none(value) if isinstance(value, str) else value
+
+    @field_validator("phone")
+    @classmethod
+    def _normalise_phone(cls, value: str) -> str:
+        digits = _PHONE_SEPARATORS.sub("", value)
+        for prefix in ("+977", "977"):
+            if digits.startswith(prefix) and len(digits) == len(prefix) + 10:
+                digits = digits[len(prefix) :]
+        if not _NEPAL_MOBILE.match(digits):
+            raise ValueError("enter a 10-digit mobile number starting with 9")
+        return digits
+
+    @model_validator(mode="after")
+    def _check_location(self) -> Self:
+        province = _PROVINCES.get(self.province.strip().casefold())
+        if province is None:
+            raise ValueError("unknown province")
+        district = canonical_district(self.district)
+        if district is None:
+            raise ValueError("unknown district")
+        if DISTRICT_PROVINCE[district] != province:
+            raise ValueError(f"{district} is not in {province} province")
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("a map pin needs both latitude and longitude")
+        self.province, self.district = province, district
+        return self
+
+
+class SaveAddressRequest(AddressInput):
+    is_default: bool = False
+
+
+class AddressResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    recipient_name: str
+    phone: str
+    province: str
+    district: str
+    municipality: str
+    ward: int | None
+    tole: str | None
+    landmark: str | None
+    lat: Decimal | None
+    lng: Decimal | None
+    is_default: bool
+    quality_flags: list[QualityFlag] = Field(
+        description="Hints for the rider's sake: a missing ward or landmark is allowed but flagged"
+    )
+
+
+class DistrictList(BaseModel):
+    name_en: str
+    name_ne: str
+    districts: list[str]
+
+
+class LocationsResponse(BaseModel):
+    provinces: list[DistrictList]
+
+
+class OfferEstimate(BaseModel):
+    offer_id: uuid.UUID
+    zone: Zone
+    days_min: int
+    days_max: int
+    fee_paisa: int
+    cod_available: bool
+
+
+class DeliveryEstimateResponse(BaseModel):
+    district: str
+    estimates: list[OfferEstimate]
+
+
+class QuoteRequest(BaseModel):
+    """Either a saved address (signed-in buyers) or a typed one (guests, or a one-off)."""
+
+    address_id: uuid.UUID | None = None
+    address: AddressInput | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> Self:
+        if (self.address_id is None) == (self.address is None):
+            raise ValueError("give either address_id or address")
+        return self
+
+
+class AddressSnapshot(AddressInput):
+    quality_flags: list[QualityFlag]
+
+
+class ShipmentQuote(BaseModel):
+    seller_id: uuid.UUID
+    seller_name: str
+    seller_verified: bool
+    ships_from_district: str
+    items: list[CartItemResponse]
+    subtotal_paisa: int
+    delivery_fee_paisa: int
+    zone: Zone
+    days_min: int
+    days_max: int
+    earliest_date: date = Field(description="Kathmandu calendar date")
+    latest_date: date
+    cod_available: bool
+
+
+PaymentMethod = Literal["cod", "esewa", "khalti"]
+UnavailableReason = Literal["cod_not_offered", "cod_not_in_area", "coming_soon"]
+
+
+class PaymentOption(BaseModel):
+    method: PaymentMethod
+    available: bool
+    reason: UnavailableReason | None = None
+
+
+class CheckoutQuote(BaseModel):
+    address: AddressSnapshot
+    shipments: list[ShipmentQuote]
+    subtotal_paisa: int
+    delivery_fee_paisa: int
+    total_paisa: int
+    payment_options: list[PaymentOption]

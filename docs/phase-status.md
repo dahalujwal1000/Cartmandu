@@ -48,11 +48,11 @@ Checked on **2026-12-06** against AGENTS.md section 7. Every "Pass" below was ob
 | Catalogue of 100 to 200 products | Done | 195 products, 15 sellers in `data/catalogue/`, loaded by `make seed` (NPR converted to paisa). Unsplash photos being fetched by `scripts/fetch_unsplash_images.py` (demo key, 50 requests/hour) |
 | Categories, variants, stock, offers, price history (`catalog` module) | Done (API and web: home, `/products` with filters, `/products/:slug`) | `GET /categories`, `/products`, `/products/{slug}`; migration; 100% service coverage |
 | Search: autosuggest, filters, sorting, Devanagari + Romanized | Done (API and web) | `juta`, `जुत्ता`, `shoes` and the typo `jutaa` all find the 6 shoes; header search box with keyboard-accessible suggestions; ADR 0004 |
-| Cart, guest checkout, addresses, landmark form, delivery estimate | Not started | |
+| Cart, guest checkout, addresses, landmark form, delivery estimate | Done (API and web) | Guest cart cookie with merge on sign-in; live pricing and stock checks; landmark address form with quality hints; delivery estimate by district on the product page and per shipment at checkout; `POST /checkout/quote`. ADR 0005. The zone surcharges and extra days are demo assumptions |
 | Product page with price history and offer comparison | Done (API and web) | Offers sorted by landed price; 30-day daily price history; "Lowest in 30 days" only after a real drop |
 | `make seed` | Done | Idempotent: re-running updates rows and never duplicates price history |
 
-**Demo 1 gate (17 Jan):** not yet reachable. Search, product page and browsing are done. Still to build: cart (persistent, guest), saved addresses with the landmark form, delivery estimate, and reaching checkout.
+**Demo 1 gate (17 Jan):** the buy path to checkout works by hand: search "juta" or "जुत्ता" → product page → add to cart → checkout (guest or `buyer@example.com`) → priced review with delivery dates. Tests pass (213 API, 55 web) and API coverage is 98% against the 80% floor (AGENTS.md section 11). Remaining for the gate: the walk-through with the supervisor. Placing the order (payment, escrow, OTP) is Phase 3.
 
 ## Open decisions for the owner
 

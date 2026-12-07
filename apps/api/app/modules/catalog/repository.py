@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
 from app.modules.catalog.schemas import ProductSort
@@ -162,6 +162,20 @@ def get_variant_by_sku(session: Session, sku: str) -> ProductVariant | None:
 def get_offer(session: Session, variant_id: uuid.UUID, seller_id: uuid.UUID) -> Offer | None:
     return session.scalar(
         select(Offer).where(Offer.variant_id == variant_id, Offer.seller_id == seller_id)
+    )
+
+
+def get_offers_with_products(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Offer]:
+    if not offer_ids:
+        return []
+    return (
+        session.scalars(
+            select(Offer)
+            .where(Offer.id.in_(offer_ids))
+            .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+        )
+        .unique()
+        .all()
     )
 
 
