@@ -104,6 +104,7 @@
     "viewAll": "View all",
     "sortBy": "Sort by",
     "sort": {
+      "relevance": "Best match",
       "newest": "Newest",
       "price_asc": "Price: low to high",
       "price_desc": "Price: high to low",
@@ -149,5 +150,17 @@
     "inStock_other": "{{count}} in stock",
     "bestPrice": "Best price",
     "categoryNotFound": "This category does not exist."
+  },
+  "search": {
+    "label": "Search products",
+    "placeholder": "Search: shoes, juta, जुत्ता…",
+    "submit": "Search",
+    "suggestions": "Suggestions",
+    "inCategory": "Category",
+    "count_one": "{{count}} suggestion",
+    "count_other": "{{count}} suggestions",
+    "resultsFor": "Results for “{{q}}”",
+    "noResults": "No products found for “{{q}}”. Try another word or spelling.",
+    "partialMatch": "No product matched every word, so these match some of them."
   }
 }

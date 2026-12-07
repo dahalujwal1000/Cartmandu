@@ -35,7 +35,7 @@ describe("home page", () => {
     const user = userEvent.setup();
 
     renderApp("/");
-    await user.selectOptions(screen.getByRole("combobox"), "ne");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "ne");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("कार्टमाण्डु");
     expect(document.documentElement.lang).toBe("ne");

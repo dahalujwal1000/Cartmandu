@@ -47,12 +47,12 @@ Checked on **2026-12-06** against AGENTS.md section 7. Every "Pass" below was ob
 | Auth with four roles, RBAC, secure cookies, rate limiting | Done (early) | R1 to R3 in the traceability map |
 | Catalogue of 100 to 200 products | Done | 195 products, 15 sellers in `data/catalogue/`, loaded by `make seed` (NPR converted to paisa). Unsplash photos being fetched by `scripts/fetch_unsplash_images.py` (demo key, 50 requests/hour) |
 | Categories, variants, stock, offers, price history (`catalog` module) | Done (API and web: home, `/products` with filters, `/products/:slug`) | `GET /categories`, `/products`, `/products/{slug}`; migration; 100% service coverage |
-| Search: autosuggest, filters, sorting, Devanagari + Romanized | Not started | Catalogue already carries Romanized tags (`juta` finds 5 shoes) |
+| Search: autosuggest, filters, sorting, Devanagari + Romanized | Done (API and web) | `juta`, `जुत्ता`, `shoes` and the typo `jutaa` all find the 6 shoes; header search box with keyboard-accessible suggestions; ADR 0004 |
 | Cart, guest checkout, addresses, landmark form, delivery estimate | Not started | |
 | Product page with price history and offer comparison | Done (API and web) | Offers sorted by landed price; 30-day daily price history; "Lowest in 30 days" only after a real drop |
 | `make seed` | Done | Idempotent: re-running updates rows and never duplicates price history |
 
-**Demo 1 gate (17 Jan):** not yet reachable. Still to build: search (`juta` / `जुत्ता`) with autosuggest, cart and checkout.
+**Demo 1 gate (17 Jan):** not yet reachable. Search, product page and browsing are done. Still to build: cart (persistent, guest), saved addresses with the landmark form, delivery estimate, and reaching checkout.
 
 ## Open decisions for the owner
 

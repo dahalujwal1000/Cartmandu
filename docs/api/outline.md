@@ -14,9 +14,9 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/auth/me` | any signed-in | 2 (done) |
 | **Catalogue and search** | | | |
 | GET | `/categories` | public | 2 (done) |
-| GET | `/products?category=&sort=&min_price=&max_price=&limit=&cursor=` (`q` added with search) | public | 2 (done, `q` pending) |
+| GET | `/products?q=&category=&sort=&min_price=&max_price=&limit=&cursor=` (`sort=relevance` default with `q`; response has `match`) | public | 2 (done) |
 | GET | `/products/{slug}` (variants, offers by landed price, 30-day price history, `lowest_in_30_days`) | public | 2 (done) |
-| GET | `/search/suggest?q=` | public | 2 |
+| GET | `/search/suggest?q=` (rate limited, ADR 0004) | public | 2 (done) |
 | GET | `/delivery/estimate?district=&municipality=&offer_id=` | public | 2 |
 | **Cart and checkout** | | | |
 | GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` | buyer or guest session | 2 |

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
@@ -50,9 +50,60 @@ def _offer_stats() -> Select[tuple[uuid.UUID, int, int, int, bool]]:
     )
 
 
+# Fuzzy matching (pg_trgm word_similarity) catches typos such as "jutaa"; short terms only use
+# substring matching because their trigrams are too few to be reliable.
+FUZZY_THRESHOLD = 0.65  # keeps "jutaa" -> "juta" (0.67), drops "topi" -> "top" (0.6)
+FUZZY_MIN_LENGTH = 4
+
+
+def _search_columns() -> list[ColumnElement[str]]:
+    return [
+        func.coalesce(col, "")
+        for col in (Product.name_en, Product.name_ne, Product.name_romanized, Product.brand)
+    ]
+
+
+def _like_escape(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _token_match(terms: Sequence[str]) -> ColumnElement[bool]:
+    """True when any column contains any term, or (for longer terms) is a close fuzzy match."""
+    conditions: list[ColumnElement[bool]] = []
+    for col in _search_columns():
+        for term in terms:
+            conditions.append(col.ilike(f"%{_like_escape(term)}%", escape="\\"))
+            if len(term) >= FUZZY_MIN_LENGTH:
+                conditions.append(func.word_similarity(term, col) >= FUZZY_THRESHOLD)
+    return or_(*conditions)
+
+
+TYPE_MATCH_BONUS = 0.5
+
+
+def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
+    """Best word similarity of any term against any column (1.0 for a whole-word hit), plus a
+    bonus when the term names the product's type (Nepali name or Romanized tags), so phones
+    outrank phone holders for "mobile"."""
+    similarity = func.greatest(
+        *[func.word_similarity(term, col) for col in _search_columns() for term in terms]
+    )
+    type_columns = (func.coalesce(Product.name_ne, ""), func.coalesce(Product.name_romanized, ""))
+    names_type = or_(
+        *[
+            col.ilike(f"%{_like_escape(term)}%", escape="\\")
+            for col in type_columns
+            for term in terms
+        ]
+    )
+    return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
+
+
 def list_products(
     session: Session,
     *,
+    search: Sequence[Sequence[str]] = (),
+    match_all: bool = True,
     category_ids: list[uuid.UUID] | None,
     min_price: int | None,
     max_price: int | None,
@@ -72,6 +123,11 @@ def list_products(
         .outerjoin(stats, stats.c.product_id == Product.id)
         .where(Product.deleted_at.is_(None))
     )
+    relevance: ColumnElement[float] = literal(0.0)
+    if search:
+        matches = [_token_match(terms) for terms in search]
+        query = query.where(and_(*matches) if match_all else or_(*matches))
+        relevance = sum((_token_score(terms) for terms in search), start=literal(0.0))
     if category_ids is not None:
         query = query.where(Product.category_id.in_(category_ids))
     if min_price is not None:
@@ -84,6 +140,7 @@ def list_products(
         ProductSort.PRICE_ASC: (stats.c.best_price.asc().nulls_last(),),
         ProductSort.PRICE_DESC: (stats.c.best_price.desc().nulls_last(),),
         ProductSort.NAME: (Product.name_en.asc(),),
+        ProductSort.RELEVANCE: (relevance.desc(), Product.name_en.asc()),
     }[sort]
     # Product.id last makes the order total, so offset pages never skip or repeat rows.
     query = query.order_by(*order, Product.id).offset(offset).limit(limit)

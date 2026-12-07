@@ -1,0 +1,47 @@
+# ADR 0004: Product search and autosuggest
+
+- Status: Accepted (Phase 2)
+- Date: 2026-12-06
+
+## Context
+
+Demo 1 requires that "juta" (Romanized Nepali) and "जुत्ता" (Devanagari) both find shoes
+(AGENTS.md 7, 8.5). Shoppers also type English, mixed scripts and misspellings. The catalogue is
+a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services need an ADR.
+
+## Decision
+
+1. **Synonym expansion in code.** `app/modules/search/service.py` holds a small table of word
+   groups (Devanagari, English, Romanized spellings), mirroring the product-type vocabulary in
+   `scripts/generate_catalog.py`. A query is normalised (NFC, lower case), multi-word phrases
+   such as "dhaka topi" are matched first, and each remaining word expands to its group.
+   A fixed word list in `tests/unit/test_search_terms.py` guards the table.
+2. **PostgreSQL `pg_trgm` for matching.** Each word must match (substring `ILIKE`, or
+   `word_similarity >= 0.65` for words of 4+ letters, which tolerates typos like "jutaa") in the
+   product's English name, Nepali name, Romanized tags or brand. GIN trigram indexes back the
+   `ILIKE` scans. Trigrams work on Devanagari as well as Latin text.
+3. **Ranking.** Sum over words of the best word similarity, plus a bonus when the word names the
+   product's type (Nepali name or Romanized tags), so phones outrank phone holders for "mobile".
+4. **Fallback.** If no product matches every word, the API returns products matching any word
+   and says so (`match: "any"`), so one unknown word does not empty the page.
+5. **Autosuggest** (`GET /search/suggest`) reuses the same matching for up to 6 products and 3
+   categories, rate limited to 120 requests per minute per IP. The web client debounces typing
+   (200 ms) and asks only from 2 characters.
+
+## Alternatives considered
+
+- **Elasticsearch / Meilisearch:** better relevance tuning, but another service to run, secure
+  and explain, for a catalogue of 195 products. Rejected for scope (AGENTS.md rule 8).
+- **PostgreSQL full-text search (`tsvector`):** no Nepali dictionary or stemmer ships with
+  PostgreSQL, and it does not tolerate typos. Rejected.
+- **Machine transliteration library:** general Romanized-to-Devanagari conversion is ambiguous
+  (juta / jutta / jutaa) and adds a dependency; a curated table is predictable and testable.
+
+## Consequences
+
+- New products of a new type need a synonym group added, or they are found only by their
+  English name. The table is small and reviewed with the catalogue.
+- Thresholds (0.65, bonus 0.5) were chosen on the demo catalogue and are covered by tests; they
+  may need retuning if the catalogue grows a lot.
+- The search module is pure (no database); the catalogue service applies it, which avoids an
+  import cycle between the two modules.

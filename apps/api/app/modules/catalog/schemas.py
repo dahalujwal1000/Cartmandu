@@ -3,11 +3,13 @@
 import uuid
 from datetime import date
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProductSort(StrEnum):
+    RELEVANCE = "relevance"  # best search match first; same as newest without a query
     NEWEST = "newest"
     PRICE_ASC = "price_asc"
     PRICE_DESC = "price_desc"
@@ -63,6 +65,25 @@ class ProductSummary(BaseModel):
 class ProductPage(BaseModel):
     items: list[ProductSummary]
     next_cursor: str | None
+    match: Literal["all", "any", "none"] = Field(
+        default="none",
+        description="With a search query: 'all' words matched, or 'any' when no product matched "
+        "every word and the results fall back to products matching some of them",
+    )
+
+
+class SuggestProduct(BaseModel):
+    slug: str
+    name_en: str
+    category: CategoryRef
+    best_price_paisa: int | None
+    image: ImageResponse | None
+
+
+class SuggestResponse(BaseModel):
+    query: str
+    categories: list[CategoryRef]
+    products: list[SuggestProduct]
 
 
 class OfferResponse(BaseModel):

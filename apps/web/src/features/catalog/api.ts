@@ -10,6 +10,7 @@ import {
 } from "../../api/client";
 
 export interface ProductFilters {
+  q?: string;
   category?: string;
   sort?: ProductSort;
   minPrice?: number; // paisa
@@ -39,6 +40,7 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE) {
       const { data, error, response } = await api.GET("/api/v1/products", {
         params: {
           query: {
+            q: filters.q,
             category: filters.category,
             sort: filters.sort,
             min_price: filters.minPrice,

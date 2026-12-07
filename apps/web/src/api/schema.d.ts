@@ -174,6 +174,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/search/suggest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Autosuggest categories and products while typing */
+    get: operations["suggest_api_v1_search_suggest_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -336,12 +353,19 @@ export interface components {
       items: components["schemas"]["ProductSummary"][];
       /** Next Cursor */
       next_cursor: string | null;
+      /**
+       * Match
+       * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them
+       * @default none
+       * @enum {string}
+       */
+      match: "all" | "any" | "none";
     };
     /**
      * ProductSort
      * @enum {string}
      */
-    ProductSort: "newest" | "price_asc" | "price_desc" | "name";
+    ProductSort: "relevance" | "newest" | "price_asc" | "price_desc" | "name";
     /**
      * ProductSummary
      * @description One card in a product list.
@@ -422,6 +446,26 @@ export interface components {
      * @enum {string}
      */
     SellerVerificationStatus: "pending" | "verified" | "rejected";
+    /** SuggestProduct */
+    SuggestProduct: {
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      category: components["schemas"]["CategoryRef"];
+      /** Best Price Paisa */
+      best_price_paisa: number | null;
+      image: components["schemas"]["ImageResponse"] | null;
+    };
+    /** SuggestResponse */
+    SuggestResponse: {
+      /** Query */
+      query: string;
+      /** Categories */
+      categories: components["schemas"]["CategoryRef"][];
+      /** Products */
+      products: components["schemas"]["SuggestProduct"][];
+    };
     /** UserResponse */
     UserResponse: {
       /**
@@ -680,6 +724,8 @@ export interface operations {
   list_products_api_v1_products_get: {
     parameters: {
       query?: {
+        /** @description Search: English, Nepali or Romanized (juta, जुत्ता) */
+        q?: string | null;
         /** @description Category or subcategory slug */
         category?: string | null;
         /** @description Paisa, landed price */
@@ -734,6 +780,38 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  suggest_api_v1_search_suggest_get: {
+    parameters: {
+      query?: {
+        /** @description Partial search text */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SuggestResponse"];
         };
       };
       /** @description Validation Error */

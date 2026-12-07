@@ -19,15 +19,20 @@ def list_categories(session: DbSession) -> list[CategoryResponse]:
 @router.get("/products", summary="Browse products with filters, sorting and paging")
 def list_products(
     session: DbSession,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Search: English, Nepali or Romanized (juta, जुत्ता)"),
+    ] = None,
     category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
     min_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
     max_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
-    sort: ProductSort = ProductSort.NEWEST,
+    sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
 ) -> ProductPage:
     return service.list_products(
         session,
+        q=q,
         category=category,
         min_price=min_price,
         max_price=max_price,
