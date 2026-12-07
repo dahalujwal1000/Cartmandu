@@ -16,6 +16,8 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
   * The current price took effect 0 to 3 days ago.
   So some products show a recent drop ("Lowest in 30 days") and others a flat or rising price.
 - Images come from images.json (scripts/fetch_unsplash_images.py); products without one get none.
+- Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
+  so the Demo 1 walk-through can show saved-address checkout without registering first.
 
 Usage (from the repo root, with `make up` running):
     make seed
@@ -31,6 +33,8 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from sqlalchemy.orm import Session
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
@@ -41,6 +45,9 @@ from app.modules.catalog.service import (  # noqa: E402
     SellerRecord,
     import_catalogue,
 )
+from app.modules.checkout import service as checkout_service  # noqa: E402
+from app.modules.checkout.schemas import SaveAddressRequest  # noqa: E402
+from app.modules.users import service as users_service  # noqa: E402
 
 CATALOGUE = ROOT / "data" / "catalogue"
 SEED = 42
@@ -103,6 +110,19 @@ def image_entry(img: dict) -> dict:
     }
 
 
+# The catalogue names the seller's city; delivery estimates work by district.
+CITY_DISTRICT = {
+    "Kathmandu": "Kathmandu",
+    "Lalitpur": "Lalitpur",
+    "Bhaktapur": "Bhaktapur",
+    "Pokhara": "Kaski",
+    "Biratnagar": "Morang",
+    "Butwal": "Rupandehi",
+    "Chitwan": "Chitwan",
+    "Dharan": "Sunsari",
+}
+
+
 def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord]]:
     products = json.loads((CATALOGUE / "products.json").read_text(encoding="utf-8"))
     sellers = json.loads((CATALOGUE / "sellers.json").read_text(encoding="utf-8"))
@@ -116,6 +136,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
             pan_vat_number=str(600000000 + int(s["seller_id"].lstrip("S"))),
             email=f"{s['seller_id'].lower()}.seller@example.com",
             verified=bool(s.get("verified")),
+            ships_from_district=CITY_DISTRICT.get(s.get("ships_from") or s["city"]),
         )
         for s in sellers
     ]
@@ -165,17 +186,48 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
     return seller_records, product_records
 
 
+DEMO_BUYER_EMAIL = "buyer@example.com"
+# Synthetic: a public landmark and a number in the unassigned 9800000xxx demo range.
+DEMO_ADDRESS = SaveAddressRequest(
+    recipient_name="Demo Buyer",
+    phone="9800000001",
+    province="Bagmati",
+    district="Lalitpur",
+    municipality="Lalitpur Metropolitan City",
+    ward=3,
+    tole="Pulchowk",
+    landmark="Opposite the engineering campus gate",
+    is_default=True,
+)
+
+
+def seed_demo_buyer(session: Session, password: str) -> bool:
+    """Create the demo buyer and its address once. Returns True if it was created."""
+    if users_service.find_by_email(session, DEMO_BUYER_EMAIL) is not None:
+        return False
+    buyer = users_service.create_user(
+        session,
+        email=DEMO_BUYER_EMAIL,
+        password=password,
+        full_name="Demo Buyer",
+        role=users_service.UserRole.BUYER,
+    )
+    checkout_service.create_address(session, buyer.id, DEMO_ADDRESS)  # commits
+    return True
+
+
 def main() -> None:
     now = datetime.now(UTC)
     sellers, products = build_records(now)
     password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     with get_sessionmaker()() as session:
         result = import_catalogue(session, sellers, products, demo_password=password)
+        buyer_created = seed_demo_buyer(session, password)
     print(
         f"Sellers created: {result.sellers_created}, categories created: "
         f"{result.categories_created}, products created: {result.products_created}, "
         f"updated: {result.products_updated}, offers created: {result.offers_created}, "
-        f"price rows: {result.price_rows_created}"
+        f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}"
     )
 
 

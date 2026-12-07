@@ -11,6 +11,8 @@ import {
 } from "../../api/client";
 
 export const currentUserKey = ["auth", "me"] as const;
+// The cart and saved addresses belong to whoever is signed in: refetch them when that changes.
+const PER_USER_KEYS = [["cart"], ["addresses"]] as const;
 
 /** The signed-in user, or null. Silently refreshes an expired access token once. */
 async function fetchCurrentUser(): Promise<User | null> {
@@ -43,7 +45,10 @@ export function useLogin() {
       if (!data) throw toApiError(error, response.status);
       return data;
     },
-    onSuccess: (user) => queryClient.setQueryData(currentUserKey, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(currentUserKey, user);
+      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+    },
   });
 }
 
@@ -55,7 +60,10 @@ export function useRegister() {
       if (!data) throw toApiError(error, response.status);
       return data;
     },
-    onSuccess: (user) => queryClient.setQueryData(currentUserKey, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(currentUserKey, user);
+      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+    },
   });
 }
 
@@ -67,6 +75,7 @@ export function useLogout() {
     },
     onSettled: () => {
       queryClient.setQueryData(currentUserKey, null);
+      PER_USER_KEYS.forEach((queryKey) => queryClient.removeQueries({ queryKey }));
     },
   });
 }

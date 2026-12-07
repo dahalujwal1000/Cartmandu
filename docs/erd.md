@@ -50,8 +50,8 @@ erDiagram
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
 | `users` | email (citext, unique, nullable for guest), phone (nullable), password_hash (Argon2), role (`buyer`/`seller`/`rider`/`admin`), is_guest, deleted_at | unique(email) where not null |
-| `seller_profiles` | user_id (FK, unique), business_name, pan_vat_number (synthetic), verification_status (`pending`/`verified`/`rejected`), verified_by, verified_at | index(verification_status) |
-| `addresses` | user_id FK (nullable for guest checkout snapshot), recipient_name, phone, province, district, municipality, ward (int), tole, landmark, lat, lng, quality_flags (jsonb) | index(user_id) |
+| `seller_profiles` | user_id (FK, unique), business_name, pan_vat_number (synthetic), ships_from_district (delivery estimate, ADR 0005), verification_status (`pending`/`verified`/`rejected`), verified_by, verified_at | index(verification_status) |
+| `addresses` | user_id FK (nullable for guest checkout snapshot), recipient_name, phone (10-digit mobile), province, district, municipality, ward (int), tole, landmark, lat, lng, quality_flags (jsonb), is_default | index(user_id); check ward 1 to 35; check lat and lng both set or both null |
 
 ### Catalogue and search
 
@@ -68,8 +68,8 @@ erDiagram
 
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
-| `carts` | user_id FK (nullable), session_token_hash (guest) | index(user_id), unique(session_token_hash) |
-| `cart_items` | cart_id FK, offer_id FK, quantity | unique(cart_id, offer_id); check quantity > 0 |
+| `carts` | user_id FK (nullable), session_token_hash (SHA-256 of the guest cookie token) | unique(user_id), unique(session_token_hash); check exactly one owner |
+| `cart_items` | cart_id FK, offer_id FK, quantity (no stored price: always priced live) | unique(cart_id, offer_id), index(offer_id); check quantity > 0 |
 | `coupons` | code (unique), kind (`percent`/`fixed`), value, min_order_paisa, valid_from, valid_to, max_uses, used_count | unique(code) |
 | `checkouts` | buyer_id FK, address_snapshot (jsonb), coupon_id FK, payment_method, total_paisa, idempotency_key (unique) | unique(idempotency_key) |
 

@@ -10,6 +10,9 @@ REFRESH_COOKIE = "tcn_refresh"
 CSRF_COOKIE = "tcn_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 REFRESH_PATH = "/api/v1/auth"  # the refresh token is only sent to auth endpoints
+CART_COOKIE = "tcn_cart"
+CART_PATH = "/api/v1"
+GUEST_CART_DAYS = 30
 
 
 def set_session_cookies(response: Response, tokens: SessionTokens, settings: Settings) -> None:
@@ -43,6 +46,26 @@ def set_session_cookies(response: Response, tokens: SessionTokens, settings: Set
         secure=settings.cookie_secure,
         samesite="lax",
         path="/",
+    )
+
+
+def set_cart_cookie(response: Response, token: str, settings: Settings) -> None:
+    """The guest cart token. SameSite=Strict plus JSON-only bodies stand in for CSRF tokens on
+    guest cart requests: a cross-site page cannot send it, nor a JSON body without CORS."""
+    response.set_cookie(
+        CART_COOKIE,
+        token,
+        max_age=GUEST_CART_DAYS * 24 * 3600,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path=CART_PATH,
+    )
+
+
+def clear_cart_cookie(response: Response, settings: Settings) -> None:
+    response.delete_cookie(
+        CART_COOKIE, path=CART_PATH, secure=settings.cookie_secure, httponly=True, samesite="strict"
     )
 
 

@@ -191,10 +191,356 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/cart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The current buyer's or guest's cart, priced live */
+    get: operations["get_cart_api_v1_cart_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cart/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an offer to the cart (adds to the quantity if already there) */
+    post: operations["add_item_api_v1_cart_items_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cart/items/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a line from the cart */
+    delete: operations["remove_item_api_v1_cart_items__item_id__delete"];
+    options?: never;
+    head?: never;
+    /** Change a line's quantity */
+    patch: operations["update_item_api_v1_cart_items__item_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/locations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Provinces and their districts, for address forms */
+    get: operations["list_locations_api_v1_locations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/delivery/estimate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Delivery days, fee and COD for offers shipped to a district */
+    get: operations["delivery_estimate_api_v1_delivery_estimate_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/addresses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The buyer's saved addresses, default first */
+    get: operations["list_addresses_api_v1_addresses_get"];
+    put?: never;
+    /** Save an address */
+    post: operations["create_address_api_v1_addresses_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/addresses/{address_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace a saved address */
+    put: operations["update_address_api_v1_addresses__address_id__put"];
+    post?: never;
+    /** Delete a saved address */
+    delete: operations["delete_address_api_v1_addresses__address_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/checkout/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Price the cart for an address: shipments, delivery dates, totals, payment options */
+    post: operations["checkout_quote_api_v1_checkout_quote_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AddItemRequest */
+    AddItemRequest: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /**
+       * Quantity
+       * @default 1
+       */
+      quantity: number;
+    };
+    /**
+     * AddressInput
+     * @description Province → district → municipality → ward → Tole/Chowk → nearest landmark.
+     */
+    AddressInput: {
+      /** Recipient Name */
+      recipient_name: string;
+      /**
+       * Phone
+       * @description Nepali mobile number, 98XXXXXXXX (synthetic in demos)
+       */
+      phone: string;
+      /** Province */
+      province: string;
+      /** District */
+      district: string;
+      /** Municipality */
+      municipality: string;
+      /** Ward */
+      ward?: number | null;
+      /**
+       * Tole
+       * @description Tole or Chowk
+       */
+      tole?: string | null;
+      /**
+       * Landmark
+       * @description e.g. 'Opposite Bhatbhateni, blue gate'
+       */
+      landmark?: string | null;
+      /** Lat */
+      lat?: number | string | null;
+      /** Lng */
+      lng?: number | string | null;
+    };
+    /** AddressResponse */
+    AddressResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Recipient Name */
+      recipient_name: string;
+      /** Phone */
+      phone: string;
+      /** Province */
+      province: string;
+      /** District */
+      district: string;
+      /** Municipality */
+      municipality: string;
+      /** Ward */
+      ward: number | null;
+      /** Tole */
+      tole: string | null;
+      /** Landmark */
+      landmark: string | null;
+      /** Lat */
+      lat: string | null;
+      /** Lng */
+      lng: string | null;
+      /** Is Default */
+      is_default: boolean;
+      /**
+       * Quality Flags
+       * @description Hints for the rider's sake: a missing ward or landmark is allowed but flagged
+       */
+      quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
+    };
+    /** AddressSnapshot */
+    AddressSnapshot: {
+      /** Recipient Name */
+      recipient_name: string;
+      /**
+       * Phone
+       * @description Nepali mobile number, 98XXXXXXXX (synthetic in demos)
+       */
+      phone: string;
+      /** Province */
+      province: string;
+      /** District */
+      district: string;
+      /** Municipality */
+      municipality: string;
+      /** Ward */
+      ward?: number | null;
+      /**
+       * Tole
+       * @description Tole or Chowk
+       */
+      tole?: string | null;
+      /**
+       * Landmark
+       * @description e.g. 'Opposite Bhatbhateni, blue gate'
+       */
+      landmark?: string | null;
+      /** Lat */
+      lat?: string | null;
+      /** Lng */
+      lng?: string | null;
+      /** Quality Flags */
+      quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
+    };
+    /** CartItemResponse */
+    CartItemResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
+      /** Unit Price Paisa */
+      unit_price_paisa: number;
+      /** Quantity */
+      quantity: number;
+      /** Line Total Paisa */
+      line_total_paisa: number;
+      /**
+       * Max Quantity
+       * @description Most this line can hold: stock, capped at 10
+       */
+      max_quantity: number;
+      /** Cod Available */
+      cod_available: boolean;
+      /** Delivery Days Min */
+      delivery_days_min: number;
+      /** Delivery Days Max */
+      delivery_days_max: number;
+      /**
+       * Issue
+       * @description unavailable: withdrawn; out_of_stock; exceeds_stock: lower the quantity
+       */
+      issue?: ("unavailable" | "out_of_stock" | "exceeds_stock") | null;
+    };
+    /** CartResponse */
+    CartResponse: {
+      /** Groups */
+      groups: components["schemas"]["CartSellerGroup"][];
+      /**
+       * Item Count
+       * @description Total quantity across all lines
+       */
+      item_count: number;
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Total Paisa */
+      total_paisa: number;
+      /**
+       * Can Checkout
+       * @description Has items and none of them has an issue
+       */
+      can_checkout: boolean;
+    };
+    /** CartSellerGroup */
+    CartSellerGroup: {
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Seller Verified */
+      seller_verified: boolean;
+      /** Ships From District */
+      ships_from_district: string | null;
+      /** Items */
+      items: components["schemas"]["CartItemResponse"][];
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /**
+       * Delivery Fee Paisa
+       * @description One shipment per seller: the highest delivery fee among its items, before any area surcharge (shown at checkout)
+       */
+      delivery_fee_paisa: number;
+    };
     /** CategoryRef */
     CategoryRef: {
       /** Slug */
@@ -219,6 +565,36 @@ export interface components {
       name_ne: string | null;
       /** Children */
       children?: components["schemas"]["CategoryResponse"][];
+    };
+    /** CheckoutQuote */
+    CheckoutQuote: {
+      address: components["schemas"]["AddressSnapshot"];
+      /** Shipments */
+      shipments: components["schemas"]["ShipmentQuote"][];
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Payment Options */
+      payment_options: components["schemas"]["PaymentOption"][];
+    };
+    /** DeliveryEstimateResponse */
+    DeliveryEstimateResponse: {
+      /** District */
+      district: string;
+      /** Estimates */
+      estimates: components["schemas"]["OfferEstimate"][];
+    };
+    /** DistrictList */
+    DistrictList: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string;
+      /** Districts */
+      districts: string[];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -252,6 +628,11 @@ export interface components {
       /** Source */
       source?: string | null;
     };
+    /** LocationsResponse */
+    LocationsResponse: {
+      /** Provinces */
+      provinces: components["schemas"]["DistrictList"][];
+    };
     /** LoginRequest */
     LoginRequest: {
       /**
@@ -261,6 +642,23 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** OfferEstimate */
+    OfferEstimate: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      zone: components["schemas"]["Zone"];
+      /** Days Min */
+      days_min: number;
+      /** Days Max */
+      days_max: number;
+      /** Fee Paisa */
+      fee_paisa: number;
+      /** Cod Available */
+      cod_available: boolean;
     };
     /** OfferResponse */
     OfferResponse: {
@@ -292,6 +690,18 @@ export interface components {
       delivery_days_min: number;
       /** Delivery Days Max */
       delivery_days_max: number;
+    };
+    /** PaymentOption */
+    PaymentOption: {
+      /**
+       * Method
+       * @enum {string}
+       */
+      method: "cod" | "esewa" | "khalti";
+      /** Available */
+      available: boolean;
+      /** Reason */
+      reason?: ("cod_not_offered" | "cod_not_in_area" | "coming_soon") | null;
     };
     /** PricePoint */
     PricePoint: {
@@ -400,6 +810,15 @@ export interface components {
       cod_available: boolean;
       image: components["schemas"]["ImageResponse"] | null;
     };
+    /**
+     * QuoteRequest
+     * @description Either a saved address (signed-in buyers) or a typed one (guests, or a one-off).
+     */
+    QuoteRequest: {
+      /** Address Id */
+      address_id?: string | null;
+      address?: components["schemas"]["AddressInput"] | null;
+    };
     /** ReadinessResponse */
     ReadinessResponse: {
       /**
@@ -435,6 +854,43 @@ export interface components {
       /** Pan Vat Number */
       pan_vat_number?: string | null;
     };
+    /** SaveAddressRequest */
+    SaveAddressRequest: {
+      /** Recipient Name */
+      recipient_name: string;
+      /**
+       * Phone
+       * @description Nepali mobile number, 98XXXXXXXX (synthetic in demos)
+       */
+      phone: string;
+      /** Province */
+      province: string;
+      /** District */
+      district: string;
+      /** Municipality */
+      municipality: string;
+      /** Ward */
+      ward?: number | null;
+      /**
+       * Tole
+       * @description Tole or Chowk
+       */
+      tole?: string | null;
+      /**
+       * Landmark
+       * @description e.g. 'Opposite Bhatbhateni, blue gate'
+       */
+      landmark?: string | null;
+      /** Lat */
+      lat?: number | string | null;
+      /** Lng */
+      lng?: number | string | null;
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default: boolean;
+    };
     /** SellerProfileResponse */
     SellerProfileResponse: {
       /** Business Name */
@@ -446,6 +902,44 @@ export interface components {
      * @enum {string}
      */
     SellerVerificationStatus: "pending" | "verified" | "rejected";
+    /** ShipmentQuote */
+    ShipmentQuote: {
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Seller Verified */
+      seller_verified: boolean;
+      /** Ships From District */
+      ships_from_district: string;
+      /** Items */
+      items: components["schemas"]["CartItemResponse"][];
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      zone: components["schemas"]["Zone"];
+      /** Days Min */
+      days_min: number;
+      /** Days Max */
+      days_max: number;
+      /**
+       * Earliest Date
+       * Format: date
+       * @description Kathmandu calendar date
+       */
+      earliest_date: string;
+      /**
+       * Latest Date
+       * Format: date
+       */
+      latest_date: string;
+      /** Cod Available */
+      cod_available: boolean;
+    };
     /** SuggestProduct */
     SuggestProduct: {
       /** Slug */
@@ -465,6 +959,11 @@ export interface components {
       categories: components["schemas"]["CategoryRef"][];
       /** Products */
       products: components["schemas"]["SuggestProduct"][];
+    };
+    /** UpdateItemRequest */
+    UpdateItemRequest: {
+      /** Quantity */
+      quantity: number;
     };
     /** UserResponse */
     UserResponse: {
@@ -519,6 +1018,11 @@ export interface components {
        */
       offers: components["schemas"]["OfferResponse"][];
     };
+    /**
+     * Zone
+     * @enum {string}
+     */
+    Zone: "local" | "city" | "hill" | "remote";
   };
   responses: never;
   parameters: never;
@@ -812,6 +1316,327 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SuggestResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_cart_api_v1_cart_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+    };
+  };
+  add_item_api_v1_cart_items_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddItemRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_item_api_v1_cart_items__item_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_item_api_v1_cart_items__item_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateItemRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_locations_api_v1_locations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LocationsResponse"];
+        };
+      };
+    };
+  };
+  delivery_estimate_api_v1_delivery_estimate_get: {
+    parameters: {
+      query: {
+        district: string;
+        offer_id: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveryEstimateResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_addresses_api_v1_addresses_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressResponse"][];
+        };
+      };
+    };
+  };
+  create_address_api_v1_addresses_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveAddressRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_address_api_v1_addresses__address_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        address_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveAddressRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AddressResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_address_api_v1_addresses__address_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        address_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  checkout_quote_api_v1_checkout_quote_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuoteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckoutQuote"];
         };
       };
       /** @description Validation Error */

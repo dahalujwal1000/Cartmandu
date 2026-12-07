@@ -43,7 +43,20 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "products"
-    __table_args__ = (CheckConstraint("mrp_paisa IS NULL OR mrp_paisa > 0", name="mrp_positive"),)
+    __table_args__ = (
+        CheckConstraint("mrp_paisa IS NULL OR mrp_paisa > 0", name="mrp_positive"),
+        # Trigram indexes for search (migration a1c3e5f7b9d2, ADR 0004). Declared here so
+        # autogenerate does not try to drop them.
+        *(
+            Index(
+                f"ix_products_{col}_trgm",
+                col,
+                postgresql_using="gin",
+                postgresql_ops={col: "gin_trgm_ops"},
+            )
+            for col in ("name_en", "name_ne", "name_romanized")
+        ),
+    )
 
     # Stable id from the catalogue file (e.g. "P0001"), so re-running the import updates rows.
     external_ref: Mapped[str | None] = mapped_column(String(20), unique=True)

@@ -17,10 +17,12 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/products?q=&category=&sort=&min_price=&max_price=&limit=&cursor=` (`sort=relevance` default with `q`; response has `match`) | public | 2 (done) |
 | GET | `/products/{slug}` (variants, offers by landed price, 30-day price history, `lowest_in_30_days`) | public | 2 (done) |
 | GET | `/search/suggest?q=` (rate limited, ADR 0004) | public | 2 (done) |
-| GET | `/delivery/estimate?district=&municipality=&offer_id=` | public | 2 |
+| GET | `/locations` (7 provinces, 77 districts) | public | 2 (done) |
+| GET | `/delivery/estimate?district=&offer_id=` (repeat `offer_id`, up to 20; ADR 0005) | public | 2 (done) |
 | **Cart and checkout** | | | |
-| GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` | buyer or guest session | 2 |
-| GET / POST / PATCH / DELETE | `/addresses`, `/addresses/{id}` | buyer | 2 |
+| GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` (rate limited; guest cart cookie, ADR 0005) | buyer or guest | 2 (done) |
+| GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |
+| POST | `/checkout/quote` (shipments per seller, delivery dates, totals, payment options; nothing charged) | buyer or guest | 2 (done) |
 | POST | `/coupons/validate` | buyer or guest | 3 |
 | POST | `/checkout` **(idem)** | buyer or guest | 3 |
 | **Orders and payments** | | | |

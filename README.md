@@ -74,8 +74,9 @@ scripts/       Seeding, synthetic data, OpenAPI export
 
 `make seed` creates 15 seller accounts, `s001.seller@example.com` to `s015.seller@example.com`,
 with the password `cartmandu-demo` (override with `SEED_DEMO_PASSWORD`). They are fake: the
-domain is the RFC 2606 documentation domain and the PAN/VAT numbers are made up. Buyer accounts
-are created through the register page.
+domain is the RFC 2606 documentation domain and the PAN/VAT numbers are made up. It also creates
+a demo buyer, `buyer@example.com` (same password), with one saved synthetic address in Lalitpur.
+Other buyer accounts are created through the register page; guests can shop without one.
 
 Product photos are generic Unsplash stand-ins credited in
 [data/catalogue/ATTRIBUTION.md](data/catalogue/ATTRIBUTION.md). Price history is synthetic.

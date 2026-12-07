@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { AddressBook } from "../checkout/AddressBook";
 import { useCurrentUser } from "./api";
 
 export function AccountPage() {
@@ -32,6 +33,7 @@ export function AccountPage() {
           </p>
         </section>
       )}
+      {user.role === "buyer" && <AddressBook />}
     </div>
   );
 }

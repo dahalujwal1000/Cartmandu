@@ -57,6 +57,8 @@ class SellerProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     business_name: Mapped[str] = mapped_column(String(160))
     pan_vat_number: Mapped[str] = mapped_column(String(9))  # synthetic values only
+    # District the seller dispatches from; drives the delivery estimate (ADR 0005).
+    ships_from_district: Mapped[str | None] = mapped_column(String(40))
     verification_status: Mapped[SellerVerificationStatus] = mapped_column(
         Enum(
             SellerVerificationStatus,
