@@ -12,6 +12,11 @@ const KNOWN_CODES: Record<string, string> = {
   address_not_found: "checkout.errors.addressGone",
   address_limit: "checkout.errors.addressLimit",
   validation_error: "checkout.errors.validation",
+  price_changed: "checkout.errors.priceChanged",
+  payment_method_unavailable: "checkout.errors.paymentUnavailable",
+  order_not_found: "orders.errors.notFound",
+  illegal_transition: "orders.errors.cannotCancel",
+  transition_guard_failed: "orders.errors.cannotCancel",
 };
 
 /** Map a cart or checkout API error to an i18n key. */

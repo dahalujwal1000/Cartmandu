@@ -41,6 +41,11 @@ GUEST_ROUTES = {
     ("PATCH", "/api/v1/cart/items/{item_id}"),
     ("DELETE", "/api/v1/cart/items/{item_id}"),
     ("POST", "/api/v1/checkout/quote"),
+    ("POST", "/api/v1/checkout"),
+    ("GET", "/api/v1/orders"),
+    ("GET", "/api/v1/orders/{order_id}"),
+    ("POST", "/api/v1/orders/{order_id}/cancel"),
+    ("POST", "/api/v1/payments/{payment_id}/confirm"),
 }
 
 

@@ -330,10 +330,100 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Place the order: one order per seller, stock reserved, payment started */
+    post: operations["place_order_api_v1_checkout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Orders placed by this buyer or on this device */
+    get: operations["list_orders_api_v1_orders_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One order with its tracking timeline */
+    get: operations["get_order_api_v1_orders__order_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel before shipping; refunds anything held in escrow */
+    post: operations["cancel_order_api_v1_orders__order_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/payments/{payment_id}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify a returning payment with the gateway; capture into escrow or cancel */
+    post: operations["confirm_payment_api_v1_payments__payment_id__confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * ActorRole
+     * @enum {string}
+     */
+    ActorRole: "buyer" | "seller" | "rider" | "admin" | "system";
     /** AddItemRequest */
     AddItemRequest: {
       /**
@@ -450,6 +540,11 @@ export interface components {
       lng?: string | null;
       /** Quality Flags */
       quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
+    };
+    /** CancelRequest */
+    CancelRequest: {
+      /** Reason */
+      reason?: string | null;
     };
     /** CartItemResponse */
     CartItemResponse: {
@@ -580,6 +675,13 @@ export interface components {
       /** Payment Options */
       payment_options: components["schemas"]["PaymentOption"][];
     };
+    /** ConfirmRequest */
+    ConfirmRequest: {
+      /** Params */
+      params: {
+        [key: string]: string;
+      };
+    };
     /** DeliveryEstimateResponse */
     DeliveryEstimateResponse: {
       /** District */
@@ -691,6 +793,173 @@ export interface components {
       /** Delivery Days Max */
       delivery_days_max: number;
     };
+    /** OrderDetail */
+    OrderDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Number
+       * @description Shown to people, e.g. CM-001001-1
+       */
+      number: string;
+      /**
+       * Checkout Id
+       * Format: uuid
+       */
+      checkout_id: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      status: components["schemas"]["OrderStatus"];
+      payment_method: components["schemas"]["PaymentMethod"];
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Item Count */
+      item_count: number;
+      /** Total Paisa */
+      total_paisa: number;
+      first_item: components["schemas"]["OrderItemResponse"] | null;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Discount Paisa */
+      discount_paisa: number;
+      /** Deposit Paisa */
+      deposit_paisa: number;
+      /** Ships From District */
+      ships_from_district: string;
+      /**
+       * Earliest Date
+       * Format: date
+       */
+      earliest_date: string;
+      /**
+       * Latest Date
+       * Format: date
+       */
+      latest_date: string;
+      address: components["schemas"]["AddressSnapshot"];
+      /** Events */
+      events: components["schemas"]["OrderEventResponse"][];
+      /** Can Cancel */
+      can_cancel: boolean;
+    };
+    /** OrderEventResponse */
+    OrderEventResponse: {
+      status: components["schemas"]["OrderStatus"];
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      by: components["schemas"]["ActorRole"];
+      /** Reason */
+      reason: string | null;
+    };
+    /** OrderItemResponse */
+    OrderItemResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
+      /** Unit Price Paisa */
+      unit_price_paisa: number;
+      /** Quantity */
+      quantity: number;
+      /** Line Total Paisa */
+      line_total_paisa: number;
+    };
+    /** OrderList */
+    OrderList: {
+      /** Items */
+      items: components["schemas"]["OrderSummary"][];
+      /** Next Cursor */
+      next_cursor: string | null;
+    };
+    /**
+     * OrderStatus
+     * @enum {string}
+     */
+    OrderStatus:
+      | "PLACED"
+      | "PAYMENT_PENDING"
+      | "PAID_HELD"
+      | "COD_PENDING"
+      | "SHIPPED"
+      | "DELIVERED_AWAITING_OTP"
+      | "COMPLETED"
+      | "FAILED_DELIVERY"
+      | "RETURN_REQUESTED"
+      | "DISPUTED"
+      | "REFUNDED"
+      | "CANCELLED";
+    /** OrderSummary */
+    OrderSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Number
+       * @description Shown to people, e.g. CM-001001-1
+       */
+      number: string;
+      /**
+       * Checkout Id
+       * Format: uuid
+       */
+      checkout_id: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      status: components["schemas"]["OrderStatus"];
+      payment_method: components["schemas"]["PaymentMethod"];
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Item Count */
+      item_count: number;
+      /** Total Paisa */
+      total_paisa: number;
+      first_item: components["schemas"]["OrderItemResponse"] | null;
+    };
+    /**
+     * PaymentMethod
+     * @enum {string}
+     */
+    PaymentMethod: "cod" | "esewa" | "khalti";
     /** PaymentOption */
     PaymentOption: {
       /**
@@ -702,6 +971,92 @@ export interface components {
       available: boolean;
       /** Reason */
       reason?: ("cod_not_offered" | "cod_not_in_area" | "coming_soon") | null;
+    };
+    /**
+     * PaymentRedirect
+     * @description Where to send the buyer to pay. If `form_fields` is set, POST them to `url`.
+     */
+    PaymentRedirect: {
+      /** Url */
+      url: string;
+      /** Form Fields */
+      form_fields?: {
+        [key: string]: string;
+      };
+    };
+    /** PaymentResult */
+    PaymentResult: {
+      /**
+       * Payment Id
+       * Format: uuid
+       */
+      payment_id: string;
+      /**
+       * Checkout Id
+       * Format: uuid
+       */
+      checkout_id: string;
+      status: components["schemas"]["PaymentStatus"];
+      /** Failure Reason */
+      failure_reason: string | null;
+    };
+    /**
+     * PaymentStatus
+     * @enum {string}
+     */
+    PaymentStatus: "initiated" | "completed" | "failed";
+    /** PlaceOrderRequest */
+    PlaceOrderRequest: {
+      /** Address Id */
+      address_id?: string | null;
+      address?: components["schemas"]["AddressInput"] | null;
+      /**
+       * Payment Method
+       * @enum {string}
+       */
+      payment_method: "cod" | "esewa" | "khalti";
+      /** Expected Total Paisa */
+      expected_total_paisa: number;
+    };
+    /** PlaceOrderResponse */
+    PlaceOrderResponse: {
+      /**
+       * Checkout Id
+       * Format: uuid
+       */
+      checkout_id: string;
+      /**
+       * Number
+       * @description Checkout number shown to the buyer, e.g. CM-001001
+       */
+      number: string;
+      /**
+       * Payment Method
+       * @enum {string}
+       */
+      payment_method: "cod" | "esewa" | "khalti";
+      /** Total Paisa */
+      total_paisa: number;
+      /** Orders */
+      orders: components["schemas"]["PlacedOrder"][];
+      /** @description Set for eSewa and Khalti: send the buyer here to pay */
+      payment?: components["schemas"]["PaymentRedirect"] | null;
+    };
+    /** PlacedOrder */
+    PlacedOrder: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /** Status */
+      status: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Total Paisa */
+      total_paisa: number;
     };
     /** PricePoint */
     PricePoint: {
@@ -1637,6 +1992,176 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CheckoutQuote"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  place_order_api_v1_checkout_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaceOrderRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlaceOrderResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_orders_api_v1_orders_get: {
+    parameters: {
+      query?: {
+        cursor?: string | null;
+        checkout_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_order_api_v1_orders__order_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_order_api_v1_orders__order_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["CancelRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  confirm_payment_api_v1_payments__payment_id__confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentResult"];
         };
       };
       /** @description Validation Error */

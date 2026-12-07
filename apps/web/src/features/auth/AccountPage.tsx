@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { AddressBook } from "../checkout/AddressBook";
 import { useCurrentUser, useLogout } from "./api";
@@ -45,6 +45,17 @@ export function AccountPage() {
             {t(`account.sellerStatus.${user.seller_profile.verification_status}`)}
           </p>
         </section>
+      )}
+      {user.role === "buyer" && (
+        <Link
+          to="/orders"
+          className="flex items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white p-4 hover:border-brand-600"
+        >
+          <span>
+            <span className="block font-semibold">{t("account.myOrders")}</span>
+            <span className="block text-sm text-stone-600">{t("account.myOrdersBody")}</span>
+          </span>
+        </Link>
       )}
       {user.role === "buyer" && <AddressBook />}
     </div>

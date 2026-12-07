@@ -110,6 +110,20 @@ def create_user(
     return user
 
 
+def create_guest(session: Session, *, full_name: str, phone: str) -> User:
+    """A buyer record for guest checkout: no email, no password, cannot sign in."""
+    user = User(
+        email=None,
+        full_name=full_name,
+        phone=phone,
+        password_hash=None,
+        role=UserRole.BUYER,
+        is_guest=True,
+    )
+    repository.add(session, user)
+    return user
+
+
 def update_password_hash(user: User, new_hash: str) -> None:
     user.password_hash = new_hash
 

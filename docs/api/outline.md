@@ -24,11 +24,11 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |
 | POST | `/checkout/quote` (shipments per seller, delivery dates, totals, payment options; nothing charged) | buyer or guest | 2 (done) |
 | POST | `/coupons/validate` | buyer or guest | 3 |
-| POST | `/checkout` **(idem)** | buyer or guest | 3 |
+| POST | `/checkout` **(idem)** (`expected_total_paisa`; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti; ADR 0006) | buyer or guest | 3 (done) |
 | **Orders and payments** | | | |
-| GET | `/orders`, `/orders/{id}` (timeline) | buyer (own) | 3 |
-| POST | `/orders/{id}/cancel` **(idem)** | buyer | 3 |
-| POST | `/payments/{order_id}/initiate` **(idem)** | buyer | 3 |
+| GET | `/orders` (cursor pages), `/orders/{id}` (timeline, `can_cancel`) | buyer (own) or guest (this browser) | 3 (done) |
+| POST | `/orders/{id}/cancel` **(idem)** (cancels, or refunds from escrow if money is held) | buyer or guest (own) | 3 (done) |
+| POST | `/payments/{payment_id}/confirm` (verifies with the gateway server-side, then T4 or T6 for each order) | buyer or guest (own checkout) | 3 (done, mock adapter) |
 | POST | `/payments/callback/esewa`, `/payments/callback/khalti` | gateway (verified) | 3 |
 | POST | `/orders/{id}/return`, `/orders/{id}/dispute` | buyer | 3 |
 | **Reviews** | | | |

@@ -10,6 +10,8 @@ from app.core.db import Base
 from app.modules.cart import models as cart_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.checkout import models as checkout_models  # noqa: F401
+from app.modules.escrow import models as escrow_models  # noqa: F401
+from app.modules.payments import models as payments_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 
 config = context.config

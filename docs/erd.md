@@ -31,7 +31,8 @@ erDiagram
     orders ||--|{ order_items : contains
     offers ||--o{ order_items : "bought as"
     orders ||--o{ order_events : "audit trail"
-    orders ||--o{ payments : "paid by"
+    checkouts ||--o{ payments : "paid by"
+    orders ||--o{ payments : "deposit or refund"
     orders ||--o{ ledger_entries : "money movements"
     orders ||--o{ delivery_tasks : "delivered by"
     users ||--o{ delivery_tasks : "rider"
@@ -71,16 +72,16 @@ erDiagram
 | `carts` | user_id FK (nullable), session_token_hash (SHA-256 of the guest cookie token) | unique(user_id), unique(session_token_hash); check exactly one owner |
 | `cart_items` | cart_id FK, offer_id FK, quantity (no stored price: always priced live) | unique(cart_id, offer_id), index(offer_id); check quantity > 0 |
 | `coupons` | code (unique), kind (`percent`/`fixed`), value, min_order_paisa, valid_from, valid_to, max_uses, used_count | unique(code) |
-| `checkouts` | buyer_id FK, address_snapshot (jsonb), coupon_id FK, payment_method, total_paisa, idempotency_key (unique) | unique(idempotency_key) |
+| `checkouts` | number (identity from 1001), buyer_id FK, guest_token_hash (SHA-256 of the guest cart cookie), address_snapshot (jsonb), coupon_id FK (Phase 3, coupons slice), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, idempotency_key | unique(number), unique(idempotency_key), index(buyer_id), index(guest_token_hash); check total adds up |
 
 ### Orders, money and delivery
 
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
-| `orders` | checkout_id FK, buyer_id FK, seller_id FK, status (state enum), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, deposit_paisa, risk_level | index(buyer_id), index(seller_id, status), index(status) |
-| `order_items` | order_id FK, offer_id FK, quantity, unit_price_paisa (snapshot), product_name (snapshot) | index(order_id) |
-| `order_events` | order_id FK, actor_id FK, actor_role, from_status, to_status, reason, request_id | index(order_id, created_at). Append-only |
-| `payments` | order_id FK, gateway (`cod`/`esewa`/`khalti`/`mock`), purpose (`prepaid`/`deposit`/`refund`), gateway_txn_id, amount_paisa, status, raw_response (jsonb, no secrets) | unique(gateway, gateway_txn_id) |
+| `orders` | checkout_id FK, seq, buyer_id FK, seller_id FK, status (state enum), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, deposit_paisa, risk_level, risk_fallback, ships_from_district, earliest_date, latest_date, completed_at | unique(checkout_id, seq), index(buyer_id), index(seller_id, status), index(status); checks: total adds up, 0 ≤ deposit ≤ total |
+| `order_items` | order_id FK, offer_id FK, quantity, unit_price_paisa, product_slug, name_en, name_ne, variant_attributes, image (all snapshots) | index(order_id), index(offer_id); checks quantity > 0, price > 0 |
+| `order_events` | order_id FK, transition (`T4`; null on creation), actor_id FK, actor_role, from_status, to_status, reason, request_id, idempotency_key | unique(order_id, idempotency_key), index(order_id, created_at). UPDATE/DELETE blocked by trigger |
+| `payments` | checkout_id FK, order_id FK (null for a prepaid payment covering the whole checkout; ADR 0006), gateway (`esewa`/`khalti`), mode (`mock`/`sandbox`), purpose (`prepaid`/`deposit`/`refund`), status (`initiated`/`completed`/`failed`), gateway_txn_id, amount_paisa, failure_reason, raw_response (jsonb, no secrets) | unique(gateway, gateway_txn_id) where txn id is set; index(checkout_id) |
 | `ledger_entries` | see ADR 0002 | unique(idempotency_key, account, direction); index(order_id); UPDATE/DELETE blocked by trigger |
 | `delivery_tasks` | order_id FK, rider_id FK, attempt_no, status, failure_reason (`not_home`/`refused`/`wrong_address`/`unreachable`/`other`), cod_collected_paisa | index(rider_id, status) |
 | `delivery_otps` | delivery_task_id FK, code_hash, expires_at, attempts, reissue_count, status | index(delivery_task_id) |

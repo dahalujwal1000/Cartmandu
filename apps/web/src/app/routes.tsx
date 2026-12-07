@@ -8,6 +8,8 @@ import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
+import { OrderPage } from "../features/orders/OrderPage";
+import { OrdersPage } from "../features/orders/OrdersPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
 import { Layout } from "./Layout";
@@ -22,6 +24,9 @@ export const routes: RouteObject[] = [
       { path: "/cart", element: <CartPage /> },
       // Open to guests (guest checkout); signed-in non-buyers see an explanation.
       { path: "/checkout", element: <CheckoutPage /> },
+      // Buyers see their orders; guests see orders placed from this browser.
+      { path: "/orders", element: <OrdersPage /> },
+      { path: "/orders/:orderId", element: <OrderPage /> },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       {

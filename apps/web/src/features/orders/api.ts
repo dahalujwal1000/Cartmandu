@@ -1,0 +1,91 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  api,
+  type OrderDetail,
+  type PaymentRedirect,
+  type PlaceOrderRequest,
+} from "../../api/client";
+import { cartKey, withSession } from "../cart/api";
+
+export const ordersKey = ["orders"] as const;
+
+export function useOrders() {
+  return useInfiniteQuery({
+    queryKey: [...ordersKey, "list"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/orders", { params: { query: pageParam ? { cursor: pageParam } : {} } }),
+      ),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+  });
+}
+
+export function useOrder(orderId: string) {
+  return useQuery({
+    queryKey: [...ordersKey, "detail", orderId],
+    queryFn: () =>
+      withSession(() =>
+        api.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: orderId } } }),
+      ),
+    retry: false,
+  });
+}
+
+export function useCancelOrder(orderId: string) {
+  const queryClient = useQueryClient();
+  // One key per attempt to cancel this order: a double click or a retry cancels once.
+  const key = `cancel-${orderId}`;
+  return useMutation({
+    mutationFn: (reason: string) =>
+      withSession<OrderDetail>(() =>
+        api.POST("/api/v1/orders/{order_id}/cancel", {
+          params: { path: { order_id: orderId }, header: { "Idempotency-Key": key } },
+          body: { reason: reason.trim() || null },
+        }),
+      ),
+    onSuccess: (order) => {
+      queryClient.setQueryData([...ordersKey, "detail", orderId], order);
+      void queryClient.invalidateQueries({ queryKey: [...ordersKey, "list"] });
+    },
+  });
+}
+
+export function usePlaceOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { body: PlaceOrderRequest; key: string }) =>
+      withSession(() =>
+        api.POST("/api/v1/checkout", {
+          body: vars.body,
+          params: { header: { "Idempotency-Key": vars.key } },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cartKey });
+      void queryClient.invalidateQueries({ queryKey: ordersKey });
+    },
+  });
+}
+
+/** Send the buyer to the gateway. eSewa expects a form POST; others a plain redirect. */
+export function goToPayment(redirect: PaymentRedirect): void {
+  const fields = Object.entries(redirect.form_fields ?? {});
+  if (fields.length === 0) {
+    window.location.assign(redirect.url);
+    return;
+  }
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = redirect.url;
+  for (const [name, value] of fields) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.append(input);
+  }
+  document.body.append(form);
+  form.submit();
+}

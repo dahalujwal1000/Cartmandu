@@ -1,0 +1,329 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { json, mockApi, problem } from "./mockApi";
+import { renderApp } from "./renderApp";
+
+afterEach(() => {
+  document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+});
+
+const BUYER = {
+  id: "u1",
+  email: "sita@example.com",
+  full_name: "Sita Buyer",
+  role: "buyer",
+  is_guest: false,
+  seller_profile: null,
+};
+
+const ITEM = {
+  id: "i1",
+  offer_id: "o1",
+  product_slug: "kettle",
+  name_en: "Electric Kettle",
+  name_ne: null,
+  image: null,
+  variant_attributes: {},
+  unit_price_paisa: 200000,
+  quantity: 1,
+  line_total_paisa: 200000,
+  max_quantity: 5,
+  cod_available: true,
+  delivery_days_min: 1,
+  delivery_days_max: 2,
+  issue: null,
+};
+
+const CART = {
+  groups: [
+    {
+      seller_id: "s1",
+      seller_name: "Patan Mart",
+      seller_verified: true,
+      ships_from_district: "Kathmandu",
+      items: [ITEM],
+      subtotal_paisa: 200000,
+      delivery_fee_paisa: 0,
+    },
+  ],
+  item_count: 1,
+  subtotal_paisa: 200000,
+  delivery_fee_paisa: 0,
+  total_paisa: 200000,
+  can_checkout: true,
+};
+
+const ADDRESS = {
+  recipient_name: "Sita Buyer",
+  phone: "9800000001",
+  province: "Bagmati",
+  district: "Lalitpur",
+  municipality: "Lalitpur Metropolitan City",
+  ward: 3,
+  tole: "Pulchowk",
+  landmark: "Opposite the campus gate",
+  lat: null,
+  lng: null,
+};
+
+const SAVED = { ...ADDRESS, id: "a1", is_default: true, quality_flags: [] };
+
+function quote(total = 200000) {
+  return {
+    address: { ...ADDRESS, quality_flags: [] },
+    shipments: [
+      {
+        seller_id: "s1",
+        seller_name: "Patan Mart",
+        seller_verified: true,
+        ships_from_district: "Kathmandu",
+        items: [ITEM],
+        subtotal_paisa: 200000,
+        delivery_fee_paisa: total - 200000,
+        zone: "local",
+        days_min: 1,
+        days_max: 2,
+        earliest_date: "2026-12-08",
+        latest_date: "2026-12-09",
+        cod_available: true,
+      },
+    ],
+    subtotal_paisa: 200000,
+    delivery_fee_paisa: total - 200000,
+    total_paisa: total,
+    payment_options: [
+      { method: "cod", available: true, reason: null },
+      { method: "esewa", available: false, reason: "coming_soon" },
+      { method: "khalti", available: false, reason: "coming_soon" },
+    ],
+  };
+}
+
+const SUMMARY = {
+  id: "ord1",
+  number: "CM-001001-1",
+  checkout_id: "c1",
+  placed_at: "2026-12-07T14:30:00Z",
+  status: "COD_PENDING",
+  payment_method: "cod",
+  seller_id: "s1",
+  seller_name: "Patan Mart",
+  item_count: 1,
+  total_paisa: 200000,
+  first_item: { ...ITEM, id: "oi1" },
+};
+
+const DETAIL = {
+  ...SUMMARY,
+  items: [{ ...ITEM, id: "oi1" }],
+  subtotal_paisa: 200000,
+  delivery_fee_paisa: 0,
+  discount_paisa: 0,
+  deposit_paisa: 0,
+  ships_from_district: "Kathmandu",
+  earliest_date: "2026-12-08",
+  latest_date: "2026-12-09",
+  address: { ...ADDRESS, quality_flags: [] },
+  events: [
+    { status: "PLACED", at: "2026-12-07T14:30:00Z", by: "buyer", reason: null },
+    { status: "COD_PENDING", at: "2026-12-07T14:30:01Z", by: "system", reason: null },
+  ],
+  can_cancel: true,
+};
+
+function signedIn(extra: Parameters<typeof mockApi>[0] = {}) {
+  document.cookie = "tcn_csrf=csrf-token-123; path=/";
+  return mockApi({
+    "GET /api/v1/auth/me": () => json(BUYER),
+    "GET /api/v1/cart": () => json(CART),
+    "GET /api/v1/addresses": () => json([SAVED]),
+    ...extra,
+  });
+}
+
+async function reachReview() {
+  const user = userEvent.setup();
+  renderApp("/checkout");
+  const radio = await screen.findByRole("radio", { name: /Pulchowk/ });
+  await waitFor(() => expect(radio).toBeChecked());
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  const review = await screen.findByRole("region", { name: "2. Review your order" });
+  return { user, review };
+}
+
+describe("placing an order", () => {
+  it("places a cash on delivery order and shows it in the orders list", async () => {
+    const { requests } = signedIn({
+      "POST /api/v1/checkout/quote": () => json(quote()),
+      "POST /api/v1/checkout": () =>
+        json(
+          {
+            checkout_id: "c1",
+            number: "CM-001001",
+            payment_method: "cod",
+            total_paisa: 200000,
+            orders: [
+              {
+                id: "ord1",
+                number: "CM-001001-1",
+                status: "COD_PENDING",
+                seller_name: "Patan Mart",
+                total_paisa: 200000,
+              },
+            ],
+            payment: null,
+          },
+          201,
+        ),
+      "GET /api/v1/orders": () => json({ items: [SUMMARY], next_cursor: null }),
+    });
+
+    const { user, review } = await reachReview();
+    await user.click(within(review).getByRole("button", { name: "Place order" }));
+
+    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(screen.getByText("Pay in cash when it arrives.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Order CM-001001-1" })).toHaveAttribute(
+      "href",
+      "/orders/ord1",
+    );
+    const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/checkout"))!;
+    expect(await post.json()).toEqual({
+      address_id: "a1",
+      payment_method: "cod",
+      expected_total_paisa: 200000,
+    });
+    expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(post.headers.get("X-CSRF-Token")).toBe("csrf-token-123");
+  });
+
+  it("retries with the same key, and asks for a re-check when prices changed", async () => {
+    let quotes = 0;
+    const { requests } = signedIn({
+      "POST /api/v1/checkout/quote": () => json(quote(++quotes === 1 ? 200000 : 205000)),
+      "POST /api/v1/checkout": () => problem(409, "price_changed"),
+    });
+
+    const { user, review } = await reachReview();
+    const button = within(review).getByRole("button", { name: "Place order" });
+    await user.click(button);
+    expect(
+      await within(review).findByText(/Prices or delivery fees changed since you reviewed/),
+    ).toBeInTheDocument();
+    await user.click(button);
+
+    const keys = requests
+      .filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/checkout"))
+      .map((r) => r.headers.get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+
+    // "Continue" prices the cart again; the new total shows and a new key will be used.
+    await user.click(within(review).getByRole("button", { name: "Continue" }));
+    expect(
+      await within(
+        await screen.findByRole("region", { name: "2. Review your order" }),
+      ).findAllByText("Rs. 2,050"),
+    ).not.toHaveLength(0);
+  });
+});
+
+describe("orders", () => {
+  it("shows an empty list with a way back to shopping", async () => {
+    signedIn({ "GET /api/v1/orders": () => json({ items: [], next_cursor: null }) });
+
+    renderApp("/orders");
+
+    expect(await screen.findByText("No orders yet.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "My orders" })).toBeInTheDocument();
+  });
+
+  it("tells guests these are the orders from this browser", async () => {
+    mockApi({ "GET /api/v1/orders": () => json({ items: [SUMMARY], next_cursor: null }) });
+
+    renderApp("/orders");
+
+    expect(
+      await screen.findByRole("heading", { name: "Orders on this device" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Confirmed · pay on delivery")).toBeInTheDocument();
+  });
+
+  it("shows an order's progress, items and history", async () => {
+    signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
+
+    renderApp("/orders/ord1");
+
+    expect(await screen.findByRole("heading", { name: "Order CM-001001-1" })).toBeInTheDocument();
+    const progress = screen.getByRole("region", { name: "Order progress" });
+    expect(within(progress).getByText("Placed").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(within(progress).getByText("Expected Tue 8 Dec to Wed 9 Dec")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
+      "href",
+      "/products/kettle",
+    );
+    const history = screen.getByRole("region", { name: "History" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(history).getByText(/You$/)).toBeInTheDocument();
+  });
+
+  it("cancels an order with a reason", async () => {
+    const { requests } = signedIn({
+      "GET /api/v1/orders/ord1": () => json(DETAIL),
+      "POST /api/v1/orders/ord1/cancel": () =>
+        json({
+          ...DETAIL,
+          status: "CANCELLED",
+          can_cancel: false,
+          events: [
+            ...DETAIL.events,
+            {
+              status: "CANCELLED",
+              at: "2026-12-07T15:00:00Z",
+              by: "buyer",
+              reason: "ordered twice",
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/orders/ord1");
+    await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+    await user.type(screen.getByLabelText("Reason (optional)"), "ordered twice");
+    await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+
+    expect(await screen.findAllByText("Cancelled")).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Cancel order" })).not.toBeInTheDocument();
+    const post = requests.find((r) => r.url.endsWith("/cancel"))!;
+    expect(await post.json()).toEqual({ reason: "ordered twice" });
+    expect(post.headers.get("Idempotency-Key")).toBe("cancel-ord1");
+  });
+
+  it("explains when an order cannot be cancelled any more", async () => {
+    signedIn({
+      "GET /api/v1/orders/ord1": () => json(DETAIL),
+      "POST /api/v1/orders/ord1/cancel": () => problem(409, "illegal_transition"),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/orders/ord1");
+    await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+    await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+
+    expect(await screen.findByText("This order can no longer be cancelled.")).toBeInTheDocument();
+  });
+
+  it("says when an order does not exist", async () => {
+    signedIn({ "GET /api/v1/orders/missing": () => problem(404, "order_not_found") });
+
+    renderApp("/orders/missing");
+
+    expect(await screen.findByText("We could not find that order.")).toBeInTheDocument();
+  });
+});

@@ -54,9 +54,28 @@ Checked on **2026-12-06** against AGENTS.md section 7. Every "Pass" below was ob
 
 **Demo 1 gate (17 Jan):** the buy path to checkout works by hand: search "juta" or "जुत्ता" → product page → add to cart → checkout (guest or `buyer@example.com`) → priced review with delivery dates. Tests pass (213 API, 55 web) and API coverage is 98% against the 80% floor (AGENTS.md section 11). Remaining for the gate: the walk-through with the supervisor. Placing the order (payment, escrow, OTP) is Phase 3.
 
+## Phase 3: Orders, escrow and panels (18 Jan to 28 Feb 2027)
+
+Started early, 2026-12-07. Built in slices, each with tests and docs.
+
+| Slice | Status | Notes |
+| --- | --- | --- |
+| 1. Orders, escrow and payments core | Done (API and web) | `POST /checkout` places one order per seller (COD, or prepaid through the mock adapter when `ESEWA_MODE`/`KHALTI_MODE=mock`); stock reserved at placement; orders list, detail with timeline, and cancel for buyers and guests; state machine checked against `state-machines.md`; append-only ledger and audit tables. ADR 0006 |
+| 2. Rider app and delivery OTP | Planned | T11 to T14, failed-delivery reasons |
+| 3. eSewa and Khalti sandbox adapters, mock pay page | Planned | Includes refunding payments that arrive after a cancel, and the payment timeout job (T6) |
+| 4. Seller panel | Planned | Products, stock, CSV upload, orders (ship), sales, payouts |
+| 5. Admin panel | Planned | Seller verification, flagged orders, disputes, audit log |
+| 6. Reviews, coupons, notifications | Planned | |
+| 7. End-to-end buy flow in CI | Planned | Playwright |
+
+Tests after slice 1: 446 API (coverage 96%; escrow, orders and payments each at 94% or more against the 90% floor) and 63 web.
+
 ## Open decisions for the owner
 
 1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).
 2. Approve the three ERD index additions.
 3. The `product catalog/` folder holds files from a different project; the owner asked to leave it untouched. It stays out of git.
 4. ~~Unsplash key~~ Added to `.env` 2026-12-06.
+5. COD deposit rule for high-risk orders (amount or percentage). The deposit path is built (ADR 0006) but nothing sets an amount until the Phase 4 risk model.
+6. Approve the ERD changes in ADR 0006 (`payments` linked to the checkout; new `checkouts` and `orders` columns).
+7. Optional: add Hypothesis as a test dependency to replace the seeded random walks with property tests.

@@ -1,0 +1,277 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router-dom";
+
+import type { OrderDetail, OrderStatus } from "../../api/client";
+import { formatDateTime, formatDay } from "../../lib/dates";
+import { formatNpr, formatNumber } from "../../lib/money";
+import { cartErrorKey } from "../cart/errors";
+import { ProductImage } from "../catalog/ProductImage";
+import { AddressSummary } from "../checkout/AddressSummary";
+import { useCancelOrder, useOrder } from "./api";
+import { OrderStatusBadge } from "./OrderStatusBadge";
+
+type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
+
+// How far along the happy path each state is. Off-path states keep the last step reached.
+const REACHED: Partial<Record<OrderStatus, Step>> = {
+  PLACED: "placed",
+  PAYMENT_PENDING: "placed",
+  COD_PENDING: "placed",
+  PAID_HELD: "paid",
+  SHIPPED: "shipped",
+  FAILED_DELIVERY: "shipped",
+  DELIVERED_AWAITING_OTP: "atDoor",
+  COMPLETED: "delivered",
+  RETURN_REQUESTED: "delivered",
+};
+
+export function OrderPage() {
+  const { t } = useTranslation();
+  const { orderId = "" } = useParams();
+  const order = useOrder(orderId);
+
+  if (order.isPending) {
+    return (
+      <div aria-busy="true" className="space-y-3">
+        <div className="h-8 w-56 animate-pulse rounded bg-stone-200" />
+        <div className="h-40 animate-pulse rounded-lg bg-stone-200" />
+        <p className="sr-only">{t("common.loading")}</p>
+      </div>
+    );
+  }
+  if (order.isError) {
+    return (
+      <div className="space-y-3 py-10 text-center">
+        <p role="alert">{t(cartErrorKey(order.error))}</p>
+        <Link to="/orders" className="text-brand-700 underline">
+          {t("orders.back")}
+        </Link>
+      </div>
+    );
+  }
+  return <OrderView order={order.data} />;
+}
+
+function OrderView({ order }: { order: OrderDetail }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const prepaid = order.payment_method !== "cod";
+  const steps: Step[] = prepaid
+    ? ["placed", "paid", "shipped", "atDoor", "delivered"]
+    : ["placed", "shipped", "atDoor", "delivered"];
+  const reached = REACHED[order.status];
+  const reachedIndex = reached ? steps.indexOf(reached) : -1;
+  const closed = order.status === "CANCELLED" || order.status === "REFUNDED";
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Link to="/orders" className="text-sm text-brand-700 hover:underline">
+          {t("orders.back")}
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold">{t("orders.number", { number: order.number })}</h1>
+          <OrderStatusBadge status={order.status} />
+        </div>
+        <p className="text-sm text-stone-600">
+          {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang) })} ·{" "}
+          {t("orders.from", { seller: order.seller_name })}
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          {!closed && (
+            <section
+              aria-labelledby="progress-heading"
+              className="space-y-4 rounded-lg border border-stone-200 bg-white p-4"
+            >
+              <h2 id="progress-heading" className="sr-only">
+                {t("orders.progress")}
+              </h2>
+              <ol
+                className="grid gap-2"
+                style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}
+              >
+                {steps.map((step, index) => {
+                  const done = index <= reachedIndex;
+                  return (
+                    <li
+                      key={step}
+                      aria-current={index === reachedIndex ? "step" : undefined}
+                      className="space-y-1.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`block h-1.5 rounded-full ${done ? "bg-brand-600" : "bg-stone-200"}`}
+                      />
+                      <span
+                        className={`block text-xs ${done ? "font-medium text-stone-900" : "text-stone-500"}`}
+                      >
+                        {t(`orders.steps.${step}`)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              {order.status !== "COMPLETED" && (
+                <p className="text-sm text-stone-700">
+                  {order.earliest_date === order.latest_date
+                    ? t("orders.expectedOn", { date: formatDay(order.earliest_date, lang) })
+                    : t("orders.expected", {
+                        from: formatDay(order.earliest_date, lang),
+                        to: formatDay(order.latest_date, lang),
+                      })}
+                </p>
+              )}
+              {order.status === "PAID_HELD" && (
+                <p className="text-sm text-stone-600">{t("orders.heldNote")}</p>
+              )}
+            </section>
+          )}
+
+          <section
+            aria-labelledby="items-heading"
+            className="rounded-lg border border-stone-200 bg-white"
+          >
+            <h2 id="items-heading" className="border-b border-stone-200 px-4 py-2.5 font-semibold">
+              {t("orders.items")}
+            </h2>
+            <ul className="divide-y divide-stone-100">
+              {order.items.map((item) => (
+                <li key={item.id} className="flex gap-3 p-4">
+                  <Link to={`/products/${item.product_slug}`} className="shrink-0">
+                    <ProductImage
+                      image={item.image}
+                      size="thumb"
+                      className="h-16 w-16 rounded-md"
+                    />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={`/products/${item.product_slug}`}
+                      className="line-clamp-2 font-medium hover:underline"
+                    >
+                      {item.name_en}
+                    </Link>
+                    <p className="text-sm text-stone-600">
+                      {formatNpr(item.unit_price_paisa, lang)} × {formatNumber(item.quantity, lang)}
+                    </p>
+                  </div>
+                  <p className="money shrink-0 font-semibold">
+                    {formatNpr(item.line_total_paisa, lang)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="history-heading" className="space-y-2">
+            <h2 id="history-heading" className="font-semibold">
+              {t("orders.history")}
+            </h2>
+            <ol className="space-y-2 border-l-2 border-stone-200 pl-4">
+              {[...order.events].reverse().map((event, index) => (
+                <li key={`${event.at}-${index}`} className="text-sm">
+                  <p className="font-medium text-stone-900">{t(`orders.status.${event.status}`)}</p>
+                  <p className="text-xs text-stone-500">
+                    {formatDateTime(event.at, lang)} · {t(`orders.by.${event.by}`)}
+                    {event.reason && <> · {event.reason}</>}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-4">
+          <section className="space-y-3 rounded-lg border border-stone-200 bg-white p-4">
+            <dl className="space-y-1.5 text-sm [&_dd]:money">
+              <div className="flex justify-between">
+                <dt>{t("cart.subtotal")}</dt>
+                <dd>{formatNpr(order.subtotal_paisa, lang)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>{t("cart.delivery")}</dt>
+                <dd>{formatNpr(order.delivery_fee_paisa, lang)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-stone-200 pt-2 text-base font-semibold">
+                <dt>{t("cart.total")}</dt>
+                <dd>{formatNpr(order.total_paisa, lang)}</dd>
+              </div>
+            </dl>
+            <p className="text-sm text-stone-600">
+              {t("orders.paymentMethod")}: {t(`checkout.payment.${order.payment_method}`)}
+            </p>
+          </section>
+          <section className="space-y-1 rounded-lg border border-stone-200 bg-white p-4">
+            <h2 className="text-sm font-medium text-stone-600">{t("orders.deliverTo")}</h2>
+            <AddressSummary address={order.address} />
+          </section>
+          {order.can_cancel && <CancelOrder orderId={order.id} />}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function CancelOrder({ orderId }: { orderId: string }) {
+  const { t } = useTranslation();
+  const cancel = useCancelOrder(orderId);
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="w-full rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-red-300 hover:text-red-800"
+      >
+        {t("orders.cancel")}
+      </button>
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        cancel.mutate(reason);
+      }}
+      className="space-y-3 rounded-lg border border-red-200 bg-red-50/50 p-4"
+    >
+      <p className="font-medium">{t("orders.cancelConfirm")}</p>
+      <label className="block space-y-1 text-sm">
+        <span>{t("orders.cancelReason")}</span>
+        <input
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2"
+        />
+      </label>
+      {cancel.error && (
+        <p role="alert" className="text-sm text-red-700">
+          {t(cartErrorKey(cancel.error))}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={cancel.isPending}
+          className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-60"
+        >
+          {t("orders.cancelYes")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAsking(false)}
+          className="rounded-md px-3 py-2 text-sm text-stone-700 underline"
+        >
+          {t("orders.cancelNo")}
+        </button>
+      </div>
+    </form>
+  );
+}

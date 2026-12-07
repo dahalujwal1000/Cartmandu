@@ -1,9 +1,9 @@
-"""Addresses, delivery estimates and the checkout quote. HTTP only."""
+"""Addresses, delivery estimates, the checkout quote and placing the order. HTTP only."""
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, Request, status
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
@@ -14,6 +14,8 @@ from app.modules.checkout.schemas import (
     CheckoutQuote,
     DeliveryEstimateResponse,
     LocationsResponse,
+    PlaceOrderRequest,
+    PlaceOrderResponse,
     QuoteRequest,
     SaveAddressRequest,
 )
@@ -23,6 +25,7 @@ router = APIRouter(tags=["checkout"])
 
 Buyer = Annotated[User, Depends(require_roles(UserRole.BUYER))]
 quote_limiter = RateLimiter("checkout_quote", limit=30, window_seconds=60)
+place_limiter = RateLimiter("checkout_place", limit=10, window_seconds=60)
 
 
 @router.get("/locations", summary="Provinces and their districts, for address forms")
@@ -77,3 +80,25 @@ def checkout_quote(
     payload: QuoteRequest, shopper: CurrentShopper, session: DbSession
 ) -> CheckoutQuote:
     return service.quote(session, shopper, payload)
+
+
+@router.post(
+    "/checkout",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(place_limiter.dependency())],
+    summary="Place the order: one order per seller, stock reserved, payment started",
+)
+def place_order(
+    payload: PlaceOrderRequest,
+    shopper: CurrentShopper,
+    session: DbSession,
+    request: Request,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
+) -> PlaceOrderResponse:
+    return service.place_order(
+        session,
+        shopper,
+        payload,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )

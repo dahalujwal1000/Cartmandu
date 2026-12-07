@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     ml_service_url: str = "http://localhost:8001"
     ml_timeout_ms: int = 500
     cors_origins: str = "http://localhost:5173"
+    web_base_url: str = "http://localhost:5173"  # where gateways send the buyer back
+    # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.
+    platform_commission_bps: int = 500
+    return_window_days: int = 7
+    payment_timeout_minutes: int = 30
+    # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
+    # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
+    esewa_mode: Literal["off", "mock", "sandbox"] = "off"
+    khalti_mode: Literal["off", "mock", "sandbox"] = "off"
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -33,6 +42,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "JWT_SECRET must be changed and at least 32 characters in production"
                 )
+            if "mock" in (self.esewa_mode, self.khalti_mode):
+                raise ValueError("mock payment adapters are not allowed in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
         return self
