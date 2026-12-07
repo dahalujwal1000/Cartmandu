@@ -1,0 +1,42 @@
+# Requirements traceability
+
+Maps every Core requirement (AGENTS.md section 4) to the backend module that owns it, the frontend
+feature that shows it, and the test that proves it. This closes the fourth check of the Phase 1
+design review (AGENTS.md 12.4). Update the **Status** column as modules land.
+
+Status key: **Done** (code and tests merged), **Planned** (module and test location decided, not built).
+
+| # | Core requirement | Phase | API module | Web feature | Test (location) | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Register, log in, log out, secure cookie sessions, CSRF | 2 | `auth`, `users` | `features/auth` | `apps/api/tests/integration/test_auth.py`, `tests/unit/test_security.py`, `src/tests/auth.test.tsx` | Done |
+| R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
+| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login); others Planned |
+| R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
+| R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py` | Planned |
+| R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/product` | `tests/unit/test_price_history.py` | Planned |
+| R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/unit/test_landed_price.py` | Planned |
+| R8 | Search with autosuggest, filters, sorting | 2 | `search` | `features/storefront` | `tests/integration/test_search.py` | Planned |
+| R9 | Devanagari and Romanized matching (`juta` = `जुत्ता`) | 2 | `search` (transliteration table) | `features/storefront` | `tests/unit/test_transliteration.py` (fixed word list) | Planned |
+| R10 | Persistent cart, guest checkout | 2 | `cart`, `checkout` | `features/cart`, `features/checkout` | `tests/integration/test_cart.py` | Planned |
+| R11 | Saved addresses, landmark form, address quality check | 2 | `checkout` (addresses) | `features/checkout` | `tests/unit/test_address_quality.py` | Planned |
+| R12 | Delivery estimate by area | 2 | `checkout` | `features/checkout` | `tests/unit/test_delivery_estimate.py` | Planned |
+| R13 | Seeded catalogue (`make seed`) | 2 | `scripts/seed_db.py` | n/a | `tests/integration/test_seed.py` | Planned |
+| R14 | COD, eSewa sandbox, Khalti sandbox behind `PaymentGateway` | 3 | `payments` | `features/checkout` | `tests/unit/test_payment_adapters.py` (fakes only) | Planned |
+| R15 | Escrow ledger, order state machine, illegal transitions = 409 | 3 | `escrow` | `features/orders` | `tests/unit/test_state_machine.py`, `tests/unit/test_ledger_invariant.py` (property test) | Planned |
+| R16 | OTP-verified delivery, failed-delivery reasons | 3 | `delivery`, `escrow` | `features/rider` | `tests/unit/test_otp.py`, `tests/integration/test_delivery.py` | Planned |
+| R17 | Refunds, returns, disputes | 3 | `disputes`, `escrow` | `features/orders`, `features/admin` | `tests/integration/test_disputes.py` | Planned |
+| R18 | Verified-purchase reviews | 3 | `reviews` | `features/product` | `tests/integration/test_reviews.py` | Planned |
+| R19 | Coupons | 3 | `checkout` (coupons) | `features/checkout` | `tests/unit/test_coupons.py` | Planned |
+| R20 | Seller panel: products, stock, CSV upload, orders, sales, payouts | 3 | `sellers` | `features/seller` | `tests/integration/test_sellers.py`, `tests/unit/test_csv_import.py` | Planned |
+| R21 | Admin: seller verification, flagged orders, audit log | 3 | `admin` | `features/admin` | `tests/integration/test_admin.py` | Planned |
+| R22 | Notifications (console / email stub) | 3 | `notifications` | n/a | `tests/unit/test_notifications.py` | Planned |
+| R23 | Hybrid recommender vs popularity baseline | 4 | ML `recommender`, API `ml_client` | `features/storefront` | `services/ml/tests/test_recommender.py`, report in `services/ml/reports/recommender/` | Planned |
+| R24 | COD risk scorer vs logistic regression, with reasons | 4 | ML `cod_risk`, API `ml_client` | `features/admin` | `services/ml/tests/test_cod_risk.py` | Planned |
+| R25 | Fake-review detector, F1 on held-out set | 4 | ML `review_fraud` | `features/admin` | `services/ml/tests/test_review_fraud.py` | Planned |
+| R26 | Demand forecaster vs seasonal naive, restock alerts | 4 | ML `forecast` | `features/seller` | `services/ml/tests/test_forecast.py` | Planned |
+| R27 | ML fallbacks when the ML service is down | 4 | `ml_client` | n/a | `tests/integration/test_ml_fallbacks.py` | Planned |
+| R28 | Mobile-first UI, English and Nepali strings | 1 to 6 | n/a | `i18n/` | `src/tests/i18n.test.ts` | Done (scaffold) |
+| R29 | Docker Compose one-command start | 1 | n/a | n/a | Manual check: `make up` + health endpoints (2026-12-06, pass) | Done |
+| R30 | End-to-end buy flow: search, cart, checkout, OTP, escrow release | 3 | all | all | `tests/e2e/` (Playwright) | Planned |
+
+Every Core requirement in AGENTS.md section 4 appears above with a module and a test location.
