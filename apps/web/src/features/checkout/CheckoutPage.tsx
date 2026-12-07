@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import type { AddressInput, CheckoutQuote } from "../../api/client";
+import type { AddressInput, Cart, CheckoutQuote } from "../../api/client";
 import { formatDay } from "../../lib/dates";
-import { formatNpr } from "../../lib/money";
+import { formatNpr, formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
@@ -71,113 +71,161 @@ export function CheckoutPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("checkout.title")}</h1>
 
-      <section
-        aria-labelledby="address-heading"
-        className="space-y-4 rounded-lg border border-stone-200 bg-white p-4"
-      >
-        <h2 id="address-heading" className="text-lg font-semibold">
-          {t("checkout.addressStep")}
-        </h2>
-
-        {!user.data && (
-          <p className="text-sm text-stone-700">
-            {t("checkout.guestNote")}{" "}
-            <Link to="/login" state={{ from: "/checkout" }} className="text-brand-700 underline">
-              {t("checkout.signIn")}
-            </Link>
-          </p>
-        )}
-
-        {isBuyer && saved.length > 0 && (
-          <fieldset className="space-y-2">
-            <legend className="sr-only">{t("checkout.savedAddresses")}</legend>
-            {saved.map((address) => (
-              <label
-                key={address.id}
-                className={`flex cursor-pointer gap-3 rounded-md border p-3 ${
-                  mode === address.id ? "border-brand-600 bg-brand-50" : "border-stone-200"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="address"
-                  value={address.id}
-                  checked={mode === address.id}
-                  onChange={() => {
-                    setChoice(address.id);
-                    quote.reset();
-                  }}
-                  className="mt-1"
-                />
-                <span className="flex-1">
-                  <AddressSummary address={address} />
-                  {address.is_default && (
-                    <span className="mt-1 inline-block text-xs font-medium text-brand-700">
-                      {t("address.default")}
-                    </span>
-                  )}
-                </span>
-              </label>
-            ))}
-            <label
-              className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 ${
-                mode === NEW ? "border-brand-600 bg-brand-50" : "border-stone-200"
-              }`}
-            >
-              <input
-                type="radio"
-                name="address"
-                value={NEW}
-                checked={mode === NEW}
-                onChange={() => {
-                  setChoice(NEW);
-                  quote.reset();
-                }}
-              />
-              <span className="text-sm font-medium">{t("checkout.newAddress")}</span>
-            </label>
-          </fieldset>
-        )}
-
-        {mode === NEW ? (
-          <AddressForm
-            submitLabel={t("checkout.continue")}
-            busy={quote.isPending || saveAddress.isPending}
-            onSubmit={quoteTyped}
-            onEdit={() => quote.data && quote.reset()}
-            extra={
-              isBuyer && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={saveNew}
-                    onChange={(e) => setSaveNew(e.target.checked)}
-                  />
-                  {t("checkout.saveAddress")}
-                </label>
-              )
-            }
-          />
-        ) : (
-          <button
-            type="button"
-            disabled={quote.isPending}
-            onClick={() => quote.mutate({ address_id: mode })}
-            className="rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-900 disabled:opacity-60"
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          <section
+            aria-labelledby="address-heading"
+            className="space-y-4 rounded-lg border border-stone-200 bg-white p-4"
           >
-            {t("checkout.continue")}
-          </button>
-        )}
+            <h2 id="address-heading" className="text-lg font-semibold">
+              {t("checkout.addressStep")}
+            </h2>
 
-        {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-            {t(cartErrorKey(error))}
-          </p>
-        )}
-      </section>
+            {!user.data && (
+              <p className="text-sm text-stone-700">
+                {t("checkout.guestNote")}{" "}
+                <Link
+                  to="/login"
+                  state={{ from: "/checkout" }}
+                  className="text-brand-700 underline"
+                >
+                  {t("checkout.signIn")}
+                </Link>
+              </p>
+            )}
 
-      {quote.data && <Review quote={quote.data} />}
+            {isBuyer && saved.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="sr-only">{t("checkout.savedAddresses")}</legend>
+                {saved.map((address) => (
+                  <label
+                    key={address.id}
+                    className={`flex cursor-pointer gap-3 rounded-md border p-3 ${
+                      mode === address.id ? "border-brand-600 bg-brand-50" : "border-stone-200"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="address"
+                      value={address.id}
+                      checked={mode === address.id}
+                      onChange={() => {
+                        setChoice(address.id);
+                        quote.reset();
+                      }}
+                      className="mt-1"
+                    />
+                    <span className="flex-1">
+                      <AddressSummary address={address} />
+                      {address.is_default && (
+                        <span className="mt-1 inline-block text-xs font-medium text-brand-700">
+                          {t("address.default")}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                ))}
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 ${
+                    mode === NEW ? "border-brand-600 bg-brand-50" : "border-stone-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="address"
+                    value={NEW}
+                    checked={mode === NEW}
+                    onChange={() => {
+                      setChoice(NEW);
+                      quote.reset();
+                    }}
+                  />
+                  <span className="text-sm font-medium">{t("checkout.newAddress")}</span>
+                </label>
+              </fieldset>
+            )}
+
+            {mode === NEW ? (
+              <AddressForm
+                submitLabel={t("checkout.continue")}
+                busy={quote.isPending || saveAddress.isPending}
+                onSubmit={quoteTyped}
+                onEdit={() => quote.data && quote.reset()}
+                extra={
+                  isBuyer && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={saveNew}
+                        onChange={(e) => setSaveNew(e.target.checked)}
+                      />
+                      {t("checkout.saveAddress")}
+                    </label>
+                  )
+                }
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={quote.isPending}
+                onClick={() => quote.mutate({ address_id: mode })}
+                className="rounded-md bg-brand-700 px-5 py-2 font-medium text-white hover:bg-brand-900 disabled:opacity-60 max-sm:w-full"
+              >
+                {t("checkout.continue")}
+              </button>
+            )}
+
+            {error && (
+              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+                {t(cartErrorKey(error))}
+              </p>
+            )}
+          </section>
+
+          {quote.data && <Review quote={quote.data} />}
+        </div>
+        <OrderAside cart={cart.data} />
+      </div>
     </div>
+  );
+}
+
+/** What is being bought, beside the steps on wide screens. Delivery is priced at review. */
+function OrderAside({ cart }: { cart: Cart }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const items = cart.groups.flatMap((group) => group.items);
+
+  return (
+    <aside
+      aria-labelledby="order-heading"
+      className="hidden space-y-3 rounded-lg border border-stone-200 bg-white p-4 lg:sticky lg:top-4 lg:block"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="order-heading" className="font-semibold">
+          {t("cart.summary")}
+        </h2>
+        <Link to="/cart" className="text-sm text-brand-700 hover:underline">
+          {t("checkout.editCart")}
+        </Link>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {items.map((item) => (
+          <li key={item.id} className="flex justify-between gap-3">
+            <span className="min-w-0 text-stone-700">
+              <span className="line-clamp-2">{item.name_en}</span>
+              <span className="text-xs text-stone-500">× {formatNumber(item.quantity, lang)}</span>
+            </span>
+            <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-between border-t border-stone-200 pt-2 text-sm font-medium">
+        <span>{t("cart.subtotal")}</span>
+        <span className="money">{formatNpr(cart.subtotal_paisa, lang)}</span>
+      </div>
+      <p className="text-xs text-stone-500">{t("checkout.deliveryAtReview")}</p>
+    </aside>
   );
 }
 
@@ -241,9 +289,9 @@ function Review({ quote }: { quote: CheckoutQuote }) {
               {shipment.items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-3">
                   <span>
-                    {item.name_en} × {item.quantity}
+                    {item.name_en} × {formatNumber(item.quantity, lang)}
                   </span>
-                  <span>{formatNpr(item.line_total_paisa, lang)}</span>
+                  <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
                 </li>
               ))}
               <li className="flex justify-between gap-3 text-stone-600">
@@ -286,7 +334,7 @@ function Review({ quote }: { quote: CheckoutQuote }) {
         ))}
       </fieldset>
 
-      <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm">
+      <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money">
         <div className="flex justify-between">
           <dt>{t("cart.subtotal")}</dt>
           <dd>{formatNpr(quote.subtotal_paisa, lang)}</dd>

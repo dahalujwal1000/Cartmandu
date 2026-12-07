@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { type CartItem, type CartSellerGroup } from "../../api/client";
-import { formatNpr } from "../../lib/money";
+import { formatNpr, formatNumber } from "../../lib/money";
 import { ProductImage } from "../catalog/ProductImage";
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "./api";
 import { cartErrorKey } from "./errors";
@@ -76,7 +76,7 @@ export function CartPage() {
           <h2 id="summary-heading" className="font-semibold">
             {t("cart.summary")}
           </h2>
-          <dl className="space-y-1.5 text-sm">
+          <dl className="space-y-1.5 text-sm [&_dd]:money">
             <div className="flex justify-between">
               <dt>{t("cart.subtotal")}</dt>
               <dd>{formatNpr(data.subtotal_paisa, lang)}</dd>
@@ -122,7 +122,7 @@ function SellerGroup({ group }: { group: CartSellerGroup }) {
         <p className="font-medium">
           {group.seller_name}
           {group.seller_verified && (
-            <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">
+            <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-brand-700">
               {t("catalog.verifiedSeller")}
             </span>
           )}
@@ -138,13 +138,18 @@ function SellerGroup({ group }: { group: CartSellerGroup }) {
           <CartLine key={item.id} item={item} />
         ))}
       </ul>
-      <footer className="flex justify-between border-t border-stone-200 px-4 py-2.5 text-sm text-stone-700">
+      <footer className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-stone-200 bg-stone-50/60 px-4 py-2.5 text-sm text-stone-700">
         <span>
           {group.delivery_fee_paisa > 0
             ? t("catalog.deliveryFee", { fee: formatNpr(group.delivery_fee_paisa, lang) })
             : t("cart.freeDelivery")}
         </span>
-        <span className="font-medium">{formatNpr(group.subtotal_paisa, lang)}</span>
+        <span>
+          <span className="text-stone-500">{t("cart.subtotal")} </span>
+          <span className="money font-medium text-stone-900">
+            {formatNpr(group.subtotal_paisa, lang)}
+          </span>
+        </span>
       </footer>
     </section>
   );
@@ -212,11 +217,11 @@ function CartLine({ item }: { item: CartItem }) {
                 onChange={(e) =>
                   update.mutate({ itemId: item.id, quantity: Number(e.target.value) })
                 }
-                className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
+                className="h-8 rounded-md border border-stone-300 bg-white px-2 text-sm disabled:opacity-60"
               >
                 {Array.from({ length: choices }, (_, n) => n + 1).map((n) => (
                   <option key={n} value={n} disabled={n > item.max_quantity}>
-                    {n}
+                    {formatNumber(n, lang)}
                   </option>
                 ))}
               </select>
@@ -227,13 +232,13 @@ function CartLine({ item }: { item: CartItem }) {
             disabled={busy}
             onClick={() => remove.mutate(item.id)}
             aria-label={t("cart.removeItem", { name: item.name_en })}
-            className="text-sm text-stone-600 underline hover:text-red-700"
+            className="py-1 text-sm text-stone-600 underline hover:text-red-700 disabled:opacity-60"
           >
             {t("cart.remove")}
           </button>
         </div>
       </div>
-      <p className="shrink-0 font-semibold">{formatNpr(item.line_total_paisa, lang)}</p>
+      <p className="money shrink-0 font-semibold">{formatNpr(item.line_total_paisa, lang)}</p>
     </li>
   );
 }
