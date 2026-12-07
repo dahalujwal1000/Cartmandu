@@ -46,6 +46,12 @@ export function AccountPage() {
           </p>
         </section>
       )}
+      {user.role === "rider" && (
+        <WorkCard to="/rider" title={t("rider.title")} body={t("rider.cardBody")} />
+      )}
+      {user.role === "seller" && (
+        <WorkCard to="/seller/orders" title={t("seller.ordersTitle")} body={t("seller.cardBody")} />
+      )}
       {user.role === "buyer" && (
         <Link
           to="/orders"
@@ -59,5 +65,17 @@ export function AccountPage() {
       )}
       {user.role === "buyer" && <AddressBook />}
     </div>
+  );
+}
+
+function WorkCard({ to, title, body }: { to: string; title: string; body: string }) {
+  return (
+    <Link
+      to={to}
+      className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-brand-600"
+    >
+      <span className="block font-semibold">{title}</span>
+      <span className="block text-sm text-stone-600">{body}</span>
+    </Link>
   );
 }

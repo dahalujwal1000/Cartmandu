@@ -415,6 +415,142 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/rider/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Deliveries assigned to me, oldest first */
+    get: operations["list_tasks_api_v1_rider_tasks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my deliveries */
+    get: operations["get_task_api_v1_rider_tasks__task_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/arrived": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** I am at the door: send the buyer their delivery code */
+    post: operations["arrived_api_v1_rider_tasks__task_id__arrived_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/resend-otp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send the buyer a new code */
+    post: operations["resend_otp_api_v1_rider_tasks__task_id__resend_otp_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/verify-otp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check the buyer's code; on success the order completes and escrow is released */
+    post: operations["verify_otp_api_v1_rider_tasks__task_id__verify_otp_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/failed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record why it was not delivered */
+    post: operations["failed_api_v1_rider_tasks__task_id__failed_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My orders, newest first */
+    get: operations["list_orders_api_v1_seller_orders_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders/{order_id}/ship": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hand the parcel to a rider (assigned automatically) */
+    post: operations["ship_api_v1_seller_orders__order_id__ship_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -698,6 +834,17 @@ export interface components {
       /** Districts */
       districts: string[];
     };
+    /** FailedRequest */
+    FailedRequest: {
+      reason: components["schemas"]["FailureReason"];
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * FailureReason
+     * @enum {string}
+     */
+    FailureReason: "not_home" | "refused" | "wrong_address" | "unreachable" | "other";
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -955,6 +1102,24 @@ export interface components {
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
     };
+    /** OtpState */
+    OtpState: {
+      status: components["schemas"]["OtpStatus"];
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Attempts Left */
+      attempts_left: number;
+      /** Reissues Left */
+      reissues_left: number;
+    };
+    /**
+     * OtpStatus
+     * @enum {string}
+     */
+    OtpStatus: "issued" | "verified" | "expired" | "locked";
     /**
      * PaymentMethod
      * @enum {string}
@@ -1223,6 +1388,51 @@ export interface components {
       /** Pan Vat Number */
       pan_vat_number?: string | null;
     };
+    /** RiderItem */
+    RiderItem: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Quantity */
+      quantity: number;
+    };
+    /** RiderTaskList */
+    RiderTaskList: {
+      /** Items */
+      items: components["schemas"]["RiderTaskResponse"][];
+    };
+    /**
+     * RiderTaskResponse
+     * @description What a rider needs at the door. No prices: only the cash to collect (AGENTS.md 8.1).
+     */
+    RiderTaskResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Order Number */
+      order_number: string;
+      /** Attempt No */
+      attempt_no: number;
+      status: components["schemas"]["TaskStatus"];
+      /** Payment Method */
+      payment_method: string;
+      /** Cod To Collect Paisa */
+      cod_to_collect_paisa: number;
+      address: components["schemas"]["AddressSnapshot"];
+      /** Items */
+      items: components["schemas"]["RiderItem"][];
+      /** Ships From District */
+      ships_from_district: string;
+      otp: components["schemas"]["OtpState"] | null;
+    };
     /** SaveAddressRequest */
     SaveAddressRequest: {
       /** Recipient Name */
@@ -1259,6 +1469,40 @@ export interface components {
        * @default false
        */
       is_default: boolean;
+    };
+    /** SellerOrder */
+    SellerOrder: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Can Ship */
+      can_ship: boolean;
+      /** Delivery Attempts */
+      delivery_attempts: number;
+    };
+    /** SellerOrderList */
+    SellerOrderList: {
+      /** Items */
+      items: components["schemas"]["SellerOrder"][];
     };
     /** SellerProfileResponse */
     SellerProfileResponse: {
@@ -1329,6 +1573,11 @@ export interface components {
       /** Products */
       products: components["schemas"]["SuggestProduct"][];
     };
+    /**
+     * TaskStatus
+     * @enum {string}
+     */
+    TaskStatus: "assigned" | "arrived" | "delivered" | "failed" | "disputed";
     /** UpdateItemRequest */
     UpdateItemRequest: {
       /** Quantity */
@@ -1386,6 +1635,16 @@ export interface components {
        * @description Sorted by landed price, cheapest first
        */
       offers: components["schemas"]["OfferResponse"][];
+    };
+    /** VerifyOtpRequest */
+    VerifyOtpRequest: {
+      /** Code */
+      code: string;
+      /**
+       * Cash Collected
+       * @default false
+       */
+      cash_collected: boolean;
     };
     /**
      * Zone
@@ -2176,6 +2435,242 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PaymentResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_tasks_api_v1_rider_tasks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskList"];
+        };
+      };
+    };
+  };
+  get_task_api_v1_rider_tasks__task_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  arrived_api_v1_rider_tasks__task_id__arrived_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resend_otp_api_v1_rider_tasks__task_id__resend_otp_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  verify_otp_api_v1_rider_tasks__task_id__verify_otp_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VerifyOtpRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  failed_api_v1_rider_tasks__task_id__failed_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FailedRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_orders_api_v1_seller_orders_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrderList"];
+        };
+      };
+    };
+  };
+  ship_api_v1_seller_orders__order_id__ship_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrder"];
         };
       };
       /** @description Validation Error */

@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     cod_deposit_step_paisa: int = 1_000
     # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
     # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
+    # Delivery codes (AGENTS.md 8.4). "console" logs the code in development and test only;
+    # there is no real SMS sender (never text a real phone).
+    otp_sender: Literal["console"] = "console"
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+    otp_max_reissues: int = 3
     esewa_mode: Literal["off", "mock", "sandbox"] = "off"
     khalti_mode: Literal["off", "mock", "sandbox"] = "off"
 

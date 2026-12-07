@@ -89,3 +89,6 @@ export type OrderSummary = components["schemas"]["OrderSummary"];
 export type OrderDetail = components["schemas"]["OrderDetail"];
 export type OrderList = components["schemas"]["OrderList"];
 export type OrderStatus = OrderSummary["status"];
+export type RiderTask = components["schemas"]["RiderTaskResponse"];
+export type FailureReason = components["schemas"]["FailedRequest"]["reason"];
+export type SellerOrder = components["schemas"]["SellerOrder"];

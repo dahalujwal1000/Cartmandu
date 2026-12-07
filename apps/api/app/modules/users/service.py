@@ -72,6 +72,11 @@ def get_active_user(session: Session, user_id: uuid.UUID) -> User | None:
     return user
 
 
+def active_rider_ids(session: Session) -> list[uuid.UUID]:
+    """Every rider who can take deliveries, oldest account first."""
+    return repository.active_ids_with_role(session, UserRole.RIDER)
+
+
 def create_user(
     session: Session,
     *,

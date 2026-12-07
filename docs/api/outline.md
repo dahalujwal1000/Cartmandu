@@ -38,14 +38,15 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | **Seller** | | | |
 | GET / POST / PATCH | `/seller/products`, `/seller/offers/{id}` | seller (own) | 3 |
 | POST | `/seller/products/import` (CSV) | seller | 3 |
-| GET | `/seller/orders`, `/seller/dashboard`, `/seller/payouts` | seller (own) | 3 |
-| POST | `/seller/orders/{id}/ship` **(idem)** | seller (own) | 3 |
+| GET | `/seller/orders` | seller (own) | 3 (done, ADR 0008) |
+| GET | `/seller/dashboard`, `/seller/payouts` | seller (own) | 3 |
+| POST | `/seller/orders/{id}/ship` **(idem)** (rider assigned automatically; also re-ships after a failed attempt) | seller (own) | 3 (done) |
 | GET | `/seller/forecast?product_id=` | seller (own) | 4 |
 | **Rider** | | | |
-| GET | `/rider/tasks` | rider (assigned) | 3 |
-| POST | `/rider/tasks/{id}/arrived` (issues OTP) | rider | 3 |
-| POST | `/rider/tasks/{id}/verify-otp` **(idem)** | rider | 3 |
-| POST | `/rider/tasks/{id}/failed` | rider | 3 |
+| GET | `/rider/tasks`, `/rider/tasks/{id}` (address, items, cash to collect; no prices) | rider (assigned) | 3 (done) |
+| POST | `/rider/tasks/{id}/arrived` (issues OTP), `/rider/tasks/{id}/resend-otp` | rider | 3 (done) |
+| POST | `/rider/tasks/{id}/verify-otp` (rate limited; safe to retry: a delivered task is returned as it is) | rider | 3 (done) |
+| POST | `/rider/tasks/{id}/failed` (reason code and note) | rider | 3 (done) |
 | **Admin** | | | |
 | GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verify` | admin | 3 |
 | GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 |

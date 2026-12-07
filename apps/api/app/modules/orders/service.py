@@ -129,7 +129,7 @@ def _seller_names(session: Session, orders: Sequence[Order]) -> dict[uuid.UUID, 
     return {sid: s.business_name for sid, s in sellers.items()}
 
 
-def _item(item: OrderItem) -> OrderItemResponse:
+def item_response(item: OrderItem) -> OrderItemResponse:
     return OrderItemResponse.model_validate(
         {
             "id": item.id,
@@ -157,7 +157,7 @@ def summary(order: Order, seller_names: dict[uuid.UUID, str]) -> OrderSummary:
         seller_name=seller_names.get(order.seller_id, ""),
         item_count=sum(i.quantity for i in order.items),
         total_paisa=order.total_paisa,
-        first_item=_item(order.items[0]) if order.items else None,
+        first_item=item_response(order.items[0]) if order.items else None,
     )
 
 
@@ -165,7 +165,7 @@ def detail(session: Session, order: Order) -> OrderDetail:
     base = summary(order, _seller_names(session, [order]))
     return OrderDetail(
         **base.model_dump(),
-        items=[_item(i) for i in order.items],
+        items=[item_response(i) for i in order.items],
         subtotal_paisa=order.subtotal_paisa,
         delivery_fee_paisa=order.delivery_fee_paisa,
         discount_paisa=order.discount_paisa,

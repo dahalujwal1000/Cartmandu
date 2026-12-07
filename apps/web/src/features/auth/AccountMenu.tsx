@@ -21,6 +21,13 @@ function PersonIcon() {
   );
 }
 
+/** The one place each role works from, linked in the header on wider screens. */
+export const WORK_LINKS: Partial<Record<string, { to: string; label: string }>> = {
+  buyer: { to: "/orders", label: "orders.nav" },
+  seller: { to: "/seller/orders", label: "seller.nav" },
+  rider: { to: "/rider", label: "rider.nav" },
+};
+
 export function AccountMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -48,14 +55,14 @@ export function AccountMenu() {
 
   return (
     <nav aria-label={t("auth.menu.label")} className="flex items-center gap-3 text-sm">
-      {user.role === "buyer" && (
+      {WORK_LINKS[user.role] && (
         <NavLink
-          to="/orders"
+          to={WORK_LINKS[user.role]!.to}
           className={({ isActive }) =>
             `hidden font-medium sm:inline ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
           }
         >
-          {t("orders.nav")}
+          {t(WORK_LINKS[user.role]!.label)}
         </NavLink>
       )}
       {/* An icon on phones, the name on wider screens; the link is named by the user either way. */}

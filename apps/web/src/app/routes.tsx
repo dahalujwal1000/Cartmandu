@@ -9,6 +9,9 @@ import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { OrderPage } from "../features/orders/OrderPage";
+import { RiderTaskPage } from "../features/rider/RiderTaskPage";
+import { RiderTasksPage } from "../features/rider/RiderTasksPage";
+import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
 import { OrdersPage } from "../features/orders/OrdersPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
@@ -34,6 +37,30 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole>
             <AccountPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/rider",
+        element: (
+          <RequireRole roles={["rider"]}>
+            <RiderTasksPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/rider/tasks/:taskId",
+        element: (
+          <RequireRole roles={["rider"]}>
+            <RiderTaskPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/seller/orders",
+        element: (
+          <RequireRole roles={["seller"]}>
+            <SellerOrdersPage />
           </RequireRole>
         ),
       },

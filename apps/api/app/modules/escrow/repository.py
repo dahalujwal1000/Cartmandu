@@ -73,11 +73,14 @@ def list_orders(
     buyer_id: uuid.UUID | None = None,
     guest_token_hash: str | None = None,
     checkout_id: uuid.UUID | None = None,
+    seller_id: uuid.UUID | None = None,
     limit: int,
     offset: int,
 ) -> Sequence[Order]:
     query = select(Order).join(Checkout, Checkout.id == Order.checkout_id)
-    if buyer_id is not None:
+    if seller_id is not None:
+        query = query.where(Order.seller_id == seller_id)
+    elif buyer_id is not None:
         query = query.where(Order.buyer_id == buyer_id)
     elif guest_token_hash is not None:
         query = query.where(Checkout.guest_token_hash == guest_token_hash)

@@ -125,6 +125,11 @@ function OrderView({ order }: { order: OrderDetail }) {
                       })}
                 </p>
               )}
+              {order.status === "DELIVERED_AWAITING_OTP" && (
+                <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+                  {t("orders.atDoorNote")}
+                </p>
+              )}
               {order.status === "PAID_HELD" && (
                 <p className="text-sm text-stone-600">{t("orders.heldNote")}</p>
               )}

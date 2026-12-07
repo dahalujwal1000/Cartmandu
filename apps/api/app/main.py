@@ -9,15 +9,18 @@ from fastapi.routing import APIRoute
 from app import __version__
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.checkout.router import router as checkout_router
+from app.modules.delivery.router import router as rider_router
 from app.modules.health.router import router as health_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.search.router import router as search_router
+from app.modules.sellers.router import router as seller_router
 
 API_PREFIX = "/api/v1"
 
@@ -32,6 +35,8 @@ API_ROUTERS: list[APIRouter] = [
     checkout_router,
     orders_router,
     payments_router,
+    rider_router,
+    seller_router,
 ]
 
 
@@ -46,6 +51,7 @@ def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    configure_logging()
     app = FastAPI(
         title="Cartmandu API",
         version=__version__,

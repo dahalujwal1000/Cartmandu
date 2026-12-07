@@ -29,7 +29,8 @@
     "back": "Go to home"
   },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "cancel": "Cancel"
   },
   "auth": {
     "menu": {
@@ -370,6 +371,70 @@
       "generic": "Something went wrong. Try again."
     },
     "deposit": "Deposit paid online",
-    "cashDue": "Cash to pay on delivery"
+    "cashDue": "Cash to pay on delivery",
+    "atDoorNote": "Your rider is at the door. Give them the 6-digit code we sent to your phone. Never share it before the parcel is in your hands."
+  },
+  "rider": {
+    "nav": "Deliveries",
+    "title": "My deliveries",
+    "cardBody": "Parcels assigned to you, with the address, landmark and cash to collect.",
+    "empty": "No deliveries assigned right now.",
+    "back": "All deliveries",
+    "status": {
+      "assigned": "On the way",
+      "arrived": "At the door",
+      "delivered": "Delivered",
+      "failed": "Not delivered",
+      "disputed": "Passed to an admin"
+    },
+    "attempt": "Attempt {{n}}",
+    "collect": "Collect {{amount}} in cash",
+    "prepaid": "Paid online: collect nothing",
+    "call": "Call {{phone}}",
+    "arrived": "I have arrived",
+    "arrivedNote": "The buyer gets a 6-digit code. Ask them for it.",
+    "codeLabel": "Buyer's 6-digit code",
+    "attemptsLeft": "{{n}} attempts left",
+    "cashTick": "I collected {{amount}} in cash",
+    "confirm": "Confirm delivery",
+    "resend": "Send the buyer a new code ({{n}} left)",
+    "codeExpires": "The code works until {{time}}.",
+    "delivered": "Delivered. Thank you!",
+    "failedDone": "Recorded. The seller can send it again.",
+    "disputed": "Too many wrong codes. An admin will look at this order.",
+    "cannotDeliver": "Could not deliver",
+    "whyFailed": "Why could it not be delivered?",
+    "note": "Note (optional)",
+    "recordFailed": "Record",
+    "reasons": {
+      "not_home": "Buyer not home",
+      "refused": "Buyer refused the parcel",
+      "wrong_address": "Wrong or unclear address",
+      "unreachable": "Could not reach the buyer by phone",
+      "other": "Other"
+    },
+    "errors": {
+      "notFound": "We could not find that delivery.",
+      "notActive": "This delivery is already finished.",
+      "notArrived": "Tap “I have arrived” first so the buyer gets a code.",
+      "incorrect": "That code is not right.",
+      "expired": "The code has expired. Send the buyer a new one.",
+      "locked": "Too many wrong codes. The order is passed to an admin.",
+      "cash": "Tick the box once you have collected the cash."
+    }
+  },
+  "seller": {
+    "nav": "Orders",
+    "ordersTitle": "Orders to fulfil",
+    "cardBody": "See new orders and hand parcels to a rider.",
+    "noOrders": "No orders yet.",
+    "deliverTo": "To {{district}}",
+    "attempts": "Delivery attempts: {{n}}",
+    "ship": "Ship: hand to a rider",
+    "shipAgain": "Send again",
+    "shipNote": "A rider is assigned automatically.",
+    "errors": {
+      "noRider": "No rider is available right now. Try again later."
+    }
   }
 }

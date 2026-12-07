@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: help setup env up down logs migrate seed test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: help setup env up down logs migrate seed otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -33,6 +33,9 @@ migrate: ## Apply Alembic migrations inside the api container
 
 seed: ## Load the synthetic catalogue (sellers, products, offers, price history) into the dev database
 	cd $(API_DIR) && DATABASE_URL=$${SEED_DATABASE_URL:-postgresql+psycopg://app:app@localhost:5432/commerce} uv run python ../../scripts/import_catalogue.py
+
+otp: ## Show the latest development delivery codes (the console OTP sender writes them to the API log)
+	$(COMPOSE) logs api 2>&1 | grep "delivery code for order" | tail -5
 
 test-db: ## Start the throwaway PostgreSQL used by integration tests (port 5433)
 	$(COMPOSE) -f docker-compose.test.yml up -d

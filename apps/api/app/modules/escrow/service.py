@@ -62,6 +62,7 @@ __all__ = [
     "invariant_violations",
     "ledger_entries",
     "list_orders",
+    "lock_order",
     "transition",
 ]
 
@@ -471,17 +472,24 @@ def get_order(session: Session, order_id: uuid.UUID) -> Order | None:
     return repository.get_order(session, order_id)
 
 
+def lock_order(session: Session, order_id: uuid.UUID) -> Order | None:
+    """Lock the order row for the rest of the transaction (callers that act before transition)."""
+    return repository.lock_order(session, order_id)
+
+
 def list_orders(
     session: Session,
     *,
     buyer_id: uuid.UUID | None = None,
     guest_token_hash: str | None = None,
     checkout_id: uuid.UUID | None = None,
+    seller_id: uuid.UUID | None = None,
     limit: int = 20,
     offset: int = 0,
 ) -> Sequence[Order]:
     return repository.list_orders(
         session,
+        seller_id=seller_id,
         buyer_id=buyer_id,
         guest_token_hash=guest_token_hash,
         checkout_id=checkout_id,

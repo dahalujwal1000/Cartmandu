@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.users.models import SellerProfile, User
+from app.modules.users.models import SellerProfile, User, UserRole
 
 
 def get_by_id(session: Session, user_id: uuid.UUID) -> User | None:
@@ -26,3 +26,13 @@ def get_seller_profiles(session: Session, user_ids: list[uuid.UUID]) -> list[Sel
     if not user_ids:
         return []
     return list(session.scalars(select(SellerProfile).where(SellerProfile.user_id.in_(user_ids))))
+
+
+def active_ids_with_role(session: Session, role: UserRole) -> list[uuid.UUID]:
+    return list(
+        session.scalars(
+            select(User.id)
+            .where(User.role == role, User.is_active.is_(True), User.deleted_at.is_(None))
+            .order_by(User.created_at, User.id)
+        )
+    )

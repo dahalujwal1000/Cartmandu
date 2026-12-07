@@ -18,6 +18,8 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 - Images come from images.json (scripts/fetch_unsplash_images.py); products without one get none.
 - Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
   so the Demo 1 walk-through can show saved-address checkout without registering first.
+- Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
+  register themselves; an admin will create them in the admin panel.
 
 Usage (from the repo root, with `make up` running):
     make seed
@@ -85,9 +87,7 @@ def delivery_days(text: str) -> tuple[int, int]:
     return min(parts), max(parts)
 
 
-def synthetic_history(
-    key: str, current_npr: int, now: datetime
-) -> list[tuple[datetime, int]]:
+def synthetic_history(key: str, current_npr: int, now: datetime) -> list[tuple[datetime, int]]:
     rng = random.Random(f"{SEED}-{key}")
     start = int(round(current_npr * (1 + rng.uniform(0, 0.12)) / 10) * 10) or current_npr
     start = max(start, current_npr)
@@ -216,6 +216,26 @@ def seed_demo_buyer(session: Session, password: str) -> bool:
     return True
 
 
+DEMO_RIDERS = [("rider1@example.com", "Demo Rider One"), ("rider2@example.com", "Demo Rider Two")]
+
+
+def seed_demo_riders(session: Session, password: str) -> int:
+    """Create the demo riders that do not exist yet. Returns how many were created."""
+    created = 0
+    for email, name in DEMO_RIDERS:
+        if users_service.find_by_email(session, email) is None:
+            users_service.create_user(
+                session,
+                email=email,
+                password=password,
+                full_name=name,
+                role=users_service.UserRole.RIDER,
+            )
+            created += 1
+    session.commit()
+    return created
+
+
 def main() -> None:
     now = datetime.now(UTC)
     sellers, products = build_records(now)
@@ -223,11 +243,13 @@ def main() -> None:
     with get_sessionmaker()() as session:
         result = import_catalogue(session, sellers, products, demo_password=password)
         buyer_created = seed_demo_buyer(session, password)
+        riders_created = seed_demo_riders(session, password)
     print(
         f"Sellers created: {result.sellers_created}, categories created: "
         f"{result.categories_created}, products created: {result.products_created}, "
         f"updated: {result.products_updated}, offers created: {result.offers_created}, "
-        f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}"
+        f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}, "
+        f"demo riders created: {riders_created}"
     )
 
 

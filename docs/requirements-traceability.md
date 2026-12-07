@@ -10,7 +10,7 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Register, log in, log out, secure cookie sessions, CSRF | 2 | `auth`, `users` | `features/auth` | `apps/api/tests/integration/test_auth.py`, `tests/unit/test_security.py`, `src/tests/auth.test.tsx` | Done |
 | R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
-| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login, search suggest, cart, checkout quote); OTP Planned |
+| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login, search suggest, cart, checkout, orders, OTP verify) |
 | R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
 | R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
 | R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/catalog` (`PriceHistoryChart`) | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
@@ -23,7 +23,7 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R13 | Seeded catalogue (`make seed`) | 2 | `catalog` service, `scripts/import_catalogue.py` | n/a | `tests/integration/test_catalog.py::test_import_is_safe_to_rerun` | Done |
 | R14 | COD, eSewa sandbox, Khalti sandbox behind `PaymentGateway` | 3 | `payments` | `features/checkout` | `tests/integration/test_orders.py` (`TestPrepaid`, `TestPaymentEdgeCases`, mock adapter); sandbox adapter tests to come | In progress: COD and the `PaymentGateway` protocol with a mock adapter done; eSewa/Khalti sandbox adapters Planned |
 | R15 | Escrow ledger, order state machine, illegal transitions = 409 | 3 | `escrow`, `orders` | `features/orders` | `tests/unit/test_state_machine.py` (code = document), `tests/unit/test_ledger_math.py`, `tests/integration/test_escrow.py` (every transition, append-only triggers, 12 seeded random walks checking the invariant; Hypothesis not installed, ADR 0006) | Done (API; buyer views and cancel in web) |
-| R16 | OTP-verified delivery, failed-delivery reasons | 3 | `delivery`, `escrow` | `features/rider` | `tests/unit/test_otp.py`, `tests/integration/test_delivery.py` | Planned |
+| R16 | OTP-verified delivery, failed-delivery reasons | 3 | `delivery`, `escrow`, `sellers` (ship) | `features/rider`, `features/seller` | `tests/integration/test_delivery.py` (assignment, code limits, expiry, re-issue, failures, isolation), `src/tests/rider.test.tsx` | Done (ADR 0008) |
 | R17 | Refunds, returns, disputes | 3 | `disputes`, `escrow` | `features/orders`, `features/admin` | `tests/integration/test_disputes.py` | Planned |
 | R18 | Verified-purchase reviews | 3 | `reviews` | `features/product` | `tests/integration/test_reviews.py` | Planned |
 | R19 | Coupons | 3 | `checkout` (coupons) | `features/checkout` | `tests/unit/test_coupons.py` | Planned |

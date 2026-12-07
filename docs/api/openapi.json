@@ -1166,6 +1166,337 @@
           }
         }
       }
+    },
+    "/api/v1/rider/tasks": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Deliveries assigned to me, oldest first",
+        "operationId": "list_tasks_api_v1_rider_tasks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/tasks/{task_id}": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "One of my deliveries",
+        "operationId": "get_task_api_v1_rider_tasks__task_id__get",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/tasks/{task_id}/arrived": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "I am at the door: send the buyer their delivery code",
+        "operationId": "arrived_api_v1_rider_tasks__task_id__arrived_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/tasks/{task_id}/resend-otp": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Send the buyer a new code",
+        "operationId": "resend_otp_api_v1_rider_tasks__task_id__resend_otp_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/tasks/{task_id}/verify-otp": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Check the buyer's code; on success the order completes and escrow is released",
+        "operationId": "verify_otp_api_v1_rider_tasks__task_id__verify_otp_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rider/tasks/{task_id}/failed": {
+      "post": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "Record why it was not delivered",
+        "operationId": "failed_api_v1_rider_tasks__task_id__failed_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My orders, newest first",
+        "operationId": "list_orders_api_v1_seller_orders_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOrderList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{order_id}/ship": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Hand the parcel to a rider (assigned automatically)",
+        "operationId": "ship_api_v1_seller_orders__order_id__ship_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1954,6 +2285,41 @@
         ],
         "title": "DistrictList"
       },
+      "FailedRequest": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/FailureReason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "FailedRequest"
+      },
+      "FailureReason": {
+        "type": "string",
+        "enum": [
+          "not_home",
+          "refused",
+          "wrong_address",
+          "unreachable",
+          "other"
+        ],
+        "title": "FailureReason"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2542,6 +2908,44 @@
           "first_item"
         ],
         "title": "OrderSummary"
+      },
+      "OtpState": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OtpStatus"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "attempts_left": {
+            "type": "integer",
+            "title": "Attempts Left"
+          },
+          "reissues_left": {
+            "type": "integer",
+            "title": "Reissues Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "expires_at",
+          "attempts_left",
+          "reissues_left"
+        ],
+        "title": "OtpState"
+      },
+      "OtpStatus": {
+        "type": "string",
+        "enum": [
+          "issued",
+          "verified",
+          "expired",
+          "locked"
+        ],
+        "title": "OtpStatus"
       },
       "PaymentMethod": {
         "type": "string",
@@ -3245,6 +3649,125 @@
         ],
         "title": "RegisterRequest"
       },
+      "RiderItem": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "name_ne",
+          "quantity"
+        ],
+        "title": "RiderItem"
+      },
+      "RiderTaskList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RiderTaskResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RiderTaskList"
+      },
+      "RiderTaskResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "attempt_no": {
+            "type": "integer",
+            "title": "Attempt No"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "cod_to_collect_paisa": {
+            "type": "integer",
+            "title": "Cod To Collect Paisa"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressSnapshot"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RiderItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "ships_from_district": {
+            "type": "string",
+            "title": "Ships From District"
+          },
+          "otp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtpState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_id",
+          "order_number",
+          "attempt_no",
+          "status",
+          "payment_method",
+          "cod_to_collect_paisa",
+          "address",
+          "items",
+          "ships_from_district",
+          "otp"
+        ],
+        "title": "RiderTaskResponse",
+        "description": "What a rider needs at the door. No prices: only the cash to collect (AGENTS.md 8.1)."
+      },
       "SaveAddressRequest": {
         "properties": {
           "recipient_name": {
@@ -3358,6 +3881,85 @@
           "municipality"
         ],
         "title": "SaveAddressRequest"
+      },
+      "SellerOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "deliver_to_district": {
+            "type": "string",
+            "title": "Deliver To District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_ship": {
+            "type": "boolean",
+            "title": "Can Ship"
+          },
+          "delivery_attempts": {
+            "type": "integer",
+            "title": "Delivery Attempts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "total_paisa",
+          "deliver_to_district",
+          "items",
+          "can_ship",
+          "delivery_attempts"
+        ],
+        "title": "SellerOrder"
+      },
+      "SellerOrderList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerOrder"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SellerOrderList"
       },
       "SellerProfileResponse": {
         "properties": {
@@ -3538,6 +4140,17 @@
         ],
         "title": "SuggestResponse"
       },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "assigned",
+          "arrived",
+          "delivered",
+          "failed",
+          "disputed"
+        ],
+        "title": "TaskStatus"
+      },
       "UpdateItemRequest": {
         "properties": {
           "quantity": {
@@ -3689,6 +4302,25 @@
           "offers"
         ],
         "title": "VariantResponse"
+      },
+      "VerifyOtpRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "title": "Code"
+          },
+          "cash_collected": {
+            "type": "boolean",
+            "title": "Cash Collected",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "VerifyOtpRequest"
       },
       "Zone": {
         "type": "string",

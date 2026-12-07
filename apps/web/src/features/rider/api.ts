@@ -1,0 +1,72 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { api, type FailureReason, type RiderTask } from "../../api/client";
+import { withSession } from "../cart/api";
+
+export const riderKey = ["rider"] as const;
+
+export function useRiderTasks() {
+  return useQuery({
+    queryKey: [...riderKey, "tasks"],
+    queryFn: () => withSession(() => api.GET("/api/v1/rider/tasks")),
+    refetchInterval: 30_000, // new parcels appear without a reload
+  });
+}
+
+export function useRiderTask(taskId: string) {
+  return useQuery({
+    queryKey: [...riderKey, "task", taskId],
+    queryFn: () =>
+      withSession(() =>
+        api.GET("/api/v1/rider/tasks/{task_id}", { params: { path: { task_id: taskId } } }),
+      ),
+    retry: false,
+  });
+}
+
+/** Every rider action returns the task as it now is; store it and refresh the list. */
+function useTaskAction<V>(taskId: string, run: (vars: V) => Promise<RiderTask>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (task) => {
+      queryClient.setQueryData([...riderKey, "task", taskId], task);
+      void queryClient.invalidateQueries({ queryKey: [...riderKey, "tasks"] });
+    },
+    // A wrong code changes the attempts left even though the request failed.
+    onError: () => void queryClient.invalidateQueries({ queryKey: [...riderKey, "task", taskId] }),
+  });
+}
+
+const path = (taskId: string) => ({ params: { path: { task_id: taskId } } });
+
+export function useArrived(taskId: string) {
+  return useTaskAction(taskId, () =>
+    withSession(() => api.POST("/api/v1/rider/tasks/{task_id}/arrived", path(taskId))),
+  );
+}
+
+export function useResendCode(taskId: string) {
+  return useTaskAction(taskId, () =>
+    withSession(() => api.POST("/api/v1/rider/tasks/{task_id}/resend-otp", path(taskId))),
+  );
+}
+
+export function useVerifyCode(taskId: string) {
+  return useTaskAction(taskId, (vars: { code: string; cash_collected: boolean }) =>
+    withSession(() =>
+      api.POST("/api/v1/rider/tasks/{task_id}/verify-otp", { ...path(taskId), body: vars }),
+    ),
+  );
+}
+
+export function useReportFailed(taskId: string) {
+  return useTaskAction(taskId, (vars: { reason: FailureReason; note: string }) =>
+    withSession(() =>
+      api.POST("/api/v1/rider/tasks/{task_id}/failed", {
+        ...path(taskId),
+        body: { reason: vars.reason, note: vars.note.trim() || null },
+      }),
+    ),
+  );
+}

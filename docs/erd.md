@@ -83,8 +83,8 @@ erDiagram
 | `order_events` | order_id FK, transition (`T4`; null on creation), actor_id FK, actor_role, from_status, to_status, reason, request_id, idempotency_key | unique(order_id, idempotency_key), index(order_id, created_at). UPDATE/DELETE blocked by trigger |
 | `payments` | checkout_id FK, order_id FK (null for a prepaid payment or COD deposit covering the whole checkout; ADR 0006, 0007), gateway (`esewa`/`khalti`), mode (`mock`/`sandbox`), purpose (`prepaid`/`deposit`/`refund`), status (`initiated`/`completed`/`failed`), gateway_txn_id, amount_paisa, failure_reason, raw_response (jsonb, no secrets) | unique(gateway, gateway_txn_id) where txn id is set; index(checkout_id) |
 | `ledger_entries` | see ADR 0002 | unique(idempotency_key, account, direction); index(order_id); UPDATE/DELETE blocked by trigger |
-| `delivery_tasks` | order_id FK, rider_id FK, attempt_no, status, failure_reason (`not_home`/`refused`/`wrong_address`/`unreachable`/`other`), cod_collected_paisa | index(rider_id, status) |
-| `delivery_otps` | delivery_task_id FK, code_hash, expires_at, attempts, reissue_count, status | index(delivery_task_id) |
+| `delivery_tasks` | order_id FK, rider_id FK, attempt_no, status (`assigned`/`arrived`/`delivered`/`failed`/`disputed`), failure_reason (`not_home`/`refused`/`wrong_address`/`unreachable`/`other`), failure_note, cod_collected_paisa, arrived_at, finished_at | unique(order_id, attempt_no), index(order_id), index(rider_id, status); check cod_collected ≥ 0 |
+| `delivery_otps` | delivery_task_id FK, code_hash (HMAC-SHA256), expires_at, attempts (wrong codes, across re-issues), reissue_count, status (`issued`/`verified`/`expired`/`locked`) | unique(delivery_task_id) (one code row per attempt, replaced on re-issue; ADR 0008) |
 
 ### Trust, admin and ML outputs
 
