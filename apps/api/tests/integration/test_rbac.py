@@ -23,6 +23,10 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),  # authenticates with the refresh cookie itself
     ("POST", "/api/v1/auth/logout"),
+    # Catalogue browsing is public (docs/api/outline.md).
+    ("GET", "/api/v1/categories"),
+    ("GET", "/api/v1/products"),
+    ("GET", "/api/v1/products/{slug}"),
 }
 
 

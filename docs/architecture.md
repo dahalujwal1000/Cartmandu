@@ -34,7 +34,7 @@ call each other only through `service`.
 | --- | --- | --- |
 | `health` | Liveness and readiness probes | 1 |
 | `auth`, `users` | Registration, login, JWT cookies, CSRF, `require_roles`, rate limits (done, ADR 0003); guest users in Phase 3 | 2 |
-| `catalog` | Categories, products, variants, offers, price history | 2 |
+| `catalog` | Categories, products, variants, offers, price history, catalogue import (done) | 2 |
 | `search` | Autosuggest, Devanagari/Romanized matching, filters, sorting | 2 |
 | `cart`, `checkout` | Persistent cart, addresses, delivery estimate, coupons, checkout split per seller | 2 to 3 |
 | `orders` | Order queries and timelines (state changes delegated to `escrow`) | 3 |

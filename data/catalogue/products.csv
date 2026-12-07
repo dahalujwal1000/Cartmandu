@@ -1,0 +1,196 @@
+﻿product_id,sku,title,brand,category,subcategory,name_ne,price_npr,mrp_npr,discount_pct,rating,review_count,sold_count,cod_available,is_local_product,search_tags,offer_count,best_landed_price_npr
+P0001,CM-ELE-0001,Samsung Galaxy A15 (6GB/128GB),Samsung,Electronic Devices,Mobiles,मोबाइल,25999,28890,10,4.4,19,80,True,False,mobail|mobile|mobiles|phone|samsung,2,25030
+P0002,CM-ELE-0002,Samsung Galaxy A35 5G (8GB/256GB),Samsung,Electronic Devices,Mobiles,मोबाइल,49999,49999,0,3.8,9,28,False,False,mobail|mobile|mobiles|phone|samsung,1,49810
+P0003,CM-ELE-0003,Xiaomi Redmi 13C (6GB/128GB),Xiaomi,Electronic Devices,Mobiles,मोबाइल,17999,24000,25,4.3,17,62,True,False,mobail|mobile|mobiles|phone|xiaomi,2,18200
+P0004,CM-ELE-0004,Xiaomi Redmi Note 13 (8GB/256GB),Xiaomi,Electronic Devices,Mobiles,मोबाइल,32999,41250,20,4.3,8,48,True,False,mobail|mobile|mobiles|phone|xiaomi,2,33535
+P0005,CM-ELE-0005,Apple iPhone 15 (128GB),Apple,Electronic Devices,Mobiles,मोबाइल,139900,158980,12,4.9,8,22,True,False,apple|mobail|mobile|mobiles|phone,2,142145
+P0006,CM-ELE-0006,Tecno Spark 20 (8GB/128GB),Tecno,Electronic Devices,Mobiles,मोबाइल,18499,21020,12,4.0,8,26,True,False,mobail|mobile|mobiles|phone|tecno,1,19840
+P0007,CM-ELE-0007,Infinix Hot 40i (8GB/256GB),Infinix,Electronic Devices,Mobiles,मोबाइल,17499,25000,30,4.4,8,31,True,False,infinix|mobail|mobile|mobiles|phone,2,18290
+P0008,CM-ELE-0008,Realme Narzo 70x 5G (6GB/128GB),Realme,Electronic Devices,Mobiles,मोबाइल,26999,30000,10,4.6,18,18,True,False,mobail|mobile|mobiles|phone|realme,1,26360
+P0009,CM-ELE-0009,Vivo Y28 (8GB/128GB),Vivo,Electronic Devices,Mobiles,मोबाइल,24999,26310,5,3.9,27,16,True,False,mobail|mobile|mobiles|phone|vivo,2,24170
+P0010,CM-ELE-0010,Lenovo IdeaPad Slim 3 Core i5 12th Gen 8GB/512GB,Lenovo,Electronic Devices,Laptops,ल्यापटप,82000,91110,10,3.2,28,87,False,False,laptop|laptops|lenovo|lyaptop,1,79190
+P0011,CM-ELE-0011,Asus Vivobook 15 Ryzen 5 16GB/512GB,Asus,Electronic Devices,Laptops,ल्यापटप,89000,89000,0,5.0,114,32,True,False,asus|laptop|laptops|lyaptop,3,85710
+P0012,CM-ELE-0012,Acer Aspire 7 Ryzen 5 RTX 3050,Acer,Electronic Devices,Laptops,ल्यापटप,115000,164290,30,4.6,96,16,True,False,acer|laptop|laptops|lyaptop,1,117510
+P0013,CM-ELE-0013,Apple MacBook Air M2 8GB/256GB,Apple,Electronic Devices,Laptops,ल्यापटप,164900,173580,5,4.3,8,36,True,False,apple|laptop|laptops|lyaptop,3,164260
+P0014,CM-ELE-0014,HP Victus 15 Core i5 RTX 2050,HP,Electronic Devices,Laptops,ल्यापटप,108000,108000,0,4.2,10,25,True,False,hp|laptop|laptops|lyaptop,1,103520
+P0015,CM-ELE-0015,Samsung Galaxy Tab A9+ Wi-Fi 64GB,Samsung,Electronic Devices,Tablets,ट्याब्लेट,31999,45710,30,3.9,17,74,True,False,samsung|tab|tablet|tablets,3,31420
+P0016,CM-ELE-0016,Xiaomi Redmi Pad SE 6GB/128GB,Xiaomi,Electronic Devices,Tablets,ट्याब्लेट,29999,29999,0,3.5,15,16,True,False,tab|tablet|tablets|xiaomi,1,32310
+P0017,CM-ELE-0017,boAt Airdopes 141 TWS Earbuds,boAt,Electronic Accessories,Audio,इयरबड्स,2999,3160,5,3.3,131,52,True,False,airpods|audio|boat|earbuds|earphone,2,3025
+P0018,CM-ELE-0018,boAt Rockerz 450 Wireless Headphone,boAt,Electronic Accessories,Audio,हेडफोन,3999,4440,10,3.9,9,39,True,False,audio|boat|headphone|headset,3,3890
+P0019,CM-ELE-0019,Realme Buds 2 Plus TWS,Realme,Electronic Accessories,Audio,इयरबड्स,4499,5620,20,3.7,10,46,True,False,airpods|audio|earbuds|earphone|realme,3,4250
+P0020,CM-ELE-0020,JBL Flip 6 Portable Bluetooth Speaker,JBL,Electronic Accessories,Audio,स्पिकर,16999,16999,0,4.9,18,21,True,False,audio|bluetooth speaker|jbl|speaker,2,17535
+P0021,CM-ELE-0021,JBL Go 3 Bluetooth Speaker,JBL,Electronic Accessories,Audio,स्पिकर,6499,7390,12,3.8,12,25,True,False,audio|bluetooth speaker|jbl|speaker,2,6370
+P0022,CM-ELE-0022,Xiaomi 20000mAh Fast Charging Power Bank,Xiaomi,Electronic Accessories,Power & Cables,पावर बैंक,3799,4220,10,4.0,9,15,True,False,power & cables|power bank|powerbank|xiaomi,2,3660
+P0023,CM-ELE-0023,Anker 10000mAh Slim Power Bank,Anker,Electronic Accessories,Power & Cables,पावर बैंक,3999,5330,25,3.5,28,44,True,False,anker|power & cables|power bank|powerbank,2,4160
+P0024,CM-ELE-0024,Samsung 25W USB-C Fast Charger,Samsung,Electronic Accessories,Power & Cables,चार्जर,2499,3330,25,3.6,80,112,True,False,charger|charjar|power & cables|samsung,1,2660
+P0025,CM-ELE-0025,Ugreen Type-C to Type-C 1m Braided Cable,Ugreen,Electronic Accessories,Power & Cables,तार / केबल,899,1280,30,3.2,9,21,True,False,cable|data cable|power & cables|taar|ugreen,2,980
+P0026,CM-ELE-0026,Baseus Lightning to USB-C Cable 1m,Baseus,Electronic Accessories,Power & Cables,तार / केबल,1199,1710,30,4.5,14,24,True,False,baseus|cable|data cable|power & cables|taar,1,1340
+P0027,CM-ELE-0027,Logitech M170 Wireless Mouse,Logitech,Electronic Accessories,Computer Accessories,माउस,1499,1670,10,4.3,21,79,True,False,computer accessories|logitech|mouse,3,1620
+P0028,CM-ELE-0028,Logitech G102 Lightsync Gaming Mouse,Logitech,Electronic Accessories,Computer Accessories,माउस,2799,2950,5,3.7,10,16,True,False,computer accessories|logitech|mouse,3,2850
+P0029,CM-ELE-0029,Logitech K120 Wired Keyboard,Logitech,Electronic Accessories,Computer Accessories,किबोर्ड,1299,1299,0,4.1,25,17,True,False,computer accessories|keyboard|logitech,3,1410
+P0030,CM-ELE-0030,Redragon Mechanical RGB Keyboard (Blue Switch),Redragon,Electronic Accessories,Computer Accessories,किबोर्ड,5499,6250,12,4.0,8,43,False,False,computer accessories|keyboard|redragon,1,5760
+P0031,CM-ELE-0031,boAt Wave Call 2 Smartwatch,boAt,Electronic Accessories,Wearables,स्मार्ट घडी,4999,5550,10,4.7,16,148,True,False,boat|smart ghadi|smartwatch|wearables,3,5145
+P0032,CM-ELE-0032,Xiaomi Redmi Watch 4,Xiaomi,Electronic Accessories,Wearables,स्मार्ट घडी,11999,16000,25,4.6,8,84,True,False,smart ghadi|smartwatch|wearables|xiaomi,2,11690
+P0033,CM-ELE-0033,Xiaomi Mi Smart Band 8,Xiaomi,Electronic Accessories,Wearables,स्मार्ट घडी,5499,5790,5,3.7,8,47,True,False,smart ghadi|smartwatch|wearables|xiaomi,1,5710
+P0034,CM-TV--0034,"Xiaomi 43"" 4K Smart Google TV",Xiaomi,TV & Home Appliances,Televisions,टिभी,52999,70670,25,4.1,14,21,True,False,television|televisions|tibi|tv|xiaomi,2,52820
+P0035,CM-TV--0035,"CG 32"" HD Smart LED TV",CG,TV & Home Appliances,Televisions,टिभी,26990,38560,30,3.8,9,50,True,True,cg|television|televisions|tibi|tv,1,28100
+P0036,CM-TV--0036,"Samsung 55"" Crystal 4K UHD Smart TV",Samsung,TV & Home Appliances,Televisions,टिभी,99990,113620,12,4.7,20,16,True,False,samsung|television|televisions|tibi|tv,2,103900
+P0037,CM-TV--0037,LG Double Door Refrigerator 253L,LG,TV & Home Appliances,Large Appliances,फ्रिज,69990,93320,25,4.2,30,23,True,False,fridge|large appliances|lg|refrigerator,1,67600
+P0038,CM-TV--0038,CG Single Door Refrigerator 190L,CG,TV & Home Appliances,Large Appliances,फ्रिज,32990,32990,0,4.1,50,20,True,True,cg|fridge|large appliances|refrigerator,2,33910
+P0039,CM-TV--0039,Samsung Front Load Washing Machine 7kg,Samsung,TV & Home Appliances,Large Appliances,वासिङ मेसिन,64990,81240,20,3.9,8,20,True,False,large appliances|lugaa dhune machine|samsung|washing machine,2,62510
+P0040,CM-TV--0040,Himstar Semi Automatic Washing Machine 8kg,Himstar,TV & Home Appliances,Large Appliances,वासिङ मेसिन,24990,28400,12,4.7,16,72,True,True,himstar|large appliances|lugaa dhune machine|washing machine,2,25860
+P0041,CM-TV--0041,Baltra Electric Rice Cooker 1.8L,Baltra,TV & Home Appliances,Small Appliances,राइस कुकर,3499,3980,12,3.6,22,34,True,True,baltra|bhat pakaune|rice cooker|small appliances,1,3530
+P0042,CM-TV--0042,Yasuda Electric Rice Cooker 2.8L,Yasuda,TV & Home Appliances,Small Appliances,राइस कुकर,4299,4299,0,4.3,13,39,True,True,bhat pakaune|rice cooker|small appliances|yasuda,1,4760
+P0043,CM-TV--0043,Philips Electric Kettle 1.8L,Philips,TV & Home Appliances,Small Appliances,केतली,2999,3410,12,4.3,29,31,True,False,ketali|kettle|philips|small appliances,2,3090
+P0044,CM-TV--0044,Baltra Halogen Room Heater 3 Rod,Baltra,TV & Home Appliances,Small Appliances,हिटर,2799,3730,25,4.6,18,30,True,True,baltra|heater|room heater|small appliances,1,3010
+P0045,CM-TV--0045,CG Oil Filled Radiator Heater 11 Fin,CG,TV & Home Appliances,Small Appliances,हिटर,13990,17490,20,4.6,14,16,True,True,cg|heater|room heater|small appliances,2,13490
+P0046,CM-TV--0046,Crompton Ceiling Fan 48 inch,Crompton,TV & Home Appliances,Small Appliances,पंखा,4999,4999,0,4.3,56,28,True,False,crompton|fan|pankha|small appliances,2,5350
+P0047,CM-TV--0047,Philips Dry Steam Iron 1200W,Philips,TV & Home Appliances,Small Appliances,इस्त्री,2499,2630,5,4.3,8,51,True,False,iron|istri|philips|small appliances,3,2620
+P0048,CM-TV--0048,Bajaj Mixer Grinder 750W 3 Jar,Bajaj,TV & Home Appliances,Small Appliances,मिक्सर,6999,8750,20,3.8,21,24,True,False,bajaj|grinder|mixer|mixi|small appliances,2,7440
+P0049,CM-TV--0049,Prestige Induction Cooktop 2000W,Prestige,TV & Home Appliances,Small Appliances,इन्डक्सन चुलो,5999,6310,5,4.8,38,15,True,False,chulo|induction|prestige|small appliances,1,6330
+P0050,CM-HEA-0050,Garnier Pure Clean Daily Face Wash 150ml,Garnier,Health & Beauty,Skin Care,फेसवास,399,399,0,4.5,12,44,False,False,face wash|facewash|garnier|skin care,1,505
+P0051,CM-HEA-0051,Himalaya Oil Control Neem Face Wash 100ml,Himalaya,Health & Beauty,Skin Care,फेसवास,299,299,0,4.9,9,16,True,False,face wash|facewash|himalaya|skin care,1,440
+P0052,CM-HEA-0052,Nivea Soft Moisturising Cream 100ml,Nivea,Health & Beauty,Skin Care,क्रिम,449,560,20,4.3,8,210,True,False,cream|krim|moisturizer|nivea|skin care,2,560
+P0053,CM-HEA-0053,Garnier Bright Complete Vitamin C Serum Cream,Garnier,Health & Beauty,Skin Care,क्रिम,549,620,12,3.8,15,1312,True,False,cream|garnier|krim|moisturizer|skin care,1,740
+P0054,CM-HEA-0054,Neutrogena Ultra Sheer Sunscreen SPF 50 88ml,Neutrogena,Health & Beauty,Skin Care,सनस्क्रिन,1499,1700,12,3.7,31,125,True,False,neutrogena|skin care|sunblock|sunscreen,1,1545
+P0055,CM-HEA-0055,The Derma Co Aqua Gel Sunscreen SPF 50,The Derma Co,Health & Beauty,Skin Care,सनस्क्रिन,1199,1330,10,3.8,23,17,True,False,skin care|sunblock|sunscreen|the derma co,2,1305
+P0056,CM-HEA-0056,Head & Shoulders Anti Dandruff Shampoo 340ml,Head & Shoulders,Health & Beauty,Hair & Bath,स्याम्पु,699,740,5,3.8,36,48,True,False,hair & bath|head & shoulders|shampoo|syampu,3,775
+P0057,CM-HEA-0057,L'Oreal Total Repair 5 Shampoo 340ml,L'Oreal,Health & Beauty,Hair & Bath,स्याम्पु,749,940,20,4.9,8,106,True,False,hair & bath|l'oreal|shampoo|syampu,2,890
+P0058,CM-HEA-0058,Himalaya Neem Soap Pack of 4,Himalaya,Health & Beauty,Hair & Bath,साबुन,380,540,30,3.9,8,15,True,False,hair & bath|himalaya|sabun|soap,1,510
+P0059,CM-HEA-0059,Dove Moisturising Beauty Bar Pack of 3,Dove,Health & Beauty,Hair & Bath,साबुन,450,450,0,3.9,15,48,False,False,dove|hair & bath|sabun|soap,1,570
+P0060,CM-HEA-0060,Maybelline Matte Liquid Lipstick,Maybelline,Health & Beauty,Makeup & Fragrance,लिपस्टिक,1199,1500,20,4.6,14,478,True,False,lipstick|makeup & fragrance|maybelline,2,1300
+P0061,CM-HEA-0061,Lakme Kajal Smudge Proof,Lakme,Health & Beauty,Makeup & Fragrance,लिपस्टिक,399,470,15,4.4,10,644,True,False,lakme|lipstick|makeup & fragrance,3,485
+P0062,CM-HEA-0062,Fogg Deodorant Body Spray 150ml,Fogg,Health & Beauty,Makeup & Fragrance,अत्तर / परफ्युम,549,580,5,4.2,22,29,True,False,attar|body spray|fogg|makeup & fragrance|perfume,2,635
+P0063,CM-HEA-0063,Skinn by Titan Eau de Parfum 100ml,Skinn by Titan,Health & Beauty,Makeup & Fragrance,अत्तर / परफ्युम,3499,3499,0,3.3,19,27,True,False,attar|body spray|makeup & fragrance|perfume|skinn by titan,2,3585
+P0064,CM-HEA-0064,Philips Beard Trimmer BT3221,Philips,Health & Beauty,Personal Care Appliances,ट्रिमर,2999,4000,25,4.2,11,34,True,False,personal care appliances|philips|shaver|trimmer,1,2980
+P0065,CM-HEA-0065,Mi Cordless Trimmer 60 min Runtime,Mi,Health & Beauty,Personal Care Appliances,ट्रिमर,2199,2500,12,3.5,12,74,True,False,mi|personal care appliances|shaver|trimmer,1,2370
+P0066,CM-BAB-0066,Pampers Baby Pants Diaper Medium 56 pcs,Pampers,Babies & Toys,Diapering,डाइपर,1899,2370,20,4.3,28,31,True,False,daipar|diaper|diapering|pampers,2,1875
+P0067,CM-BAB-0067,Huggies Baby Pants Diaper Large 46 pcs,Huggies,Babies & Toys,Diapering,डाइपर,1799,2570,30,3.5,33,22,True,False,daipar|diaper|diapering|huggies,2,1880
+P0068,CM-BAB-0068,MamyPoko Baby Pants Diaper Small 42 pcs,MamyPoko,Babies & Toys,Diapering,डाइपर,1199,1360,12,3.8,11,17,True,False,daipar|diaper|diapering|mamypoko,2,1250
+P0069,CM-BAB-0069,Nestle Cerelac Wheat Apple 300g,Nestle,Babies & Toys,Baby Food,बच्चाको खाना,549,580,5,3.7,9,21,True,False,baby food|cerelac|nestle,1,620
+P0070,CM-BAB-0070,Nestle Lactogen 2 Infant Formula 400g,Nestle,Babies & Toys,Baby Food,बच्चाको खाना,1099,1290,15,3.9,11,16,True,False,baby food|cerelac|nestle,3,1260
+P0071,CM-BAB-0071,Remote Control Racing Car,Generic,Babies & Toys,Toys,खेलौना,1899,2530,25,3.7,10,16,True,False,generic|khelauna|toy|toys,1,1910
+P0072,CM-BAB-0072,Building Blocks 250 pcs,Generic,Babies & Toys,Toys,खेलौना,1299,1730,25,4.0,15,32,True,False,generic|khelauna|toy|toys,2,1430
+P0073,CM-BAB-0073,Soft Teddy Bear 60cm,Generic,Babies & Toys,Toys,खेलौना,999,1250,20,4.0,13,16,True,False,generic|khelauna|toy|toys,3,1120
+P0074,CM-BAB-0074,Kids Kitchen Play Set,Generic,Babies & Toys,Toys,खेलौना,1499,2140,30,4.5,9,34,True,False,generic|khelauna|toy|toys,1,1660
+P0075,CM-BAB-0075,Baby Walker with Music,Generic,Babies & Toys,Toys,खेलौना,3499,3499,0,4.4,15,22,True,False,generic|khelauna|toy|toys,2,3360
+P0076,CM-BAB-0076,Kids Tricycle with Basket,Generic,Babies & Toys,Toys,साइकल,4999,4999,0,4.8,16,28,True,False,bicycle|cycle|generic|saikal|toys,1,4960
+P0077,CM-BAB-0077,Puzzle Board Nepali Alphabet (Ka Kha Ga),Generic,Babies & Toys,Toys,खेलौना,450,600,25,3.1,9,25,True,False,generic|khelauna|toy|toys,2,555
+P0078,CM-GRO-0078,CG Foods Wai Wai Chicken Noodles Pack of 30,CG Foods,Groceries & Pets,Noodles & Snacks,चाउचाउ,750,1000,25,3.6,10,48,True,True,cg foods|chau chau|chauchau|noodles|noodles & snacks,2,910
+P0079,CM-GRO-0079,Himalayan Snacks Rara Noodles Pack of 30,Himalayan Snacks,Groceries & Pets,Noodles & Snacks,चाउचाउ,600,630,5,3.8,29,41,True,True,chau chau|chauchau|himalayan snacks|noodles|noodles & snacks,1,645
+P0080,CM-GRO-0080,Mayos Chicken Noodles Pack of 30,Mayos,Groceries & Pets,Noodles & Snacks,चाउचाउ,690,990,30,4.6,77,27,False,True,chau chau|chauchau|mayos|noodles|noodles & snacks,1,770
+P0081,CM-GRO-0081,Ruchee Digestive Biscuit 300g,Ruchee,Groceries & Pets,Noodles & Snacks,बिस्कुट,120,130,10,4.4,16,17,True,True,biscuit|biskut|noodles & snacks|ruchee,1,205
+P0082,CM-GRO-0082,Britannia Good Day Cashew Cookies 200g,Britannia,Groceries & Pets,Noodles & Snacks,बिस्कुट,110,120,5,4.1,19,32,True,False,biscuit|biskut|britannia|noodles & snacks,3,220
+P0083,CM-GRO-0083,Ghiu Tara Jeera Masino Rice 25kg,Ghiu Tara,Groceries & Pets,Staples,चामल,2950,3930,25,3.7,10,55,True,True,chamal|ghiu tara|rice|staples,2,3100
+P0084,CM-GRO-0084,India Gate Basmati Rice 5kg,India Gate,Groceries & Pets,Staples,चामल,1150,1310,12,4.2,9,1706,True,False,chamal|india gate|rice|staples,2,1330
+P0085,CM-GRO-0085,Dhara Sunflower Oil 1L,Dhara,Groceries & Pets,Staples,तेल,295,350,15,4.2,19,17,True,True,cooking oil|dhara|oil|staples|tel,1,410
+P0086,CM-GRO-0086,Fortune Mustard Oil 1L,Fortune,Groceries & Pets,Staples,तेल,340,450,25,4.5,9,37,True,False,cooking oil|fortune|oil|staples|tel,2,430
+P0087,CM-GRO-0087,Masoor Dal 1kg,Generic,Groceries & Pets,Staples,दाल,210,280,25,4.9,84,30,True,False,dal|generic|lentils|staples,2,275
+P0088,CM-GRO-0088,Everest Mixed Garam Masala 100g,Everest,Groceries & Pets,Staples,मसला,185,260,30,4.4,24,50,True,False,everest|masala|spices|staples,2,310
+P0089,CM-GRO-0089,Nepal Honey Pure Himalayan Honey 500g,Nepal Honey,Groceries & Pets,Staples,मह,650,760,15,4.4,8,58,True,True,honey|maha|nepal honey|staples,1,850
+P0090,CM-GRO-0090,Kanchanjangha Tea Ilam Orthodox Tea 250g,Kanchanjangha Tea,Groceries & Pets,Beverages,चिया,550,730,25,4.4,259,30,True,True,beverages|chiya|kanchanjangha tea|tea,1,710
+P0091,CM-GRO-0091,Tokla Tea 1kg,Tokla,Groceries & Pets,Beverages,चिया,650,740,12,4.7,12,23,True,True,beverages|chiya|tea|tokla,1,810
+P0092,CM-GRO-0092,Nepal Tea Mai Valley CTC Tea 500g,Nepal Tea,Groceries & Pets,Beverages,चिया,380,510,25,4.2,10,34,True,True,beverages|chiya|nepal tea|tea,3,510
+P0093,CM-GRO-0093,Tetley Green Tea 25 Bags,Tetley,Groceries & Pets,Beverages,चिया,299,370,20,4.3,83,17,True,False,beverages|chiya|tea|tetley,2,430
+P0094,CM-GRO-0094,Pedigree Adult Dog Food Chicken 3kg,Pedigree,Groceries & Pets,Pet Supplies,कुकुरको खाना,2299,3070,25,4.5,78,22,True,False,dog food|kukur|pedigree|pet food|pet supplies,1,2355
+P0095,CM-GRO-0095,Drools Puppy Dog Food 1.2kg,Drools,Groceries & Pets,Pet Supplies,कुकुरको खाना,990,990,0,3.6,19,6008,True,False,dog food|drools|kukur|pet food|pet supplies,2,1030
+P0096,CM-GRO-0096,Whiskas Adult Cat Food Ocean Fish 1.2kg,Whiskas,Groceries & Pets,Pet Supplies,कुकुरको खाना,1350,1500,10,3.9,18,46,True,False,dog food|kukur|pet food|pet supplies|whiskas,1,1450
+P0097,CM-HOM-0097,Cotton Double Bedsheet with 2 Pillow Covers,Generic,Home & Lifestyle,Bedding,तन्ना,1499,2140,30,3.2,10,18208,True,False,bedding|bedsheet|generic|tanna,3,1595
+P0098,CM-HOM-0098,Bombay Dyeing Printed King Size Bedsheet Set,Bombay Dyeing,Home & Lifestyle,Bedding,तन्ना,2799,3730,25,3.9,13,94,True,False,bedding|bedsheet|bombay dyeing|tanna,2,2780
+P0099,CM-HOM-0099,Mink Blanket Double Bed,Generic,Home & Lifestyle,Bedding,कम्बल / सिरक,3999,3999,0,3.7,17,31,True,False,bedding|blanket|generic|kambal|sirak,1,4070
+P0100,CM-HOM-0100,Microfibre Comforter Double,Generic,Home & Lifestyle,Bedding,कम्बल / सिरक,3499,3680,5,4.1,8,38,True,False,bedding|blanket|generic|kambal|sirak,2,3600
+P0101,CM-HOM-0101,Prestige Non-Stick Cookware Set 3 pcs,Prestige,Home & Lifestyle,Kitchen,भाँडाकुँडा,4499,5110,12,3.7,13,18,True,False,bhanda|cookware|kitchen|pan|prestige,2,4420
+P0102,CM-HOM-0102,Hawkins Aluminium Pressure Cooker 5L,Hawkins,Home & Lifestyle,Kitchen,प्रेसर कुकर,3299,3470,5,3.5,10,26,True,False,hawkins|kitchen|kukar|pressure cooker,1,3550
+P0103,CM-HOM-0103,Prestige Stainless Steel Pressure Cooker 3L,Prestige,Home & Lifestyle,Kitchen,प्रेसर कुकर,3999,4540,12,3.9,9,17,True,False,kitchen|kukar|pressure cooker|prestige,1,4000
+P0104,CM-HOM-0104,Milton Stainless Steel Water Bottle 1L,Milton,Home & Lifestyle,Kitchen,बोतल,999,1430,30,4.2,16,80,True,False,botal|bottle|kitchen|milton|water bottle,2,1090
+P0105,CM-HOM-0105,Cello Insulated Flask 750ml,Cello,Home & Lifestyle,Kitchen,बोतल,1299,1730,25,4.1,15,18,True,False,botal|bottle|cello|kitchen|water bottle,1,1500
+P0106,CM-HOM-0106,Stainless Steel Dinner Set 24 pcs,Generic,Home & Lifestyle,Kitchen,भाँडाकुँडा,3999,5710,30,4.2,8,16,True,False,bhanda|cookware|generic|kitchen|pan,1,4190
+P0107,CM-HOM-0107,Prestige Gas Stove 2 Burner Glass Top,Prestige,Home & Lifestyle,Kitchen,भाँडाकुँडा,6499,7650,15,4.2,15,28,True,False,bhanda|cookware|kitchen|pan|prestige,3,6470
+P0108,CM-HOM-0108,Rechargeable LED Emergency Light,Generic,Home & Lifestyle,Lighting & Decor,बत्ती,1199,1710,30,3.7,21,33,True,False,batti|generic|lamp|light|lighting & decor,2,1305
+P0109,CM-HOM-0109,Tihar Decorative LED String Lights 10m,Generic,Home & Lifestyle,Lighting & Decor,बत्ती,499,530,5,3.4,15,4515,True,False,batti|generic|lamp|light|lighting & decor,3,605
+P0110,CM-HOM-0110,Table Study Lamp with USB,Generic,Home & Lifestyle,Lighting & Decor,बत्ती,1399,1870,25,4.0,9,398,True,False,batti|generic|lamp|light|lighting & decor,2,1530
+P0111,CM-HOM-0111,Solar LED Light with Panel,Generic,Home & Lifestyle,Lighting & Decor,बत्ती,2499,2840,12,4.2,10,20,True,False,batti|generic|lamp|light|lighting & decor,2,2670
+P0112,CM-HOM-0112,Cotton Floor Cushion (Gundri Style),Local Artisan,Home & Lifestyle,Lighting & Decor,हस्तकला,1299,1299,0,3.4,64,44,True,False,handicraft|hastakala|lighting & decor|local artisan,1,1460
+P0113,CM-WOM-0113,Cotton Printed Kurta Suruwal Set,Generic,Women's Fashion,Ethnic Wear,कुर्ता,2499,2630,5,4.7,8,57,True,False,ethnic wear|generic|kurta|kurtha,1,2645
+P0114,CM-WOM-0114,Georgette Embroidered Kurta,Generic,Women's Fashion,Ethnic Wear,कुर्ता,2999,2999,0,4.6,730,23,True,False,ethnic wear|generic|kurta|kurtha,3,3020
+P0115,CM-WOM-0115,Silk Saree with Blouse Piece,Generic,Women's Fashion,Ethnic Wear,सारी,4999,6670,25,4.4,21,15,True,False,ethnic wear|generic|saree|sari,3,5030
+P0116,CM-WOM-0116,Chiffon Printed Saree,Generic,Women's Fashion,Ethnic Wear,सारी,2799,3290,15,4.8,12,19,True,False,ethnic wear|generic|saree|sari,3,2745
+P0117,CM-WOM-0117,Floral Midi Dress,Generic,Women's Fashion,Western Wear,ड्रेस,1999,2350,15,3.9,19,154,True,False,dress|generic|western wear,1,1975
+P0118,CM-WOM-0118,Bodycon Party Dress,Generic,Women's Fashion,Western Wear,ड्रेस,2299,2610,12,4.8,23,65,True,False,dress|generic|western wear,2,2460
+P0119,CM-WOM-0119,High Waist Skinny Jeans,Generic,Women's Fashion,Western Wear,जिन्स,1899,2110,10,4.2,10,29,True,False,generic|jeans|pant|western wear,2,1900
+P0120,CM-WOM-0120,Women Puffer Jacket,Generic,Women's Fashion,Western Wear,ज्याकेट,3499,3499,0,3.4,21,23,True,False,generic|jacket|jyaket|western wear,2,3510
+P0121,CM-WOM-0121,Woollen Cardigan Sweater,Generic,Women's Fashion,Western Wear,ज्याकेट,1999,1999,0,4.1,8,24,True,False,generic|jacket|jyaket|western wear,1,2105
+P0122,CM-WOM-0122,PU Leather Tote Handbag,Generic,Women's Fashion,Bags & Footwear,ह्यान्डब्याग,1799,1890,5,3.5,31,54,True,False,bag|bags & footwear|generic|handbag|jhola,3,1890
+P0123,CM-WOM-0123,Sling Crossbody Bag,Generic,Women's Fashion,Bags & Footwear,ह्यान्डब्याग,1299,1480,12,3.4,9,15,True,False,bag|bags & footwear|generic|handbag|jhola,2,1380
+P0124,CM-WOM-0124,Bata Flat Sandals,Bata,Women's Fashion,Bags & Footwear,चप्पल,1499,1499,0,4.3,9,143,True,False,bags & footwear|bata|chappal|sandal,2,1645
+P0125,CM-WOM-0125,Block Heel Sandals,Generic,Women's Fashion,Bags & Footwear,चप्पल,1999,2350,15,3.4,26,21,True,False,bags & footwear|chappal|generic|sandal,3,2010
+P0126,CM-MEN-0126,Round Neck Cotton T-Shirt Pack of 3,Generic,Men's Fashion,Clothing,टिसर्ट,1499,1870,20,3.7,14,17,True,False,clothing|generic|t-shirt|tisart|tshirt,2,1560
+P0127,CM-MEN-0127,Oversized Graphic T-Shirt,Generic,Men's Fashion,Clothing,टिसर्ट,899,1000,10,4.1,39,18,True,False,clothing|generic|t-shirt|tisart|tshirt,1,960
+P0128,CM-MEN-0128,Slim Fit Formal Shirt,Generic,Men's Fashion,Clothing,सर्ट,1599,2280,30,4.5,23,53,False,False,clothing|generic|sart|shirt,1,1645
+P0129,CM-MEN-0129,Casual Checked Flannel Shirt,Generic,Men's Fashion,Clothing,सर्ट,1399,1550,10,3.9,11,24,True,False,clothing|generic|sart|shirt,2,1510
+P0130,CM-MEN-0130,Levi's Slim Fit Stretch Jeans,Levi's,Men's Fashion,Clothing,जिन्स,4999,5550,10,3.4,109,38,True,False,clothing|jeans|levi's|pant,2,4910
+P0131,CM-MEN-0131,Cargo Joggers,Generic,Men's Fashion,Clothing,जिन्स,1499,2000,25,3.4,33,19,True,False,clothing|generic|jeans|pant,2,1525
+P0132,CM-MEN-0132,Puffer Down Jacket,Generic,Men's Fashion,Clothing,ज्याकेट,3999,4210,5,4.3,14,24,True,False,clothing|generic|jacket|jyaket,1,3940
+P0133,CM-MEN-0133,Windcheater Hooded Jacket,Generic,Men's Fashion,Clothing,ज्याकेट,2499,2499,0,3.7,10,74,True,False,clothing|generic|jacket|jyaket,3,2465
+P0134,CM-MEN-0134,Goldstar G10 Sports Shoes,Goldstar,Men's Fashion,Footwear,जुत्ता,1650,1650,0,4.0,17,21,True,True,footwear|goldstar|juta|jutta|shoes,2,1720
+P0135,CM-MEN-0135,Goldstar 032 Classic Shoes,Goldstar,Men's Fashion,Footwear,जुत्ता,1450,1450,0,4.9,19,20,True,True,footwear|goldstar|juta|jutta|shoes,1,1690
+P0136,CM-MEN-0136,Caliber Casual Sneakers,Caliber,Men's Fashion,Footwear,जुत्ता,2799,4000,30,3.5,19,30,True,True,caliber|footwear|juta|jutta|shoes,2,3000
+P0137,CM-MEN-0137,Nike Running Shoes Revolution 6,Nike,Men's Fashion,Footwear,जुत्ता,7999,10000,20,4.1,19,40,True,False,footwear|juta|jutta|nike|shoes,3,7580
+P0138,CM-MEN-0138,Bata Formal Leather Shoes,Bata,Men's Fashion,Footwear,जुत्ता,3999,3999,0,3.9,12,31,True,False,bata|footwear|juta|jutta|shoes,3,3910
+P0139,CM-MEN-0139,Flip Flops Slippers,Generic,Men's Fashion,Footwear,चप्पल,399,500,20,4.3,10,19,True,False,chappal|footwear|generic|sandal,2,510
+P0140,CM-WAT-0140,Titan Analog Leather Strap Watch,Titan,"Watches, Bags & Jewellery",Watches,घडी,5999,6310,5,4.2,15,18,False,False,ghadi|titan|watch|watches,1,6010
+P0141,CM-WAT-0141,Casio G-Shock Digital Sports Watch,Casio,"Watches, Bags & Jewellery",Watches,घडी,11999,11999,0,4.1,114,20,True,False,casio|ghadi|watch|watches,2,11880
+P0142,CM-WAT-0142,Fossil Chronograph Steel Watch,Fossil,"Watches, Bags & Jewellery",Watches,घडी,19999,26670,25,4.1,31,16,True,False,fossil|ghadi|watch|watches,3,19700
+P0143,CM-WAT-0143,Sonata Women Rose Gold Analog Watch,Sonata,"Watches, Bags & Jewellery",Watches,घडी,2999,3750,20,4.0,15,30,False,False,ghadi|sonata|watch|watches,1,3195
+P0144,CM-WAT-0144,Wildcraft Laptop Backpack 30L Water Resistant,Wildcraft,"Watches, Bags & Jewellery",Bags & Travel,झोला / ब्याग,3999,5000,20,3.9,8,16,True,False,backpack|bag|bags & travel|jhola|wildcraft,2,4000
+P0145,CM-WAT-0145,Skybags College Backpack 25L,Skybags,"Watches, Bags & Jewellery",Bags & Travel,झोला / ब्याग,2799,3110,10,3.6,31,49,False,False,backpack|bag|bags & travel|jhola|skybags,2,2820
+P0146,CM-WAT-0146,Trekking Rucksack 50L,Generic,"Watches, Bags & Jewellery",Bags & Travel,झोला / ब्याग,4999,5880,15,4.1,10,20,True,False,backpack|bag|bags & travel|generic|jhola,1,5060
+P0147,CM-WAT-0147,Polarized Aviator Sunglasses,Generic,"Watches, Bags & Jewellery",Eyewear & Jewellery,चस्मा,1299,1299,0,4.5,92,19,True,False,chasma|eyewear & jewellery|generic|sunglasses,1,1370
+P0148,CM-WAT-0148,UV400 Wayfarer Sunglasses,Generic,"Watches, Bags & Jewellery",Eyewear & Jewellery,चस्मा,999,1250,20,4.2,15,64,True,False,chasma|eyewear & jewellery|generic|sunglasses,2,1040
+P0149,CM-WAT-0149,Oxidised Silver Jhumka Earrings,Generic,"Watches, Bags & Jewellery",Eyewear & Jewellery,गहना,599,860,30,4.3,55,33,True,False,eyewear & jewellery|gahana|generic|jewellery,2,730
+P0150,CM-WAT-0150,Pote Bead Necklace (Tilhari Style),Generic,"Watches, Bags & Jewellery",Eyewear & Jewellery,गहना,899,950,5,4.5,15,24,True,False,eyewear & jewellery|gahana|generic|jewellery,1,970
+P0151,CM-SPO-0151,Yoga Mat 6mm Anti Slip,Generic,Sports & Outdoor,Fitness,व्यायाम सामान,1299,1730,25,3.6,29,306,True,False,exercise|fitness|generic|gym,2,1410
+P0152,CM-SPO-0152,Adjustable Dumbbell Set 20kg,Generic,Sports & Outdoor,Fitness,व्यायाम सामान,6999,10000,30,3.6,9,26,True,False,exercise|fitness|generic|gym,2,7140
+P0153,CM-SPO-0153,Resistance Bands Set of 5,Generic,Sports & Outdoor,Fitness,व्यायाम सामान,999,1330,25,3.9,271,16,True,False,exercise|fitness|generic|gym,1,1085
+P0154,CM-SPO-0154,Skipping Rope with Counter,Generic,Sports & Outdoor,Fitness,व्यायाम सामान,499,550,10,4.0,25,19,True,False,exercise|fitness|generic|gym,1,565
+P0155,CM-SPO-0155,Gym Gloves with Wrist Support,Generic,Sports & Outdoor,Fitness,व्यायाम सामान,799,940,15,4.5,10,19,True,False,exercise|fitness|generic|gym,2,910
+P0156,CM-SPO-0156,Yonex Badminton Racket Pair with Shuttle,Yonex,Sports & Outdoor,Fitness,व्यायाम सामान,3499,5000,30,3.6,12,37,True,False,exercise|fitness|gym|yonex,3,3360
+P0157,CM-SPO-0157,Nivia Football Size 5,Nivia,Sports & Outdoor,Team Sports,फुटबल,1599,1599,0,3.5,34,63,True,False,football|futbal|nivia|team sports,2,1820
+P0158,CM-SPO-0158,SG English Willow Cricket Bat,SG,Sports & Outdoor,Team Sports,क्रिकेट,7999,10000,20,4.5,15,27,True,False,bat|cricket|sg|team sports,1,8070
+P0159,CM-SPO-0159,Tennis Cricket Ball Pack of 6,Generic,Sports & Outdoor,Team Sports,क्रिकेट,599,700,15,4.7,9,43,True,False,bat|cricket|generic|team sports,1,660
+P0160,CM-SPO-0160,Goldstar Futsal Shoes Indoor,Goldstar,Sports & Outdoor,Team Sports,जुत्ता,1950,2050,5,3.6,13,17,True,True,goldstar|juta|jutta|shoes|team sports,3,1970
+P0161,CM-SPO-0161,Trekking Pole Pair Aluminium,Generic,Sports & Outdoor,Team Sports,व्यायाम सामान,1999,2220,10,3.6,9,16,True,False,exercise|fitness|generic|gym|team sports,1,2310
+P0162,CM-SPO-0162,"Hero Mountain Bike 26"" 21 Speed",Hero,Sports & Outdoor,Cycling,साइकल,24999,24999,0,4.0,8,31,False,False,bicycle|cycle|cycling|hero|saikal,1,24080
+P0163,CM-SPO-0163,Cycling Helmet Adjustable,Generic,Sports & Outdoor,Cycling,हेल्मेट,1999,2100,5,3.4,101,21,True,False,cycling|generic|helmet,2,1995
+P0164,CM-AUT-0164,Studds Full Face Helmet ISI Certified,Studds,Automotive & Motorbike,Motorbike,हेल्मेट,4499,4740,5,4.4,34,39,False,False,helmet|motorbike|studds,1,4700
+P0165,CM-AUT-0165,Vega Half Face Helmet with Visor,Vega,Automotive & Motorbike,Motorbike,हेल्मेट,2799,3180,12,4.3,13,34,True,False,helmet|motorbike|vega,1,3040
+P0166,CM-AUT-0166,Bike Phone Holder Waterproof,Generic,Automotive & Motorbike,Motorbike,बाइक सामान,899,1280,30,4.7,13,36,True,False,baik|bike|generic|motorbike,3,955
+P0167,CM-AUT-0167,Bike Cover Waterproof,Generic,Automotive & Motorbike,Motorbike,बाइक सामान,999,1430,30,4.2,10,25,True,False,baik|bike|generic|motorbike,2,1025
+P0168,CM-AUT-0168,Riding Gloves Full Finger,Generic,Automotive & Motorbike,Motorbike,बाइक सामान,1199,1330,10,3.6,8,45,True,False,baik|bike|generic|motorbike,1,1225
+P0169,CM-AUT-0169,Castrol Engine Oil 4T 10W-30 1L,Castrol,Automotive & Motorbike,Motorbike,बाइक सामान,1150,1150,0,4.7,28,20,True,False,baik|bike|castrol|motorbike,2,1210
+P0170,CM-AUT-0170,Bike Rain Coat Set,Generic,Automotive & Motorbike,Motorbike,बाइक सामान,1499,1499,0,5.0,36,17,True,False,baik|bike|generic|motorbike,1,1580
+P0171,CM-AUT-0171,Car Phone Mount Magnetic,Generic,Automotive & Motorbike,Car,गाडी सामान,799,840,5,4.1,14,139,True,False,car|gadi|generic,2,825
+P0172,CM-AUT-0172,Car Vacuum Cleaner 120W,Generic,Automotive & Motorbike,Car,गाडी सामान,2499,3120,20,4.3,9,66,True,False,car|gadi|generic,1,2515
+P0173,CM-AUT-0173,Baseus Dual USB Car Charger 38W,Baseus,Automotive & Motorbike,Car,गाडी सामान,1299,1299,0,4.3,11,385,True,False,baseus|car|gadi,2,1390
+P0174,CM-BOO-0174,Nepalaya Palpasa Cafe (Nepali Novel),Nepalaya,Books & Stationery,Books,किताब,495,550,10,4.1,34,48,True,True,book|books|kitab|nepalaya,2,585
+P0175,CM-BOO-0175,FinePrint Seto Dharti (Nepali Novel),FinePrint,Books & Stationery,Books,किताब,550,550,0,4.5,15,28,False,True,book|books|fineprint|kitab,2,645
+P0176,CM-BOO-0176,Nepalaya Summer Love (Nepali Novel),Nepalaya,Books & Stationery,Books,किताब,450,560,20,5.0,59,23,True,True,book|books|kitab|nepalaya,1,560
+P0177,CM-BOO-0177,Penguin Atomic Habits (Paperback),Penguin,Books & Stationery,Books,किताब,1250,1470,15,4.0,8,22,True,False,book|books|kitab|penguin,1,1300
+P0178,CM-BOO-0178,Plata Rich Dad Poor Dad (Paperback),Plata,Books & Stationery,Books,किताब,795,880,10,4.4,9,46,True,False,book|books|kitab|plata,2,915
+P0179,CM-BOO-0179,Loksewa Tayari Complete Guide,Generic,Books & Stationery,Books,किताब,650,760,15,4.0,8,16,True,False,book|books|generic|kitab,1,760
+P0180,CM-BOO-0180,Long Ruled Copy 200 Pages Pack of 6,Generic,Books & Stationery,Stationery,स्टेसनरी,540,570,5,4.2,15,19,True,False,copy|generic|pen|stationery,1,670
+P0181,CM-BOO-0181,Cello Ball Pen Blue Pack of 10,Cello,Books & Stationery,Stationery,स्टेसनरी,200,200,0,4.3,10,25,True,False,cello|copy|pen|stationery,3,330
+P0182,CM-BOO-0182,Casio Scientific Calculator fx-991ES Plus,Casio,Books & Stationery,Stationery,स्टेसनरी,2199,2310,5,4.1,8,20,True,False,casio|copy|pen|stationery,1,2420
+P0183,CM-BOO-0183,Camlin Geometry Box,Camlin,Books & Stationery,Stationery,स्टेसनरी,350,370,5,3.5,8,1147,True,False,camlin|copy|pen|stationery,3,440
+P0184,CM-BOO-0184,Sajha Prakashan Muna Madan (Laxmi Prasad Devkota),Sajha Prakashan,Books & Stationery,Stationery,किताब,150,210,30,4.4,15,598,True,False,book|kitab|sajha prakashan|stationery,2,225
+P0185,CM-NEP-0185,Palpali Dhaka Topi,Local Artisan,Nepali Handicrafts,Traditional Wear,ढाका टोपी,650,810,20,3.6,9,18,True,True,cap|dhaka topi|local artisan|topi|traditional wear,3,760
+P0186,CM-NEP-0186,Bhadgaunle Kalo Topi,Local Artisan,Nepali Handicrafts,Traditional Wear,ढाका टोपी,450,640,30,4.8,25,82,True,True,cap|dhaka topi|local artisan|topi|traditional wear,2,530
+P0187,CM-NEP-0187,Dhaka Fabric Shawl,Local Artisan,Nepali Handicrafts,Traditional Wear,पश्मिना,2499,2940,15,4.5,8,49,True,True,local artisan|pashmina|sal|shawl|traditional wear,3,2530
+P0188,CM-NEP-0188,Himalayan Pashmina Pure Pashmina Shawl,Himalayan Pashmina,Nepali Handicrafts,Traditional Wear,पश्मिना,8999,11250,20,4.0,9,15,True,True,himalayan pashmina|pashmina|sal|shawl|traditional wear,3,8740
+P0189,CM-NEP-0189,Himalayan Pashmina Cashmere Blend Pashmina Scarf,Himalayan Pashmina,Nepali Handicrafts,Traditional Wear,पश्मिना,3499,3980,12,4.3,8,27,True,True,himalayan pashmina|pashmina|sal|shawl|traditional wear,1,3910
+P0190,CM-NEP-0190,Handmade Tibetan Singing Bowl 5 inch,Local Artisan,Nepali Handicrafts,Home & Spiritual,सिंगिङ बाउल,3499,3890,10,3.4,43,17,True,True,bowl|home & spiritual|local artisan|singing bowl,1,3430
+P0191,CM-NEP-0191,Brass Butter Lamp (Diyo),Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,799,799,0,3.2,9,16,True,True,handicraft|hastakala|home & spiritual|local artisan,1,980
+P0192,CM-NEP-0192,Lokta Paper Notebook Handmade,Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,450,500,10,3.8,9,15,True,True,handicraft|hastakala|home & spiritual|local artisan,3,570
+P0193,CM-NEP-0193,Felt Ball Coaster Set of 6,Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,599,630,5,3.3,10,26,True,True,handicraft|hastakala|home & spiritual|local artisan,2,720
+P0194,CM-NEP-0194,Thangka Wall Painting Small,Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,4999,5550,10,3.2,15,19,True,True,handicraft|hastakala|home & spiritual|local artisan,3,5270
+P0195,CM-NEP-0195,Decorative Khukuri 10 inch with Sheath,Local Artisan,Nepali Handicrafts,Home & Spiritual,खुकुरी,3999,4540,12,5.0,31,19,True,True,home & spiritual|khukri|khukuri|local artisan,2,3830

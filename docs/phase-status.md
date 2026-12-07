@@ -45,18 +45,18 @@ Checked on **2026-12-06** against AGENTS.md section 7. Every "Pass" below was ob
 | Deliverable | Status | Notes |
 | --- | --- | --- |
 | Auth with four roles, RBAC, secure cookies, rate limiting | Done (early) | R1 to R3 in the traceability map |
-| Catalogue of 100 to 200 products | Data ready, not imported | 195 products, 15 sellers in `product catalog/`. To do: move to `data/catalogue/`, convert NPR to paisa on import, fetch Unsplash images, resolve project naming |
-| Categories, variants, stock, offers, price history (`catalog` module) | Not started | |
+| Catalogue of 100 to 200 products | Done | 195 products, 15 sellers in `data/catalogue/`, loaded by `make seed` (NPR converted to paisa). Unsplash photos being fetched by `scripts/fetch_unsplash_images.py` (demo key, 50 requests/hour) |
+| Categories, variants, stock, offers, price history (`catalog` module) | Done (API) | `GET /categories`, `/products`, `/products/{slug}`; migration; 100% service coverage |
 | Search: autosuggest, filters, sorting, Devanagari + Romanized | Not started | Catalogue already carries Romanized tags (`juta` finds 5 shoes) |
 | Cart, guest checkout, addresses, landmark form, delivery estimate | Not started | |
-| Product page with price history and offer comparison | Not started | |
-| `make seed` | Not started | |
+| Product page with price history and offer comparison | API done, web page not started | Offers sorted by landed price; 30-day daily price history; "Lowest in 30 days" only after a real drop |
+| `make seed` | Done | Idempotent: re-running updates rows and never duplicates price history |
 
-**Demo 1 gate (17 Jan):** not yet reachable. Search, product page, cart and checkout are all still to build.
+**Demo 1 gate (17 Jan):** not yet reachable. Still to build: search (`juta` / `जुत्ता`), the storefront and product pages in the web app, cart and checkout.
 
 ## Open decisions for the owner
 
-1. Final project name: repository is **Cartmandu**; `AGENTS.md`, README, UI and Compose project say **Trusted Commerce Nepal**.
+1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).
 2. Approve the three ERD index additions.
-3. The two `SmartHire_Nepal_*.pdf` files in `product catalog/` belong to a different project. Remove or move them before the catalogue is committed.
-4. Add the Unsplash access key to `.env` as `UNSPLASH_ACCESS_KEY`.
+3. The `product catalog/` folder holds files from a different project; the owner asked to leave it untouched. It stays out of git.
+4. ~~Unsplash key~~ Added to `.env` 2026-12-06.

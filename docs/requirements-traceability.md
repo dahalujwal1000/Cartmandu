@@ -12,15 +12,15 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
 | R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login); others Planned |
 | R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
-| R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py` | Planned |
-| R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/product` | `tests/unit/test_price_history.py` | Planned |
-| R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/unit/test_landed_price.py` | Planned |
+| R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py` | Done (API; web pages pending) |
+| R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/product` | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py` | Done (API; web page pending) |
+| R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/integration/test_catalog.py` (`TestProductPage`) | Done (API; web page pending) |
 | R8 | Search with autosuggest, filters, sorting | 2 | `search` | `features/storefront` | `tests/integration/test_search.py` | Planned |
 | R9 | Devanagari and Romanized matching (`juta` = `जुत्ता`) | 2 | `search` (transliteration table) | `features/storefront` | `tests/unit/test_transliteration.py` (fixed word list) | Planned |
 | R10 | Persistent cart, guest checkout | 2 | `cart`, `checkout` | `features/cart`, `features/checkout` | `tests/integration/test_cart.py` | Planned |
 | R11 | Saved addresses, landmark form, address quality check | 2 | `checkout` (addresses) | `features/checkout` | `tests/unit/test_address_quality.py` | Planned |
 | R12 | Delivery estimate by area | 2 | `checkout` | `features/checkout` | `tests/unit/test_delivery_estimate.py` | Planned |
-| R13 | Seeded catalogue (`make seed`) | 2 | `scripts/seed_db.py` | n/a | `tests/integration/test_seed.py` | Planned |
+| R13 | Seeded catalogue (`make seed`) | 2 | `catalog` service, `scripts/import_catalogue.py` | n/a | `tests/integration/test_catalog.py::test_import_is_safe_to_rerun` | Done |
 | R14 | COD, eSewa sandbox, Khalti sandbox behind `PaymentGateway` | 3 | `payments` | `features/checkout` | `tests/unit/test_payment_adapters.py` (fakes only) | Planned |
 | R15 | Escrow ledger, order state machine, illegal transitions = 409 | 3 | `escrow` | `features/orders` | `tests/unit/test_state_machine.py`, `tests/unit/test_ledger_invariant.py` (property test) | Planned |
 | R16 | OTP-verified delivery, failed-delivery reasons | 3 | `delivery`, `escrow` | `features/rider` | `tests/unit/test_otp.py`, `tests/integration/test_delivery.py` | Planned |

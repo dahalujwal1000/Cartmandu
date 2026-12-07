@@ -12,16 +12,24 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError
 from app.core.security import hash_password
 from app.modules.users import repository
-from app.modules.users.models import SellerProfile, User, UserRole
+from app.modules.users.models import (
+    SellerProfile,
+    SellerVerificationStatus,
+    User,
+    UserRole,
+)
 
 __all__ = [
     "EmailAlreadyRegisteredError",
     "SellerDetails",
+    "SellerSummary",
     "User",
     "UserRole",
     "create_user",
     "find_by_email",
     "get_active_user",
+    "get_seller_summaries",
+    "mark_seller_verified",
     "normalize_email",
     "update_password_hash",
 ]
@@ -36,6 +44,15 @@ class EmailAlreadyRegisteredError(ConflictError):
 class SellerDetails:
     business_name: str
     pan_vat_number: str
+
+
+@dataclass(frozen=True)
+class SellerSummary:
+    """What other modules may show about a seller (no contact details)."""
+
+    user_id: uuid.UUID
+    business_name: str
+    verified: bool
 
 
 def normalize_email(email: str) -> str:
@@ -91,3 +108,23 @@ def create_user(
 
 def update_password_hash(user: User, new_hash: str) -> None:
     user.password_hash = new_hash
+
+
+def get_seller_summaries(
+    session: Session, user_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, SellerSummary]:
+    return {
+        profile.user_id: SellerSummary(
+            user_id=profile.user_id,
+            business_name=profile.business_name,
+            verified=profile.verification_status is SellerVerificationStatus.VERIFIED,
+        )
+        for profile in repository.get_seller_profiles(session, user_ids)
+    }
+
+
+def mark_seller_verified(user: User) -> None:
+    """Used by the demo seed. Admin verification with an audit row comes in Phase 3."""
+    if user.seller_profile is None:
+        raise ValueError("user has no seller profile")
+    user.seller_profile.verification_status = SellerVerificationStatus.VERIFIED

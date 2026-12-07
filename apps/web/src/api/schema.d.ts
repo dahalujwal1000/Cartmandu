@@ -123,10 +123,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Category tree (top level with subcategories) */
+    get: operations["list_categories_api_v1_categories_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Browse products with filters, sorting and paging */
+    get: operations["list_products_api_v1_products_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Product page: variants, offers by landed price, 30-day price history */
+    get: operations["get_product_api_v1_products__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** CategoryRef */
+    CategoryRef: {
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+    };
+    /** CategoryResponse */
+    CategoryResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Children */
+      children?: components["schemas"]["CategoryResponse"][];
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -144,6 +220,21 @@ export interface components {
       /** Environment */
       environment: string;
     };
+    /** ImageResponse */
+    ImageResponse: {
+      /** Url */
+      url: string;
+      /** Thumb */
+      thumb: string;
+      /** Alt */
+      alt: string;
+      /** Credit Name */
+      credit_name?: string | null;
+      /** Credit Url */
+      credit_url?: string | null;
+      /** Source */
+      source?: string | null;
+    };
     /** LoginRequest */
     LoginRequest: {
       /**
@@ -153,6 +244,137 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** OfferResponse */
+    OfferResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Seller Verified */
+      seller_verified: boolean;
+      /** Price Paisa */
+      price_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Landed Price Paisa */
+      landed_price_paisa: number;
+      /** Stock */
+      stock: number;
+      /** Cod Available */
+      cod_available: boolean;
+      /** Delivery Days Min */
+      delivery_days_min: number;
+      /** Delivery Days Max */
+      delivery_days_max: number;
+    };
+    /** PricePoint */
+    PricePoint: {
+      /**
+       * Day
+       * Format: date
+       * @description Calendar day in Asia/Kathmandu
+       */
+      day: string;
+      /**
+       * Price Paisa
+       * @description Lowest offer price that day
+       */
+      price_paisa: number;
+    };
+    /** ProductDetail */
+    ProductDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Brand */
+      brand: string | null;
+      /** Description */
+      description: string | null;
+      category: components["schemas"]["CategoryRef"];
+      parent_category: components["schemas"]["CategoryRef"] | null;
+      /** Mrp Paisa */
+      mrp_paisa: number | null;
+      /** Best Price Paisa */
+      best_price_paisa: number | null;
+      /** Is Local Product */
+      is_local_product: boolean;
+      /** Images */
+      images: components["schemas"]["ImageResponse"][];
+      /** Variants */
+      variants: components["schemas"]["VariantResponse"][];
+      /**
+       * Price History
+       * @description Last 30 days, one point per day
+       */
+      price_history: components["schemas"]["PricePoint"][];
+      /**
+       * Lowest In 30 Days
+       * @description Today's lowest offer price is the lowest of the last 30 days
+       */
+      lowest_in_30_days: boolean;
+    };
+    /** ProductPage */
+    ProductPage: {
+      /** Items */
+      items: components["schemas"]["ProductSummary"][];
+      /** Next Cursor */
+      next_cursor: string | null;
+    };
+    /**
+     * ProductSort
+     * @enum {string}
+     */
+    ProductSort: "newest" | "price_asc" | "price_desc" | "name";
+    /**
+     * ProductSummary
+     * @description One card in a product list.
+     */
+    ProductSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Brand */
+      brand: string | null;
+      category: components["schemas"]["CategoryRef"];
+      /**
+       * Best Price Paisa
+       * @description Lowest landed price (price + delivery) across active offers
+       */
+      best_price_paisa: number | null;
+      /** Mrp Paisa */
+      mrp_paisa: number | null;
+      /** Offer Count */
+      offer_count: number;
+      /** In Stock */
+      in_stock: boolean;
+      /** Cod Available */
+      cod_available: boolean;
+      image: components["schemas"]["ImageResponse"] | null;
     };
     /** ReadinessResponse */
     ReadinessResponse: {
@@ -233,6 +455,25 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** VariantResponse */
+    VariantResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Sku */
+      sku: string;
+      /** Attributes */
+      attributes: {
+        [key: string]: string;
+      };
+      /**
+       * Offers
+       * @description Sorted by landed price, cheapest first
+       */
+      offers: components["schemas"]["OfferResponse"][];
     };
   };
   responses: never;
@@ -412,6 +653,96 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UserResponse"];
+        };
+      };
+    };
+  };
+  list_categories_api_v1_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponse"][];
+        };
+      };
+    };
+  };
+  list_products_api_v1_products_get: {
+    parameters: {
+      query?: {
+        /** @description Category or subcategory slug */
+        category?: string | null;
+        /** @description Paisa, landed price */
+        min_price?: number | null;
+        /** @description Paisa, landed price */
+        max_price?: number | null;
+        sort?: components["schemas"]["ProductSort"];
+        cursor?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_product_api_v1_products__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

@@ -13,9 +13,9 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/auth/login`, `/auth/logout`, `/auth/refresh` | public | 2 (done) |
 | GET | `/auth/me` | any signed-in | 2 (done) |
 | **Catalogue and search** | | | |
-| GET | `/categories` | public | 2 |
-| GET | `/products?category=&q=&sort=&min_price=&max_price=` | public | 2 |
-| GET | `/products/{id}` (variants, offers by landed price, 30-day price history) | public | 2 |
+| GET | `/categories` | public | 2 (done) |
+| GET | `/products?category=&sort=&min_price=&max_price=&limit=&cursor=` (`q` added with search) | public | 2 (done, `q` pending) |
+| GET | `/products/{slug}` (variants, offers by landed price, 30-day price history, `lowest_in_30_days`) | public | 2 (done) |
 | GET | `/search/suggest?q=` | public | 2 |
 | GET | `/delivery/estimate?district=&municipality=&offer_id=` | public | 2 |
 | **Cart and checkout** | | | |

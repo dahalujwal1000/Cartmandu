@@ -1,0 +1,111 @@
+"""Request and response models for the catalogue. All money fields are integer paisa."""
+
+import uuid
+from datetime import date
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ProductSort(StrEnum):
+    NEWEST = "newest"
+    PRICE_ASC = "price_asc"
+    PRICE_DESC = "price_desc"
+    NAME = "name"
+
+
+class CategoryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    slug: str
+    name_en: str
+    name_ne: str | None
+    children: list["CategoryResponse"] = Field(default_factory=list)
+
+
+class CategoryRef(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name_en: str
+    name_ne: str | None
+
+
+class ImageResponse(BaseModel):
+    url: str
+    thumb: str
+    alt: str
+    credit_name: str | None = None
+    credit_url: str | None = None
+    source: str | None = None
+
+
+class ProductSummary(BaseModel):
+    """One card in a product list."""
+
+    id: uuid.UUID
+    slug: str
+    name_en: str
+    name_ne: str | None
+    brand: str | None
+    category: CategoryRef
+    best_price_paisa: int | None = Field(
+        description="Lowest landed price (price + delivery) across active offers"
+    )
+    mrp_paisa: int | None
+    offer_count: int
+    in_stock: bool
+    cod_available: bool
+    image: ImageResponse | None
+
+
+class ProductPage(BaseModel):
+    items: list[ProductSummary]
+    next_cursor: str | None
+
+
+class OfferResponse(BaseModel):
+    id: uuid.UUID
+    seller_id: uuid.UUID
+    seller_name: str
+    seller_verified: bool
+    price_paisa: int
+    delivery_fee_paisa: int
+    landed_price_paisa: int
+    stock: int
+    cod_available: bool
+    delivery_days_min: int
+    delivery_days_max: int
+
+
+class VariantResponse(BaseModel):
+    id: uuid.UUID
+    sku: str
+    attributes: dict[str, str]
+    offers: list[OfferResponse] = Field(description="Sorted by landed price, cheapest first")
+
+
+class PricePoint(BaseModel):
+    day: date = Field(description="Calendar day in Asia/Kathmandu")
+    price_paisa: int = Field(description="Lowest offer price that day")
+
+
+class ProductDetail(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name_en: str
+    name_ne: str | None
+    brand: str | None
+    description: str | None
+    category: CategoryRef
+    parent_category: CategoryRef | None
+    mrp_paisa: int | None
+    best_price_paisa: int | None
+    is_local_product: bool
+    images: list[ImageResponse]
+    variants: list[VariantResponse]
+    price_history: list[PricePoint] = Field(description="Last 30 days, one point per day")
+    lowest_in_30_days: bool = Field(
+        description="Today's lowest offer price is the lowest of the last 30 days"
+    )

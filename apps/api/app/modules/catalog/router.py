@@ -1,0 +1,45 @@
+"""Public catalogue endpoints. HTTP only: parse, call the service, return a schema."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from app.core.deps import DbSession
+from app.modules.catalog import service
+from app.modules.catalog.schemas import CategoryResponse, ProductDetail, ProductPage, ProductSort
+
+router = APIRouter(tags=["catalogue"])
+
+
+@router.get("/categories", summary="Category tree (top level with subcategories)")
+def list_categories(session: DbSession) -> list[CategoryResponse]:
+    return service.category_tree(session)
+
+
+@router.get("/products", summary="Browse products with filters, sorting and paging")
+def list_products(
+    session: DbSession,
+    category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
+    min_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
+    max_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
+    sort: ProductSort = ProductSort.NEWEST,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
+) -> ProductPage:
+    return service.list_products(
+        session,
+        category=category,
+        min_price=min_price,
+        max_price=max_price,
+        sort=sort,
+        cursor=cursor,
+        limit=limit,
+    )
+
+
+@router.get(
+    "/products/{slug}",
+    summary="Product page: variants, offers by landed price, 30-day price history",
+)
+def get_product(slug: str, session: DbSession) -> ProductDetail:
+    return service.get_product(session, slug)

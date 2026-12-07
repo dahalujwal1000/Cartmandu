@@ -1,0 +1,183 @@
+"""
+Load the synthetic catalogue into the database (`make seed`).
+
+Reads data/catalogue/{products,sellers,images}.json and calls the catalogue service, which
+creates or updates sellers, categories, products, one variant per product, seller offers and
+price history. Safe to re-run.
+
+Conversions and synthetic rules (documented here and in data/data_sources.md):
+- Money: catalogue files hold whole NPR; the database stores integer paisa (x 100).
+- Sellers: demo accounts `<ref>.seller@example.com` (RFC 2606 domain) with the password from
+  SEED_DEMO_PASSWORD (default below). PAN/VAT numbers are synthetic: 600000000 + seller number.
+- Price history is SYNTHETIC, seeded per offer so every run gives the same prices:
+  * 45 days ago the offer started at the current price plus 0-12 %, rounded to Rs 10.
+  * 0 to 3 price changes on random days in the last 29 days, each between the current price
+    and the starting price.
+  * The current price took effect 0 to 3 days ago.
+  So some products show a recent drop ("Lowest in 30 days") and others a flat or rising price.
+- Images come from images.json (scripts/fetch_unsplash_images.py); products without one get none.
+
+Usage (from the repo root, with `make up` running):
+    make seed
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import re
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "apps" / "api"))
+
+from app.core.db import get_sessionmaker  # noqa: E402
+from app.modules.catalog.service import (  # noqa: E402
+    OfferRecord,
+    ProductRecord,
+    SellerRecord,
+    import_catalogue,
+)
+
+CATALOGUE = ROOT / "data" / "catalogue"
+SEED = 42
+DEFAULT_DEMO_PASSWORD = "cartmandu-demo"  # synthetic demo accounts only, never a real user
+
+# Nepali names for the top-level categories (subcategories fall back to English).
+CATEGORY_NE = {
+    "Electronic Devices": "इलेक्ट्रोनिक उपकरण",
+    "Electronic Accessories": "इलेक्ट्रोनिक सामान",
+    "TV & Home Appliances": "टिभी र घरायसी उपकरण",
+    "Health & Beauty": "स्वास्थ्य र सौन्दर्य",
+    "Babies & Toys": "बच्चा र खेलौना",
+    "Groceries & Pets": "किराना र पाल्तु जनावर",
+    "Home & Lifestyle": "घर र जीवनशैली",
+    "Women's Fashion": "महिला फेसन",
+    "Men's Fashion": "पुरुष फेसन",
+    "Watches, Bags & Jewellery": "घडी, झोला र गहना",
+    "Sports & Outdoor": "खेलकुद र बाहिरी",
+    "Automotive & Motorbike": "गाडी र मोटरसाइकल",
+    "Books & Stationery": "किताब र स्टेसनरी",
+    "Nepali Handicrafts": "नेपाली हस्तकला",
+}
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower().replace("'", "")).strip("-")
+
+
+def paisa(npr: int | float) -> int:
+    return int(round(npr * 100))
+
+
+def delivery_days(text: str) -> tuple[int, int]:
+    parts = [int(p) for p in re.findall(r"\d+", text)] or [2, 4]
+    return min(parts), max(parts)
+
+
+def synthetic_history(
+    key: str, current_npr: int, now: datetime
+) -> list[tuple[datetime, int]]:
+    rng = random.Random(f"{SEED}-{key}")
+    start = int(round(current_npr * (1 + rng.uniform(0, 0.12)) / 10) * 10) or current_npr
+    start = max(start, current_npr)
+    history = [(now - timedelta(days=45), paisa(start))]
+    for day in sorted(rng.sample(range(4, 30), rng.randint(0, 3)), reverse=True):
+        price = rng.randint(current_npr, start)
+        history.append((now - timedelta(days=day, hours=rng.randint(0, 12)), paisa(price)))
+    history.append((now - timedelta(days=rng.randint(0, 3), hours=1), paisa(current_npr)))
+    return history
+
+
+def image_entry(img: dict) -> dict:
+    return {
+        "url": img["url"],
+        "thumb": img["thumb"],
+        "alt": img["alt"],
+        "credit_name": img["photographer"],
+        "credit_url": img["photographer_url"],
+        "source": "unsplash",
+    }
+
+
+def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord]]:
+    products = json.loads((CATALOGUE / "products.json").read_text(encoding="utf-8"))
+    sellers = json.loads((CATALOGUE / "sellers.json").read_text(encoding="utf-8"))
+    images_file = CATALOGUE / "images.json"
+    images = json.loads(images_file.read_text(encoding="utf-8")) if images_file.exists() else {}
+
+    seller_records = [
+        SellerRecord(
+            ref=s["seller_id"],
+            business_name=s["name"],
+            pan_vat_number=str(600000000 + int(s["seller_id"].lstrip("S"))),
+            email=f"{s['seller_id'].lower()}.seller@example.com",
+            verified=bool(s.get("verified")),
+        )
+        for s in sellers
+    ]
+
+    product_records = []
+    for p in products:
+        cat_slug = slugify(p["category"])
+        offers = []
+        for o in p["offers"]:
+            lo, hi = delivery_days(o.get("delivery_days", "2-4"))
+            offers.append(
+                OfferRecord(
+                    seller_ref=o["seller_id"],
+                    price_paisa=paisa(o["price_npr"]),
+                    delivery_fee_paisa=paisa(o["delivery_fee_npr"]),
+                    stock=int(o["stock"]),
+                    cod_available=bool(o["cod_available"]),
+                    delivery_days_min=lo,
+                    delivery_days_max=hi,
+                    price_history=synthetic_history(
+                        f"{p['product_id']}-{o['seller_id']}", int(o["price_npr"]), now
+                    ),
+                )
+            )
+        img = images.get(p["product_id"])
+        product_records.append(
+            ProductRecord(
+                ref=p["product_id"],
+                sku=p["sku"],
+                slug=p["slug"],
+                name_en=p["title"],
+                name_ne=p.get("name_ne"),
+                name_romanized=" ".join(p.get("search_tags", [])),
+                brand=p.get("brand"),
+                category_slug=cat_slug,
+                category_name_en=p["category"],
+                category_name_ne=CATEGORY_NE.get(p["category"]),
+                subcategory_slug=f"{cat_slug}-{slugify(p['subcategory'])}",
+                subcategory_name_en=p["subcategory"],
+                mrp_paisa=paisa(p["mrp_npr"]) if p.get("mrp_npr") else None,
+                is_local_product=bool(p.get("is_local_product")),
+                product_type=p.get("type", ""),
+                images=[image_entry(img)] if img else [],
+                offers=offers,
+            )
+        )
+    return seller_records, product_records
+
+
+def main() -> None:
+    now = datetime.now(UTC)
+    sellers, products = build_records(now)
+    password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
+    with get_sessionmaker()() as session:
+        result = import_catalogue(session, sellers, products, demo_password=password)
+    print(
+        f"Sellers created: {result.sellers_created}, categories created: "
+        f"{result.categories_created}, products created: {result.products_created}, "
+        f"updated: {result.products_updated}, offers created: {result.offers_created}, "
+        f"price rows: {result.price_rows_created}"
+    )
+
+
+if __name__ == "__main__":
+    main()
