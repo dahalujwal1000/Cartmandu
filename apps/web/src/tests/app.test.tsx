@@ -16,7 +16,7 @@ describe("home page", () => {
 
     renderApp("/");
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Trusted Commerce Nepal");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Cartmandu");
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("API online (v0.1.0)"),
     );
@@ -37,7 +37,7 @@ describe("home page", () => {
     renderApp("/");
     await user.selectOptions(screen.getByRole("combobox"), "ne");
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("भरपर्दो कमर्स नेपाल");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("कार्टमाण्डु");
     expect(document.documentElement.lang).toBe("ne");
   });
 });

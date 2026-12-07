@@ -1,4 +1,4 @@
-# Trusted Commerce Nepal
+# Cartmandu
 
 A multi-seller ecommerce platform for Nepali buyers and sellers, built as a Final Year Project
 (BIT Honours, Lincoln University College). Buyer payments are held in an escrow-style ledger and

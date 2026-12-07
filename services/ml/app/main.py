@@ -8,7 +8,7 @@ from app.schemas import HealthResponse, ModelsResponse
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Trusted Commerce Nepal ML", version=__version__)
+    app = FastAPI(title="Cartmandu ML", version=__version__)
 
     @app.get("/health")
     def health() -> HealthResponse:
