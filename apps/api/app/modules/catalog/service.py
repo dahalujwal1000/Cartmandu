@@ -7,7 +7,7 @@ import base64
 import binascii
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import DomainError, NotFoundError
+from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.catalog import repository
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
 from app.modules.catalog.schemas import (
@@ -48,6 +48,11 @@ class CategoryNotFoundError(NotFoundError):
 class ProductNotFoundError(NotFoundError):
     code = "product_not_found"
     title = "Product not found"
+
+
+class StockUnavailableError(ConflictError):
+    code = "insufficient_stock"
+    title = "Not enough stock for one of the items"
 
 
 class InvalidCursorError(DomainError):
@@ -507,3 +512,24 @@ def import_catalogue(
 
     session.commit()
     return result
+
+
+def reserve_stock(session: Session, quantities: Mapping[uuid.UUID, int]) -> None:
+    """Take stock for an order. All or nothing: raises if any offer is short or withdrawn."""
+    offers = {o.id: o for o in repository.lock_offers(session, list(quantities))}
+    for offer_id, quantity in quantities.items():
+        offer = offers.get(offer_id)
+        if offer is None or not offer.is_active or offer.stock < quantity:
+            raise StockUnavailableError()
+    for offer_id, quantity in quantities.items():
+        offers[offer_id].stock -= quantity
+    session.flush()
+
+
+def release_stock(session: Session, quantities: Mapping[uuid.UUID, int]) -> None:
+    """Put stock back when an order is cancelled or refunded before delivery."""
+    offers = {o.id: o for o in repository.lock_offers(session, list(quantities))}
+    for offer_id, quantity in quantities.items():
+        if offer_id in offers:
+            offers[offer_id].stock += quantity
+    session.flush()

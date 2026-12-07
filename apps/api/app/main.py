@@ -15,6 +15,8 @@ from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.health.router import router as health_router
+from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import router as payments_router
 from app.modules.search.router import router as search_router
 
 API_PREFIX = "/api/v1"
@@ -28,6 +30,8 @@ API_ROUTERS: list[APIRouter] = [
     search_router,
     cart_router,
     checkout_router,
+    orders_router,
+    payments_router,
 ]
 
 

@@ -63,7 +63,8 @@ netted against the seller's next payout in the payouts view.
 2. For every order in `COMPLETED`, `REFUNDED` or `CANCELLED`: escrow balance = 0.
 3. For every order in `PAID_HELD`: escrow balance = order total. In `COD_PENDING` with a deposit:
    escrow balance = deposit.
-4. No account other than `seller` may go negative.
+4. No account other than `seller` may go negative. (Clarified in ADR 0006: `buyer` stands for money outside the
+   platform and is always zero or negative; `escrow`, `platform` and `cod_collected` never go negative.)
 
 ### Payment gateway boundary
 

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import type { AddressInput, Cart, CheckoutQuote } from "../../api/client";
+import type { AddressInput, Cart, CheckoutQuote, PlaceOrderRequest } from "../../api/client";
 import { formatDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
+import { goToPayment, usePlaceOrder } from "../orders/api";
 import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
@@ -182,7 +183,14 @@ export function CheckoutPage() {
             )}
           </section>
 
-          {quote.data && <Review quote={quote.data} />}
+          {quote.data && quote.variables && (
+            <Review
+              key={quote.submittedAt}
+              quote={quote.data}
+              target={quote.variables}
+              onRequote={() => quote.variables && quote.mutate(quote.variables)}
+            />
+          )}
         </div>
         <OrderAside cart={cart.data} />
       </div>
@@ -248,7 +256,22 @@ const REASON_KEYS = {
   coming_soon: "checkout.payment.comingSoon",
 } as const;
 
-function Review({ quote }: { quote: CheckoutQuote }) {
+type QuoteTarget = Pick<PlaceOrderRequest, "address_id" | "address">;
+
+function Review({
+  quote,
+  target,
+  onRequote,
+}: {
+  quote: CheckoutQuote;
+  target: QuoteTarget;
+  onRequote: () => void;
+}) {
+  const navigate = useNavigate();
+  const place = usePlaceOrder();
+  // One key per priced quote (Review remounts for each quote): a double click or a network
+  // retry places the order once.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const firstAvailable = quote.payment_options.find((o) => o.available)?.method;
@@ -350,16 +373,56 @@ function Review({ quote }: { quote: CheckoutQuote }) {
       </dl>
 
       <div className="space-y-2">
+        {place.error && (
+          <div
+            role="alert"
+            className="space-y-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
+            <p>{t(cartErrorKey(place.error))}</p>
+            {cartErrorKey(place.error) === "checkout.errors.priceChanged" && (
+              <button type="button" onClick={onRequote} className="font-medium underline">
+                {t("checkout.continue")}
+              </button>
+            )}
+          </div>
+        )}
         <button
           type="button"
-          disabled
+          disabled={!method || place.isPending || place.isSuccess}
           aria-describedby="place-order-note"
-          className="w-full cursor-not-allowed rounded-md bg-stone-300 px-4 py-2.5 font-medium text-stone-600"
+          onClick={() =>
+            place.mutate(
+              {
+                key: idempotencyKey,
+                body: {
+                  ...target,
+                  payment_method: method as PlaceOrderRequest["payment_method"],
+                  expected_total_paisa: quote.total_paisa,
+                },
+              },
+              {
+                onSuccess: (result) => {
+                  if (result.payment) {
+                    goToPayment(result.payment);
+                    return;
+                  }
+                  navigate(
+                    `/orders?placed=${encodeURIComponent(result.number)}&method=${result.payment_method}`,
+                  );
+                },
+              },
+            )
+          }
+          className="w-full rounded-md bg-brand-700 px-4 py-2.5 font-medium text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {t("checkout.placeOrder")}
+          {place.isPending ? t("checkout.placing") : t("checkout.placeOrder")}
         </button>
         <p id="place-order-note" className="text-center text-xs text-stone-600">
-          {t("checkout.placeOrderSoon")}
+          {method === "cod"
+            ? t("checkout.codNote")
+            : method
+              ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
+              : null}
         </p>
       </div>
     </section>

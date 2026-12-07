@@ -12,7 +12,7 @@ import {
 
 export const currentUserKey = ["auth", "me"] as const;
 // The cart and saved addresses belong to whoever is signed in: refetch them when that changes.
-const PER_USER_KEYS = [["cart"], ["addresses"]] as const;
+const PER_USER_KEYS = [["cart"], ["addresses"], ["orders"]] as const;
 
 /** The signed-in user, or null. Silently refreshes an expired access token once. */
 async function fetchCurrentUser(): Promise<User | null> {

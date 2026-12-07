@@ -37,9 +37,9 @@ call each other only through `service`.
 | `catalog` | Categories, products, variants, offers, price history, catalogue import (done) | 2 |
 | `search` | Query normalisation and Devanagari/Romanized/English expansion (pure); `/search/suggest`. Matching is applied by `catalog` with `pg_trgm` (ADR 0004) (done) | 2 |
 | `cart`, `checkout` | Persistent cart with guest token and merge on sign-in; landmark addresses and quality check; delivery estimate by district; checkout quote (done, ADR 0005). Coupons and placing the order split per seller: Phase 3 | 2 to 3 |
-| `orders` | Order queries and timelines (state changes delegated to `escrow`) | 3 |
-| `payments` | `PaymentGateway` protocol and adapters; verifies callbacks | 3 |
-| `escrow` | **Only** place that changes order/payment state and writes ledger entries | 3 |
+| `orders` | Buyer order list, detail, timeline and cancel; reads and moves orders only through `escrow.service` | 3 (done) |
+| `payments` | `PaymentGateway` protocol and adapters (mock now, eSewa/Khalti sandbox next); verifies returns server-side | 3 (mock done) |
+| `escrow` | **Only** place that changes order state and writes ledger entries; owns the checkout, order and ledger tables (ADR 0006) | 3 (done) |
 | `delivery` | Rider tasks, OTP issue and verify, failed-delivery reasons | 3 |
 | `reviews`, `disputes` | Verified reviews, returns, disputes | 3 |
 | `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 |
@@ -60,7 +60,10 @@ call each other only through `service`.
 | UUID primary keys, UTC timestamps, constraint naming | `app/core/db.py` |
 | OpenAPI contract and generated frontend types | `scripts/export_openapi.sh`, `docs/api/openapi.json` |
 
-## Data flow: a prepaid order (target, Phase 3)
+## Data flow: a prepaid order (Phase 3)
+
+Steps 1 to 3 are built (slice 1, ADR 0006); COD risk is a stub returning `medium` until Phase 4,
+and coupons arrive in slice 6. Steps 4 and 5 come with the rider slice.
 
 1. Buyer checks out; `checkout.service` validates cart, address and stock, applies coupon, splits
    by seller, and asks `escrow.service` to create orders in `PLACED`.

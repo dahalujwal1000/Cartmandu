@@ -1,0 +1,534 @@
+"""The ONLY code that changes order state or writes ledger entries (docs/state-machines.md 5).
+
+Every change goes through `transition`, which:
+1. locks the order row (SELECT ... FOR UPDATE);
+2. returns the order untouched if this idempotency key was already applied to it;
+3. rejects anything not in the allow-list (409 `illegal_transition`), a role or person who may
+   not make the move (403), and a failed guard (409 `transition_guard_failed`);
+4. writes the ledger posting, the new state and an `order_events` row in one transaction.
+"""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
+from app.modules.catalog import service as catalog_service
+from app.modules.escrow import ledger, machine, repository
+from app.modules.escrow.ledger import Leg
+from app.modules.escrow.models import (
+    ActorRole,
+    Checkout,
+    LedgerAccount,
+    LedgerEntry,
+    Order,
+    OrderEvent,
+    OrderItem,
+    OrderStatus,
+    PaymentMethod,
+    RiskLevel,
+)
+
+__all__ = [
+    "SYSTEM",
+    "Actor",
+    "ActorRole",
+    "Checkout",
+    "Facts",
+    "GuardFailedError",
+    "IllegalTransitionError",
+    "LedgerAccount",
+    "NewCheckout",
+    "NewItem",
+    "NewOrder",
+    "Order",
+    "OrderItem",
+    "OrderNotFoundError",
+    "OrderStatus",
+    "PaymentMethod",
+    "ReasonRequiredError",
+    "RiskLevel",
+    "TransitionForbiddenError",
+    "balances",
+    "create_checkout",
+    "find_checkout",
+    "get_checkout",
+    "get_order",
+    "invariant_violations",
+    "ledger_entries",
+    "list_orders",
+    "transition",
+]
+
+S = OrderStatus
+A = LedgerAccount
+
+# Cancelling or refunding before delivery puts the stock back on the shelf.
+RESTOCK_ON = frozenset({"T3", "T6", "T8", "T10", "T10b", "T17", "T18"})
+MAX_DELIVERY_ATTEMPTS = 3
+
+
+class OrderNotFoundError(NotFoundError):
+    code = "order_not_found"
+    title = "Order not found"
+
+
+class IllegalTransitionError(ConflictError):
+    code = "illegal_transition"
+    title = "This order cannot move to that state"
+
+
+class TransitionForbiddenError(PermissionDeniedError):
+    code = "transition_forbidden"
+    title = "You cannot make this change to the order"
+
+
+class GuardFailedError(ConflictError):
+    code = "transition_guard_failed"
+    title = "The order is not ready for this change"
+
+
+class ReasonRequiredError(DomainError):
+    code = "reason_required"
+    title = "Give a reason for this change"
+
+
+@dataclass(frozen=True)
+class Actor:
+    role: ActorRole
+    user_id: uuid.UUID | None = None
+
+
+SYSTEM = Actor(ActorRole.SYSTEM)
+
+
+@dataclass(frozen=True)
+class Facts:
+    """Things another module has checked and vouches for when it asks for a transition."""
+
+    payment_verified_paisa: int | None = None  # payments: amount confirmed by the gateway
+    rider_id: uuid.UUID | None = None  # delivery: the rider assigned to this order
+    otp_verified: bool = False  # delivery: the buyer's code matched
+    cod_cash_collected: bool = False  # delivery: rider marked cash received
+    delivery_attempts: int = 0  # delivery: attempts made so far
+    item_received: bool = False  # returns: seller has the item back
+
+
+# --- Creating orders ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class NewItem:
+    offer_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    variant_attributes: dict[str, str]
+    image: dict[str, Any] | None
+    unit_price_paisa: int
+    quantity: int
+
+
+@dataclass(frozen=True)
+class NewOrder:
+    seller_id: uuid.UUID
+    ships_from_district: str
+    subtotal_paisa: int
+    delivery_fee_paisa: int
+    earliest_date: date
+    latest_date: date
+    items: list[NewItem]
+    risk_level: RiskLevel | None = None
+    risk_fallback: bool = False
+    deposit_paisa: int = 0
+
+
+@dataclass(frozen=True)
+class NewCheckout:
+    buyer_id: uuid.UUID
+    guest_token_hash: str | None
+    idempotency_key: str
+    address: dict[str, Any]
+    payment_method: PaymentMethod
+    orders: list[NewOrder] = field(default_factory=list)
+
+
+def find_checkout(session: Session, idempotency_key: str) -> Checkout | None:
+    return repository.get_checkout_by_key(session, idempotency_key)
+
+
+def get_checkout(session: Session, checkout_id: uuid.UUID) -> Checkout | None:
+    return repository.get_checkout(session, checkout_id)
+
+
+def create_checkout(
+    session: Session, new: NewCheckout, *, request_id: str | None = None
+) -> Checkout:
+    """Create the checkout and its orders in PLACED, then route each one (T1 or T2).
+
+    Does not commit: the caller commits together with the stock reservation and cart clearing.
+    """
+    subtotal = sum(o.subtotal_paisa for o in new.orders)
+    delivery = sum(o.delivery_fee_paisa for o in new.orders)
+    checkout = Checkout(
+        buyer_id=new.buyer_id,
+        guest_token_hash=new.guest_token_hash,
+        idempotency_key=new.idempotency_key,
+        address_snapshot=new.address,
+        payment_method=new.payment_method,
+        subtotal_paisa=subtotal,
+        delivery_fee_paisa=delivery,
+        discount_paisa=0,
+        total_paisa=subtotal + delivery,
+    )
+    session.add(checkout)
+    session.flush()
+
+    buyer = Actor(ActorRole.BUYER, new.buyer_id)
+    for seq, spec in enumerate(new.orders, start=1):
+        order = Order(
+            checkout_id=checkout.id,
+            seq=seq,
+            buyer_id=new.buyer_id,
+            seller_id=spec.seller_id,
+            status=S.PLACED,
+            payment_method=new.payment_method,
+            subtotal_paisa=spec.subtotal_paisa,
+            delivery_fee_paisa=spec.delivery_fee_paisa,
+            discount_paisa=0,
+            total_paisa=spec.subtotal_paisa + spec.delivery_fee_paisa,
+            deposit_paisa=spec.deposit_paisa,
+            risk_level=spec.risk_level,
+            risk_fallback=spec.risk_fallback,
+            ships_from_district=spec.ships_from_district,
+            earliest_date=spec.earliest_date,
+            latest_date=spec.latest_date,
+            items=[
+                OrderItem(
+                    offer_id=item.offer_id,
+                    product_slug=item.product_slug,
+                    name_en=item.name_en,
+                    name_ne=item.name_ne,
+                    variant_attributes=item.variant_attributes,
+                    image=item.image,
+                    unit_price_paisa=item.unit_price_paisa,
+                    quantity=item.quantity,
+                )
+                for item in spec.items
+            ],
+        )
+        session.add(order)
+        session.flush()
+        _record(session, order, None, None, buyer, None, request_id, f"placed:{order.id}")
+        target = _route_target(order)
+        transition(
+            session,
+            order.id,
+            target,
+            actor=SYSTEM,
+            idempotency_key=f"route:{order.id}",
+            request_id=request_id,
+            commit=False,
+        )
+    session.refresh(checkout)
+    return checkout
+
+
+def _route_target(order: Order) -> OrderStatus:
+    """T1 for prepaid or a high-risk COD deposit; T2 for COD at low or medium risk."""
+    if order.payment_method.prepaid or order.risk_level is RiskLevel.HIGH:
+        return S.PAYMENT_PENDING
+    return S.COD_PENDING
+
+
+# --- Transitions ---------------------------------------------------------------------------
+
+
+def transition(
+    session: Session,
+    order_id: uuid.UUID,
+    target: OrderStatus,
+    *,
+    actor: Actor,
+    idempotency_key: str,
+    reason: str | None = None,
+    request_id: str | None = None,
+    facts: Facts | None = None,
+    now: datetime | None = None,
+    commit: bool = True,
+) -> Order:
+    facts = facts or Facts()
+    now = now or datetime.now(UTC)
+    order = repository.lock_order(session, order_id)
+    if order is None:
+        raise OrderNotFoundError()
+    if repository.find_event(session, order.id, idempotency_key) is not None:
+        return order  # already applied: same result, nothing new written
+
+    rule = machine.find(order.status, target)
+    if rule is None:
+        raise IllegalTransitionError(f"An order in {order.status} cannot move to {target}.")
+    _check_actor(order, rule, actor, facts)
+    reason = (reason or "").strip() or None
+    if rule.needs_reason and reason is None:
+        raise ReasonRequiredError()
+
+    held = repository.balances(session, order.id)[A.ESCROW]
+    _check_guard(order, rule, facts, held, now)
+
+    source = order.status
+    for key_suffix, posting_reason, legs in _postings(session, order, rule, held):
+        _post(session, order, posting_reason, f"{idempotency_key}:{key_suffix}", legs)
+    order.status = target
+    if target is S.COMPLETED and order.completed_at is None:
+        order.completed_at = now
+    if rule.id in RESTOCK_ON:
+        catalog_service.release_stock(session, {i.offer_id: i.quantity for i in order.items})
+    _record(session, order, rule.id, source, actor, reason, request_id, idempotency_key)
+    session.flush()
+    if commit:
+        session.commit()
+    return order
+
+
+def _check_actor(order: Order, rule: machine.Transition, actor: Actor, facts: Facts) -> None:
+    if actor.role not in rule.actors:
+        raise TransitionForbiddenError()
+    owner = {
+        ActorRole.BUYER: order.buyer_id,
+        ActorRole.SELLER: order.seller_id,
+        ActorRole.RIDER: facts.rider_id,
+    }
+    if actor.role in owner and (actor.user_id is None or actor.user_id != owner[actor.role]):
+        raise TransitionForbiddenError()
+
+
+def _check_guard(
+    order: Order, rule: machine.Transition, facts: Facts, held: int, now: datetime
+) -> None:
+    settings = get_settings()
+
+    def need(condition: bool, detail: str) -> None:
+        if not condition:
+            raise GuardFailedError(detail)
+
+    match rule.id:
+        case "T1":
+            need(
+                order.payment_method.prepaid or order.risk_level is RiskLevel.HIGH,
+                "Only prepaid orders or high-risk COD orders wait for a payment.",
+            )
+        case "T2":
+            need(
+                not order.payment_method.prepaid and order.risk_level is not RiskLevel.HIGH,
+                "Only low or medium risk COD orders skip the payment step.",
+            )
+        case "T4":
+            need(order.payment_method.prepaid, "This order is not prepaid.")
+            need(
+                facts.payment_verified_paisa == order.total_paisa,
+                "The verified payment does not match the order total.",
+            )
+        case "T5":
+            need(
+                not order.payment_method.prepaid and order.deposit_paisa > 0,
+                "This order does not take a deposit.",
+            )
+            need(
+                facts.payment_verified_paisa == order.deposit_paisa,
+                "The verified deposit does not match.",
+            )
+        case "T7" | "T9":
+            need(facts.rider_id is not None, "Assign a rider before shipping.")
+        case "T10" | "T18":
+            need(held == 0, "Money is held for this order; refund it instead.")
+        case "T10b" | "T17":
+            need(held > 0, "No money is held for this order.")
+        case "T13":
+            need(facts.otp_verified, "The delivery code has not been verified.")
+            need(
+                order.payment_method.prepaid or facts.cod_cash_collected,
+                "Mark the cash as collected first.",
+            )
+        case "T16":
+            need(
+                facts.delivery_attempts < MAX_DELIVERY_ATTEMPTS,
+                "This order has used all its delivery attempts.",
+            )
+        case "T19" | "T20":
+            window = timedelta(days=settings.return_window_days)
+            need(
+                order.completed_at is not None and now <= order.completed_at + window,
+                "The return window for this order has closed.",
+            )
+        case "T21":
+            need(facts.item_received, "The returned item has not been received.")
+        case _:
+            pass
+
+
+def _postings(
+    session: Session, order: Order, rule: machine.Transition, held: int
+) -> list[tuple[str, str, list[Leg]]]:
+    """The ledger postings a transition makes (ADR 0002 "Postings per event")."""
+    bps = get_settings().platform_commission_bps
+    match rule.id:
+        case "T4":
+            return [
+                ("capture", "prepaid_captured", ledger.move(A.BUYER, A.ESCROW, order.total_paisa))
+            ]
+        case "T5":
+            return [
+                (
+                    "deposit",
+                    "cod_deposit_captured",
+                    ledger.move(A.BUYER, A.ESCROW, order.deposit_paisa),
+                )
+            ]
+        case "T13" if order.payment_method.prepaid:
+            return [("release", "escrow_released", ledger.release({A.ESCROW: held}, bps))]
+        case "T13":
+            cash = order.total_paisa - held
+            return [
+                ("cash", "cod_collected", ledger.move(A.BUYER, A.COD_COLLECTED, cash)),
+                (
+                    "release",
+                    "escrow_released",
+                    ledger.release({A.COD_COLLECTED: cash, A.ESCROW: held}, bps),
+                ),
+            ]
+        case "T8" | "T10b" | "T17":
+            return [("refund", "refund", ledger.move(A.ESCROW, A.BUYER, held))]
+        case "T24" if held > 0:
+            return [("refund", "refund", ledger.move(A.ESCROW, A.BUYER, held))]
+        case "T21" | "T24":
+            paid = repository.balances(session, order.id)
+            legs = ledger.move(A.SELLER, A.BUYER, paid[A.SELLER]) + ledger.move(
+                A.PLATFORM, A.BUYER, paid[A.PLATFORM]
+            )
+            return [("refund", "refund_after_completion", legs)]
+        case "T25":
+            return [("release", "escrow_released", ledger.release({A.ESCROW: held}, bps))]
+        case _:
+            return []
+
+
+def _post(session: Session, order: Order, reason: str, key: str, legs: list[Leg]) -> None:
+    if not legs:
+        return
+    if not ledger.is_balanced(legs):  # pragma: no cover - a programming error, never input
+        raise AssertionError(f"unbalanced posting {reason}")
+    posting_id = uuid.uuid4()
+    for leg in ledger.consolidate(legs):
+        session.add(
+            LedgerEntry(
+                order_id=order.id,
+                posting_id=posting_id,
+                account=leg.account,
+                direction=leg.direction,
+                amount_paisa=leg.amount_paisa,
+                reason=reason,
+                idempotency_key=key,
+            )
+        )
+    session.flush()
+
+
+def _record(
+    session: Session,
+    order: Order,
+    transition_id: str | None,
+    source: OrderStatus | None,
+    actor: Actor,
+    reason: str | None,
+    request_id: str | None,
+    key: str,
+) -> None:
+    session.add(
+        OrderEvent(
+            order_id=order.id,
+            transition=transition_id,
+            from_status=source,
+            to_status=order.status,
+            actor_id=actor.user_id,
+            actor_role=actor.role,
+            reason=reason,
+            request_id=request_id,
+            idempotency_key=key,
+        )
+    )
+
+
+# --- Reading ---------------------------------------------------------------------------------
+
+
+def get_order(session: Session, order_id: uuid.UUID) -> Order | None:
+    return repository.get_order(session, order_id)
+
+
+def list_orders(
+    session: Session,
+    *,
+    buyer_id: uuid.UUID | None = None,
+    guest_token_hash: str | None = None,
+    checkout_id: uuid.UUID | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> Sequence[Order]:
+    return repository.list_orders(
+        session,
+        buyer_id=buyer_id,
+        guest_token_hash=guest_token_hash,
+        checkout_id=checkout_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def balances(session: Session, order_id: uuid.UUID) -> dict[LedgerAccount, int]:
+    return repository.balances(session, order_id)
+
+
+def ledger_entries(session: Session, order_id: uuid.UUID) -> Sequence[LedgerEntry]:
+    return repository.entries(session, order_id)
+
+
+def invariant_violations(session: Session, order_id: uuid.UUID) -> list[str]:
+    """ADR 0002 invariants for one order. Empty means the order's money is consistent."""
+    order = repository.get_order(session, order_id)
+    if order is None:
+        raise OrderNotFoundError()
+    entries = repository.entries(session, order_id)
+    problems: list[str] = []
+
+    postings: dict[uuid.UUID, list[Leg]] = {}
+    for entry in entries:
+        postings.setdefault(entry.posting_id, []).append(
+            Leg(entry.account, entry.direction, entry.amount_paisa)
+        )
+    for posting_id, legs in postings.items():
+        if not ledger.is_balanced(legs):
+            problems.append(f"posting {posting_id} does not balance")
+
+    bal = ledger.balances(leg for legs in postings.values() for leg in legs)
+    if order.status in (S.COMPLETED, S.REFUNDED, S.CANCELLED) and bal[A.ESCROW] != 0:
+        problems.append(f"escrow holds {bal[A.ESCROW]} in {order.status}")
+    if order.status is S.PAID_HELD and bal[A.ESCROW] != order.total_paisa:
+        problems.append("escrow does not hold the order total in PAID_HELD")
+    if order.status is S.COD_PENDING and bal[A.ESCROW] != order.deposit_paisa:
+        problems.append("escrow does not hold the deposit in COD_PENDING")
+    if order.status is S.CANCELLED and entries:
+        problems.append("a cancelled order has ledger entries")
+    for account in (A.ESCROW, A.PLATFORM):
+        if bal[account] < 0:
+            problems.append(f"{account} is negative")
+    if bal[A.COD_COLLECTED] != 0:
+        problems.append("cash on delivery was collected but not paid out")
+    if bal[A.BUYER] > 0:
+        problems.append("the buyer got back more than they paid")
+    return problems

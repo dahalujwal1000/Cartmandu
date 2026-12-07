@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
@@ -26,11 +27,20 @@ from app.modules.checkout.schemas import (
     LocationsResponse,
     OfferEstimate,
     PaymentOption,
+    PaymentRedirect,
+    PlacedOrder,
+    PlaceOrderRequest,
+    PlaceOrderResponse,
     QualityFlag,
     QuoteRequest,
     SaveAddressRequest,
     ShipmentQuote,
 )
+from app.modules.escrow import service as escrow_service
+from app.modules.escrow.service import Checkout, PaymentMethod, RiskLevel
+from app.modules.orders import service as orders_service
+from app.modules.payments import service as payments_service
+from app.modules.payments.gateways import Initiation
 from app.modules.users import service as users_service
 
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
@@ -282,9 +292,160 @@ def _payment_options(shipments: Sequence[ShipmentQuote]) -> list[PaymentOption]:
         cod = PaymentOption(method="cod", available=False, reason="cod_not_in_area")
     else:
         cod = PaymentOption(method="cod", available=False, reason="cod_not_offered")
-    # eSewa and Khalti sandbox adapters arrive with the payment gateway in Phase 3.
-    return [
-        cod,
-        PaymentOption(method="esewa", available=False, reason="coming_soon"),
-        PaymentOption(method="khalti", available=False, reason="coming_soon"),
+    prepaid = [
+        PaymentOption(method=m.value, available=True)
+        if payments_service.is_available(m)
+        else PaymentOption(method=m.value, available=False, reason="coming_soon")
+        for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI)
     ]
+    return [cod, *prepaid]
+
+
+# --- Placing the order -----------------------------------------------------------------------
+
+
+class PriceChangedError(ConflictError):
+    code = "price_changed"
+    title = "Prices or delivery fees changed. Review your order again."
+
+
+class IdempotencyKeyReusedError(ConflictError):
+    code = "idempotency_key_reused"
+    title = "This request key was already used for a different order"
+
+
+def cod_risk() -> tuple[RiskLevel, bool]:
+    """COD risk level and whether it is a fallback.
+
+    The ML risk scorer arrives in Phase 4; until then every order gets the documented fallback,
+    medium (AGENTS.md 9.2: "treat as medium"). The level only picks the payment step.
+    """
+    return RiskLevel.MEDIUM, True
+
+
+def place_order(
+    session: Session,
+    shopper: cart_service.Shopper,
+    request: PlaceOrderRequest,
+    *,
+    idempotency_key: str,
+    request_id: str | None = None,
+    now: datetime | None = None,
+) -> PlaceOrderResponse:
+    """Turn the cart into one order per seller, reserve stock and start payment.
+
+    All or nothing in one transaction. Repeating the same Idempotency-Key returns the same
+    orders and places nothing new.
+    """
+    existing = escrow_service.find_checkout(session, idempotency_key)
+    if existing is not None:
+        return _replay(session, shopper, existing)
+
+    q = quote(session, shopper, request, now=now)
+    method = PaymentMethod(request.payment_method)
+    option = next(o for o in q.payment_options if o.method == method.value)
+    if not option.available:
+        raise payments_service.PaymentMethodUnavailableError()
+    if q.total_paisa != request.expected_total_paisa:
+        raise PriceChangedError()
+
+    if shopper.user_id is not None:
+        buyer_id = shopper.user_id
+    else:
+        guest = users_service.create_guest(
+            session, full_name=q.address.recipient_name, phone=q.address.phone
+        )
+        session.flush()
+        buyer_id = guest.id
+
+    catalog_service.reserve_stock(
+        session, {item.offer_id: item.quantity for s in q.shipments for item in s.items}
+    )
+    risk, fallback = cod_risk() if method is PaymentMethod.COD else (None, False)
+    address = q.address.model_dump(mode="json")
+    new = escrow_service.NewCheckout(
+        buyer_id=buyer_id,
+        guest_token_hash=(
+            cart_service.hash_token(shopper.guest_token)
+            if shopper.user_id is None and shopper.guest_token
+            else None
+        ),
+        idempotency_key=idempotency_key,
+        address=address,
+        payment_method=method,
+        orders=[
+            escrow_service.NewOrder(
+                seller_id=s.seller_id,
+                ships_from_district=s.ships_from_district,
+                subtotal_paisa=s.subtotal_paisa,
+                delivery_fee_paisa=s.delivery_fee_paisa,
+                earliest_date=s.earliest_date,
+                latest_date=s.latest_date,
+                risk_level=risk,
+                risk_fallback=fallback,
+                items=[
+                    escrow_service.NewItem(
+                        offer_id=i.offer_id,
+                        product_slug=i.product_slug,
+                        name_en=i.name_en,
+                        name_ne=i.name_ne,
+                        variant_attributes=i.variant_attributes,
+                        image=i.image.model_dump(mode="json") if i.image else None,
+                        unit_price_paisa=i.unit_price_paisa,
+                        quantity=i.quantity,
+                    )
+                    for i in s.items
+                ],
+            )
+            for s in q.shipments
+        ],
+    )
+    try:
+        checkout = escrow_service.create_checkout(session, new, request_id=request_id)
+    except IntegrityError:
+        # Two identical requests raced; the other one won. Answer as if this was the retry.
+        session.rollback()
+        winner = escrow_service.find_checkout(session, idempotency_key)
+        if winner is None:
+            raise
+        return _replay(session, shopper, winner)
+    redirect = payments_service.start(session, checkout) if method.prepaid else None
+    cart_service.clear(session, shopper)
+    session.commit()
+    return _response(session, checkout, redirect)
+
+
+def _replay(
+    session: Session, shopper: cart_service.Shopper, checkout: Checkout
+) -> PlaceOrderResponse:
+    if not orders_service.owns_checkout(shopper, checkout):
+        raise IdempotencyKeyReusedError()
+    redirect = (
+        payments_service.resume(session, checkout) if checkout.payment_method.prepaid else None
+    )
+    return _response(session, checkout, redirect)
+
+
+def _response(
+    session: Session, checkout: Checkout, redirect: Initiation | None
+) -> PlaceOrderResponse:
+    sellers = users_service.get_seller_summaries(session, [o.seller_id for o in checkout.orders])
+    return PlaceOrderResponse(
+        checkout_id=checkout.id,
+        number=f"CM-{checkout.number:06d}",
+        payment_method=checkout.payment_method.value,
+        total_paisa=checkout.total_paisa,
+        orders=[
+            PlacedOrder(
+                id=o.id,
+                number=o.number,
+                status=o.status.value,
+                seller_name=sellers[o.seller_id].business_name if o.seller_id in sellers else "",
+                total_paisa=o.total_paisa,
+            )
+            for o in checkout.orders
+        ],
+        payment=PaymentRedirect(url=redirect.url, form_fields=redirect.form_fields)
+        if redirect
+        else None,
+    )

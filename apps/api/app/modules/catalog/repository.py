@@ -213,3 +213,12 @@ def price_history_since(
 def add(session: Session, obj: object) -> None:
     session.add(obj)
     session.flush()
+
+
+def lock_offers(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Offer]:
+    """Lock offer rows in id order (a fixed order avoids deadlocks between two checkouts)."""
+    if not offer_ids:
+        return []
+    return session.scalars(
+        select(Offer).where(Offer.id.in_(offer_ids)).order_by(Offer.id).with_for_update()
+    ).all()

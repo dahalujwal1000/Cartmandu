@@ -170,6 +170,14 @@ def remove_item(session: Session, shopper: Shopper, item_id: uuid.UUID) -> CartR
     return _build(session, cart)
 
 
+def clear(session: Session, shopper: Shopper) -> None:
+    """Empty the cart after an order is placed. Does not commit (part of placing the order)."""
+    cart = _find(session, shopper)
+    if cart is not None:
+        cart.items.clear()
+        session.flush()
+
+
 def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> None:
     """Move a guest cart into the buyer's cart after sign-in, then delete the guest cart.
 

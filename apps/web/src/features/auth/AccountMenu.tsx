@@ -48,6 +48,16 @@ export function AccountMenu() {
 
   return (
     <nav aria-label={t("auth.menu.label")} className="flex items-center gap-3 text-sm">
+      {user.role === "buyer" && (
+        <NavLink
+          to="/orders"
+          className={({ isActive }) =>
+            `hidden font-medium sm:inline ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
+          }
+        >
+          {t("orders.nav")}
+        </NavLink>
+      )}
       {/* An icon on phones, the name on wider screens; the link is named by the user either way. */}
       <NavLink
         to="/account"

@@ -174,3 +174,35 @@ class CheckoutQuote(BaseModel):
     delivery_fee_paisa: int
     total_paisa: int
     payment_options: list[PaymentOption]
+
+
+class PlaceOrderRequest(QuoteRequest):
+    payment_method: PaymentMethod
+    # The total the buyer saw. If prices moved since, nothing is placed (409 price_changed).
+    expected_total_paisa: int = Field(ge=0)
+
+
+class PaymentRedirect(BaseModel):
+    """Where to send the buyer to pay. If `form_fields` is set, POST them to `url`."""
+
+    url: str
+    form_fields: dict[str, str] = Field(default_factory=dict)
+
+
+class PlacedOrder(BaseModel):
+    id: uuid.UUID
+    number: str
+    status: str
+    seller_name: str
+    total_paisa: int
+
+
+class PlaceOrderResponse(BaseModel):
+    checkout_id: uuid.UUID
+    number: str = Field(description="Checkout number shown to the buyer, e.g. CM-001001")
+    payment_method: PaymentMethod
+    total_paisa: int
+    orders: list[PlacedOrder]
+    payment: PaymentRedirect | None = Field(
+        default=None, description="Set for eSewa and Khalti: send the buyer here to pay"
+    )

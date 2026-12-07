@@ -879,10 +879,308 @@
           }
         }
       }
+    },
+    "/api/v1/checkout": {
+      "post": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Place the order: one order per seller, stock reserved, payment started",
+        "operationId": "place_order_api_v1_checkout_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Orders placed by this buyer or on this device",
+        "operationId": "list_orders_api_v1_orders_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "checkout_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "One order with its tracking timeline",
+        "operationId": "get_order_api_v1_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Cancel before shipping; refunds anything held in escrow",
+        "operationId": "cancel_order_api_v1_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/confirm": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Verify a returning payment with the gateway; capture into escrow or cancel",
+        "operationId": "confirm_payment_api_v1_payments__payment_id__confirm_post",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActorRole": {
+        "type": "string",
+        "enum": [
+          "buyer",
+          "seller",
+          "rider",
+          "admin",
+          "system"
+        ],
+        "title": "ActorRole"
+      },
       "AddItemRequest": {
         "properties": {
           "offer_id": {
@@ -1246,6 +1544,24 @@
         ],
         "title": "AddressSnapshot"
       },
+      "CancelRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "CancelRequest"
+      },
       "CartItemResponse": {
         "properties": {
           "id": {
@@ -1574,6 +1890,23 @@
         ],
         "title": "CheckoutQuote"
       },
+      "ConfirmRequest": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Params"
+          }
+        },
+        "type": "object",
+        "required": [
+          "params"
+        ],
+        "title": "ConfirmRequest"
+      },
       "DeliveryEstimateResponse": {
         "properties": {
           "district": {
@@ -1854,6 +2187,371 @@
         ],
         "title": "OfferResponse"
       },
+      "OrderDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number",
+            "description": "Shown to people, e.g. CM-001001-1"
+          },
+          "checkout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Checkout Id"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "payment_method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "first_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa"
+          },
+          "deposit_paisa": {
+            "type": "integer",
+            "title": "Deposit Paisa"
+          },
+          "ships_from_district": {
+            "type": "string",
+            "title": "Ships From District"
+          },
+          "earliest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Date"
+          },
+          "latest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Date"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressSnapshot"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEventResponse"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "checkout_id",
+          "placed_at",
+          "status",
+          "payment_method",
+          "seller_id",
+          "seller_name",
+          "item_count",
+          "total_paisa",
+          "first_item",
+          "items",
+          "subtotal_paisa",
+          "delivery_fee_paisa",
+          "discount_paisa",
+          "deposit_paisa",
+          "ships_from_district",
+          "earliest_date",
+          "latest_date",
+          "address",
+          "events",
+          "can_cancel"
+        ],
+        "title": "OrderDetail"
+      },
+      "OrderEventResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "$ref": "#/components/schemas/ActorRole"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "at",
+          "by",
+          "reason"
+        ],
+        "title": "OrderEventResponse"
+      },
+      "OrderItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
+          "unit_price_paisa": {
+            "type": "integer",
+            "title": "Unit Price Paisa"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "line_total_paisa": {
+            "type": "integer",
+            "title": "Line Total Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "image",
+          "variant_attributes",
+          "unit_price_paisa",
+          "quantity",
+          "line_total_paisa"
+        ],
+        "title": "OrderItemResponse"
+      },
+      "OrderList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "OrderList"
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "PLACED",
+          "PAYMENT_PENDING",
+          "PAID_HELD",
+          "COD_PENDING",
+          "SHIPPED",
+          "DELIVERED_AWAITING_OTP",
+          "COMPLETED",
+          "FAILED_DELIVERY",
+          "RETURN_REQUESTED",
+          "DISPUTED",
+          "REFUNDED",
+          "CANCELLED"
+        ],
+        "title": "OrderStatus"
+      },
+      "OrderSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number",
+            "description": "Shown to people, e.g. CM-001001-1"
+          },
+          "checkout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Checkout Id"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "payment_method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "first_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "checkout_id",
+          "placed_at",
+          "status",
+          "payment_method",
+          "seller_id",
+          "seller_name",
+          "item_count",
+          "total_paisa",
+          "first_item"
+        ],
+        "title": "OrderSummary"
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "cod",
+          "esewa",
+          "khalti"
+        ],
+        "title": "PaymentMethod"
+      },
       "PaymentOption": {
         "properties": {
           "method": {
@@ -1892,6 +2590,206 @@
           "available"
         ],
         "title": "PaymentOption"
+      },
+      "PaymentRedirect": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "form_fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Form Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PaymentRedirect",
+        "description": "Where to send the buyer to pay. If `form_fields` is set, POST them to `url`."
+      },
+      "PaymentResult": {
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payment Id"
+          },
+          "checkout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Checkout Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_id",
+          "checkout_id",
+          "status",
+          "failure_reason"
+        ],
+        "title": "PaymentResult"
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "initiated",
+          "completed",
+          "failed"
+        ],
+        "title": "PaymentStatus"
+      },
+      "PlaceOrderRequest": {
+        "properties": {
+          "address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Id"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "esewa",
+              "khalti"
+            ],
+            "title": "Payment Method"
+          },
+          "expected_total_paisa": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Total Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_method",
+          "expected_total_paisa"
+        ],
+        "title": "PlaceOrderRequest"
+      },
+      "PlaceOrderResponse": {
+        "properties": {
+          "checkout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Checkout Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number",
+            "description": "Checkout number shown to the buyer, e.g. CM-001001"
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "esewa",
+              "khalti"
+            ],
+            "title": "Payment Method"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PlacedOrder"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentRedirect"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for eSewa and Khalti: send the buyer here to pay"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checkout_id",
+          "number",
+          "payment_method",
+          "total_paisa",
+          "orders"
+        ],
+        "title": "PlaceOrderResponse"
+      },
+      "PlacedOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "seller_name",
+          "total_paisa"
+        ],
+        "title": "PlacedOrder"
       },
       "PricePoint": {
         "properties": {

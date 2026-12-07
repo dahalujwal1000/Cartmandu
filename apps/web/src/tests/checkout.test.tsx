@@ -155,7 +155,8 @@ describe("guest checkout", () => {
     expect(within(review).getByText("Rs. 2,150")).toBeInTheDocument();
     expect(within(review).getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
     expect(within(review).getByRole("radio", { name: /eSewa/ })).toBeDisabled();
-    expect(within(review).getByRole("button", { name: "Place order" })).toBeDisabled();
+    expect(within(review).getByRole("button", { name: "Place order" })).toBeEnabled();
+    expect(within(review).getByText("You pay in cash when the order arrives.")).toBeInTheDocument();
   });
 
   it("checks the form before asking the server", async () => {

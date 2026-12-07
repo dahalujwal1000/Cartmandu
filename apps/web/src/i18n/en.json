@@ -92,7 +92,9 @@
       "pending": "Your seller account is waiting for verification. You can list products once an admin approves it.",
       "verified": "Your seller account is verified.",
       "rejected": "Your seller verification was not approved. Contact support."
-    }
+    },
+    "myOrders": "My orders",
+    "myOrdersBody": "Track deliveries and cancel orders that have not shipped."
   },
   "catalog": {
     "allProducts": "All products",
@@ -285,12 +287,83 @@
       "comingSoon": "Coming soon"
     },
     "placeOrder": "Place order",
-    "placeOrderSoon": "Placing orders opens in the next release. This demo stops before payment.",
     "errors": {
       "cartNotReady": "Your cart is empty or has items that need attention.",
       "addressGone": "That address no longer exists. Choose another.",
       "addressLimit": "You can save up to 10 addresses. Delete one first.",
-      "validation": "Some address details are invalid. Check the form."
+      "validation": "Some address details are invalid. Check the form.",
+      "priceChanged": "Prices or delivery fees changed since you reviewed. Check the new total and place the order again.",
+      "paymentUnavailable": "That payment method is not available right now. Choose another.",
+      "stock": "Someone bought the last one. Go back to your cart to update it."
+    },
+    "placing": "Placing your order…",
+    "codNote": "You pay in cash when the order arrives.",
+    "prepaidNote": "You will be sent to {{method}} to pay. The money is held until you confirm delivery."
+  },
+  "orders": {
+    "title": "My orders",
+    "guestTitle": "Orders on this device",
+    "nav": "Orders",
+    "guestNote": "You checked out as a guest, so these are the orders placed from this browser.",
+    "empty": "No orders yet.",
+    "startShopping": "Start shopping",
+    "placed": "Thank you! Order {{number}} is placed.",
+    "placedCod": "Pay in cash when it arrives.",
+    "number": "Order {{number}}",
+    "placedOn": "Placed {{date}}",
+    "from": "From {{seller}}",
+    "items_one": "{{count, number}} item",
+    "items_other": "{{count, number}} items",
+    "loadMore": "Load more",
+    "back": "All orders",
+    "view": "View order",
+    "status": {
+      "PLACED": "Placed",
+      "PAYMENT_PENDING": "Waiting for payment",
+      "PAID_HELD": "Paid · held safely",
+      "COD_PENDING": "Confirmed · pay on delivery",
+      "SHIPPED": "On the way",
+      "DELIVERED_AWAITING_OTP": "Rider at your door",
+      "COMPLETED": "Delivered",
+      "FAILED_DELIVERY": "Delivery attempt failed",
+      "RETURN_REQUESTED": "Return requested",
+      "DISPUTED": "Under review",
+      "REFUNDED": "Refunded",
+      "CANCELLED": "Cancelled"
+    },
+    "steps": {
+      "placed": "Placed",
+      "paid": "Paid",
+      "shipped": "Shipped",
+      "atDoor": "At your door",
+      "delivered": "Delivered"
+    },
+    "progress": "Order progress",
+    "expected": "Expected {{from}} to {{to}}",
+    "expectedOn": "Expected {{date}}",
+    "heldNote": "Your payment is held by Cartmandu and only released to the seller after you confirm delivery.",
+    "history": "History",
+    "by": {
+      "buyer": "You",
+      "seller": "Seller",
+      "rider": "Rider",
+      "admin": "Cartmandu",
+      "system": "Cartmandu"
+    },
+    "items": "Items",
+    "deliverTo": "Delivering to",
+    "paymentMethod": "Payment",
+    "cancel": "Cancel order",
+    "cancelConfirm": "Cancel this order?",
+    "cancelYes": "Yes, cancel it",
+    "cancelNo": "Keep order",
+    "cancelReason": "Reason (optional)",
+    "cancelled": "Order cancelled.",
+    "refundNote": "Your payment is refunded from escrow.",
+    "errors": {
+      "notFound": "We could not find that order.",
+      "cannotCancel": "This order can no longer be cancelled.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }
