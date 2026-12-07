@@ -249,7 +249,12 @@ class TestQuote:
         assert body["total_paisa"] == 7000 + 15000
         assert body["address"]["quality_flags"] == []
         options = {o["method"]: o for o in body["payment_options"]}
-        assert options["cod"] == {"method": "cod", "available": False, "reason": "cod_not_offered"}
+        assert options["cod"] == {
+            "method": "cod",
+            "available": False,
+            "reason": "cod_not_offered",
+            "deposit_paisa": 0,
+        }
         assert options["esewa"]["reason"] == "coming_soon"
 
     def test_buyer_quotes_a_saved_address(
@@ -262,7 +267,12 @@ class TestQuote:
 
         assert body["address"]["district"] == "Kaski"
         assert body["address"]["quality_flags"] == ["short_landmark"]
-        assert body["payment_options"][0] == {"method": "cod", "available": True, "reason": None}
+        assert body["payment_options"][0] == {
+            "method": "cod",
+            "available": True,
+            "reason": None,
+            "deposit_paisa": 0,
+        }
 
     def test_no_cod_to_remote_districts(
         self, client: TestClient, offers: dict[str, uuid.UUID]

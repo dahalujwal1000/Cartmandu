@@ -254,6 +254,7 @@ const REASON_KEYS = {
   cod_not_offered: "checkout.payment.codNotOffered",
   cod_not_in_area: "checkout.payment.codNotInArea",
   coming_soon: "checkout.payment.comingSoon",
+  deposit_unavailable: "checkout.payment.depositUnavailable",
 } as const;
 
 type QuoteTarget = Pick<PlaceOrderRequest, "address_id" | "address">;
@@ -276,6 +277,10 @@ function Review({
   const lang = i18n.language;
   const firstAvailable = quote.payment_options.find((o) => o.available)?.method;
   const [method, setMethod] = useState(firstAvailable ?? "");
+  const deposit = quote.payment_options.find((o) => o.method === "cod")?.deposit_paisa ?? 0;
+  const gateways = quote.payment_options.filter((o) => o.method !== "cod" && o.available);
+  const [depositMethod, setDepositMethod] = useState(gateways[0]?.method ?? "");
+  const needsDeposit = method === "cod" && deposit > 0;
 
   return (
     <section
@@ -355,6 +360,30 @@ function Review({
             {option.reason && <span className="text-xs">{t(REASON_KEYS[option.reason])}</span>}
           </label>
         ))}
+        {needsDeposit && (
+          <div className="space-y-2 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+            <p>
+              {t("checkout.depositNote", {
+                deposit: formatNpr(deposit, lang),
+                rest: formatNpr(quote.total_paisa - deposit, lang),
+              })}
+            </p>
+            <label className="flex items-center gap-2">
+              <span>{t("checkout.depositWith")}</span>
+              <select
+                value={depositMethod}
+                onChange={(e) => setDepositMethod(e.target.value)}
+                className="rounded-md border border-stone-300 bg-white px-2 py-1"
+              >
+                {gateways.map((g) => (
+                  <option key={g.method} value={g.method}>
+                    {t(`checkout.payment.${g.method}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
       </fieldset>
 
       <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money">
@@ -398,6 +427,9 @@ function Review({
                   ...target,
                   payment_method: method as PlaceOrderRequest["payment_method"],
                   expected_total_paisa: quote.total_paisa,
+                  ...(needsDeposit
+                    ? { deposit_method: depositMethod as PlaceOrderRequest["deposit_method"] }
+                    : {}),
                 },
               },
               {
@@ -418,11 +450,13 @@ function Review({
           {place.isPending ? t("checkout.placing") : t("checkout.placeOrder")}
         </button>
         <p id="place-order-note" className="text-center text-xs text-stone-600">
-          {method === "cod"
-            ? t("checkout.codNote")
-            : method
-              ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
-              : null}
+          {needsDeposit
+            ? null
+            : method === "cod"
+              ? t("checkout.codNote")
+              : method
+                ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
+                : null}
         </p>
       </div>
     </section>

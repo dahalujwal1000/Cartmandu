@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     platform_commission_bps: int = 500
     return_window_days: int = 7
     payment_timeout_minutes: int = 30
+    # COD deposit for high-risk orders (ADR 0007, owner decision 2026-12-07): the larger of the
+    # delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100.
+    cod_deposit_bps: int = 1_000
+    cod_deposit_min_paisa: int = 10_000
+    cod_deposit_step_paisa: int = 1_000
     # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
     # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
     esewa_mode: Literal["off", "mock", "sandbox"] = "off"

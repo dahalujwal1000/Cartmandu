@@ -204,6 +204,18 @@ function OrderView({ order }: { order: OrderDetail }) {
             <p className="text-sm text-stone-600">
               {t("orders.paymentMethod")}: {t(`checkout.payment.${order.payment_method}`)}
             </p>
+            {order.payment_method === "cod" && order.deposit_paisa > 0 && (
+              <dl className="space-y-1 border-t border-stone-200 pt-2 text-sm [&_dd]:money">
+                <div className="flex justify-between">
+                  <dt>{t("orders.deposit")}</dt>
+                  <dd>{formatNpr(order.deposit_paisa, lang)}</dd>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <dt>{t("orders.cashDue")}</dt>
+                  <dd>{formatNpr(order.total_paisa - order.deposit_paisa, lang)}</dd>
+                </div>
+              </dl>
+            )}
           </section>
           <section className="space-y-1 rounded-lg border border-stone-200 bg-white p-4">
             <h2 className="text-sm font-medium text-stone-600">{t("orders.deliverTo")}</h2>

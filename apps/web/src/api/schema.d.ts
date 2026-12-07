@@ -970,7 +970,13 @@ export interface components {
       /** Available */
       available: boolean;
       /** Reason */
-      reason?: ("cod_not_offered" | "cod_not_in_area" | "coming_soon") | null;
+      reason?:
+        ("cod_not_offered" | "cod_not_in_area" | "coming_soon" | "deposit_unavailable") | null;
+      /**
+       * Deposit Paisa
+       * @default 0
+       */
+      deposit_paisa: number;
     };
     /**
      * PaymentRedirect
@@ -1017,6 +1023,8 @@ export interface components {
       payment_method: "cod" | "esewa" | "khalti";
       /** Expected Total Paisa */
       expected_total_paisa: number;
+      /** Deposit Method */
+      deposit_method?: ("esewa" | "khalti") | null;
     };
     /** PlaceOrderResponse */
     PlaceOrderResponse: {
@@ -1037,9 +1045,15 @@ export interface components {
       payment_method: "cod" | "esewa" | "khalti";
       /** Total Paisa */
       total_paisa: number;
+      /**
+       * Deposit Paisa
+       * @description COD deposit to pay online now, if any
+       * @default 0
+       */
+      deposit_paisa: number;
       /** Orders */
       orders: components["schemas"]["PlacedOrder"][];
-      /** @description Set for eSewa and Khalti: send the buyer here to pay */
+      /** @description Set for eSewa and Khalti, or a COD deposit: send the buyer here to pay */
       payment?: components["schemas"]["PaymentRedirect"] | null;
     };
     /** PlacedOrder */

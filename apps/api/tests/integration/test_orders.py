@@ -507,3 +507,150 @@ def test_production_refuses_mock_payments(monkeypatch: pytest.MonkeyPatch) -> No
             cookie_secure=True,
             esewa_mode="mock",
         )
+
+
+# --- High-risk COD: deposit online first, the rest in cash (ADR 0007) -------------------------
+
+# O1: Rs 2,000 + Rs 100 delivery -> 10% of Rs 2,100 = Rs 210. O2: Rs 5,000, free delivery -> Rs 500.
+DEPOSITS = {"Kettle": 21_000, "Shawl": 50_000}
+
+
+@pytest.fixture
+def high_risk(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.checkout import service as checkout_service
+    from app.modules.escrow.service import RiskLevel
+
+    monkeypatch.setattr(checkout_service, "cod_risk", lambda: (RiskLevel.HIGH, False))
+
+
+def _two_items(client: TestClient, offers: dict[str, uuid.UUID]) -> None:
+    add(client, offers["O1"])
+    add(client, offers["O2"])
+
+
+def _cod_option(client: TestClient) -> dict[str, Any]:
+    r = client.post(f"{API}/checkout/quote", json={"address": ADDRESS}, headers=headers(client))
+    option: dict[str, Any] = r.json()["payment_options"][0]
+    return option
+
+
+def _place_with_deposit(client: TestClient, key: str = "deposit-1") -> Any:
+    total = quote_total(client, {"address": ADDRESS})
+    return client.post(
+        f"{API}/checkout",
+        json={
+            "address": ADDRESS,
+            "payment_method": "cod",
+            "deposit_method": "esewa",
+            "expected_total_paisa": total,
+        },
+        headers=headers(client, key),
+    )
+
+
+@pytest.mark.usefixtures("high_risk")
+class TestCodDeposit:
+    def test_no_online_gateway_means_no_cod_for_high_risk(
+        self, client: TestClient, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        assert _cod_option(client) == {
+            "method": "cod",
+            "available": False,
+            "reason": "deposit_unavailable",
+            "deposit_paisa": 71_000,
+        }
+        assert place(client).status_code == 409
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_quote_shows_the_deposit(
+        self, client: TestClient, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        option = _cod_option(client)
+        assert option["available"] is True and option["deposit_paisa"] == 71_000
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_a_deposit_needs_a_gateway(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        r = place(client)
+        assert r.status_code == 400 and r.json()["code"] == "deposit_method_required"
+        assert stock(db_session, offers["O2"]) == 1  # nothing was reserved
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_paid_deposit_confirms_the_orders(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        r = _place_with_deposit(client)
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["deposit_paisa"] == 71_000
+        assert "amount=71000" in body["payment"]["url"]
+        assert {o["status"] for o in body["orders"]} == {"PAYMENT_PENDING"}
+
+        payment_id = body["payment"]["url"].split("payment=")[1].split("&")[0]
+        c = client.post(
+            f"{API}/payments/{payment_id}/confirm",
+            json={"params": {"status": "success", "ref": "MOCK-DEP-1"}},
+        )
+        assert c.status_code == 200 and c.json()["status"] == "completed"
+
+        for placed in body["orders"]:
+            order_id = uuid.UUID(placed["id"])
+            detail = client.get(f"{API}/orders/{placed['id']}").json()
+            assert detail["status"] == "COD_PENDING"
+            assert detail["deposit_paisa"] == DEPOSITS[detail["items"][0]["name_en"]]
+            balances = escrow_service.balances(db_session, order_id)
+            assert balances[LedgerAccount.ESCROW] == detail["deposit_paisa"]
+            assert escrow_service.invariant_violations(db_session, order_id) == []
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_retrying_place_order_returns_the_same_deposit_payment(
+        self, client: TestClient, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        first = _place_with_deposit(client, "deposit-retry").json()
+        again = client.post(
+            f"{API}/checkout",
+            json={"address": ADDRESS, "payment_method": "cod", "expected_total_paisa": 0},
+            headers=headers(client, "deposit-retry"),
+        )
+        assert again.status_code in (200, 201)
+        assert again.json()["payment"]["url"] == first["payment"]["url"]
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_failed_deposit_cancels_and_restocks(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        _two_items(client, offers)
+        body = _place_with_deposit(client).json()
+        payment_id = body["payment"]["url"].split("payment=")[1].split("&")[0]
+
+        client.post(f"{API}/payments/{payment_id}/confirm", json={"params": {"status": "failure"}})
+
+        for placed in body["orders"]:
+            assert client.get(f"{API}/orders/{placed['id']}").json()["status"] == "CANCELLED"
+        assert stock(db_session, offers["O2"]) == 1
+
+    @pytest.mark.usefixtures("mock_payments")
+    def test_cancelling_after_the_deposit_refunds_it(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        add(client, offers["O1"])
+        body = _place_with_deposit(client).json()
+        payment_id = body["payment"]["url"].split("payment=")[1].split("&")[0]
+        client.post(
+            f"{API}/payments/{payment_id}/confirm",
+            json={"params": {"status": "success", "ref": "MOCK-DEP-2"}},
+        )
+        order_id = body["orders"][0]["id"]
+
+        cancel_headers = headers(client, "deposit-cancel")
+        r = client.post(f"{API}/orders/{order_id}/cancel", headers=cancel_headers)
+
+        assert r.status_code == 200 and r.json()["status"] == "REFUNDED"
+        balances = escrow_service.balances(db_session, uuid.UUID(order_id))
+        assert balances[LedgerAccount.ESCROW] == 0 and balances[LedgerAccount.BUYER] == 0

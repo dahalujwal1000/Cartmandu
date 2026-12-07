@@ -284,7 +284,8 @@
       "khalti": "Khalti",
       "codNotOffered": "Not offered by every seller in this order",
       "codNotInArea": "Not available in your district",
-      "comingSoon": "Coming soon"
+      "comingSoon": "Coming soon",
+      "depositUnavailable": "Needs an online deposit, not available yet"
     },
     "placeOrder": "Place order",
     "errors": {
@@ -294,11 +295,14 @@
       "validation": "Some address details are invalid. Check the form.",
       "priceChanged": "Prices or delivery fees changed since you reviewed. Check the new total and place the order again.",
       "paymentUnavailable": "That payment method is not available right now. Choose another.",
-      "stock": "Someone bought the last one. Go back to your cart to update it."
+      "stock": "Someone bought the last one. Go back to your cart to update it.",
+      "depositMethod": "This order needs a deposit. Choose eSewa or Khalti to pay it."
     },
     "placing": "Placing your order…",
     "codNote": "You pay in cash when the order arrives.",
-    "prepaidNote": "You will be sent to {{method}} to pay. The money is held until you confirm delivery."
+    "prepaidNote": "You will be sent to {{method}} to pay. The money is held until you confirm delivery.",
+    "depositNote": "This order needs a deposit of {{deposit}}, paid online now. You pay the remaining {{rest}} in cash on delivery.",
+    "depositWith": "Pay the deposit with"
   },
   "orders": {
     "title": "My orders",
@@ -364,6 +368,8 @@
       "notFound": "We could not find that order.",
       "cannotCancel": "This order can no longer be cancelled.",
       "generic": "Something went wrong. Try again."
-    }
+    },
+    "deposit": "Deposit paid online",
+    "cashDue": "Cash to pay on delivery"
   }
 }

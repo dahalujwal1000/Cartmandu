@@ -158,13 +158,18 @@ class ShipmentQuote(BaseModel):
 
 
 PaymentMethod = Literal["cod", "esewa", "khalti"]
-UnavailableReason = Literal["cod_not_offered", "cod_not_in_area", "coming_soon"]
+UnavailableReason = Literal[
+    "cod_not_offered", "cod_not_in_area", "coming_soon", "deposit_unavailable"
+]
+PrepaidMethod = Literal["esewa", "khalti"]
 
 
 class PaymentOption(BaseModel):
     method: PaymentMethod
     available: bool
     reason: UnavailableReason | None = None
+    # COD only: paid online now when the order is high risk (ADR 0007); the rest is cash.
+    deposit_paisa: int = 0
 
 
 class CheckoutQuote(BaseModel):
@@ -180,6 +185,8 @@ class PlaceOrderRequest(QuoteRequest):
     payment_method: PaymentMethod
     # The total the buyer saw. If prices moved since, nothing is placed (409 price_changed).
     expected_total_paisa: int = Field(ge=0)
+    # Required when the COD option asks for a deposit: the gateway that takes it.
+    deposit_method: PrepaidMethod | None = None
 
 
 class PaymentRedirect(BaseModel):
@@ -202,7 +209,9 @@ class PlaceOrderResponse(BaseModel):
     number: str = Field(description="Checkout number shown to the buyer, e.g. CM-001001")
     payment_method: PaymentMethod
     total_paisa: int
+    deposit_paisa: int = Field(default=0, description="COD deposit to pay online now, if any")
     orders: list[PlacedOrder]
     payment: PaymentRedirect | None = Field(
-        default=None, description="Set for eSewa and Khalti: send the buyer here to pay"
+        default=None,
+        description="Set for eSewa and Khalti, or a COD deposit: send the buyer here to pay",
     )

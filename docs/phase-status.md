@@ -68,14 +68,14 @@ Started early, 2026-12-07. Built in slices, each with tests and docs.
 | 6. Reviews, coupons, notifications | Planned | |
 | 7. End-to-end buy flow in CI | Planned | Playwright |
 
-Tests after slice 1: 446 API (coverage 96%; escrow, orders and payments each at 94% or more against the 90% floor) and 63 web.
+Tests after slice 1 and the COD deposit rule (ADR 0007): 478 API (coverage 98%; escrow, orders and payments each at 93% or more against the 90% floor) and 66 web.
 
 ## Open decisions for the owner
 
 1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).
-2. Approve the three ERD index additions.
+2. ~~Approve the three ERD index additions~~ Approved 2026-12-07.
 3. The `product catalog/` folder holds files from a different project; the owner asked to leave it untouched. It stays out of git.
 4. ~~Unsplash key~~ Added to `.env` 2026-12-06.
-5. COD deposit rule for high-risk orders (amount or percentage). The deposit path is built (ADR 0006) but nothing sets an amount until the Phase 4 risk model.
-6. Approve the ERD changes in ADR 0006 (`payments` linked to the checkout; new `checkouts` and `orders` columns).
+5. ~~COD deposit rule~~ Decided 2026-12-07 (ADR 0007): the larger of the delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100. Applies only to high-risk orders, so it takes effect with the Phase 4 risk model.
+6. ~~Approve the ERD changes in ADR 0006~~ Approved 2026-12-07.
 7. Optional: add Hypothesis as a test dependency to replace the seeded random walks with property tests.

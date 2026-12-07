@@ -24,7 +24,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |
 | POST | `/checkout/quote` (shipments per seller, delivery dates, totals, payment options; nothing charged) | buyer or guest | 2 (done) |
 | POST | `/coupons/validate` | buyer or guest | 3 |
-| POST | `/checkout` **(idem)** (`expected_total_paisa`; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti; ADR 0006) | buyer or guest | 3 (done) |
+| POST | `/checkout` **(idem)** (`expected_total_paisa`; `deposit_method` when a high-risk COD deposit applies; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti or the deposit; ADR 0006, 0007) | buyer or guest | 3 (done) |
 | **Orders and payments** | | | |
 | GET | `/orders` (cursor pages), `/orders/{id}` (timeline, `can_cancel`) | buyer (own) or guest (this browser) | 3 (done) |
 | POST | `/orders/{id}/cancel` **(idem)** (cancels, or refunds from escrow if money is held) | buyer or guest (own) | 3 (done) |

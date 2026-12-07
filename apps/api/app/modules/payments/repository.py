@@ -19,7 +19,7 @@ def latest_open(session: Session, checkout_id: uuid.UUID) -> Payment | None:
         select(Payment)
         .where(
             Payment.checkout_id == checkout_id,
-            Payment.purpose == PaymentPurpose.PREPAID,
+            Payment.purpose.in_((PaymentPurpose.PREPAID, PaymentPurpose.DEPOSIT)),
             Payment.status == PaymentStatus.INITIATED,
         )
         .order_by(Payment.created_at.desc())

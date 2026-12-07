@@ -54,16 +54,34 @@ def _return_url() -> str:
 
 def start(session: Session, checkout: Checkout) -> Initiation:
     """Open a prepaid payment for the whole checkout. Does not commit."""
-    gateway = gateway_for(checkout.payment_method)
+    return _open(
+        session, checkout, checkout.payment_method, PaymentPurpose.PREPAID, checkout.total_paisa
+    )
+
+
+def start_deposit(session: Session, checkout: Checkout, method: PaymentMethod) -> Initiation:
+    """Open one payment for the COD deposits of every order in the checkout. Does not commit."""
+    amount = sum(o.deposit_paisa for o in checkout.orders)
+    return _open(session, checkout, method, PaymentPurpose.DEPOSIT, amount)
+
+
+def _open(
+    session: Session,
+    checkout: Checkout,
+    method: PaymentMethod,
+    purpose: PaymentPurpose,
+    amount_paisa: int,
+) -> Initiation:
+    gateway = gateway_for(method)
     if gateway is None:
         raise PaymentMethodUnavailableError()
     payment = Payment(
         checkout_id=checkout.id,
-        gateway=checkout.payment_method.value,
+        gateway=method.value,
         mode=gateway.mode,
-        purpose=PaymentPurpose.PREPAID,
+        purpose=purpose,
         status=PaymentStatus.INITIATED,
-        amount_paisa=checkout.total_paisa,
+        amount_paisa=amount_paisa,
     )
     session.add(payment)
     session.flush()
@@ -73,8 +91,10 @@ def start(session: Session, checkout: Checkout) -> Initiation:
 def resume(session: Session, checkout: Checkout) -> Initiation | None:
     """The redirect for a checkout still waiting to be paid (for a retried "Place order")."""
     payment = repository.latest_open(session, checkout.id)
-    gateway = gateway_for(checkout.payment_method)
-    if payment is None or gateway is None:
+    if payment is None:
+        return None
+    gateway = gateway_for(PaymentMethod(payment.gateway))
+    if gateway is None:
         return None
     return gateway.initiate(payment, return_url=_return_url())
 
@@ -127,17 +147,21 @@ def confirm(
         # The buyer paid after an order was cancelled (or timed out). That money was never
         # captured into escrow, so it must go back through the gateway: flag it for refund.
         payment.failure_reason = REFUND_DUE
+    deposit = payment.purpose is PaymentPurpose.DEPOSIT
     for order in checkout.orders:
         if order.status is not OrderStatus.PAYMENT_PENDING:
             continue
         if paid:
+            # A prepaid payment is held in full (T4); a COD deposit confirms the order (T5).
             escrow_service.transition(
                 session,
                 order.id,
-                OrderStatus.PAID_HELD,
+                OrderStatus.COD_PENDING if deposit else OrderStatus.PAID_HELD,
                 actor=escrow_service.SYSTEM,
                 idempotency_key=f"{payment.gateway}:{result.txn_id}:{order.id}",
-                facts=escrow_service.Facts(payment_verified_paisa=order.total_paisa),
+                facts=escrow_service.Facts(
+                    payment_verified_paisa=order.deposit_paisa if deposit else order.total_paisa
+                ),
                 request_id=request_id,
                 commit=False,
             )

@@ -1,6 +1,6 @@
 # ADR 0006: Orders, escrow and payments (Phase 3, slice 1)
 
-- Status: Accepted (Phase 3)
+- Status: Accepted (Phase 3). ERD changes confirmed by the owner 2026-12-07
 - Date: 2026-12-07
 
 ## Context
@@ -33,7 +33,7 @@ No real money is involved: payments are mock or sandbox only (AGENTS.md rule 1).
    seller decides.
 4. **Payments are per checkout.** One eSewa or Khalti payment covers every seller's order in the
    checkout, so `payments.checkout_id` is required and `payments.order_id` is null for prepaid
-   payments (it is set for per-order deposits and refunds). Verifying the payment runs T4 for each
+   payments and COD deposits (ADR 0007); it is kept for per-order refunds. Verifying the payment runs T4 for each
    order still in `PAYMENT_PENDING`; a failed payment runs T6. A gateway transaction id can be
    used once (partial unique index). A payment that succeeds after the orders were cancelled is
    kept as `completed` and flagged `paid_after_cancel_refund_due`; the gateway refund arrives
@@ -52,8 +52,8 @@ No real money is involved: payments are mock or sandbox only (AGENTS.md rule 1).
    `RETURN_WINDOW_DAYS`).
 8. **COD risk is a stub until Phase 4.** `checkout.service.cod_risk()` returns `medium` with
    `risk_fallback = true`, so every COD order goes straight to `COD_PENDING` (T2). The deposit
-   path for high-risk orders (T1 then T5, `deposit_paisa`) is built and tested in escrow, but no
-   rule sets a deposit amount yet: that needs the Phase 4 model and an owner decision.
+   path for high-risk orders (T1 then T5, `deposit_paisa`) is built and tested; the amount rule
+   is ADR 0007.
 9. **Guests.** Guest checkout creates a `users` row with `is_guest = true`. The checkout stores
    the SHA-256 of the guest cart cookie (`guest_token_hash`), so a guest sees the orders placed
    from that browser and nothing else.
