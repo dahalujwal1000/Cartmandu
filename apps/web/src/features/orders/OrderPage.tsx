@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -115,6 +116,7 @@ function OrderView({ order }: { order: OrderDetail }) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">
+          {closed && <ClosedNote order={order} />}
           {!closed && (
             <section aria-labelledby="progress-heading" className="surface space-y-5 p-4 sm:p-6">
               <h2 id="progress-heading" className="sr-only">
@@ -186,7 +188,7 @@ function OrderView({ order }: { order: OrderDetail }) {
                   <p className="font-medium text-stone-900">{t(`orders.status.${event.status}`)}</p>
                   <p className="text-xs text-stone-500">
                     {formatDateTime(event.at, lang)} · {t(`orders.by.${event.by}`)}
-                    {event.reason && <> · {event.reason}</>}
+                    {event.reason && <> · {reasonText(event.reason, event.by, t)}</>}
                   </p>
                 </li>
               ))}
@@ -236,6 +238,31 @@ function OrderView({ order }: { order: OrderDetail }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** System reasons are codes; show them in words. A person's own reason is shown as written. */
+function reasonText(reason: string, by: string, t: TFunction): string {
+  return by === "system" ? t(`orders.reasons.${reason}`, { defaultValue: reason }) : reason;
+}
+
+/** A cancelled or refunded order: what happened to the money, in one or two sentences. */
+function ClosedNote({ order }: { order: OrderDetail }) {
+  const { t, i18n } = useTranslation();
+  const refund = order.refund;
+  let text: string;
+  if (refund) {
+    text = t(`orders.refund.${refund.state}`, {
+      amount: formatNpr(refund.amount_paisa, i18n.language),
+      method: t(`checkout.payment.${refund.method}`, { defaultValue: refund.method }),
+    });
+  } else {
+    text = t(order.status === "REFUNDED" ? "orders.refundNote" : "orders.cancelledNote");
+  }
+  return (
+    <p role="status" className="surface p-4 text-pretty text-stone-800 sm:px-6">
+      {text}
+    </p>
   );
 }
 

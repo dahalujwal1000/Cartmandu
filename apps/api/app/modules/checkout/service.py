@@ -453,10 +453,15 @@ def place_order(
             raise
         return _replay(session, shopper, winner)
     redirect: Initiation | None = None
-    if method.prepaid:
-        redirect = payments_service.start(session, checkout)
-    elif deposit_method is not None and total_deposit:
-        redirect = payments_service.start_deposit(session, checkout, deposit_method)
+    try:
+        if method.prepaid:
+            redirect = payments_service.start(session, checkout)
+        elif deposit_method is not None and total_deposit:
+            redirect = payments_service.start_deposit(session, checkout, deposit_method)
+    except payments_service.PaymentGatewayUnavailableError:
+        # The gateway could not start the payment: place nothing, hold no stock, keep the cart.
+        session.rollback()
+        raise
     cart_service.clear(session, shopper)
     session.commit()
     return _response(session, checkout, redirect)

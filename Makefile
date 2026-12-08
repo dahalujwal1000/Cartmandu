@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: help setup env up down logs migrate seed abo-catalogue otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ seed: ## Load the synthetic catalogue (sellers, products, offers, price history)
 
 abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its photos (needs internet; ~90 MB once)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/build_abo_catalogue.py
+
+expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry refunds; the API also does this every minute
+	$(COMPOSE) exec -T api python -m app.jobs.payment_sweep
 
 otp: ## Show the latest development delivery codes (the console OTP sender writes them to the API log)
 	$(COMPOSE) logs api 2>&1 | grep "delivery code for order" | tail -5

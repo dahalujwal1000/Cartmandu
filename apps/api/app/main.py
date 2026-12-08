@@ -1,6 +1,7 @@
 """App factory and router registration."""
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
+from app.jobs import payment_sweep
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
@@ -52,7 +54,18 @@ def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Tests drive the sweep directly; everywhere else it runs in the background (T6).
+        sweeping = settings.payment_sweep_seconds > 0 and settings.app_env != "test"
+        stop = payment_sweep.start_background(settings.payment_sweep_seconds) if sweeping else None
+        yield
+        if stop is not None:
+            stop.set()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Cartmandu API",
         version=__version__,
         openapi_url=f"{API_PREFIX}/openapi.json",

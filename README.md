@@ -6,7 +6,7 @@ released only after an OTP-verified delivery. Supports COD, eSewa and Khalti (**
 real money**), landmark-based addresses, and Nepali plus Romanized search, with four ML trust
 features compared against honest baselines.
 
-> Status: **Phase 2 (core shop and search).** Phase 1 gate passed on 2026-12-06. See `AGENTS.md` for the full plan, rules and phase gates.
+> Status: **Phase 3 (orders, escrow and panels), slices 1 to 3 done.** Phase 1 gate passed on 2026-12-06; see `docs/phase-status.md`. See `AGENTS.md` for the full plan, rules and phase gates.
 
 ## Quick start
 
@@ -51,6 +51,7 @@ make setup                                             # install deps and pre-co
 | `make openapi` | Export OpenAPI and regenerate frontend types |
 | `make migrate` | Apply database migrations |
 | `make seed` | Load or refresh the synthetic catalogue (safe to re-run) |
+| `make expire-payments` | Run the payment timeout sweep once (it also runs every minute inside the API) |
 | `make help` | List all targets |
 
 ## Repository layout
@@ -81,6 +82,15 @@ with the password `cartmandu-demo` (override with `SEED_DEMO_PASSWORD`). They ar
 domain is the RFC 2606 documentation domain and the PAN/VAT numbers are made up. It also creates
 a demo buyer, `buyer@example.com` (same password), with one saved synthetic address in Lalitpur.
 Other buyer accounts are created through the register page; guests can shop without one.
+
+### Test payments (sandbox only)
+
+With `ESEWA_MODE=sandbox`, checkout sends you to eSewa's UAT payment page. Log in with eSewa's
+published test account: eSewa ID `9711111111` (or `9711111112`, `9711111113`), password
+`Test@123`, MPIN `1122`, token `123456`. Khalti in sandbox mode needs your own test key from
+test-admin.khalti.com in `KHALTI_SECRET_KEY`; its test wallets are `9800000000` to
+`9800000005`, MPIN `1111`, OTP `987654`. Set a mode to `mock` to use the built-in test payment
+page instead. No real money moves in any mode (ADR 0009).
 
 Product photos are generic Unsplash stand-ins credited in
 [data/catalogue/ATTRIBUTION.md](data/catalogue/ATTRIBUTION.md). Price history is synthetic.

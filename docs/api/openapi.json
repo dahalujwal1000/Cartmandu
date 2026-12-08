@@ -1154,6 +1154,9 @@
               }
             }
           },
+          "503": {
+            "description": "The gateway could not be reached; nothing changed"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2658,6 +2661,17 @@
           "can_cancel": {
             "type": "boolean",
             "title": "Can Cancel"
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Money going back through eSewa or Khalti, if any"
           }
         },
         "type": "object",
@@ -3034,8 +3048,19 @@
             "format": "uuid",
             "title": "Checkout Id"
           },
+          "checkout_number": {
+            "type": "string",
+            "title": "Checkout Number",
+            "description": "Shown to the buyer, e.g. CM-001001"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "esewa or khalti"
+          },
           "status": {
-            "$ref": "#/components/schemas/PaymentStatus"
+            "$ref": "#/components/schemas/PaymentStatus",
+            "description": "initiated while the gateway has not confirmed either way"
           },
           "failure_reason": {
             "anyOf": [
@@ -3046,13 +3071,16 @@
                 "type": "null"
               }
             ],
-            "title": "Failure Reason"
+            "title": "Failure Reason",
+            "description": "Why it failed (e.g. cancelled_by_buyer, expired), or paid_after_cancel_refund_due when it arrived after the orders were cancelled"
           }
         },
         "type": "object",
         "required": [
           "payment_id",
           "checkout_id",
+          "checkout_number",
+          "method",
           "status",
           "failure_reason"
         ],
@@ -3611,6 +3639,37 @@
           "database"
         ],
         "title": "ReadinessResponse"
+      },
+      "RefundResponse": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "processing",
+              "manual",
+              "failed"
+            ],
+            "title": "State",
+            "description": "sent: the gateway confirmed it; processing: being retried; manual: the gateway has no refund API, so it is refunded from the merchant portal; failed: needs support"
+          },
+          "amount_paisa": {
+            "type": "integer",
+            "title": "Amount Paisa"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "esewa or khalti"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "amount_paisa",
+          "method"
+        ],
+        "title": "RefundResponse"
       },
       "RegisterRequest": {
         "properties": {

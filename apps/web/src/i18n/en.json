@@ -422,7 +422,25 @@
     "atDoorTitle": "Your rider is at the door",
     "atDoorCash": "Pay {{amount}} in cash",
     "moneyReleased": "Delivery confirmed with your code. The seller's payment is released.",
-    "cashOnArrival": "Pay {{amount}} in cash when it arrives."
+    "cashOnArrival": "Pay {{amount}} in cash when it arrives.",
+    "placedPaid": "Paid with {{method}}. Cartmandu holds the money until you confirm delivery with your code.",
+    "cancelledNote": "This order was cancelled before any money was taken.",
+    "refund": {
+      "sent": "{{amount}} was refunded to your {{method}} account.",
+      "processing": "Your refund of {{amount}} to {{method}} is being sent.",
+      "manual": "Your refund of {{amount}} is recorded. {{method}} refunds are made by hand from the merchant account.",
+      "failed": "{{method}} could not send the refund of {{amount}} automatically, so it has to be refunded by hand."
+    },
+    "reasons": {
+      "payment_timeout": "not paid within 30 minutes",
+      "cancelled_by_buyer": "payment cancelled",
+      "expired": "payment page expired",
+      "amount_mismatch": "amount did not match",
+      "cancelled_at_gateway": "cancelled by the payment service",
+      "refunded_at_gateway": "refunded by the payment service",
+      "not_found_at_gateway": "payment not found",
+      "no_gateway_reference": "payment could not be checked"
+    }
   },
   "rider": {
     "nav": "Deliveries",
@@ -496,5 +514,39 @@
     "sell": "Sell on Cartmandu",
     "credits": "Photos: illustrative ones from <unsplash>Unsplash</unsplash>; product photos from <abo>Amazon Berkeley Objects</abo> (<license>CC BY 4.0</license>).",
     "project": "Bachelor of Information Technology (Honours), Lincoln University College."
+  },
+  "payment": {
+    "return": {
+      "checking": "Confirming your payment",
+      "checkingBody": "Checking with the payment service that your payment went through. This takes a few seconds.",
+      "pending": "{{method}} has not confirmed the payment yet",
+      "pendingBody": "If you paid, check again in a moment. An order that stays unpaid for 30 minutes is cancelled and its items go back on sale.",
+      "checkAgain": "Check again",
+      "late": "Your payment arrived after the order was cancelled",
+      "lateBody": "Cartmandu did not keep it: the money is being refunded to your {{method}} account. Your order page shows the refund.",
+      "failed": "Payment not completed",
+      "failedBody": "The order was cancelled and its items went back on sale. You can order again at any time.",
+      "keepShopping": "Keep shopping",
+      "unreachable": "We could not reach the payment service",
+      "unreachableBody": "Nothing has changed yet. Try again in a moment.",
+      "tryAgain": "Try again",
+      "notFound": "Payment not found",
+      "notFoundBody": "This link does not match a payment from this browser.",
+      "reasons": {
+        "cancelled_by_buyer": "The payment was cancelled on {{method}}.",
+        "expired": "The {{method}} payment page expired before the payment was made.",
+        "amount_mismatch": "The amount {{method}} reported did not match the order.",
+        "cancelled_at_gateway": "{{method}} cancelled the payment.",
+        "refunded_at_gateway": "{{method}} reports this payment as refunded.",
+        "other": "{{method}} did not confirm the payment."
+      }
+    },
+    "mock": {
+      "title": "Test payment: {{method}}",
+      "note": "Demo mode stands in for the real payment page. No money moves.",
+      "pay": "Pay (test)",
+      "cancel": "Cancel payment",
+      "invalid": "This payment link is not valid."
+    }
   }
 }

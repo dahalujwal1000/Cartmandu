@@ -1003,6 +1003,8 @@ export interface components {
       events: components["schemas"]["OrderEventResponse"][];
       /** Can Cancel */
       can_cancel: boolean;
+      /** @description Money going back through eSewa or Khalti, if any */
+      refund?: components["schemas"]["RefundResponse"] | null;
     };
     /** OrderEventResponse */
     OrderEventResponse: {
@@ -1167,8 +1169,22 @@ export interface components {
        * Format: uuid
        */
       checkout_id: string;
+      /**
+       * Checkout Number
+       * @description Shown to the buyer, e.g. CM-001001
+       */
+      checkout_number: string;
+      /**
+       * Method
+       * @description esewa or khalti
+       */
+      method: string;
+      /** @description initiated while the gateway has not confirmed either way */
       status: components["schemas"]["PaymentStatus"];
-      /** Failure Reason */
+      /**
+       * Failure Reason
+       * @description Why it failed (e.g. cancelled_by_buyer, expired), or paid_after_cancel_refund_due when it arrived after the orders were cancelled
+       */
       failure_reason: string | null;
     };
     /**
@@ -1372,6 +1388,22 @@ export interface components {
        * @enum {string}
        */
       database: "ok" | "unavailable";
+    };
+    /** RefundResponse */
+    RefundResponse: {
+      /**
+       * State
+       * @description sent: the gateway confirmed it; processing: being retried; manual: the gateway has no refund API, so it is refunded from the merchant portal; failed: needs support
+       * @enum {string}
+       */
+      state: "sent" | "processing" | "manual" | "failed";
+      /** Amount Paisa */
+      amount_paisa: number;
+      /**
+       * Method
+       * @description esewa or khalti
+       */
+      method: string;
     };
     /** RegisterRequest */
     RegisterRequest: {
@@ -2452,6 +2484,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description The gateway could not be reached; nothing changed */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

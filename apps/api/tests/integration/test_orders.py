@@ -490,9 +490,11 @@ def test_cash_on_delivery_has_no_online_step() -> None:
 
     cod = CashOnDelivery()
     with pytest.raises(NotImplementedError):
-        cod.initiate(None, return_url="")  # type: ignore[arg-type]
+        cod.initiate(None, return_url="", description="")  # type: ignore[arg-type]
     with pytest.raises(NotImplementedError):
         cod.verify(None, {})  # type: ignore[arg-type]
+    with pytest.raises(NotImplementedError):
+        cod.refund(None, 100)  # type: ignore[arg-type]
 
 
 def test_production_refuses_mock_payments(monkeypatch: pytest.MonkeyPatch) -> None:

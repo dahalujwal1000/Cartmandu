@@ -23,7 +23,9 @@ from app.modules.orders.schemas import (
     OrderItemResponse,
     OrderList,
     OrderSummary,
+    RefundResponse,
 )
+from app.modules.payments import service as payments_service
 from app.modules.users import service as users_service
 
 S = OrderStatus
@@ -106,6 +108,9 @@ def cancel(
         request_id=request_id,
     )
     session.refresh(order)
+    if order.status is S.REFUNDED:
+        # Escrow has returned the money in the ledger; send it back through the gateway too.
+        payments_service.refund_order(session, order)
     return detail(session, order)
 
 
@@ -181,4 +186,12 @@ def detail(session: Session, order: Order) -> OrderDetail:
             for e in order.events
         ],
         can_cancel=can_cancel(order),
+        refund=_refund(session, order),
     )
+
+
+def _refund(session: Session, order: Order) -> RefundResponse | None:
+    state = payments_service.refund_state(session, order)
+    if state is None:
+        return None
+    return RefundResponse(state=state.state, amount_paisa=state.amount_paisa, method=state.method)

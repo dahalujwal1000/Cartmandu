@@ -8,6 +8,8 @@ import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
+import { MockPayPage } from "../features/payments/MockPayPage";
+import { PaymentReturnPage } from "../features/payments/PaymentReturnPage";
 import { OrderPage } from "../features/orders/OrderPage";
 import { RiderTaskPage } from "../features/rider/RiderTaskPage";
 import { RiderTasksPage } from "../features/rider/RiderTasksPage";
@@ -27,6 +29,10 @@ export const routes: RouteObject[] = [
       { path: "/cart", element: <CartPage /> },
       // Open to guests (guest checkout); signed-in non-buyers see an explanation.
       { path: "/checkout", element: <CheckoutPage /> },
+      // Gateways send the buyer back here; the page confirms the payment with the API.
+      { path: "/checkout/payment/:paymentId", element: <PaymentReturnPage /> },
+      // Stand-in gateway for mock mode (development and tests only).
+      { path: "/pay/mock", element: <MockPayPage /> },
       // Buyers see their orders; guests see orders placed from this browser.
       { path: "/orders", element: <OrdersPage /> },
       { path: "/orders/:orderId", element: <OrderPage /> },

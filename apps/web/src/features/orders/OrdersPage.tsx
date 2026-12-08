@@ -30,6 +30,11 @@ export function OrdersPage() {
             {params.get("method") === "cod" && (
               <p className="mt-1 text-brand-100">{t("orders.placedCod")}</p>
             )}
+            {["esewa", "khalti"].includes(params.get("method") ?? "") && (
+              <p className="mt-1 text-brand-100">
+                {t("orders.placedPaid", { method: t(`checkout.payment.${params.get("method")}`) })}
+              </p>
+            )}
           </div>
           {/* The buyer learns about the code now, not when the rider is already at the door. */}
           <p className="border-t border-brand-800 bg-brand-950/40 px-5 py-3.5 text-sm text-pretty text-brass-100 sm:px-7">
