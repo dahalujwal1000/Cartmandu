@@ -1266,8 +1266,15 @@ export interface components {
       name_ne: string | null;
       /** Brand */
       brand: string | null;
-      /** Description */
+      /**
+       * Description
+       * @description Feature bullets, one per line
+       */
       description: string | null;
+      /** Colour */
+      colour: string | null;
+      /** Material */
+      material: string | null;
       category: components["schemas"]["CategoryRef"];
       parent_category: components["schemas"]["CategoryRef"] | null;
       /** Mrp Paisa */

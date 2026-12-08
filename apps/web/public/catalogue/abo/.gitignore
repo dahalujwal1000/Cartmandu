@@ -1,0 +1,4 @@
+# Product photos from Amazon Berkeley Objects (~30 MB), built by `make abo-catalogue`
+# (scripts/build_abo_catalogue.py). Large binaries stay out of git (AGENTS.md section 15).
+*
+!.gitignore

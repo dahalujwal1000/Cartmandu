@@ -15,8 +15,12 @@ Requirements: Docker with Compose (or Podman with a compose provider), `make`.
 ```bash
 make up          # creates .env from .env.example, starts db, api, ml, web
 make migrate     # create the database tables
-make seed        # load the synthetic catalogue: 195 products, 15 sellers, offers, price history
+make seed        # load the demo catalogue: 695 products, 15 sellers, offers, price history
 ```
+
+The 500 Amazon Berkeley Objects products need their photos, which are not committed (about 30 MB).
+Run `make abo-catalogue` once to download and resize them (needs internet); without it those products
+show a placeholder.
 
 | Service | URL |
 | --- | --- |

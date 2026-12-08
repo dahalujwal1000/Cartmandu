@@ -3289,7 +3289,30 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Feature bullets, one per line"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material"
           },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
@@ -3366,6 +3389,8 @@
           "name_ne",
           "brand",
           "description",
+          "colour",
+          "material",
           "category",
           "parent_category",
           "mrp_paisa",

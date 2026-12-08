@@ -118,7 +118,9 @@ class ProductDetail(BaseModel):
     name_en: str
     name_ne: str | None
     brand: str | None
-    description: str | None
+    description: str | None = Field(description="Feature bullets, one per line")
+    colour: str | None
+    material: str | None
     category: CategoryRef
     parent_category: CategoryRef | None
     mrp_paisa: int | None

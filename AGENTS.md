@@ -179,7 +179,7 @@ trusted-commerce-nepal/
 │   ├── interim/                  # Git-ignored
 │   ├── processed/                # Git-ignored
 │   ├── synthetic/                # Generated; small samples may be committed
-│   └── catalogue/                # 100 to 200 products: catalogue.csv + images with attribution
+│   └── catalogue/                # Demo catalogue (195 own + 500 from ABO) with image attribution
 ├── scripts/
 │   ├── seed_db.py
 │   ├── generate_synthetic.py     # Seeded, documented rules

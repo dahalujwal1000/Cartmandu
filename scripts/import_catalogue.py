@@ -1,9 +1,10 @@
 """
 Load the synthetic catalogue into the database (`make seed`).
 
-Reads data/catalogue/{products,sellers,images}.json and calls the catalogue service, which
-creates or updates sellers, categories, products, one variant per product, seller offers and
-price history. Safe to re-run.
+Reads data/catalogue/{products,sellers,images}.json, plus products_abo.json (about 500 products
+from the Amazon Berkeley Objects dataset, built by scripts/build_abo_catalogue.py), and calls the
+catalogue service, which creates or updates sellers, categories, products, one variant per
+product, seller offers and price history. Safe to re-run.
 
 Conversions and synthetic rules (documented here and in data/data_sources.md):
 - Money: catalogue files hold whole NPR; the database stores integer paisa (x 100).
@@ -15,7 +16,10 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
     and the starting price.
   * The current price took effect 0 to 3 days ago.
   So some products show a recent drop ("Lowest in 30 days") and others a flat or rising price.
-- Images come from images.json (scripts/fetch_unsplash_images.py); products without one get none.
+- Images: products that carry their own `images` (the ABO products, photos served from
+  apps/web/public/catalogue/abo) use them; the others take theirs from images.json
+  (scripts/fetch_unsplash_images.py), and products without one get none.
+- ABO products also carry a description (feature bullets, one per line), colour and material.
 - Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
   so the Demo 1 walk-through can show saved-address checkout without registering first.
 - Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
@@ -125,6 +129,9 @@ CITY_DISTRICT = {
 
 def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord]]:
     products = json.loads((CATALOGUE / "products.json").read_text(encoding="utf-8"))
+    abo_file = CATALOGUE / "products_abo.json"
+    if abo_file.exists():
+        products += json.loads(abo_file.read_text(encoding="utf-8"))
     sellers = json.loads((CATALOGUE / "sellers.json").read_text(encoding="utf-8"))
     images_file = CATALOGUE / "images.json"
     images = json.loads(images_file.read_text(encoding="utf-8")) if images_file.exists() else {}
@@ -161,6 +168,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                     ),
                 )
             )
+        own_images = [i for i in p.get("images") or [] if i.get("url")]
         img = images.get(p["product_id"])
         product_records.append(
             ProductRecord(
@@ -179,8 +187,11 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 mrp_paisa=paisa(p["mrp_npr"]) if p.get("mrp_npr") else None,
                 is_local_product=bool(p.get("is_local_product")),
                 product_type=p.get("type", ""),
-                images=[image_entry(img)] if img else [],
+                images=own_images or ([image_entry(img)] if img else []),
                 offers=offers,
+                description=p.get("description") or None,
+                colour=p.get("colour"),
+                material=p.get("material"),
             )
         )
     return seller_records, product_records

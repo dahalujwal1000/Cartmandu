@@ -256,6 +256,8 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
         mrp_paisa=product.mrp_paisa,
         best_price_paisa=min((o.landed_price_paisa for o in active), default=None),
         is_local_product=bool(product.attributes.get("is_local_product", False)),
+        colour=product.attributes.get("colour"),
+        material=product.attributes.get("material"),
         images=[ImageResponse(**img) for img in product.images],
         variants=variants,
         price_history=points,
@@ -398,6 +400,10 @@ class ProductRecord:
     product_type: str
     images: list[dict[str, Any]]
     offers: list[OfferRecord]
+    # Feature bullets, one per line; colour and material as listed by the source dataset.
+    description: str | None = None
+    colour: str | None = None
+    material: str | None = None
 
 
 @dataclass
@@ -478,7 +484,16 @@ def import_catalogue(
         product.name_romanized = item.name_romanized
         product.brand = item.brand
         product.mrp_paisa = item.mrp_paisa
-        product.attributes = {"is_local_product": item.is_local_product, "type": item.product_type}
+        product.description = item.description
+        attributes: dict[str, Any] = {
+            "is_local_product": item.is_local_product,
+            "type": item.product_type,
+        }
+        if item.colour:
+            attributes["colour"] = item.colour
+        if item.material:
+            attributes["material"] = item.material
+        product.attributes = attributes
         product.images = item.images
         repository.add(session, product)
 
