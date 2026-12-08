@@ -91,6 +91,15 @@ describe("register", () => {
     expect(requests.some((r) => r.url.endsWith("/auth/register"))).toBe(false);
   });
 
+  it("opens with the seller form chosen when linked from Sell on Cartmandu", () => {
+    mockApi();
+
+    renderApp("/register?as=seller");
+
+    expect(screen.getByLabelText("Seller")).toBeChecked();
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+  });
+
   it("registers a seller and shows the pending verification notice", async () => {
     const { requests } = mockApi({ "POST /api/v1/auth/register": () => json(SELLER, 201) });
     const user = userEvent.setup();

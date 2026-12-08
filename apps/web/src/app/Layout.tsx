@@ -1,60 +1,72 @@
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { ApiStatus } from "../components/ApiStatus";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { Logo } from "../components/Logo";
+import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
 import { CartLink } from "../features/cart/CartLink";
 import { SearchBox } from "../features/search/SearchBox";
+import { Footer } from "./Footer";
+
+/** Riders and sellers work in Cartmandu; they do not shop in it, so their header drops the shop. */
+const WORK_ROLES = new Set(["rider", "seller", "admin"]);
 
 export function Layout() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const user = useCurrentUser();
+  const working = WORK_ROLES.has(user.data?.role ?? "");
+  const home = pathname === "/";
+  // The home page carries its own large search; the header does not repeat it there.
+  const showSearch = !working && !home;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="bg-brand-900 text-white">
         {/* Phones: brand and controls on one row, search full width below. */}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 sm:py-3">
-          <div className="flex items-center gap-5">
-            <Link to="/" className="text-lg font-bold tracking-tight text-brand-700">
-              {t("app.name")}
-            </Link>
-            <NavLink
-              to="/products"
-              className={({ isActive }) =>
-                `hidden text-sm font-medium sm:inline ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
-              }
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-2.5 sm:gap-x-4 sm:py-3">
+          <div className="flex items-center gap-6">
+            <Link
+              to={working ? workHome(user.data?.role) : "/"}
+              className="rounded-md text-white focus-visible:outline-brass-300"
             >
-              {t("catalog.allProducts")}
-            </NavLink>
+              <Logo />
+            </Link>
+            {!working && (
+              <NavLink
+                to="/products"
+                className={({ isActive }) =>
+                  `hidden text-[0.95rem] font-medium sm:inline ${isActive ? "text-brass-200" : "text-brand-100 hover:text-white"}`
+                }
+              >
+                {t("catalog.allProducts")}
+              </NavLink>
+            )}
           </div>
-          <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:px-4">
-            <SearchBox />
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          {showSearch && (
+            <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:px-2">
+              <SearchBox variant="header" />
+            </div>
+          )}
+          <div className="flex items-center sm:gap-1.5">
             <LanguageSwitcher />
-            <CartLink />
+            {/* Wait for the role: riders and sellers have no cart to ask for. */}
+            {!user.isPending && !working && <CartLink />}
             <AccountMenu />
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+      <main className={home ? "flex-1" : "mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-12 sm:pt-8"}>
         <Outlet />
       </main>
-      <footer className="mt-8 border-t border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            <span className="font-semibold text-brand-700">{t("app.name")}</span>
-            <span className="mx-2 text-stone-300" aria-hidden="true">
-              ·
-            </span>
-            {t("app.tagline")}
-          </p>
-          <div className="text-xs text-stone-500">
-            <ApiStatus />
-          </div>
-        </div>
-      </footer>
+      <Footer working={working} />
     </div>
   );
+}
+
+function workHome(role: string | undefined) {
+  if (role === "rider") return "/rider";
+  if (role === "seller") return "/seller/orders";
+  return "/";
 }

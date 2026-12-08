@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { ApiError, type DeliveryEstimate, type Offer } from "../../api/client";
+import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
 import { discountPercent, formatNpr } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
@@ -23,7 +23,7 @@ export function ProductPage() {
   if (query.isPending) {
     return (
       <div aria-busy="true" className="grid gap-6 md:grid-cols-2">
-        <div className="aspect-square animate-pulse rounded-lg bg-stone-200" />
+        <div className="aspect-square animate-pulse rounded-2xl bg-stone-200" />
         <div className="space-y-3">
           <div className="h-8 w-3/4 animate-pulse rounded bg-stone-200" />
           <div className="h-6 w-1/3 animate-pulse rounded bg-stone-200" />
@@ -57,116 +57,257 @@ export function ProductPage() {
       : null;
 
   return (
-    <article className="space-y-8">
+    <article className="space-y-10 max-sm:pb-24">
       <nav aria-label={t("catalog.breadcrumb")} className="text-sm text-stone-600">
         <ol className="flex flex-wrap gap-1">
           <li>
-            <Link to="/products" className="hover:underline">
+            <Link to="/products" className="hover:text-brand-800 hover:underline">
               {t("catalog.allProducts")}
             </Link>
           </li>
           {product.parent_category && (
             <li>
-              <span aria-hidden="true">/ </span>
+              <span aria-hidden="true" className="text-stone-400">
+                /{" "}
+              </span>
               <Link
                 to={`/products?category=${product.parent_category.slug}`}
-                className="hover:underline"
+                className="hover:text-brand-800 hover:underline"
               >
                 {categoryName(product.parent_category, lang)}
               </Link>
             </li>
           )}
           <li>
-            <span aria-hidden="true">/ </span>
-            <Link to={`/products?category=${product.category.slug}`} className="hover:underline">
+            <span aria-hidden="true" className="text-stone-400">
+              /{" "}
+            </span>
+            <Link
+              to={`/products?category=${product.category.slug}`}
+              className="hover:text-brand-800 hover:underline"
+            >
               {categoryName(product.category, lang)}
             </Link>
           </li>
         </ol>
       </nav>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-2">
+      <div className="grid gap-7 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-2 md:sticky md:top-6 md:self-start">
           <ProductImage
             image={product.images[0]}
             size="full"
-            className="aspect-square w-full rounded-lg"
+            className="aspect-square w-full rounded-2xl"
           />
           <ImageCredit image={product.images[0]} />
         </div>
 
-        <div className="space-y-4">
-          <div className="space-y-1">
+        <div className="space-y-6">
+          <div className="space-y-2">
             {product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
-            <h1 className="text-2xl font-bold text-stone-900">{product.name_en}</h1>
-            {product.is_local_product && (
-              <p className="inline-block rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-                {t("catalog.madeInNepal")}
+            <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
+              {product.name_en}
+            </h1>
+            {(product.is_local_product || product.lowest_in_30_days) && (
+              // One quiet line of facts instead of a pile of badges.
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium text-stone-700">
+                {product.is_local_product && <span>{t("catalog.madeInNepal")}</span>}
+                {product.lowest_in_30_days && (
+                  <span className="inline-flex items-center gap-1 text-juniper-700">
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+                      <path
+                        d="M8 3v10m0 0 4-4m-4 4L4 9"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {t("catalog.lowestIn30Days")}
+                  </span>
+                )}
               </p>
             )}
           </div>
 
           {product.best_price_paisa != null ? (
-            <div className="space-y-1">
-              <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="text-3xl font-bold text-stone-900">
+            <div className="space-y-1.5">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="money font-display text-3xl font-semibold text-stone-900 sm:text-[2.6rem]">
                   {formatNpr(product.best_price_paisa, lang)}
                 </span>
                 {off != null && product.mrp_paisa != null && (
                   <>
-                    <s className="text-stone-500">{formatNpr(product.mrp_paisa, lang)}</s>
-                    <span className="font-medium text-brand-700">
+                    <span className="text-stone-500">
+                      {t("catalog.mrp")} <s>{formatNpr(product.mrp_paisa, lang)}</s>
+                    </span>
+                    <span className="font-semibold text-madder-700">
                       {t("catalog.percentOff", { percent: off })}
                     </span>
                   </>
                 )}
               </p>
               <p className="text-sm text-stone-600">{t("catalog.landedNote")}</p>
-              {product.lowest_in_30_days && (
-                <p className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-900">
-                  <span aria-hidden="true">↓</span> {t("catalog.lowestIn30Days")}
-                </p>
-              )}
             </div>
           ) : (
             <p className="text-stone-600">{t("catalog.unavailable")}</p>
           )}
 
           {best && (
-            <DeliverTo
-              district={district}
-              onChange={setDistrict}
-              estimate={estimates.data?.get(best.id)}
+            <BuyBox
               offer={best}
+              district={district}
+              onDistrict={setDistrict}
+              estimate={estimates.data?.get(best.id)}
             />
           )}
 
-          <div className="rounded-lg border border-stone-200 bg-white p-4">
-            <PriceHistoryChart points={product.price_history} />
-          </div>
+          <AboutItem product={product} />
         </div>
       </div>
 
-      <section aria-labelledby="offers-heading" className="space-y-3">
-        <h2 id="offers-heading" className="text-lg font-semibold">
-          {t("catalog.compareSellers", { count: offers.length })}
-        </h2>
-        {offers.length === 0 ? (
-          <p className="text-stone-600">{t("catalog.noOffers")}</p>
-        ) : (
-          <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-            {offers.map((offer, index) => (
-              <OfferRow
-                key={offer.id}
-                offer={offer}
-                best={index === 0}
-                estimate={estimates.data?.get(offer.id)}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
+        <section aria-labelledby="offers-heading" className="space-y-3">
+          <h2 id="offers-heading" className="text-2xl font-semibold">
+            {t("catalog.compareSellers", { count: offers.length })}
+          </h2>
+          {offers.length === 0 ? (
+            <p className="text-stone-600">{t("catalog.noOffers")}</p>
+          ) : (
+            <>
+              <ul className="surface divide-y divide-stone-200">
+                {offers.map((offer, index) => (
+                  <OfferRow
+                    key={offer.id}
+                    offer={offer}
+                    best={index === 0}
+                    estimate={estimates.data?.get(offer.id)}
+                  />
+                ))}
+              </ul>
+              {offers.some((o) => o.seller_verified) && (
+                <p className="text-xs text-pretty text-stone-600">{t("catalog.verifiedNote")}</p>
+              )}
+            </>
+          )}
+        </section>
+
+        <div className="surface p-5">
+          <PriceHistoryChart points={product.price_history} />
+        </div>
+      </div>
     </article>
+  );
+}
+
+/**
+ * "About this item": colour and material, then the feature bullets (one per line of the
+ * description). They come from the source listing in English, so they are marked lang="en".
+ */
+function AboutItem({ product }: { product: ProductDetail }) {
+  const { t } = useTranslation();
+  const bullets = (product.description ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const facts = [
+    { label: t("catalog.colour"), value: product.colour },
+    { label: t("catalog.material"), value: product.material },
+  ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
+
+  if (bullets.length === 0 && facts.length === 0) return null;
+
+  return (
+    <section aria-labelledby="about-heading" className="space-y-3 border-t border-stone-200 pt-6">
+      <h2 id="about-heading" className="text-lg font-semibold text-stone-900">
+        {t("catalog.aboutItem")}
+      </h2>
+      {facts.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+          {facts.map((fact) => (
+            <Fragment key={fact.label}>
+              <dt className="text-stone-500">{fact.label}</dt>
+              <dd lang="en" className="text-stone-800">
+                {fact.value}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      {bullets.length > 0 && (
+        <ul
+          lang="en"
+          className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-400"
+        >
+          {bullets.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The best offer, right under the price. On phones its button rides in a bar fixed to the
+ * bottom of the screen, where a thumb reaches it; wider screens keep it in place.
+ */
+function BuyBox({
+  offer,
+  district,
+  onDistrict,
+  estimate,
+}: {
+  offer: Offer;
+  district: string;
+  onDistrict: (district: string) => void;
+  estimate: DeliveryEstimate | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const add = useAddToCart();
+  const [added, setAdded] = useState(false);
+  const inStock = offer.stock > 0;
+  const total = estimate ? offer.price_paisa + estimate.fee_paisa : offer.landed_price_paisa;
+
+  return (
+    // gap, not space-y: the live message below collapses when empty and must leave no margin.
+    <div className="surface flex flex-col gap-4 p-4 sm:p-5">
+      <p className="text-sm text-stone-700">
+        {t("catalog.bestOfferFrom")}{" "}
+        <span className="font-semibold text-stone-900">{offer.seller_name}</span>
+        {offer.seller_verified && (
+          <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
+        )}
+      </p>
+      <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
+      <div className="flex items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:bg-white max-sm:px-4 max-sm:py-3 max-sm:shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
+        <p className="min-w-0 flex-1 sm:hidden">
+          <span className="money block font-display text-xl font-semibold text-stone-900">
+            {formatNpr(total, lang)}
+          </span>
+          <span className="block truncate text-xs text-stone-600">{offer.seller_name}</span>
+        </p>
+        {added && !add.isError ? (
+          <Link to="/cart" className="btn-secondary max-sm:shrink-0 sm:w-full">
+            {t("cart.view")}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled={!inStock || add.isPending}
+            onClick={() => add.mutate({ offerId: offer.id }, { onSuccess: () => setAdded(true) })}
+            className="btn-primary max-sm:shrink-0 max-sm:px-6 sm:w-full"
+          >
+            {inStock ? (add.isPending ? t("cart.adding") : t("cart.add")) : t("catalog.outOfStock")}
+          </button>
+        )}
+      </div>
+      <p aria-live="polite" className="text-sm empty:hidden">
+        {added && !add.isError && <span className="text-juniper-700">{t("cart.added")}</span>}
+        {add.isError && <span className="text-red-700">{t(cartErrorKey(add.error))}</span>}
+      </p>
+    </div>
   );
 }
 
@@ -185,7 +326,7 @@ function DeliverTo({
   const id = useId();
 
   return (
-    <div className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+    <div className="space-y-1.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={id} className="font-medium text-stone-800">
           {t("delivery.deliverTo")}
@@ -195,7 +336,7 @@ function DeliverTo({
           value={district}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t("delivery.chooseDistrict")}
-          className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-1"
+          className="field min-w-0 flex-1 text-[0.95rem]"
         />
       </div>
       <p className="text-stone-700" aria-live="polite">
@@ -246,12 +387,12 @@ function OfferRow({
   const inStock = offer.stock > 0;
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 p-4">
+    <li className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
       <div className="space-y-0.5">
         <p className="font-medium">
           {offer.seller_name}
           {offer.seller_verified && (
-            <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">
+            <span className="ml-2 text-xs font-medium text-stone-500">
               {t("catalog.verifiedSeller")}
             </span>
           )}
@@ -278,26 +419,28 @@ function OfferRow({
       <div className="flex items-center gap-4">
         <div className="text-right">
           {/* With a district chosen, the total uses that area's delivery fee. */}
-          <p className="font-semibold">
+          <p className="money font-semibold">
             {formatNpr(
               estimate ? offer.price_paisa + estimate.fee_paisa : offer.landed_price_paisa,
               lang,
             )}
           </p>
-          {best && <p className="text-xs font-medium text-brand-700">{t("catalog.bestPrice")}</p>}
+          {best && (
+            <p className="text-xs font-semibold text-juniper-700">{t("catalog.bestPrice")}</p>
+          )}
         </div>
         <button
           type="button"
           disabled={!inStock || add.isPending}
           onClick={() => add.mutate({ offerId: offer.id }, { onSuccess: () => setAdded(true) })}
-          className="rounded-md bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+          className="btn-secondary"
         >
           {add.isPending ? t("cart.adding") : t("cart.add")}
         </button>
       </div>
       <p aria-live="polite" className="w-full text-sm empty:hidden">
         {added && !add.isError && (
-          <span className="text-brand-800">
+          <span className="text-juniper-700">
             {t("cart.added")}{" "}
             <Link to="/cart" className="font-medium underline">
               {t("cart.view")}

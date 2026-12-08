@@ -23,8 +23,13 @@ export function formatNumber(value: number, language: string = "en"): string {
   return COUNT_FORMATTERS[language.startsWith("ne") ? "ne" : "en"].format(value);
 }
 
-/** Percentage saved against the listed MRP, rounded down; null when there is no saving. */
+/** Savings smaller than this are noise, not a deal, so they are not shown as a discount. */
+export const MIN_DISCOUNT_PERCENT = 5;
+
+/** Percentage saved against the listed MRP, rounded down; null when there is no saving worth
+ *  showing (below MIN_DISCOUNT_PERCENT). */
 export function discountPercent(pricePaisa: number, mrpPaisa: number | null | undefined) {
   if (!mrpPaisa || pricePaisa >= mrpPaisa) return null;
-  return Math.floor(((mrpPaisa - pricePaisa) / mrpPaisa) * 100);
+  const percent = Math.floor(((mrpPaisa - pricePaisa) / mrpPaisa) * 100);
+  return percent >= MIN_DISCOUNT_PERCENT ? percent : null;
 }

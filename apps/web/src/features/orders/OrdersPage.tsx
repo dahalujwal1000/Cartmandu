@@ -22,19 +22,24 @@ export function OrdersPage() {
   return (
     <div className="space-y-5">
       {placed && (
-        <div
-          role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-900"
-        >
-          <p className="font-semibold">{t("orders.placed", { number: placed })}</p>
-          {params.get("method") === "cod" && (
-            <p className="mt-1 text-sm">{t("orders.placedCod")}</p>
-          )}
+        <div role="status" className="overflow-hidden rounded-2xl bg-brand-900 text-white">
+          <div className="px-5 py-5 sm:px-7 sm:py-6">
+            <p className="font-display text-2xl font-semibold text-balance">
+              {t("orders.placed", { number: placed })}
+            </p>
+            {params.get("method") === "cod" && (
+              <p className="mt-1 text-brand-100">{t("orders.placedCod")}</p>
+            )}
+          </div>
+          {/* The buyer learns about the code now, not when the rider is already at the door. */}
+          <p className="border-t border-brand-800 bg-brand-950/40 px-5 py-3.5 text-sm text-pretty text-brass-100 sm:px-7">
+            {t("orders.codeComing")}
+          </p>
         </div>
       )}
 
       <div>
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
           {isGuest ? t("orders.guestTitle") : t("orders.title")}
         </h1>
         {isGuest && <p className="mt-1 text-sm text-stone-600">{t("orders.guestNote")}</p>}
@@ -42,8 +47,8 @@ export function OrdersPage() {
 
       {orders.isPending ? (
         <div aria-busy="true" className="space-y-3">
-          <div className="h-24 animate-pulse rounded-lg bg-stone-200" />
-          <div className="h-24 animate-pulse rounded-lg bg-stone-200" />
+          <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
+          <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
           <p className="sr-only">{t("common.loading")}</p>
         </div>
       ) : orders.isError ? (
@@ -51,12 +56,9 @@ export function OrdersPage() {
           {t(cartErrorKey(orders.error))}
         </p>
       ) : items.length === 0 ? (
-        <div className="space-y-4 py-8 text-center">
+        <div className="surface space-y-4 px-6 py-10 text-center">
           <p className="text-stone-600">{t("orders.empty")}</p>
-          <Link
-            to="/products"
-            className="inline-block rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-900"
-          >
+          <Link to="/products" className="btn-primary">
             {t("orders.startShopping")}
           </Link>
         </div>
@@ -74,7 +76,7 @@ export function OrdersPage() {
             type="button"
             disabled={orders.isFetchingNextPage}
             onClick={() => void orders.fetchNextPage()}
-            className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium hover:border-stone-400 disabled:opacity-60"
+            className="btn-secondary px-6"
           >
             {t("orders.loadMore")}
           </button>
@@ -89,15 +91,16 @@ function OrderRow({ order }: { order: OrderSummary }) {
   const lang = i18n.language;
 
   return (
-    <li className="relative flex gap-4 rounded-lg border border-stone-200 bg-white p-4 hover:border-stone-300 focus-within:ring-2 focus-within:ring-brand-600">
+    <li className="surface relative flex gap-4 p-4 transition-colors hover:border-stone-300 focus-within:ring-2 focus-within:ring-brand-600 sm:p-5">
       <ProductImage
         image={order.first_item?.image ?? null}
         size="thumb"
-        className="h-16 w-16 shrink-0 rounded-md"
+        className="h-16 w-16 shrink-0 rounded-lg"
       />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="font-semibold">
+          {/* nowrap: an order number must never break at its hyphens. */}
+          <h2 className="font-sans font-semibold tracking-normal whitespace-nowrap">
             {/* The whole row is clickable through this link's ::after overlay. */}
             <Link
               to={`/orders/${order.id}`}

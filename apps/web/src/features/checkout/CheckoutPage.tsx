@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import type { AddressInput, Cart, CheckoutQuote, PlaceOrderRequest } from "../../api/client";
+import { MoneyThread } from "../../components/MoneyThread";
 import { formatDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
@@ -70,15 +71,15 @@ export function CheckoutPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("checkout.title")}</h1>
+      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+        {t("checkout.title")}
+      </h1>
+      <PhoneSummary cart={cart.data} quote={quote.data} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">
-          <section
-            aria-labelledby="address-heading"
-            className="space-y-4 rounded-lg border border-stone-200 bg-white p-4"
-          >
-            <h2 id="address-heading" className="text-lg font-semibold">
+          <section aria-labelledby="address-heading" className="surface space-y-4 p-4 sm:p-6">
+            <h2 id="address-heading" className="text-xl font-semibold">
               {t("checkout.addressStep")}
             </h2>
 
@@ -88,7 +89,7 @@ export function CheckoutPage() {
                 <Link
                   to="/login"
                   state={{ from: "/checkout" }}
-                  className="text-brand-700 underline"
+                  className="font-medium text-brand-700 underline"
                 >
                   {t("checkout.signIn")}
                 </Link>
@@ -101,8 +102,10 @@ export function CheckoutPage() {
                 {saved.map((address) => (
                   <label
                     key={address.id}
-                    className={`flex cursor-pointer gap-3 rounded-md border p-3 ${
-                      mode === address.id ? "border-brand-600 bg-brand-50" : "border-stone-200"
+                    className={`flex cursor-pointer gap-3 rounded-lg border p-3.5 ${
+                      mode === address.id
+                        ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600"
+                        : "border-stone-200 hover:border-stone-300"
                     }`}
                   >
                     <input
@@ -127,8 +130,10 @@ export function CheckoutPage() {
                   </label>
                 ))}
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 ${
-                    mode === NEW ? "border-brand-600 bg-brand-50" : "border-stone-200"
+                  className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border p-3.5 ${
+                    mode === NEW
+                      ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600"
+                      : "border-stone-200 hover:border-stone-300"
                   }`}
                 >
                   <input
@@ -154,7 +159,7 @@ export function CheckoutPage() {
                 onEdit={() => quote.data && quote.reset()}
                 extra={
                   isBuyer && (
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className="flex min-h-11 items-center gap-2.5 text-sm">
                       <input
                         type="checkbox"
                         checked={saveNew}
@@ -170,14 +175,14 @@ export function CheckoutPage() {
                 type="button"
                 disabled={quote.isPending}
                 onClick={() => quote.mutate({ address_id: mode })}
-                className="rounded-md bg-brand-700 px-5 py-2 font-medium text-white hover:bg-brand-900 disabled:opacity-60 max-sm:w-full"
+                className="btn-primary px-6 max-sm:w-full"
               >
                 {t("checkout.continue")}
               </button>
             )}
 
             {error && (
-              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
                 {t(cartErrorKey(error))}
               </p>
             )}
@@ -192,33 +197,83 @@ export function CheckoutPage() {
             />
           )}
         </div>
-        <OrderAside cart={cart.data} />
+        <OrderAside cart={cart.data} quote={quote.data} />
       </div>
     </div>
   );
 }
 
 /** What is being bought, beside the steps on wide screens. Delivery is priced at review. */
-function OrderAside({ cart }: { cart: Cart }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
+function OrderAside({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefined }) {
+  const { t } = useTranslation();
   const items = cart.groups.flatMap((group) => group.items);
 
   return (
     <aside
       aria-labelledby="order-heading"
-      className="hidden space-y-3 rounded-lg border border-stone-200 bg-white p-4 lg:sticky lg:top-4 lg:block"
+      className="surface hidden space-y-3 p-5 lg:sticky lg:top-6 lg:block"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="order-heading" className="font-semibold">
+        <h2 id="order-heading" className="text-lg font-semibold">
           {t("cart.summary")}
         </h2>
-        <Link to="/cart" className="text-sm text-brand-700 hover:underline">
+        <Link to="/cart" className="text-sm font-medium text-brand-700 hover:underline">
           {t("checkout.editCart")}
         </Link>
       </div>
-      <ul className="space-y-2 text-sm">
-        {items.map((item) => (
+      <SummaryItems cart={cart} />
+      <SummaryTotals cart={cart} quote={quote} />
+      {items.length > 0 && !quote && (
+        <p className="text-xs text-stone-600">{t("checkout.deliveryAtReview")}</p>
+      )}
+    </aside>
+  );
+}
+
+/** Phones: the total stays in view at the top, with the items one tap away. */
+function PhoneSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefined }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  return (
+    <details className="surface group lg:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="font-medium">
+          {t("cart.summary")}{" "}
+          <span className="text-sm font-normal text-stone-600">
+            {t("cart.itemCount", { count: cart.item_count })}
+          </span>
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="money font-display text-lg font-semibold">
+            {formatNpr(quote ? quote.total_paisa : cart.subtotal_paisa, lang)}
+          </span>
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4 text-stone-500 transition-transform group-open:rotate-180"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </span>
+      </summary>
+      <div className="space-y-3 border-t border-stone-200 px-4 py-3">
+        <SummaryItems cart={cart} />
+        <SummaryTotals cart={cart} quote={quote} />
+        {!quote && <p className="text-xs text-stone-600">{t("checkout.deliveryAtReview")}</p>}
+      </div>
+    </details>
+  );
+}
+
+function SummaryItems({ cart }: { cart: Cart }) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
+  return (
+    <ul className="space-y-2 text-sm">
+      {cart.groups
+        .flatMap((group) => group.items)
+        .map((item) => (
           <li key={item.id} className="flex justify-between gap-3">
             <span className="min-w-0 text-stone-700">
               <span className="line-clamp-2">{item.name_en}</span>
@@ -227,13 +282,32 @@ function OrderAside({ cart }: { cart: Cart }) {
             <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
           </li>
         ))}
-      </ul>
-      <div className="flex justify-between border-t border-stone-200 pt-2 text-sm font-medium">
-        <span>{t("cart.subtotal")}</span>
-        <span className="money">{formatNpr(cart.subtotal_paisa, lang)}</span>
+    </ul>
+  );
+}
+
+function SummaryTotals({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefined }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  return (
+    <dl className="space-y-1.5 border-t border-stone-200 pt-2.5 text-sm [&_dd]:money">
+      <div className="flex justify-between">
+        <dt>{t("cart.subtotal")}</dt>
+        <dd>{formatNpr(quote ? quote.subtotal_paisa : cart.subtotal_paisa, lang)}</dd>
       </div>
-      <p className="text-xs text-stone-500">{t("checkout.deliveryAtReview")}</p>
-    </aside>
+      {quote && (
+        <>
+          <div className="flex justify-between">
+            <dt>{t("cart.delivery")}</dt>
+            <dd>{formatNpr(quote.delivery_fee_paisa, lang)}</dd>
+          </div>
+          <div className="flex justify-between text-base font-semibold">
+            <dt>{t("cart.total")}</dt>
+            <dd>{formatNpr(quote.total_paisa, lang)}</dd>
+          </div>
+        </>
+      )}
+    </dl>
   );
 }
 
@@ -242,10 +316,65 @@ function Notice({ text, link, linkText }: { text: string; link?: string; linkTex
     <div className="mx-auto max-w-md space-y-3 py-10 text-center">
       <p>{text}</p>
       {link && (
-        <Link to={link} className="text-brand-700 underline">
+        <Link to={link} className="btn-secondary">
           {linkText}
         </Link>
       )}
+    </div>
+  );
+}
+
+/** Before the buyer commits: where their money goes next, on the money thread. */
+function WhatNext({ method, total }: { method: string; total: number }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const cod = method === "cod";
+  return (
+    <div className="-mx-4 border-y border-brass-200 bg-brass-50 px-4 py-5 sm:-mx-6 sm:px-6">
+      <h3 className="font-display text-lg font-semibold text-brass-900">
+        {t("checkout.next.title")}
+      </h3>
+      <MoneyThread
+        current={-1}
+        className="mt-4"
+        steps={
+          cod
+            ? [
+                {
+                  key: "place",
+                  label: t("checkout.next.place"),
+                  detail: t("checkout.next.codPlace"),
+                },
+                {
+                  key: "door",
+                  label: t("checkout.next.door"),
+                  detail: t("checkout.next.doorDetail"),
+                },
+                {
+                  key: "code",
+                  label: t("checkout.next.code"),
+                  detail: t("checkout.next.codCode", { amount: formatNpr(total, lang) }),
+                },
+              ]
+            : [
+                {
+                  key: "place",
+                  label: t("checkout.next.pay"),
+                  detail: t("checkout.next.prepaidPay"),
+                },
+                {
+                  key: "door",
+                  label: t("checkout.next.door"),
+                  detail: t("checkout.next.doorDetail"),
+                },
+                {
+                  key: "code",
+                  label: t("checkout.next.code"),
+                  detail: t("checkout.next.prepaidCode"),
+                },
+              ]
+        }
+      />
     </div>
   );
 }
@@ -281,30 +410,43 @@ function Review({
   const gateways = quote.payment_options.filter((o) => o.method !== "cod" && o.available);
   const [depositMethod, setDepositMethod] = useState(gateways[0]?.method ?? "");
   const needsDeposit = method === "cod" && deposit > 0;
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // A new quote means the buyer just pressed Continue: bring the review into view (on a phone
+  // it is below the whole address form) and move focus to it for keyboard and screen readers.
+  useEffect(() => {
+    const el = heading.current;
+    if (!el) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
+    el.focus({ preventScroll: true });
+  }, []);
 
   return (
-    <section
-      aria-labelledby="review-heading"
-      className="space-y-5 rounded-lg border border-stone-200 bg-white p-4"
-    >
-      <h2 id="review-heading" className="text-lg font-semibold">
+    <section aria-labelledby="review-heading" className="surface scroll-mt-4 space-y-6 p-4 sm:p-6">
+      <h2
+        id="review-heading"
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-mt-4 text-xl font-semibold focus:outline-none"
+      >
         {t("checkout.reviewStep")}
       </h2>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium text-stone-600">{t("checkout.deliveringTo")}</h3>
+        <h3 className="text-sm font-semibold text-stone-600">{t("checkout.deliveringTo")}</h3>
         <AddressSummary address={quote.address} />
         <QualityHints flags={quote.address.quality_flags} />
       </div>
 
-      <ol className="space-y-3">
+      <ol className="divide-y divide-stone-200 border-y border-stone-200">
         {quote.shipments.map((shipment, index) => (
-          <li key={shipment.seller_id} className="rounded-md border border-stone-200 p-3">
+          <li key={shipment.seller_id} className="py-3.5">
             <p className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-medium">
                 {t("checkout.shipment", { n: index + 1, seller: shipment.seller_name })}
               </span>
-              <span className="text-sm text-brand-800">
+              <span className="text-sm font-medium text-juniper-700">
                 {shipment.earliest_date === shipment.latest_date
                   ? t("checkout.arrivesOn", { date: formatDay(shipment.earliest_date, lang) })
                   : t("checkout.arrivesBetween", {
@@ -338,14 +480,18 @@ function Review({
       </ol>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-stone-600">{t("checkout.paymentStep")}</legend>
+        <legend className="mb-2 text-sm font-semibold text-stone-600">
+          {t("checkout.paymentStep")}
+        </legend>
         {quote.payment_options.map((option) => (
           <label
             key={option.method}
-            className={`flex items-center gap-3 rounded-md border p-3 text-sm ${
-              option.available
-                ? "cursor-pointer border-stone-200"
-                : "border-stone-100 text-stone-500"
+            className={`flex min-h-13 items-center gap-3 rounded-lg border px-3.5 py-3 ${
+              !option.available
+                ? "border-stone-200 bg-stone-50 text-stone-500"
+                : method === option.method
+                  ? "cursor-pointer border-brand-600 bg-brand-50 ring-1 ring-brand-600"
+                  : "cursor-pointer border-stone-200 hover:border-stone-300"
             }`}
           >
             <input
@@ -356,12 +502,14 @@ function Review({
               checked={method === option.method}
               onChange={() => setMethod(option.method)}
             />
-            <span className="flex-1 font-medium">{t(`checkout.payment.${option.method}`)}</span>
-            {option.reason && <span className="text-xs">{t(REASON_KEYS[option.reason])}</span>}
+            <span className="flex-1 font-semibold">{t(`checkout.payment.${option.method}`)}</span>
+            {option.reason && (
+              <span className="text-right text-xs">{t(REASON_KEYS[option.reason])}</span>
+            )}
           </label>
         ))}
         {needsDeposit && (
-          <div className="space-y-2 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+          <div className="space-y-2 rounded-lg border border-brass-200 bg-brass-50 p-3.5 text-sm text-brass-900">
             <p>
               {t("checkout.depositNote", {
                 deposit: formatNpr(deposit, lang),
@@ -373,7 +521,7 @@ function Review({
               <select
                 value={depositMethod}
                 onChange={(e) => setDepositMethod(e.target.value)}
-                className="rounded-md border border-stone-300 bg-white px-2 py-1"
+                className="field w-auto"
               >
                 {gateways.map((g) => (
                   <option key={g.method} value={g.method}>
@@ -395,21 +543,29 @@ function Review({
           <dt>{t("cart.delivery")}</dt>
           <dd>{formatNpr(quote.delivery_fee_paisa, lang)}</dd>
         </div>
-        <div className="flex justify-between text-base font-semibold">
+        <div className="flex items-baseline justify-between pt-1 text-lg font-semibold">
           <dt>{t("cart.total")}</dt>
-          <dd>{formatNpr(quote.total_paisa, lang)}</dd>
+          <dd className="font-display text-2xl">{formatNpr(quote.total_paisa, lang)}</dd>
         </div>
       </dl>
+
+      {method && (
+        <WhatNext method={method} total={quote.total_paisa - (needsDeposit ? deposit : 0)} />
+      )}
 
       <div className="space-y-2">
         {place.error && (
           <div
             role="alert"
-            className="space-y-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800"
+            className="space-y-2 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800"
           >
             <p>{t(cartErrorKey(place.error))}</p>
             {cartErrorKey(place.error) === "checkout.errors.priceChanged" && (
-              <button type="button" onClick={onRequote} className="font-medium underline">
+              <button
+                type="button"
+                onClick={onRequote}
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
                 {t("checkout.continue")}
               </button>
             )}
@@ -445,11 +601,22 @@ function Review({
               },
             )
           }
-          className="w-full rounded-md bg-brand-700 px-4 py-2.5 font-medium text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-primary min-h-13 w-full text-base"
         >
-          {place.isPending ? t("checkout.placing") : t("checkout.placeOrder")}
+          {place.isPending ? (
+            t("checkout.placing")
+          ) : (
+            <>
+              {t("checkout.placeOrder")}
+              {/* The amount rides on the button for sighted buyers; the total row above names
+                  it for everyone, so the button's accessible name stays "Place order". */}
+              <span aria-hidden="true" className="money font-normal opacity-85">
+                · {formatNpr(quote.total_paisa, lang)}
+              </span>
+            </>
+          )}
         </button>
-        <p id="place-order-note" className="text-center text-xs text-stone-600">
+        <p id="place-order-note" className="text-center text-sm text-pretty text-stone-600">
           {needsDeposit
             ? null
             : method === "cod"

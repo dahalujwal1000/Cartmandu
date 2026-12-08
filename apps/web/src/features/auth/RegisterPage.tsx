@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { FormField } from "../../components/FormField";
 import { useRegister } from "./api";
@@ -20,7 +20,12 @@ export function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const register = useRegister();
-  const [form, setForm] = useState<RegisterForm>(EMPTY);
+  // "Sell on Cartmandu" links here with ?as=seller, so the seller form is already chosen.
+  const [params] = useSearchParams();
+  const [form, setForm] = useState<RegisterForm>(() => ({
+    ...EMPTY,
+    role: params.get("as") === "seller" ? "seller" : "buyer",
+  }));
   const [errors, setErrors] = useState<FieldErrors<RegisterForm>>({});
   const isSeller = form.role === "seller";
 
@@ -42,16 +47,16 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-6">
-      <h1 className="text-2xl font-bold">{t("auth.register.title")}</h1>
-      <form noValidate onSubmit={onSubmit} className="space-y-4">
+    <div className="mx-auto max-w-sm space-y-6 sm:pt-6">
+      <h1 className="text-[1.85rem] leading-tight font-semibold">{t("auth.register.title")}</h1>
+      <form noValidate onSubmit={onSubmit} className="surface space-y-4 p-5 sm:p-6">
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("auth.fields.accountType")}</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["buyer", "seller"] as const).map((role) => (
               <label
                 key={role}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-stone-300 bg-white px-3 py-2 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50"
+                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-stone-300 bg-white px-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:ring-1 has-[:checked]:ring-brand-600"
               >
                 <input
                   type="radio"
@@ -110,21 +115,17 @@ export function RegisterPage() {
           </>
         )}
         {register.isError && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
             {t(authErrorKey(register.error))}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={register.isPending}
-          className="w-full rounded-md bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-900 disabled:opacity-60"
-        >
+        <button type="submit" disabled={register.isPending} className="btn-primary w-full">
           {register.isPending ? t("auth.register.submitting") : t("auth.register.submit")}
         </button>
       </form>
-      <p className="text-sm">
+      <p className="text-sm text-stone-700">
         {t("auth.register.haveAccount")}{" "}
-        <Link to="/login" className="text-brand-700 underline">
+        <Link to="/login" className="font-semibold text-brand-700 underline">
           {t("auth.login.link")}
         </Link>
       </p>

@@ -14,17 +14,19 @@ export function AccountPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">{t("account.title")}</h1>
+        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+          {t("account.title")}
+        </h1>
         <button
           type="button"
           disabled={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/") })}
-          className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:border-stone-400 hover:text-stone-900 disabled:opacity-60"
+          className="btn-secondary"
         >
           {t("auth.logout")}
         </button>
       </div>
-      <dl className="grid gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:grid-cols-2">
+      <dl className="surface grid gap-4 p-5 sm:grid-cols-2">
         <div>
           <dt className="text-sm text-stone-500">{t("auth.fields.fullName")}</dt>
           <dd className="font-medium">{user.full_name}</dd>
@@ -39,7 +41,7 @@ export function AccountPage() {
         </div>
       </dl>
       {user.seller_profile && (
-        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="font-semibold">{user.seller_profile.business_name}</h2>
           <p className="mt-1 text-sm">
             {t(`account.sellerStatus.${user.seller_profile.verification_status}`)}
@@ -55,7 +57,7 @@ export function AccountPage() {
       {user.role === "buyer" && (
         <Link
           to="/orders"
-          className="flex items-center justify-between gap-4 rounded-lg border border-stone-200 bg-white p-4 hover:border-brand-600"
+          className="surface flex items-center justify-between gap-4 p-5 transition-colors hover:border-brand-600"
         >
           <span>
             <span className="block font-semibold">{t("account.myOrders")}</span>
@@ -70,10 +72,7 @@ export function AccountPage() {
 
 function WorkCard({ to, title, body }: { to: string; title: string; body: string }) {
   return (
-    <Link
-      to={to}
-      className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-brand-600"
-    >
+    <Link to={to} className="surface block p-5 transition-colors hover:border-brand-600">
       <span className="block font-semibold">{title}</span>
       <span className="block text-sm text-stone-600">{body}</span>
     </Link>

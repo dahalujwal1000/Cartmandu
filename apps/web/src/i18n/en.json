@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Cartmandu",
-    "tagline": "Shop from many sellers. Pay only when your order reaches you."
+    "tagline": "Many sellers, one marketplace. The seller is paid only after you confirm delivery.",
+    "demoNote": "A final-year project demo. No real money moves, delivery codes go to a test log rather than a real phone, and every seller and product is sample data."
   },
   "language": {
     "label": "Language",
@@ -9,13 +10,35 @@
     "ne": "नेपाली"
   },
   "home": {
-    "trust": {
-      "escrowTitle": "Payment held safely",
-      "escrowBody": "Your money is released to the seller only after you confirm delivery with an OTP.",
-      "paymentTitle": "Pay your way",
-      "paymentBody": "Cash on delivery, eSewa or Khalti.",
-      "addressTitle": "Addresses that work here",
-      "addressBody": "Describe your Tole, ward and nearest landmark so riders can find you."
+    "headline": "Sellers get paid only when it <accent>reaches you.</accent>",
+    "lede": "Shop from many sellers in one place, from electronics to groceries.",
+    "browseAll": "Browse all",
+    "howTitle": "How every order works",
+    "steps": {
+      "order": "You order",
+      "orderDetail": "Choose how to pay at checkout.",
+      "door": "The rider reaches your door",
+      "doorDetail": "Keep your code until the parcel is in your hands.",
+      "code": "You give the 6-digit code",
+      "codeDetail": "Only then is the seller paid.",
+      "exampleCode": "Example delivery code"
+    },
+    "startersTitle": "Try:",
+    "startersLabel": "Places to start",
+    "starters": {
+      "shoes": "Shoes",
+      "electronics": "Electronics",
+      "groceries": "Groceries",
+      "home": "Home & kitchen"
+    },
+    "promisesLabel": "Why shop on Cartmandu",
+    "promises": {
+      "held": "Payment held safely",
+      "heldDetail": "Sellers are paid only after you confirm delivery.",
+      "delivery": "Delivery price up front",
+      "deliveryDetail": "See the total for your district on every product.",
+      "compare": "Compare sellers on one page",
+      "compareDetail": "Same product, every seller, side by side."
     }
   },
   "status": {
@@ -152,7 +175,16 @@
     "inStock_one": "{{count}} left",
     "inStock_other": "{{count}} in stock",
     "bestPrice": "Best price",
-    "categoryNotFound": "This category does not exist."
+    "categoryNotFound": "This category does not exist.",
+    "mrp": "MRP",
+    "verifiedNote": "Verified means the seller's business details, such as their PAN/VAT number, are on record and approved.",
+    "bestOfferFrom": "Best offer from",
+    "priceFilter": "Price",
+    "results": "Products",
+    "seeAll": "See all products",
+    "aboutItem": "About this item",
+    "colour": "Colour",
+    "material": "Material"
   },
   "search": {
     "label": "Search products",
@@ -164,7 +196,8 @@
     "count_other": "{{count}} suggestions",
     "resultsFor": "Results for “{{q}}”",
     "noResults": "No products found for “{{q}}”. Try another word or spelling.",
-    "partialMatch": "No product matched every word, so these match some of them."
+    "partialMatch": "No product matched every word, so these match some of them.",
+    "heroPlaceholder": "Shoes, juta, जुत्ता…"
   },
   "cart": {
     "title": "Your cart",
@@ -303,7 +336,19 @@
     "codNote": "You pay in cash when the order arrives.",
     "prepaidNote": "You will be sent to {{method}} to pay. The money is held until you confirm delivery.",
     "depositNote": "This order needs a deposit of {{deposit}}, paid online now. You pay the remaining {{rest}} in cash on delivery.",
-    "depositWith": "Pay the deposit with"
+    "depositWith": "Pay the deposit with",
+    "next": {
+      "title": "What happens next",
+      "place": "You place the order",
+      "codPlace": "The seller packs and ships it.",
+      "door": "The rider arrives",
+      "doorDetail": "We send a 6-digit code to your phone.",
+      "code": "You give the code",
+      "codCode": "Pay {{amount}} in cash, then give the code. Only then is the seller paid.",
+      "pay": "You pay now",
+      "prepaidPay": "Cartmandu holds the money. The seller does not get it yet.",
+      "prepaidCode": "Give the code once the parcel is in your hands. Only then is the seller paid."
+    }
   },
   "orders": {
     "title": "My orders",
@@ -372,7 +417,12 @@
     },
     "deposit": "Deposit paid online",
     "cashDue": "Cash to pay on delivery",
-    "atDoorNote": "Your rider is at the door. Give them the 6-digit code we sent to your phone. Never share it before the parcel is in your hands."
+    "atDoorNote": "Give them the 6-digit code we sent to your phone, but only once the parcel is in your hands.",
+    "codeComing": "When the rider reaches you, we send a 6-digit code to your phone. Give it only once the parcel is in your hands.",
+    "atDoorTitle": "Your rider is at the door",
+    "atDoorCash": "Pay {{amount}} in cash",
+    "moneyReleased": "Delivery confirmed with your code. The seller's payment is released.",
+    "cashOnArrival": "Pay {{amount}} in cash when it arrives."
   },
   "rider": {
     "nav": "Deliveries",
@@ -421,7 +471,9 @@
       "expired": "The code has expired. Send the buyer a new one.",
       "locked": "Too many wrong codes. The order is passed to an admin.",
       "cash": "Tick the box once you have collected the cash."
-    }
+    },
+    "confirmNeedsCash": "Enter the 6-digit code and tick the cash box to confirm.",
+    "confirmNeedsCode": "Enter the buyer's 6-digit code to confirm."
   },
   "seller": {
     "nav": "Orders",
@@ -436,5 +488,13 @@
     "errors": {
       "noRider": "No rider is available right now. Try again later."
     }
+  },
+  "footer": {
+    "label": "More of Cartmandu",
+    "shop": "Shop",
+    "account": "Your account",
+    "sell": "Sell on Cartmandu",
+    "credits": "Photos: illustrative ones from <unsplash>Unsplash</unsplash>; product photos from <abo>Amazon Berkeley Objects</abo> (<license>CC BY 4.0</license>).",
+    "project": "Bachelor of Information Technology (Honours), Lincoln University College."
   }
 }

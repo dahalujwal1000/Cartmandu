@@ -107,7 +107,34 @@ describe("header cart link", () => {
   });
 });
 
+/** A seller's row in the "Compare sellers" list (the buy box above it also names the best seller). */
+async function offerRow(seller: string) {
+  const list = await screen.findByRole("region", { name: /^Compare \d+ sellers$/ });
+  return within(list).getByText(seller).closest("li") as HTMLElement;
+}
+
 describe("product page", () => {
+  it("adds the best offer from the buy box under the price", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/products/shoe-1": () => json(DETAIL),
+      "POST /api/v1/cart/items": () => json(cartWith([item({ quantity: 1 })]), 201),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/products/shoe-1");
+    const buyBox = (await screen.findByText("Best offer from")).closest("div") as HTMLElement;
+    expect(buyBox).toHaveTextContent("Patan Mart");
+    await user.click(within(buyBox).getByRole("button", { name: "Add to cart" }));
+
+    expect(await within(buyBox).findByText("Added to your cart.")).toBeInTheDocument();
+    expect(within(buyBox).getByRole("link", { name: "View cart" })).toHaveAttribute(
+      "href",
+      "/cart",
+    );
+    const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/cart/items"));
+    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 1 });
+  });
+
   it("adds an offer to the cart and updates the header", async () => {
     const { requests } = mockApi({
       "GET /api/v1/products/shoe-1": () => json(DETAIL),
@@ -116,7 +143,7 @@ describe("product page", () => {
     const user = userEvent.setup();
 
     renderApp("/products/shoe-1");
-    const row = (await screen.findByText("Patan Mart")).closest("li") as HTMLElement;
+    const row = await offerRow("Patan Mart");
     await user.click(within(row).getByRole("button", { name: "Add to cart" }));
 
     expect(await within(row).findByText("Added to your cart.")).toBeInTheDocument();
@@ -130,7 +157,7 @@ describe("product page", () => {
     mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
 
     renderApp("/products/shoe-1");
-    const row = (await screen.findByText("Empty Pasal")).closest("li") as HTMLElement;
+    const row = await offerRow("Empty Pasal");
 
     expect(within(row).getByRole("button", { name: "Add to cart" })).toBeDisabled();
   });
@@ -143,7 +170,7 @@ describe("product page", () => {
     const user = userEvent.setup();
 
     renderApp("/products/shoe-1");
-    const row = (await screen.findByText("Patan Mart")).closest("li") as HTMLElement;
+    const row = await offerRow("Patan Mart");
     await user.click(within(row).getByRole("button", { name: "Add to cart" }));
 
     expect(await within(row).findByText("Not enough stock for that quantity.")).toBeInTheDocument();
@@ -174,7 +201,7 @@ describe("product page", () => {
     await waitFor(() => expect(within(picker).getByRole("option", { name: "Kaski" })).toBeTruthy());
     await user.selectOptions(picker, "Kaski");
 
-    const row = screen.getByText("Patan Mart").closest("li") as HTMLElement;
+    const row = await offerRow("Patan Mart");
     expect(
       await within(row).findByText("Delivery in 3–4 days · Rs. 50 delivery · Cash on delivery"),
     ).toBeInTheDocument();

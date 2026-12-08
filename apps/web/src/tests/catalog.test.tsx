@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -73,6 +73,8 @@ const DETAIL = {
   name_ne: "जुत्ता",
   brand: "Goldstar",
   description: null,
+  colour: null,
+  material: null,
   category: { slug: "mens-fashion-footwear", name_en: "Footwear", name_ne: null },
   parent_category: { slug: "mens-fashion", name_en: "Men's Fashion", name_ne: "पुरुष फेसन" },
   mrp_paisa: 300000,
@@ -106,6 +108,9 @@ describe("money formatting", () => {
     expect(discountPercent(250000, 300000)).toBe(16);
     expect(discountPercent(300000, 300000)).toBeNull();
     expect(discountPercent(300000, null)).toBeNull();
+    // Savings under 5% are noise, not a deal, so they are not called a discount.
+    expect(discountPercent(286000, 300000)).toBeNull(); // 4.6%
+    expect(discountPercent(285000, 300000)).toBe(5);
   });
 });
 
@@ -231,6 +236,60 @@ describe("product page", () => {
 
     const chart = screen.getByRole("figure");
     expect(within(chart).getByText("30-day high").nextSibling).toHaveTextContent("Rs. 2,800");
+    // No description, colour or material: no empty "About this item" section.
+    expect(screen.queryByRole("region", { name: "About this item" })).not.toBeInTheDocument();
+  });
+
+  it("shows the item's details and the dataset credit for an ABO product", async () => {
+    const photo = {
+      url: "/catalogue/abo/abc.webp",
+      thumb: "/catalogue/abo/abc-480.webp",
+      alt: "Symbol Men's Running Shoes",
+      credit_name: "Amazon.com",
+      credit_url: "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+      source: "abo",
+    };
+    mockApi({
+      "GET /api/v1/products/shoe-1": () =>
+        json({
+          ...DETAIL,
+          description: "Breathable mesh upper\nCushioned sole",
+          colour: "Navy",
+          material: "Mesh",
+          images: [photo],
+        }),
+    });
+
+    renderApp("/products/shoe-1");
+
+    const about = await screen.findByRole("region", { name: "About this item" });
+    expect(
+      within(about)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Breathable mesh upper", "Cushioned sole"]);
+    expect(within(about).getByText("Colour").nextSibling).toHaveTextContent("Navy");
+    expect(within(about).getByText("Material").nextSibling).toHaveTextContent("Mesh");
+    expect(screen.getByRole("img", { name: photo.alt })).toHaveAttribute("src", photo.url);
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "Amazon Berkeley Objects" }),
+    ).toHaveAttribute("href", photo.credit_url);
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "CC BY 4.0" }),
+    ).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+    // The photo shows the actual item, so it is not labelled as a stand-in.
+    expect(screen.queryByText(/Illustrative photo/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the placeholder when a photo fails to load", async () => {
+    mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
+
+    renderApp("/products/shoe-1");
+
+    fireEvent.error(await screen.findByRole("img", { name: "white running shoes" }));
+
+    expect(screen.getByRole("img", { name: "No photo yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "white running shoes" })).not.toBeInTheDocument();
   });
 
   it("hides the badge when the price has not dropped", async () => {

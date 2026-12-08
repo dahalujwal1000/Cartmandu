@@ -21,7 +21,7 @@ function PersonIcon() {
   );
 }
 
-/** The one place each role works from, linked in the header on wider screens. */
+/** The one place each role works from, linked in the header (always, for riders and sellers). */
 export const WORK_LINKS: Partial<Record<string, { to: string; label: string }>> = {
   buyer: { to: "/orders", label: "orders.nav" },
   seller: { to: "/seller/orders", label: "seller.nav" },
@@ -38,14 +38,21 @@ export function AccountMenu() {
 
   if (!user) {
     return (
-      <nav aria-label={t("auth.menu.label")} className="flex items-center gap-3 text-sm">
-        <Link to="/login" className="px-1 font-medium text-brand-700 hover:underline">
-          {t("auth.login.link")}
+      <nav aria-label={t("auth.menu.label")} className="flex items-center gap-1 text-[0.95rem]">
+        <Link
+          to="/login"
+          className="inline-flex min-h-11 items-center justify-center rounded-full font-medium text-white hover:bg-brand-800 max-sm:w-11 sm:rounded-lg sm:px-2.5"
+        >
+          {/* Phones show the person icon to keep the header on one row; the name stays. */}
+          <span className="sm:hidden">
+            <PersonIcon />
+          </span>
+          <span className="max-sm:sr-only">{t("auth.login.link")}</span>
         </Link>
         {/* Phones reach sign-up from the sign-in page; the header has no room for both. */}
         <Link
           to="/register"
-          className="hidden rounded-md bg-brand-700 px-3 py-1.5 font-medium text-white hover:bg-brand-900 sm:inline-block"
+          className="hidden min-h-10 items-center rounded-lg bg-stone-50 px-3.5 font-semibold text-brand-900 hover:bg-white sm:inline-flex"
         >
           {t("auth.register.link")}
         </Link>
@@ -54,12 +61,18 @@ export function AccountMenu() {
   }
 
   return (
-    <nav aria-label={t("auth.menu.label")} className="flex items-center gap-3 text-sm">
+    <nav
+      aria-label={t("auth.menu.label")}
+      className="flex items-center gap-1 text-[0.95rem] sm:gap-2"
+    >
       {WORK_LINKS[user.role] && (
         <NavLink
           to={WORK_LINKS[user.role]!.to}
           className={({ isActive }) =>
-            `hidden font-medium sm:inline ${isActive ? "text-brand-700" : "text-stone-700 hover:text-brand-700"}`
+            // Riders and sellers live on this link, so it stays visible on phones too.
+            `${user.role === "buyer" ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center rounded-md px-2 font-medium ${
+              isActive ? "text-brass-200" : "text-brand-100 hover:text-white"
+            }`
           }
         >
           {t(WORK_LINKS[user.role]!.label)}
@@ -70,8 +83,8 @@ export function AccountMenu() {
         to="/account"
         aria-label={user.full_name}
         className={({ isActive }) =>
-          `inline-flex h-9 items-center justify-center rounded-full max-sm:w-9 hover:bg-stone-100 sm:rounded-md sm:px-2 ${
-            isActive ? "text-brand-700" : "text-stone-800"
+          `inline-flex h-11 items-center justify-center rounded-full max-sm:w-11 hover:bg-brand-800 sm:rounded-lg sm:px-2.5 ${
+            isActive ? "text-brass-200" : "text-white"
           }`
         }
       >
@@ -85,7 +98,7 @@ export function AccountMenu() {
       <button
         type="button"
         onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/") })}
-        className="hidden text-stone-600 underline hover:text-stone-900 sm:inline"
+        className="hidden min-h-11 items-center px-1 text-brand-200 underline hover:text-white sm:inline-flex"
       >
         {t("auth.logout")}
       </button>

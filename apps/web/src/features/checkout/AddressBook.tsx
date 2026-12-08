@@ -19,10 +19,7 @@ export function AddressBook() {
   const error = save.error ?? remove.error;
 
   return (
-    <section
-      aria-labelledby="addresses-heading"
-      className="space-y-4 rounded-lg border border-stone-200 bg-white p-4"
-    >
+    <section aria-labelledby="addresses-heading" className="surface space-y-4 p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="addresses-heading" className="text-lg font-semibold">
           {t("address.bookTitle")}
@@ -66,12 +63,12 @@ export function AddressBook() {
       ) : (addresses.data ?? []).length === 0 ? (
         <p className="text-sm text-stone-600">{t("address.none")}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-stone-200 border-y border-stone-200">
           {(addresses.data ?? []).map((address) => (
-            <li key={address.id} className="space-y-2 rounded-md border border-stone-200 p-3">
+            <li key={address.id} className="space-y-2 py-3.5">
               <AddressSummary address={address} />
               <QualityHints flags={address.quality_flags} />
-              <div className="flex flex-wrap gap-4 text-sm">
+              <div className="flex flex-wrap items-center gap-x-4 text-sm [&_button]:min-h-11">
                 {address.is_default ? (
                   <span className="font-medium text-brand-700">{t("address.default")}</span>
                 ) : (

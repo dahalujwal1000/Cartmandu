@@ -1,43 +1,128 @@
 @import "tailwindcss";
 
+/*
+ * Cartmandu's visual world: a dyed-wool indigo shell on lokta-paper ground.
+ * Brass is kept for one meaning only: money that Cartmandu is protecting (and the
+ * money thread that shows it). Madder marks discounts, juniper marks delivered.
+ * Values are OKLCH so each family keeps one hue; every text pair used meets WCAG AA.
+ */
 @theme {
-  --font-sans: "Noto Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --font-sans: "Mukta", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Eczar", "Mukta", ui-serif, Georgia, serif;
+
+  /* Lokta paper neutrals (replace Tailwind's stone everywhere). */
+  --color-stone-50: oklch(0.975 0.008 80);
+  --color-stone-100: oklch(0.945 0.012 78);
+  --color-stone-200: oklch(0.905 0.014 76);
+  --color-stone-300: oklch(0.84 0.016 74);
+  --color-stone-400: oklch(0.7 0.018 70);
+  --color-stone-500: oklch(0.54 0.02 65);
+  --color-stone-600: oklch(0.47 0.02 60);
+  --color-stone-700: oklch(0.39 0.02 55);
+  --color-stone-800: oklch(0.3 0.018 50);
+  --color-stone-900: oklch(0.23 0.016 50);
+  --color-stone-950: oklch(0.17 0.012 50);
+
+  /* Dyed-wool indigo: the shell and every primary action. */
+  --color-brand-50: oklch(0.97 0.012 278);
+  --color-brand-100: oklch(0.93 0.03 278);
+  --color-brand-200: oklch(0.86 0.05 278);
+  --color-brand-300: oklch(0.76 0.08 278);
+  --color-brand-400: oklch(0.62 0.11 278);
+  --color-brand-600: oklch(0.47 0.13 278);
+  --color-brand-700: oklch(0.39 0.12 278);
+  --color-brand-800: oklch(0.32 0.1 278);
+  --color-brand-900: oklch(0.26 0.075 278);
+  --color-brand-950: oklch(0.21 0.06 278);
+
+  /* Brass: protected money and the money thread, nothing else. */
+  --color-brass-50: oklch(0.975 0.025 85);
+  --color-brass-100: oklch(0.94 0.05 85);
+  --color-brass-200: oklch(0.88 0.085 82);
+  --color-brass-300: oklch(0.81 0.115 80);
+  --color-brass-400: oklch(0.75 0.13 78);
+  --color-brass-600: oklch(0.57 0.11 70);
+  --color-brass-700: oklch(0.48 0.095 65);
+  --color-brass-800: oklch(0.4 0.08 60);
+  --color-brass-900: oklch(0.32 0.06 58);
+
+  /* Madder: discounts. */
+  --color-madder-50: oklch(0.965 0.018 30);
+  --color-madder-600: oklch(0.53 0.16 30);
+  --color-madder-700: oklch(0.46 0.145 30);
+
+  /* Juniper: delivered and done. */
+  --color-juniper-50: oklch(0.965 0.02 160);
+  --color-juniper-100: oklch(0.92 0.04 160);
+  --color-juniper-600: oklch(0.52 0.09 160);
+  --color-juniper-700: oklch(0.45 0.08 160);
+  --color-juniper-800: oklch(0.37 0.065 160);
+
+  --animate-thread: thread-fill 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* The same fill on the standing thread, one segment at a time (delays set per segment). */
+  --animate-thread-down: thread-down 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes thread-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes thread-down {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
 }
 
 @layer base {
   html {
     color-scheme: light;
     scrollbar-color: var(--color-stone-300) transparent;
+    /* Pages with and without a scrollbar keep the same left edge. */
+    scrollbar-gutter: stable;
   }
 
   body {
     @apply bg-stone-50 text-stone-900 antialiased;
   }
 
+  /* Page and section headings speak in Eczar; everything you operate stays in Mukta. */
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
   ::selection {
-    background-color: var(--color-brand-100);
-    color: var(--color-brand-900);
+    background-color: var(--color-brass-200);
+    color: var(--color-stone-950);
   }
 
   /* Radios and checkboxes take the brand colour instead of the browser's blue. */
   input[type="radio"],
   input[type="checkbox"] {
     accent-color: var(--color-brand-700);
-    width: 1rem;
-    height: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   /* One keyboard focus ring everywhere; mouse clicks do not show it. */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-brand-700);
   }
 
   a,
@@ -49,6 +134,29 @@
   select:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* One button vocabulary. Every size keeps a 44px touch target. */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-semibold transition-colors duration-150 disabled:cursor-not-allowed;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:bg-stone-200 disabled:text-stone-600;
+}
+@utility btn-secondary {
+  @apply btn border border-stone-300 bg-white text-stone-800 hover:border-stone-400 hover:bg-stone-50 disabled:text-stone-500;
+}
+@utility btn-danger {
+  @apply btn bg-red-700 text-white hover:bg-red-800 disabled:bg-stone-200 disabled:text-stone-600;
+}
+
+@utility field {
+  @apply min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-600;
+}
+
+/* A grouped surface on the paper ground. Not everything needs one. */
+@utility surface {
+  @apply rounded-xl border border-stone-200 bg-white;
 }
 
 /* Prices line up in columns. */

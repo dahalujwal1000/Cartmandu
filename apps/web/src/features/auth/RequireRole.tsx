@@ -22,7 +22,7 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   if (roles && !roles.includes(user.role)) {
     return (
       <div role="alert" className="space-y-2">
-        <h1 className="text-xl font-bold">{t("auth.forbidden.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("auth.forbidden.title")}</h1>
         <p className="text-stone-600">{t("auth.forbidden.body")}</p>
       </div>
     );

@@ -12,7 +12,7 @@ export function ApiStatus() {
     dot = "bg-red-600";
     text = t("status.down");
   } else if (!isPending) {
-    dot = "bg-emerald-600";
+    dot = "bg-juniper-600";
     text = t("status.ok", { version: data.version });
   }
 
