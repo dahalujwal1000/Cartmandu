@@ -511,9 +511,7 @@
     "label": "कार्टमाण्डुका अरू पेज",
     "shop": "किनमेल",
     "account": "तपाईंको खाता",
-    "sell": "कार्टमाण्डुमा बेच्नुहोस्",
-    "credits": "फोटो: नमुना फोटो <unsplash>Unsplash</unsplash> बाट; सामानका फोटो <abo>Amazon Berkeley Objects</abo> (<license>CC BY 4.0</license>) बाट।",
-    "project": "सूचना प्रविधिमा स्नातक (अनर्स), लिंकन युनिभर्सिटी कलेज।"
+    "sell": "कार्टमाण्डुमा बेच्नुहोस्"
   },
   "payment": {
     "return": {

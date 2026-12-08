@@ -511,9 +511,7 @@
     "label": "More of Cartmandu",
     "shop": "Shop",
     "account": "Your account",
-    "sell": "Sell on Cartmandu",
-    "credits": "Photos: illustrative ones from <unsplash>Unsplash</unsplash>; product photos from <abo>Amazon Berkeley Objects</abo> (<license>CC BY 4.0</license>).",
-    "project": "Bachelor of Information Technology (Honours), Lincoln University College."
+    "sell": "Sell on Cartmandu"
   },
   "payment": {
     "return": {

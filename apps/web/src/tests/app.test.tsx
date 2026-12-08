@@ -204,7 +204,7 @@ describe("footer", () => {
     });
   }
 
-  it("offers visitors the shop, sign-in and selling, with the photo credits", async () => {
+  it("offers visitors the shop, sign-in and selling, and states the demo's limits", async () => {
     mockApi({ "GET /api/v1/categories": () => json(CATEGORIES) });
 
     renderApp("/products");
@@ -222,11 +222,9 @@ describe("footer", () => {
       "/register?as=seller",
     );
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
-      "href",
-      "https://creativecommons.org/licenses/by/4.0/",
-    );
     expect(footer).toHaveTextContent("No real money moves");
+    // Photo credits live under each product photo, so the footer stays short.
+    expect(within(footer).queryByRole("link", { name: "CC BY 4.0" })).not.toBeInTheDocument();
   });
 
   it("shows a signed-in shopper their account instead of sign-in and selling", async () => {
@@ -245,15 +243,23 @@ describe("footer", () => {
     document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });
 
-  it("gives riders and sellers only the brand and the demo note", async () => {
+  it("gives riders and sellers one line: the demo note and the API status", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     mockApi({ "GET /api/v1/auth/me": () => json({ ...BUYER, role: "rider" }) });
 
     renderApp("/products");
 
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("contentinfo")).queryByRole("navigation"),
+      ).not.toBeInTheDocument(),
+    );
     const footer = screen.getByRole("contentinfo");
-    await waitFor(() => expect(within(footer).queryByRole("navigation")).not.toBeInTheDocument());
     expect(footer).toHaveTextContent("No real money moves");
+    // No second logo and no shopper's promise ("after you confirm delivery") for a rider.
+    expect(within(footer).queryByRole("link")).not.toBeInTheDocument();
+    expect(footer).not.toHaveTextContent("confirm delivery");
+    expect(within(footer).getByRole("status")).toBeInTheDocument();
     document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });
 });

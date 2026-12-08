@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { ApiStatus } from "../components/ApiStatus";
@@ -17,15 +17,11 @@ const FOOTER_CATEGORIES = [
   "health-beauty",
 ];
 
-const UNSPLASH_URL =
-  "https://unsplash.com/?utm_source=trusted_commerce_nepal_fyp&utm_medium=referral";
-const ABO_URL = "https://amazon-berkeley-objects.s3.amazonaws.com/index.html";
-const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
-
 /**
- * The page's end, on lokta shade. Shoppers get the ways back in (categories, cart, orders,
- * account, selling) and the photo credits; riders and sellers, who work here rather than shop,
- * get only the brand and the demo note. Every link goes to a page that exists in this build.
+ * The page's end, on lokta shade. Shoppers get the brand, its promise and the ways back in
+ * (categories, cart, orders, account, selling); every link goes to a page that exists in this
+ * build. Riders and sellers, who work here rather than shop, get one quiet line instead. Photo
+ * credits sit under each product photo (ImageCredit), not here.
  */
 export function Footer({ working }: { working: boolean }) {
   const { t, i18n } = useTranslation();
@@ -37,9 +33,24 @@ export function Footer({ working }: { working: boolean }) {
     return cat ? [cat] : [];
   });
 
+  if (working) {
+    // The header already carries the brand, and the shopper's promise ("after you confirm
+    // delivery") is not addressed to a rider or seller: only what this demo is, and the API.
+    return (
+      <footer className="border-t border-stone-200 bg-stone-100 text-stone-600">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10">
+          <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
+          <div className="shrink-0 text-xs">
+            <ApiStatus />
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="border-t border-stone-200 bg-stone-100 text-stone-700">
-      <div className="mx-auto max-w-6xl px-4 pt-12 pb-8">
+      <div className="mx-auto max-w-6xl px-4 py-12">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are
             only as wide as their links (beside the brand from 768px), so none is mostly empty. */}
@@ -54,58 +65,37 @@ export function Footer({ working }: { working: boolean }) {
             <p className="mt-4 text-sm leading-relaxed text-pretty text-stone-600">
               {t("app.demoNote")}
             </p>
+            <div className="mt-5 text-xs text-stone-600">
+              <ApiStatus />
+            </div>
           </div>
 
-          {!working && (
-            <nav
-              aria-label={t("footer.label")}
-              className="grid grid-cols-2 gap-x-6 sm:grid-cols-[auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-2 lg:gap-x-6"
-            >
-              <LinkColumn title={t("footer.shop")}>
-                <FooterLink to="/products">{t("catalog.allProducts")}</FooterLink>
-                {offered.map((cat) => (
-                  <FooterLink key={cat.slug} to={`/products?category=${cat.slug}`}>
-                    {categoryName(cat, i18n.language)}
-                  </FooterLink>
-                ))}
-              </LinkColumn>
-              <LinkColumn title={t("footer.account")}>
-                <FooterLink to="/cart">{t("cart.title")}</FooterLink>
-                <FooterLink to="/orders">{t("orders.title")}</FooterLink>
-                {signedIn ? (
-                  <FooterLink to="/account">{t("account.title")}</FooterLink>
-                ) : (
-                  <>
-                    <FooterLink to="/login">{t("auth.login.link")}</FooterLink>
-                    <FooterLink to="/register">{t("auth.register.link")}</FooterLink>
-                    <FooterLink to="/register?as=seller">{t("footer.sell")}</FooterLink>
-                  </>
-                )}
-              </LinkColumn>
-            </nav>
-          )}
-        </div>
-
-        {/* Fine print: who made it, whose photos, and (for the demo) whether the API is up. */}
-        <div className="mt-10 flex flex-col gap-3 border-t border-stone-200 pt-6 text-sm text-stone-600 sm:mt-12 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
-          <div className="space-y-1.5 text-pretty">
-            {!working && (
-              <p>
-                <Trans
-                  i18nKey="footer.credits"
-                  components={{
-                    unsplash: <ExternalLink href={UNSPLASH_URL} />,
-                    abo: <ExternalLink href={ABO_URL} />,
-                    license: <ExternalLink href={CC_BY_URL} />,
-                  }}
-                />
-              </p>
-            )}
-            <p>{t("footer.project")}</p>
-          </div>
-          <div className="shrink-0 text-xs">
-            <ApiStatus />
-          </div>
+          <nav
+            aria-label={t("footer.label")}
+            className="grid grid-cols-2 gap-x-6 sm:grid-cols-[auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-2 lg:gap-x-6"
+          >
+            <LinkColumn title={t("footer.shop")}>
+              <FooterLink to="/products">{t("catalog.allProducts")}</FooterLink>
+              {offered.map((cat) => (
+                <FooterLink key={cat.slug} to={`/products?category=${cat.slug}`}>
+                  {categoryName(cat, i18n.language)}
+                </FooterLink>
+              ))}
+            </LinkColumn>
+            <LinkColumn title={t("footer.account")}>
+              <FooterLink to="/cart">{t("cart.title")}</FooterLink>
+              <FooterLink to="/orders">{t("orders.title")}</FooterLink>
+              {signedIn ? (
+                <FooterLink to="/account">{t("account.title")}</FooterLink>
+              ) : (
+                <>
+                  <FooterLink to="/login">{t("auth.login.link")}</FooterLink>
+                  <FooterLink to="/register">{t("auth.register.link")}</FooterLink>
+                  <FooterLink to="/register?as=seller">{t("footer.sell")}</FooterLink>
+                </>
+              )}
+            </LinkColumn>
+          </nav>
         </div>
       </div>
     </footer>
@@ -132,19 +122,5 @@ function FooterLink({ to, children }: { to: string; children: ReactNode }) {
         {children}
       </Link>
     </li>
-  );
-}
-
-/** Children come from <Trans>, which fills the link text from the translation. */
-function ExternalLink({ href, children }: { href: string; children?: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="underline decoration-stone-400 underline-offset-2 hover:text-brand-800 hover:decoration-brand-700"
-    >
-      {children}
-    </a>
   );
 }
