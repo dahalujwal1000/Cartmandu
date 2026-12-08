@@ -24,7 +24,7 @@ function PersonIcon() {
 /** The one place each role works from, linked in the header (always, for riders and sellers). */
 export const WORK_LINKS: Partial<Record<string, { to: string; label: string }>> = {
   buyer: { to: "/orders", label: "orders.nav" },
-  seller: { to: "/seller/orders", label: "seller.nav" },
+  seller: { to: "/seller", label: "seller.nav" },
   rider: { to: "/rider", label: "rider.nav" },
 };
 

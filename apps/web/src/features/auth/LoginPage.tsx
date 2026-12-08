@@ -9,7 +9,7 @@ import { fieldErrors, loginSchema, type FieldErrors, type LoginForm } from "./sc
 
 const ROLE_HOME: Partial<Record<string, string>> = {
   rider: "/rider",
-  seller: "/seller/orders",
+  seller: "/seller",
 };
 
 export function LoginPage() {

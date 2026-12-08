@@ -27,7 +27,7 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R17 | Refunds, returns, disputes | 3 | `disputes`, `escrow`, `payments` | `features/orders`, `features/admin` | `tests/integration/test_payments.py` (refunds), `tests/integration/test_disputes.py` | In progress: refunds for cancelled and late-paid orders done (ADR 0009); returns and disputes Planned |
 | R18 | Verified-purchase reviews | 3 | `reviews` | `features/product` | `tests/integration/test_reviews.py` | Planned |
 | R19 | Coupons | 3 | `checkout` (coupons) | `features/checkout` | `tests/unit/test_coupons.py` | Planned |
-| R20 | Seller panel: products, stock, CSV upload, orders, sales, payouts | 3 | `sellers` | `features/seller` | `tests/integration/test_sellers.py`, `tests/unit/test_csv_import.py` | Planned |
+| R20 | Seller panel: products, stock, CSV upload, orders, sales, payouts | 3 | `sellers` (with `catalog` and `escrow` read services) | `features/seller` | `tests/integration/test_sellers.py`, `tests/unit/test_csv_import.py`, `src/tests/seller.test.tsx` | Done (ADR 0010) |
 | R21 | Admin: seller verification, flagged orders, audit log | 3 | `admin` | `features/admin` | `tests/integration/test_admin.py` | Planned |
 | R22 | Notifications (console / email stub) | 3 | `notifications` | n/a | `tests/unit/test_notifications.py` | Planned |
 | R23 | Hybrid recommender vs popularity baseline | 4 | ML `recommender`, API `ml_client` | `features/storefront` | `services/ml/tests/test_recommender.py`, report in `services/ml/reports/recommender/` | Planned |

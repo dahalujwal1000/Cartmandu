@@ -222,3 +222,132 @@ def lock_offers(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Of
     return session.scalars(
         select(Offer).where(Offer.id.in_(offer_ids)).order_by(Offer.id).with_for_update()
     ).all()
+
+
+# --- Seller listings -------------------------------------------------------------------------
+
+
+def _seller_offers(seller_id: uuid.UUID, q: str | None, view: str, low_stock: int) -> Select[Offer]:
+    query = (
+        select(Offer)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.seller_id == seller_id, Product.deleted_at.is_(None))
+    )
+    if q:
+        pattern = f"%{_like_escape(q)}%"
+        query = query.where(
+            or_(
+                Product.name_en.ilike(pattern, escape="\\"),
+                func.coalesce(Product.name_ne, "").ilike(pattern, escape="\\"),
+                func.coalesce(Product.brand, "").ilike(pattern, escape="\\"),
+                ProductVariant.sku.ilike(pattern, escape="\\"),
+            )
+        )
+    if view == "low_stock":
+        query = query.where(Offer.is_active.is_(True), Offer.stock <= low_stock)
+    elif view == "hidden":
+        query = query.where(Offer.is_active.is_(False))
+    return query
+
+
+def list_seller_offers(
+    session: Session,
+    seller_id: uuid.UUID,
+    *,
+    q: str | None,
+    view: str,
+    low_stock: int,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Offer], int]:
+    """One page of a seller's offers, with their variant and product, and the total count."""
+    base = _seller_offers(seller_id, q, view, low_stock)
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+    order = (
+        [Offer.stock, Product.name_en, Offer.id]
+        if view == "low_stock"
+        else [Product.name_en, Offer.id]
+    )
+    rows = session.scalars(
+        base.options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+        .order_by(*order)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return rows, total
+
+
+def seller_offer_counts(
+    session: Session, seller_id: uuid.UUID, low_stock: int
+) -> tuple[int, int, int]:
+    """(all, low stock, hidden) for a seller's offers on products that are not deleted."""
+    row = session.execute(
+        select(
+            func.count(),
+            func.count().filter(Offer.is_active.is_(True), Offer.stock <= low_stock),
+            func.count().filter(Offer.is_active.is_(False)),
+        )
+        .select_from(Offer)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.seller_id == seller_id, Product.deleted_at.is_(None))
+    ).one()
+    return int(row[0]), int(row[1]), int(row[2])
+
+
+def lock_seller_offer(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID) -> Offer | None:
+    """The seller's own offer, locked for update (checkout takes the same lock to reserve stock)."""
+    return session.scalar(
+        select(Offer)
+        .where(Offer.id == offer_id, Offer.seller_id == seller_id)
+        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+        .with_for_update(of=Offer)
+        .execution_options(populate_existing=True)
+    )
+
+
+def variants_by_skus(session: Session, skus: Sequence[str]) -> Sequence[ProductVariant]:
+    if not skus:
+        return []
+    return session.scalars(
+        select(ProductVariant)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(ProductVariant.sku.in_(skus), Product.deleted_at.is_(None))
+        .options(joinedload(ProductVariant.product))
+    ).all()
+
+
+def seller_offers_for_variants(
+    session: Session, seller_id: uuid.UUID, variant_ids: Sequence[uuid.UUID], *, lock: bool = False
+) -> Sequence[Offer]:
+    if not variant_ids:
+        return []
+    query = (
+        select(Offer)
+        .where(Offer.seller_id == seller_id, Offer.variant_id.in_(variant_ids))
+        .order_by(Offer.id)
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return session.scalars(query).all()
+
+
+def sku_exists(session: Session, sku: str) -> bool:
+    """Any variant with this SKU, deleted product or not (the column is unique)."""
+    return session.scalar(select(ProductVariant.id).where(ProductVariant.sku == sku)) is not None
+
+
+def existing_skus(session: Session, skus: Sequence[str]) -> set[str]:
+    """Which of these SKUs any variant uses, deleted product or not (the column is unique)."""
+    if not skus:
+        return set()
+    return set(session.scalars(select(ProductVariant.sku).where(ProductVariant.sku.in_(skus))))
+
+
+def slug_exists(session: Session, slug: str) -> bool:
+    return session.scalar(select(Product.id).where(Product.slug == slug)) is not None
+
+
+def category_slugs(session: Session) -> set[str]:
+    return set(session.scalars(select(Category.slug)).all())

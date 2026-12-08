@@ -13,7 +13,13 @@ import { PaymentReturnPage } from "../features/payments/PaymentReturnPage";
 import { OrderPage } from "../features/orders/OrderPage";
 import { RiderTaskPage } from "../features/rider/RiderTaskPage";
 import { RiderTasksPage } from "../features/rider/RiderTasksPage";
+import { ImportPage } from "../features/seller/ImportPage";
+import { NewListingPage } from "../features/seller/NewListingPage";
+import { PayoutsPage } from "../features/seller/PayoutsPage";
+import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
+import { SellerLayout } from "../features/seller/SellerLayout";
 import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
+import { SellerProductsPage } from "../features/seller/SellerProductsPage";
 import { OrdersPage } from "../features/orders/OrdersPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
@@ -63,12 +69,21 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        path: "/seller/orders",
+        // The seller panel: one set of tabs over every page (ADR 0010).
+        path: "/seller",
         element: (
           <RequireRole roles={["seller"]}>
-            <SellerOrdersPage />
+            <SellerLayout />
           </RequireRole>
         ),
+        children: [
+          { index: true, element: <SellerDashboardPage /> },
+          { path: "orders", element: <SellerOrdersPage /> },
+          { path: "products", element: <SellerProductsPage /> },
+          { path: "products/new", element: <NewListingPage /> },
+          { path: "products/import", element: <ImportPage /> },
+          { path: "payouts", element: <PayoutsPage /> },
+        ],
       },
       { path: "*", element: <NotFoundPage /> },
     ],

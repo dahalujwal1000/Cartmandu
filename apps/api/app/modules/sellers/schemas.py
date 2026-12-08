@@ -1,10 +1,19 @@
-"""Seller panel bodies (Phase 3). Slice 2 adds the order list and shipping only."""
+"""Seller panel bodies (Phase 3): orders and shipping (slice 2); listings, CSV import,
+dashboard and payouts (slice 4, ADR 0010). Money is integer paisa."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal, Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.modules.catalog.schemas import ImageResponse
+from app.modules.catalog.service import (
+    MAX_DELIVERY_DAYS,
+    MAX_DELIVERY_FEE_PAISA,
+    MAX_PRICE_PAISA,
+    MAX_STOCK,
+)
 from app.modules.orders.schemas import OrderItemResponse
 
 
@@ -23,3 +32,201 @@ class SellerOrder(BaseModel):
 
 class SellerOrderList(BaseModel):
     items: list[SellerOrder]
+
+
+# --- Listings --------------------------------------------------------------------------------
+
+
+class SellerListing(BaseModel):
+    offer_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    brand: str | None
+    sku: str
+    category_slug: str
+    image: ImageResponse | None
+    mrp_paisa: int | None
+    price_paisa: int
+    delivery_fee_paisa: int
+    stock: int
+    cod_available: bool
+    delivery_days_min: int
+    delivery_days_max: int
+    is_active: bool = Field(description="False: hidden from buyers")
+    low_stock: bool = Field(description="Active with 5 or fewer left")
+    updated_at: datetime
+
+
+class ListingCounts(BaseModel):
+    all: int
+    low_stock: int
+    hidden: int
+
+
+class ListingPage(BaseModel):
+    items: list[SellerListing]
+    total: int = Field(description="Listings matching the search and view")
+    counts: ListingCounts = Field(description="All of the seller's listings, by view")
+    next_offset: int | None
+
+
+def _trimmed(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return " ".join(value.split()) or None
+
+
+class NewListingRequest(BaseModel):
+    """A product the catalogue does not have yet, and the seller's offer for it."""
+
+    name_en: str = Field(min_length=2, max_length=200)
+    name_ne: str | None = Field(default=None, max_length=200)
+    brand: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=4000)
+    category: str = Field(min_length=1, max_length=80, description="Category slug")
+    sku: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$",
+        description="Leave out to have one made",
+    )
+    mrp_paisa: int | None = Field(default=None, ge=1, le=MAX_PRICE_PAISA)
+    price_paisa: int = Field(ge=1, le=MAX_PRICE_PAISA)
+    stock: int = Field(ge=0, le=MAX_STOCK)
+    delivery_fee_paisa: int = Field(default=0, ge=0, le=MAX_DELIVERY_FEE_PAISA)
+    cod_available: bool = True
+    delivery_days_min: int = Field(default=2, ge=0, le=MAX_DELIVERY_DAYS)
+    delivery_days_max: int = Field(default=4, ge=0, le=MAX_DELIVERY_DAYS)
+
+    @field_validator("name_en", "name_ne", "brand")
+    @classmethod
+    def _one_line(cls, value: str | None) -> str | None:
+        return _trimmed(value)
+
+    @field_validator("description")
+    @classmethod
+    def _strip(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.name_en is None or len(self.name_en) < 2:
+            raise ValueError("name_en needs at least 2 characters")
+        if self.delivery_days_min > self.delivery_days_max:
+            raise ValueError("delivery_days_min cannot be more than delivery_days_max")
+        if self.mrp_paisa is not None and self.price_paisa > self.mrp_paisa:
+            raise ValueError("price_paisa cannot be more than mrp_paisa")
+        return self
+
+
+class OfferUpdate(BaseModel):
+    """Only the fields sent change."""
+
+    price_paisa: int | None = Field(default=None, ge=1, le=MAX_PRICE_PAISA)
+    delivery_fee_paisa: int | None = Field(default=None, ge=0, le=MAX_DELIVERY_FEE_PAISA)
+    stock: int | None = Field(default=None, ge=0, le=MAX_STOCK)
+    cod_available: bool | None = None
+    is_active: bool | None = None
+    delivery_days_min: int | None = Field(default=None, ge=0, le=MAX_DELIVERY_DAYS)
+    delivery_days_max: int | None = Field(default=None, ge=0, le=MAX_DELIVERY_DAYS)
+
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if all(v is None for v in self.model_dump().values()):
+            raise ValueError("send at least one field to change")
+        return self
+
+
+# --- CSV import --------------------------------------------------------------------------------
+
+
+class ImportProblem(BaseModel):
+    line: int = Field(description="0: the whole file; 1: the header row")
+    column: str | None
+    code: str
+
+
+class ImportRow(BaseModel):
+    line: int
+    sku: str
+    action: Literal["create", "add", "update", "unchanged"] = Field(
+        description="create: new product; add: start selling a catalogue product; "
+        "update: change your offer; unchanged: nothing to do"
+    )
+    fields: list[str] = Field(description="What an update changes")
+    ignored: list[str] = Field(
+        default_factory=list,
+        description="Product columns that differ from the catalogue but a CSV does not change "
+        "for a product that already exists (name, category, brand, description, MRP)",
+    )
+
+
+class ImportReport(BaseModel):
+    applied: bool = Field(description="True only when the file had no problems and was saved")
+    created: int
+    added: int
+    updated: int
+    unchanged: int
+    rows: list[ImportRow]
+    problems: list[ImportProblem]
+
+
+# --- Dashboard and payouts ---------------------------------------------------------------------
+
+
+class DashboardOrders(BaseModel):
+    to_ship: int = Field(description="Paid, or cash on delivery, and waiting for you to ship")
+    failed_delivery: int
+    on_the_way: int = Field(description="With a rider, or at the buyer's door")
+    awaiting_payment: int
+    returns_and_disputes: int
+    completed: int
+    cancelled_or_refunded: int
+
+
+class SalesPoint(BaseModel):
+    day: date = Field(description="Calendar day in Asia/Kathmandu")
+    orders: int
+    gross_paisa: int
+
+
+class TopProduct(BaseModel):
+    product_slug: str
+    name_en: str
+    units: int
+    gross_paisa: int
+
+
+class SellerDashboard(BaseModel):
+    orders: DashboardOrders
+    sales_days: int
+    sales: list[SalesPoint] = Field(
+        description="Completed sales per day (delivery confirmed with the code), oldest first"
+    )
+    sales_orders: int
+    sales_gross_paisa: int
+    top_products: list[TopProduct]
+    listings: ListingCounts
+    low_stock: list[SellerListing]
+
+
+class PayoutEntry(BaseModel):
+    at: datetime
+    order_id: uuid.UUID
+    order_number: str
+    kind: Literal["released", "refunded_after_completion", "other"]
+    gross_paisa: int
+    commission_paisa: int
+    net_paisa: int = Field(description="To you; negative when taken back")
+
+
+class SellerPayouts(BaseModel):
+    balance_paisa: int = Field(description="Earned and not yet paid out (no transfers in the demo)")
+    released_paisa: int
+    clawed_back_paisa: int
+    commission_paisa: int
+    commission_bps: int
+    held_paisa: int = Field(description="In escrow for orders not yet delivered")
+    entries: list[PayoutEntry]
+    total: int
+    next_offset: int | None

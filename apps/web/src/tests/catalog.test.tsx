@@ -236,8 +236,15 @@ describe("product page", () => {
 
     const chart = screen.getByRole("figure");
     expect(within(chart).getByText("30-day high").nextSibling).toHaveTextContent("Rs. 2,800");
-    // No description, colour or material: no empty "About this item" section.
-    expect(screen.queryByRole("region", { name: "About this item" })).not.toBeInTheDocument();
+    // No description, colour or material: the section shows only the SKU (sellers quote it).
+    const about = screen.getByRole("region", { name: "About this item" });
+    expect(
+      within(about)
+        .getAllByRole("term")
+        .map((dt) => dt.textContent),
+    ).toEqual(["SKU"]);
+    expect(within(about).getByText("SKU").nextSibling).toHaveTextContent("SKU-1");
+    expect(within(about).queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("shows the item's details and the dataset credit for an ABO product", async () => {
@@ -270,6 +277,7 @@ describe("product page", () => {
     ).toEqual(["Breathable mesh upper", "Cushioned sole"]);
     expect(within(about).getByText("Colour").nextSibling).toHaveTextContent("Navy");
     expect(within(about).getByText("Material").nextSibling).toHaveTextContent("Mesh");
+    expect(within(about).getByText("SKU").nextSibling).toHaveTextContent("SKU-1");
     expect(screen.getByRole("img", { name: photo.alt })).toHaveAttribute("src", photo.url);
     expect(
       within(screen.getByRole("main")).getByRole("link", { name: "Amazon Berkeley Objects" }),

@@ -36,10 +36,14 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/order-items/{id}/review` | buyer (verified purchase) | 3 |
 | POST | `/reviews/{id}/vote` | buyer | 3 |
 | **Seller** | | | |
-| GET / POST / PATCH | `/seller/products`, `/seller/offers/{id}` | seller (own) | 3 |
-| POST | `/seller/products/import` (CSV) | seller | 3 |
+| GET | `/seller/products?q=&view=all\|low_stock\|hidden&offset=` (25 a page, with counts per view) | seller (own) | 3 (done, ADR 0010) |
+| POST | `/seller/products` (new product and offer; verified sellers only) | seller | 3 (done) |
+| PATCH | `/seller/offers/{id}` (price, stock, delivery, COD, visibility; price history; price not above MRP; verified sellers only) | seller (own) | 3 (done) |
+| POST | `/seller/products/import?dry_run=` (raw `text/csv` body, 1 MB, 1,000 rows; dry run by default, applies all rows or none) | seller | 3 (done) |
+| GET | `/seller/products/export` (CSV in the import's format) | seller (own) | 3 (done) |
 | GET | `/seller/orders` | seller (own) | 3 (done, ADR 0008) |
-| GET | `/seller/dashboard`, `/seller/payouts` | seller (own) | 3 |
+| GET | `/seller/dashboard` (orders to act on, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
+| GET | `/seller/payouts?offset=` (released, taken back, commission, held; history from the ledger) | seller (own) | 3 (done) |
 | POST | `/seller/orders/{id}/ship` **(idem)** (rider assigned automatically; also re-ships after a failed attempt) | seller (own) | 3 (done) |
 | GET | `/seller/forecast?product_id=` | seller (own) | 4 |
 | **Rider** | | | |

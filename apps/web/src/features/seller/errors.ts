@@ -1,0 +1,22 @@
+import { ApiError } from "../../api/client";
+import { cartErrorKey } from "../cart/errors";
+
+const SELLER_CODES: Record<string, string> = {
+  seller_not_verified: "seller.errors.notVerified",
+  offer_not_found: "seller.errors.offerGone",
+  price_above_mrp: "seller.errors.priceAboveMrp",
+  delivery_days_invalid: "seller.errors.deliveryDays",
+  sku_taken: "seller.errors.skuTaken",
+  category_not_found: "seller.errors.categoryGone",
+  not_csv: "seller.errors.notCsv",
+  file_too_large: "seller.errors.fileTooLarge",
+  validation_error: "seller.errors.validation",
+};
+
+/** Map a seller panel API error to an i18n key; shared codes fall through to the cart's. */
+export function sellerErrorKey(error: unknown): string {
+  if (error instanceof ApiError && SELLER_CODES[error.problem.code]) {
+    return SELLER_CODES[error.problem.code]!;
+  }
+  return cartErrorKey(error);
+}

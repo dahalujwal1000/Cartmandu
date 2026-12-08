@@ -201,7 +201,7 @@ export function ProductPage() {
 }
 
 /**
- * "About this item": colour and material, then the feature bullets (one per line of the
+ * "About this item": colour, material and SKU, then the feature bullets (one per line of the
  * description). They come from the source listing in English, so they are marked lang="en".
  */
 function AboutItem({ product }: { product: ProductDetail }) {
@@ -213,6 +213,8 @@ function AboutItem({ product }: { product: ProductDetail }) {
   const facts = [
     { label: t("catalog.colour"), value: product.colour },
     { label: t("catalog.material"), value: product.material },
+    // Sellers quote the SKU to start selling a product the catalogue already has (CSV import).
+    { label: t("catalog.sku"), value: product.variants.map((v) => v.sku).join(", ") },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 
   if (bullets.length === 0 && facts.length === 0) return null;

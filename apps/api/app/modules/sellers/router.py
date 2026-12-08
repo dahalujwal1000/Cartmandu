@@ -1,21 +1,63 @@
-"""Seller panel endpoints (Phase 3). Slice 2: own orders and shipping."""
+"""Seller panel endpoints (Phase 3): own orders and shipping (slice 2); listings, CSV import
+and export, dashboard and payouts (slice 4, ADR 0010). Sellers only, each scoped to its own data."""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 
 from app.core.deps import DbSession
+from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import require_roles
-from app.modules.sellers import service
-from app.modules.sellers.schemas import SellerOrder, SellerOrderList
+from app.modules.sellers import csv_import, service
+from app.modules.sellers.schemas import (
+    ImportReport,
+    ListingPage,
+    NewListingRequest,
+    OfferUpdate,
+    SellerDashboard,
+    SellerListing,
+    SellerOrder,
+    SellerOrderList,
+    SellerPayouts,
+)
 from app.modules.users.service import User, UserRole
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 Seller = Annotated[User, Depends(require_roles(UserRole.SELLER))]
 seller_limiter = RateLimiter("seller", limit=60, window_seconds=60)
+import_limiter = RateLimiter("seller-import", limit=10, window_seconds=60)
 LIMITED = [Depends(seller_limiter.dependency())]
+CSV_TYPES = ("text/csv", "text/plain", "application/csv", "application/vnd.ms-excel")
+
+
+class CsvTooLargeError(DomainError):
+    status_code = 413
+    code = "file_too_large"
+    title = "The CSV file is larger than 1 MB"
+
+
+class NotCsvError(DomainError):
+    status_code = 415
+    code = "not_csv"
+    title = "Send the file as text/csv"
+
+
+async def csv_body(request: Request) -> bytes:
+    """The raw CSV, at most 1 MB (checked before and while reading)."""
+    media = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media not in CSV_TYPES:
+        raise NotCsvError()
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > csv_import.MAX_BYTES:
+        raise CsvTooLargeError()
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > csv_import.MAX_BYTES:
+            raise CsvTooLargeError()
+    return bytes(data)
 
 
 @router.get("/orders", dependencies=LIMITED, summary="My orders, newest first")
@@ -42,3 +84,86 @@ def ship(
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
+
+
+@router.get("/products", dependencies=LIMITED, summary="My listings (offers), 25 a page")
+def list_products(
+    seller: Seller,
+    session: DbSession,
+    q: Annotated[str | None, Query(max_length=100, description="Name, brand or SKU")] = None,
+    view: Literal["all", "low_stock", "hidden"] = "all",
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> ListingPage:
+    return service.list_listings(session, seller.id, q=q, view=view, offset=offset)
+
+
+@router.post(
+    "/products",
+    dependencies=LIMITED,
+    status_code=status.HTTP_201_CREATED,
+    summary="List a product the catalogue does not have yet",
+)
+def create_product(seller: Seller, session: DbSession, body: NewListingRequest) -> SellerListing:
+    return service.create_listing(session, seller.id, body)
+
+
+@router.patch(
+    "/offers/{offer_id}",
+    dependencies=LIMITED,
+    summary="Change price, stock, delivery or visibility of my listing",
+)
+def update_offer(
+    offer_id: uuid.UUID, seller: Seller, session: DbSession, body: OfferUpdate
+) -> SellerListing:
+    return service.update_listing(session, seller.id, offer_id, body)
+
+
+@router.post(
+    "/products/import",
+    dependencies=[Depends(import_limiter.dependency())],
+    summary="Check (dry_run=true) or apply a listings CSV",
+    description="The body is the CSV itself (`text/csv`, UTF-8, at most 1 MB and 1,000 rows). "
+    "Nothing is saved unless `dry_run=false` and the whole file is free of problems.",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"text/csv": {"schema": {"type": "string"}}},
+        }
+    },
+)
+def import_products(
+    seller: Seller,
+    session: DbSession,
+    data: Annotated[bytes, Depends(csv_body)],
+    dry_run: bool = True,
+) -> ImportReport:
+    return service.import_listings(session, seller.id, data, apply=not dry_run)
+
+
+@router.get(
+    "/products/export",
+    dependencies=LIMITED,
+    summary="My listings as CSV (the import's format)",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
+def export_products(seller: Seller, session: DbSession) -> Response:
+    return Response(
+        content=service.export_listings(session, seller.id),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="cartmandu-listings.csv"'},
+    )
+
+
+@router.get("/dashboard", dependencies=LIMITED, summary="Orders to act on, sales, low stock")
+def dashboard(seller: Seller, session: DbSession) -> SellerDashboard:
+    return service.dashboard(session, seller.id)
+
+
+@router.get("/payouts", dependencies=LIMITED, summary="Money released to me, held, and taken back")
+def payouts(
+    seller: Seller,
+    session: DbSession,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> SellerPayouts:
+    return service.payouts(session, seller.id, offset=offset)

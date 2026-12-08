@@ -1500,6 +1500,318 @@
           }
         }
       }
+    },
+    "/api/v1/seller/products": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My listings (offers), 25 a page",
+        "operationId": "list_products_api_v1_seller_products_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Name, brand or SKU",
+              "title": "Q"
+            },
+            "description": "Name, brand or SKU"
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "low_stock",
+                "hidden"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "View"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "List a product the catalogue does not have yet",
+        "operationId": "create_product_api_v1_seller_products_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewListingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/offers/{offer_id}": {
+      "patch": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Change price, stock, delivery or visibility of my listing",
+        "operationId": "update_offer_api_v1_seller_offers__offer_id__patch",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/products/import": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Check (dry_run=true) or apply a listings CSV",
+        "description": "The body is the CSV itself (`text/csv`, UTF-8, at most 1 MB and 1,000 rows). Nothing is saved unless `dry_run=false` and the whole file is free of problems.",
+        "operationId": "import_products_api_v1_seller_products_import_post",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Dry Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/products/export": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My listings as CSV (the import's format)",
+        "operationId": "export_products_api_v1_seller_products_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/dashboard": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Orders to act on, sales, low stock",
+        "operationId": "dashboard_api_v1_seller_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/payouts": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Money released to me, held, and taken back",
+        "operationId": "payouts_api_v1_seller_payouts_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPayouts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2241,6 +2553,51 @@
         ],
         "title": "ConfirmRequest"
       },
+      "DashboardOrders": {
+        "properties": {
+          "to_ship": {
+            "type": "integer",
+            "title": "To Ship",
+            "description": "Paid, or cash on delivery, and waiting for you to ship"
+          },
+          "failed_delivery": {
+            "type": "integer",
+            "title": "Failed Delivery"
+          },
+          "on_the_way": {
+            "type": "integer",
+            "title": "On The Way",
+            "description": "With a rider, or at the buyer's door"
+          },
+          "awaiting_payment": {
+            "type": "integer",
+            "title": "Awaiting Payment"
+          },
+          "returns_and_disputes": {
+            "type": "integer",
+            "title": "Returns And Disputes"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "cancelled_or_refunded": {
+            "type": "integer",
+            "title": "Cancelled Or Refunded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_ship",
+          "failed_delivery",
+          "on_the_way",
+          "awaiting_payment",
+          "returns_and_disputes",
+          "completed",
+          "cancelled_or_refunded"
+        ],
+        "title": "DashboardOrders"
+      },
       "DeliveryEstimateResponse": {
         "properties": {
           "district": {
@@ -2416,6 +2773,196 @@
         ],
         "title": "ImageResponse"
       },
+      "ImportProblem": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "description": "0: the whole file; 1: the header row"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "column",
+          "code"
+        ],
+        "title": "ImportProblem"
+      },
+      "ImportReport": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "description": "True only when the file had no problems and was saved"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "created",
+          "added",
+          "updated",
+          "unchanged",
+          "rows",
+          "problems"
+        ],
+        "title": "ImportReport"
+      },
+      "ImportRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "add",
+              "update",
+              "unchanged"
+            ],
+            "title": "Action",
+            "description": "create: new product; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields",
+            "description": "What an update changes"
+          },
+          "ignored": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ignored",
+            "description": "Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "sku",
+          "action",
+          "fields"
+        ],
+        "title": "ImportRow"
+      },
+      "ListingCounts": {
+        "properties": {
+          "all": {
+            "type": "integer",
+            "title": "All"
+          },
+          "low_stock": {
+            "type": "integer",
+            "title": "Low Stock"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "all",
+          "low_stock",
+          "hidden"
+        ],
+        "title": "ListingCounts"
+      },
+      "ListingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerListing"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Listings matching the search and view"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ListingCounts",
+            "description": "All of the seller's listings, by view"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "counts",
+          "next_offset"
+        ],
+        "title": "ListingPage"
+      },
       "LocationsResponse": {
         "properties": {
           "provinces": {
@@ -2452,6 +2999,132 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "NewListingRequest": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Category",
+            "description": "Category slug"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku",
+            "description": "Leave out to have one made"
+          },
+          "mrp_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp Paisa"
+          },
+          "price_paisa": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Price Paisa"
+          },
+          "stock": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Stock"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Delivery Fee Paisa",
+            "default": 0
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available",
+            "default": true
+          },
+          "delivery_days_min": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Min",
+            "default": 2
+          },
+          "delivery_days_max": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Max",
+            "default": 4
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "category",
+          "price_paisa",
+          "stock"
+        ],
+        "title": "NewListingRequest",
+        "description": "A product the catalogue does not have yet, and the seller's offer for it."
       },
       "OfferEstimate": {
         "properties": {
@@ -2555,6 +3228,100 @@
           "delivery_days_max"
         ],
         "title": "OfferResponse"
+      },
+      "OfferUpdate": {
+        "properties": {
+          "price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paisa"
+          },
+          "delivery_fee_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Fee Paisa"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "cod_available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cod Available"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "delivery_days_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Min"
+          },
+          "delivery_days_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Max"
+          }
+        },
+        "type": "object",
+        "title": "OfferUpdate",
+        "description": "Only the fields sent change."
       },
       "OrderDetail": {
         "properties": {
@@ -3094,6 +3861,57 @@
           "failed"
         ],
         "title": "PaymentStatus"
+      },
+      "PayoutEntry": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "released",
+              "refunded_after_completion",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "gross_paisa": {
+            "type": "integer",
+            "title": "Gross Paisa"
+          },
+          "commission_paisa": {
+            "type": "integer",
+            "title": "Commission Paisa"
+          },
+          "net_paisa": {
+            "type": "integer",
+            "title": "Net Paisa",
+            "description": "To you; negative when taken back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "order_id",
+          "order_number",
+          "kind",
+          "gross_paisa",
+          "commission_paisa",
+          "net_paisa"
+        ],
+        "title": "PayoutEntry"
       },
       "PlaceOrderRequest": {
         "properties": {
@@ -3852,6 +4670,31 @@
         "title": "RiderTaskResponse",
         "description": "What a rider needs at the door. No prices: only the cash to collect (AGENTS.md 8.1)."
       },
+      "SalesPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "Calendar day in Asia/Kathmandu"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "gross_paisa": {
+            "type": "integer",
+            "title": "Gross Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "orders",
+          "gross_paisa"
+        ],
+        "title": "SalesPoint"
+      },
       "SaveAddressRequest": {
         "properties": {
           "recipient_name": {
@@ -3966,6 +4809,191 @@
         ],
         "title": "SaveAddressRequest"
       },
+      "SellerDashboard": {
+        "properties": {
+          "orders": {
+            "$ref": "#/components/schemas/DashboardOrders"
+          },
+          "sales_days": {
+            "type": "integer",
+            "title": "Sales Days"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/SalesPoint"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "Completed sales per day (delivery confirmed with the code), oldest first"
+          },
+          "sales_orders": {
+            "type": "integer",
+            "title": "Sales Orders"
+          },
+          "sales_gross_paisa": {
+            "type": "integer",
+            "title": "Sales Gross Paisa"
+          },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/TopProduct"
+            },
+            "type": "array",
+            "title": "Top Products"
+          },
+          "listings": {
+            "$ref": "#/components/schemas/ListingCounts"
+          },
+          "low_stock": {
+            "items": {
+              "$ref": "#/components/schemas/SellerListing"
+            },
+            "type": "array",
+            "title": "Low Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "sales_days",
+          "sales",
+          "sales_orders",
+          "sales_gross_paisa",
+          "top_products",
+          "listings",
+          "low_stock"
+        ],
+        "title": "SellerDashboard"
+      },
+      "SellerListing": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "category_slug": {
+            "type": "string",
+            "title": "Category Slug"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mrp_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp Paisa"
+          },
+          "price_paisa": {
+            "type": "integer",
+            "title": "Price Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available"
+          },
+          "delivery_days_min": {
+            "type": "integer",
+            "title": "Delivery Days Min"
+          },
+          "delivery_days_max": {
+            "type": "integer",
+            "title": "Delivery Days Max"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "False: hidden from buyers"
+          },
+          "low_stock": {
+            "type": "boolean",
+            "title": "Low Stock",
+            "description": "Active with 5 or fewer left"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "brand",
+          "sku",
+          "category_slug",
+          "image",
+          "mrp_paisa",
+          "price_paisa",
+          "delivery_fee_paisa",
+          "stock",
+          "cod_available",
+          "delivery_days_min",
+          "delivery_days_max",
+          "is_active",
+          "low_stock",
+          "updated_at"
+        ],
+        "title": "SellerListing"
+      },
       "SellerOrder": {
         "properties": {
           "id": {
@@ -4044,6 +5072,71 @@
           "items"
         ],
         "title": "SellerOrderList"
+      },
+      "SellerPayouts": {
+        "properties": {
+          "balance_paisa": {
+            "type": "integer",
+            "title": "Balance Paisa",
+            "description": "Earned and not yet paid out (no transfers in the demo)"
+          },
+          "released_paisa": {
+            "type": "integer",
+            "title": "Released Paisa"
+          },
+          "clawed_back_paisa": {
+            "type": "integer",
+            "title": "Clawed Back Paisa"
+          },
+          "commission_paisa": {
+            "type": "integer",
+            "title": "Commission Paisa"
+          },
+          "commission_bps": {
+            "type": "integer",
+            "title": "Commission Bps"
+          },
+          "held_paisa": {
+            "type": "integer",
+            "title": "Held Paisa",
+            "description": "In escrow for orders not yet delivered"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance_paisa",
+          "released_paisa",
+          "clawed_back_paisa",
+          "commission_paisa",
+          "commission_bps",
+          "held_paisa",
+          "entries",
+          "total",
+          "next_offset"
+        ],
+        "title": "SellerPayouts"
       },
       "SellerProfileResponse": {
         "properties": {
@@ -4234,6 +5327,34 @@
           "disputed"
         ],
         "title": "TaskStatus"
+      },
+      "TopProduct": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "gross_paisa": {
+            "type": "integer",
+            "title": "Gross Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "name_en",
+          "units",
+          "gross_paisa"
+        ],
+        "title": "TopProduct"
       },
       "UpdateItemRequest": {
         "properties": {

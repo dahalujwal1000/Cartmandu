@@ -5,6 +5,8 @@ Other modules use this service, never the catalogue repository or models.
 
 import base64
 import binascii
+import re
+import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
@@ -548,3 +550,414 @@ def release_stock(session: Session, quantities: Mapping[uuid.UUID, int]) -> None
         if offer_id in offers:
             offers[offer_id].stock += quantity
     session.flush()
+
+
+# --- Seller listings: the seller panel (ADR 0010) --------------------------------------------
+
+LOW_STOCK = 5  # an active offer with this many or fewer left is shown as low on stock
+MAX_PRICE_PAISA = 100_000_000  # Rs 10,00,000: a typo guard, not a business rule
+MAX_DELIVERY_FEE_PAISA = 1_000_000  # Rs 10,000
+MAX_STOCK = 100_000
+MAX_DELIVERY_DAYS = 30
+LISTING_PAGE_SIZE = 25
+SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$")
+ListingView = Literal["all", "low_stock", "hidden"]
+
+
+class OfferNotFoundError(NotFoundError):
+    code = "offer_not_found"
+    title = "Listing not found"
+
+
+class PriceAboveMrpError(DomainError):
+    code = "price_above_mrp"
+    title = "The price cannot be above the product's MRP (maximum retail price)"
+
+
+class DeliveryDaysError(DomainError):
+    code = "delivery_days_invalid"
+    title = "The fastest delivery cannot take longer than the slowest"
+
+
+class SkuTakenError(ConflictError):
+    code = "sku_taken"
+    title = "Another product already uses this SKU"
+
+
+@dataclass(frozen=True)
+class ListingInfo:
+    """One of the seller's offers, with the product it sells."""
+
+    offer_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    brand: str | None
+    sku: str
+    category_slug: str
+    image: ImageResponse | None
+    mrp_paisa: int | None
+    price_paisa: int
+    delivery_fee_paisa: int
+    stock: int
+    cod_available: bool
+    delivery_days_min: int
+    delivery_days_max: int
+    is_active: bool
+    updated_at: datetime
+
+    @property
+    def low_stock(self) -> bool:
+        return self.is_active and self.stock <= LOW_STOCK
+
+
+@dataclass(frozen=True)
+class OfferChanges:
+    """Fields a seller may change on an offer; None leaves a field as it is."""
+
+    price_paisa: int | None = None
+    delivery_fee_paisa: int | None = None
+    stock: int | None = None
+    cod_available: bool | None = None
+    is_active: bool | None = None
+    delivery_days_min: int | None = None
+    delivery_days_max: int | None = None
+
+
+@dataclass(frozen=True)
+class NewListing:
+    """A product the catalogue does not have yet, with the seller's offer for it."""
+
+    name_en: str
+    category_slug: str
+    price_paisa: int
+    stock: int
+    sku: str | None = None
+    name_ne: str | None = None
+    brand: str | None = None
+    description: str | None = None
+    mrp_paisa: int | None = None
+    delivery_fee_paisa: int = 0
+    cod_available: bool = True
+    delivery_days_min: int = 2
+    delivery_days_max: int = 4
+    is_active: bool = True
+
+
+@dataclass(frozen=True)
+class SkuState:
+    """What the catalogue knows about a SKU, for one seller (the CSV import's starting point)."""
+
+    sku: str
+    mrp_paisa: int | None
+    offer: ListingInfo | None  # this seller's offer, if they already sell it
+    # The product's own facts, which a CSV row cannot change once the product exists.
+    name_en: str = ""
+    name_ne: str | None = None
+    brand: str | None = None
+    description: str | None = None
+    category_slug: str = ""
+
+
+@dataclass(frozen=True)
+class AddOffer:
+    """Start selling an existing catalogue product (a SKU another seller listed)."""
+
+    sku: str
+    changes: OfferChanges
+
+
+@dataclass(frozen=True)
+class UpdateOffer:
+    sku: str
+    changes: OfferChanges
+
+
+ListingChange = NewListing | AddOffer | UpdateOffer
+
+
+def _listing(offer: Offer) -> ListingInfo:
+    variant = offer.variant
+    product = variant.product
+    return ListingInfo(
+        offer_id=offer.id,
+        product_slug=product.slug,
+        name_en=product.name_en,
+        name_ne=product.name_ne,
+        brand=product.brand,
+        sku=variant.sku,
+        category_slug=product.category.slug,
+        image=_first_image(product.images),
+        mrp_paisa=product.mrp_paisa,
+        price_paisa=offer.price_paisa,
+        delivery_fee_paisa=offer.delivery_fee_paisa,
+        stock=offer.stock,
+        cod_available=offer.cod_available,
+        delivery_days_min=offer.delivery_days_min,
+        delivery_days_max=offer.delivery_days_max,
+        is_active=offer.is_active,
+        updated_at=offer.updated_at,
+    )
+
+
+def seller_listings(
+    session: Session,
+    seller_id: uuid.UUID,
+    *,
+    q: str | None = None,
+    view: ListingView = "all",
+    offset: int = 0,
+    limit: int = LISTING_PAGE_SIZE,
+) -> tuple[list[ListingInfo], int]:
+    """A page of the seller's own offers and how many match in total."""
+    offers, total = repository.list_seller_offers(
+        session,
+        seller_id,
+        q=(q or "").strip() or None,
+        view=view,
+        low_stock=LOW_STOCK,
+        limit=limit,
+        offset=offset,
+    )
+    return [_listing(o) for o in offers], total
+
+
+def listing_counts(session: Session, seller_id: uuid.UUID) -> dict[ListingView, int]:
+    every, low, hidden = repository.seller_offer_counts(session, seller_id, LOW_STOCK)
+    return {"all": every, "low_stock": low, "hidden": hidden}
+
+
+def _check_price(price_paisa: int, mrp_paisa: int | None) -> None:
+    # MRP is the maximum retail price printed on the pack; selling above it is not allowed.
+    if mrp_paisa is not None and price_paisa > mrp_paisa:
+        raise PriceAboveMrpError()
+
+
+def _apply(session: Session, offer: Offer, changes: OfferChanges, now: datetime) -> bool:
+    """Apply changes to a locked offer. Returns True if anything changed. A new price gets a
+    price-history point, so the product page's 30-day chart shows it."""
+    low = changes.delivery_days_min
+    high = changes.delivery_days_max
+    days_min = offer.delivery_days_min if low is None else low
+    days_max = offer.delivery_days_max if high is None else high
+    if days_min > days_max:
+        raise DeliveryDaysError()
+    new_price = changes.price_paisa
+    price_changed = new_price is not None and new_price != offer.price_paisa
+    if new_price is not None and price_changed:
+        _check_price(new_price, offer.variant.product.mrp_paisa)
+    changed = False
+    for name in (
+        "price_paisa",
+        "delivery_fee_paisa",
+        "stock",
+        "cod_available",
+        "is_active",
+        "delivery_days_min",
+        "delivery_days_max",
+    ):
+        value = getattr(changes, name)
+        if value is not None and getattr(offer, name) != value:
+            setattr(offer, name, value)
+            changed = True
+    if price_changed:
+        repository.add(
+            session, PriceHistory(offer_id=offer.id, price_paisa=offer.price_paisa, recorded_at=now)
+        )
+    return changed
+
+
+def update_listing(
+    session: Session,
+    seller_id: uuid.UUID,
+    offer_id: uuid.UUID,
+    changes: OfferChanges,
+    *,
+    now: datetime | None = None,
+) -> ListingInfo:
+    """Change the seller's own offer. Another seller's offer is "not found", never "forbidden"."""
+    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    if offer is None or offer.variant.product.deleted_at is not None:
+        raise OfferNotFoundError()
+    if _apply(session, offer, changes, now or datetime.now(UTC)):
+        session.flush()
+    session.commit()
+    return _listing(offer)
+
+
+def slugify(text: str) -> str:
+    """Same rule as scripts/import_catalogue.py."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower().replace("'", "")).strip("-")
+
+
+def _new_slug(session: Session, name: str) -> str:
+    base = slugify(name)[:120].strip("-") or "product"
+    while True:
+        slug = f"{base}-{secrets.token_hex(3)}"
+        if not repository.slug_exists(session, slug):
+            return slug
+
+
+def _new_sku(session: Session) -> str:
+    while True:
+        sku = f"CM-{secrets.token_hex(4).upper()}"
+        if not repository.sku_exists(session, sku):
+            return sku
+
+
+def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: datetime) -> Offer:
+    category = repository.get_category_by_slug(session, new.category_slug)
+    if category is None:
+        raise CategoryNotFoundError()
+    if new.delivery_days_min > new.delivery_days_max:
+        raise DeliveryDaysError()
+    _check_price(new.price_paisa, new.mrp_paisa)
+    if new.sku is not None and repository.sku_exists(session, new.sku):
+        raise SkuTakenError()
+    product = Product(
+        category_id=category.id,
+        slug=_new_slug(session, new.name_en),
+        brand=new.brand,
+        name_en=new.name_en,
+        name_ne=new.name_ne,
+        description=new.description,
+        mrp_paisa=new.mrp_paisa,
+        attributes={"listed_by": "seller"},
+        images=[],
+    )
+    repository.add(session, product)
+    variant = ProductVariant(product_id=product.id, sku=new.sku or _new_sku(session), attributes={})
+    repository.add(session, variant)
+    return _add_offer(
+        session,
+        seller_id,
+        variant,
+        OfferChanges(
+            price_paisa=new.price_paisa,
+            delivery_fee_paisa=new.delivery_fee_paisa,
+            stock=new.stock,
+            cod_available=new.cod_available,
+            is_active=new.is_active,
+            delivery_days_min=new.delivery_days_min,
+            delivery_days_max=new.delivery_days_max,
+        ),
+        now,
+    )
+
+
+def _add_offer(
+    session: Session,
+    seller_id: uuid.UUID,
+    variant: ProductVariant,
+    changes: OfferChanges,
+    now: datetime,
+) -> Offer:
+    if changes.price_paisa is None or changes.stock is None:
+        raise ValueError("a new offer needs a price and a stock count")
+    _check_price(changes.price_paisa, variant.product.mrp_paisa)
+    days_min = 2 if changes.delivery_days_min is None else changes.delivery_days_min
+    days_max = max(4, days_min) if changes.delivery_days_max is None else changes.delivery_days_max
+    if days_min > days_max:
+        raise DeliveryDaysError()
+    offer = Offer(
+        variant_id=variant.id,
+        seller_id=seller_id,
+        price_paisa=changes.price_paisa,
+        delivery_fee_paisa=changes.delivery_fee_paisa or 0,
+        stock=changes.stock,
+        cod_available=True if changes.cod_available is None else changes.cod_available,
+        delivery_days_min=days_min,
+        delivery_days_max=days_max,
+        is_active=True if changes.is_active is None else changes.is_active,
+    )
+    repository.add(session, offer)
+    repository.add(
+        session, PriceHistory(offer_id=offer.id, price_paisa=offer.price_paisa, recorded_at=now)
+    )
+    offer.variant = variant
+    return offer
+
+
+def create_listing(
+    session: Session, seller_id: uuid.UUID, new: NewListing, *, now: datetime | None = None
+) -> ListingInfo:
+    """A new product (one variant) and the seller's offer for it, in one transaction."""
+    offer = _create(session, seller_id, new, now or datetime.now(UTC))
+    session.commit()
+    return _listing(offer)
+
+
+def category_slugs(session: Session) -> set[str]:
+    return repository.category_slugs(session)
+
+
+def sku_states(session: Session, seller_id: uuid.UUID, skus: Sequence[str]) -> dict[str, SkuState]:
+    """For each SKU the catalogue knows: its MRP and this seller's offer, if any."""
+    variants = repository.variants_by_skus(session, list(skus))
+    offers = {
+        o.variant_id: o
+        for o in repository.seller_offers_for_variants(session, seller_id, [v.id for v in variants])
+    }
+    states = {}
+    for v in variants:
+        offer = offers.get(v.id)
+        if offer is not None:
+            offer.variant = v
+        product = v.product
+        states[v.sku] = SkuState(
+            sku=v.sku,
+            mrp_paisa=product.mrp_paisa,
+            offer=_listing(offer) if offer is not None else None,
+            name_en=product.name_en,
+            name_ne=product.name_ne,
+            brand=product.brand,
+            description=product.description,
+            category_slug=product.category.slug,
+        )
+    return states
+
+
+def taken_skus(session: Session, skus: Sequence[str]) -> set[str]:
+    """SKUs already used by any product, including ones removed from the shop."""
+    return repository.existing_skus(session, list(skus))
+
+
+def apply_listing_changes(
+    session: Session,
+    seller_id: uuid.UUID,
+    changes: Sequence[ListingChange],
+    *,
+    now: datetime | None = None,
+) -> None:
+    """Apply a checked CSV import in one transaction: all rows or none."""
+    moment = now or datetime.now(UTC)
+    skus = [c.sku for c in changes if not isinstance(c, NewListing)]
+    variants = {v.sku: v for v in repository.variants_by_skus(session, skus)}
+    locked = {
+        o.variant_id: o
+        for o in repository.seller_offers_for_variants(
+            session, seller_id, [v.id for v in variants.values()], lock=True
+        )
+    }
+    try:
+        for change in changes:
+            if isinstance(change, NewListing):
+                _create(session, seller_id, change, moment)
+                continue
+            variant = variants.get(change.sku)
+            if variant is None:
+                raise ProductNotFoundError()
+            offer = locked.get(variant.id)
+            if isinstance(change, AddOffer) and offer is None:
+                _add_offer(session, seller_id, variant, change.changes, moment)
+                continue
+            # An AddOffer whose offer appeared between the check and the apply is an update.
+            if offer is None:
+                raise OfferNotFoundError()
+            offer.variant = variant
+            _apply(session, offer, change.changes, moment)
+        session.flush()
+    except Exception:
+        session.rollback()
+        raise
+    session.commit()

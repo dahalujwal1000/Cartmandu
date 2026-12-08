@@ -83,6 +83,9 @@ domain is the RFC 2606 documentation domain and the PAN/VAT numbers are made up.
 a demo buyer, `buyer@example.com` (same password), with one saved synthetic address in Lalitpur.
 Other buyer accounts are created through the register page; guests can shop without one.
 
+A seller account opens the seller panel ("My shop"): orders to ship, products and stock,
+CSV import and export, sales and payouts (ADR 0010).
+
 ### Test payments (sandbox only)
 
 With `ESEWA_MODE=sandbox`, checkout sends you to eSewa's UAT payment page. Log in with eSewa's

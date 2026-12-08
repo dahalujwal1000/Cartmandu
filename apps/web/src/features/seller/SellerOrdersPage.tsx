@@ -7,13 +7,13 @@ import { cartErrorKey } from "../cart/errors";
 import { OrderStatusBadge } from "../orders/OrderStatusBadge";
 import { useSellerOrders, useShipOrder } from "./api";
 
-/** Phase 3 slice 2: the seller's orders and the Ship button. The full panel comes in slice 4. */
+/** The seller's orders and the Ship button (Phase 3 slice 2), inside the seller panel. */
 export function SellerOrdersPage() {
   const { t } = useTranslation();
   const orders = useSellerOrders();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-5">
       <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
         {t("seller.ordersTitle")}
       </h1>

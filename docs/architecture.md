@@ -43,7 +43,7 @@ call each other only through `service`.
 | `delivery` | Rider assignment, delivery attempts, delivery codes; asks `escrow` for every state change (ADR 0008) | 3 (done) |
 | `delivery` | Rider tasks, OTP issue and verify, failed-delivery reasons | 3 |
 | `reviews`, `disputes` | Verified reviews, returns, disputes | 3 |
-| `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 (sellers: order list and shipping done) |
+| `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 (sellers done, ADR 0008 and 0010; admin planned) |
 | `notifications` | Email/SMS stub | 3 |
 | `ml_client` | HTTP client with timeouts and fallbacks | 4 |
 

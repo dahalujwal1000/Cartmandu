@@ -1,0 +1,440 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { json, mockApi, problem } from "./mockApi";
+import { renderApp } from "./renderApp";
+
+afterEach(() => {
+  document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  vi.restoreAllMocks();
+});
+
+const SELLER = {
+  id: "s1",
+  email: "sa@example.com",
+  full_name: "Sita Seller",
+  role: "seller",
+  is_guest: false,
+  seller_profile: { business_name: "Patan Mart", verification_status: "verified" },
+};
+const PENDING = {
+  ...SELLER,
+  seller_profile: { business_name: "Patan Mart", verification_status: "pending" },
+};
+
+const KETTLE = {
+  offer_id: "of1",
+  product_slug: "kettle",
+  name_en: "Electric Kettle",
+  name_ne: null,
+  brand: "Himali",
+  sku: "K-1",
+  category_slug: "home-kitchen",
+  image: null,
+  mrp_paisa: 250000,
+  price_paisa: 200000,
+  delivery_fee_paisa: 10000,
+  stock: 8,
+  cod_available: true,
+  delivery_days_min: 2,
+  delivery_days_max: 4,
+  is_active: true,
+  low_stock: false,
+  updated_at: "2026-12-08T06:00:00Z",
+};
+const TIFFIN = {
+  ...KETTLE,
+  offer_id: "of2",
+  product_slug: "tiffin",
+  name_en: "Tiffin box",
+  sku: "T-1",
+  mrp_paisa: null,
+  price_paisa: 90000,
+  delivery_fee_paisa: 0,
+  stock: 3,
+  is_active: false,
+  low_stock: true,
+};
+const COUNTS = { all: 2, low_stock: 1, hidden: 1 };
+const PAGE = { items: [KETTLE, TIFFIN], total: 2, counts: COUNTS, next_offset: null };
+
+const SALES = Array.from({ length: 30 }, (_, i) => ({
+  day: new Date(Date.UTC(2026, 10, 9 + i)).toISOString().slice(0, 10),
+  orders: i === 29 ? 1 : 0,
+  gross_paisa: i === 29 ? 210000 : 0,
+}));
+const DASHBOARD = {
+  orders: {
+    to_ship: 2,
+    failed_delivery: 0,
+    on_the_way: 1,
+    awaiting_payment: 0,
+    returns_and_disputes: 1,
+    completed: 4,
+    cancelled_or_refunded: 0,
+  },
+  sales_days: 30,
+  sales: SALES,
+  sales_orders: 1,
+  sales_gross_paisa: 210000,
+  top_products: [
+    { product_slug: "kettle", name_en: "Electric Kettle", units: 1, gross_paisa: 200000 },
+  ],
+  listings: COUNTS,
+  low_stock: [TIFFIN],
+};
+const CATEGORIES = [
+  {
+    id: "c1",
+    slug: "home",
+    name_en: "Home & Living",
+    name_ne: null,
+    children: [{ id: "c2", slug: "home-kitchen", name_en: "Kitchen", name_ne: null, children: [] }],
+  },
+];
+
+function signedIn(user: object = SELLER) {
+  document.cookie = "tcn_csrf=csrf-token-123; path=/";
+  return { "GET /api/v1/auth/me": () => json(user) };
+}
+
+describe("seller overview", () => {
+  it("opens on what needs doing, 30 days of sales, best sellers and low stock", async () => {
+    mockApi({ ...signedIn(), "GET /api/v1/seller/dashboard": () => json(DASHBOARD) });
+
+    renderApp("/seller");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Patan Mart" })).toBeVisible();
+    const needs = await screen.findByRole("region", { name: "Needs you" });
+    expect(within(needs).getByText("Orders to ship").nextSibling).toHaveTextContent("2");
+    expect(within(needs).getByText("Returns and disputes").nextSibling).toHaveTextContent("1");
+    expect(within(needs).queryByText(/Failed deliveries/)).not.toBeInTheDocument();
+    const sales = screen.getByRole("region", { name: "Sales in the last 30 days" });
+    expect(within(sales).getByText("Rs. 2,100 from 1 delivered order")).toBeInTheDocument();
+    expect(within(sales).getByRole("table", { name: "Sales by day" })).toBeInTheDocument();
+    const best = screen.getByRole("region", { name: "Best sellers" });
+    expect(within(best).getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
+      "href",
+      "/products/kettle",
+    );
+    const low = screen.getByRole("region", { name: "Low on stock" });
+    expect(within(low).getByText("Only 3 left")).toBeInTheDocument();
+    expect(within(low).getByRole("link", { name: "Update stock" })).toHaveAttribute(
+      "href",
+      "/seller/products?view=low_stock",
+    );
+    const tabs = screen.getByRole("navigation", { name: "Seller panel" });
+    expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "My shop" })).toHaveAttribute("href", "/seller");
+  });
+
+  it("tells a seller waiting for verification what they can do", async () => {
+    mockApi({ ...signedIn(PENDING), "GET /api/v1/categories": () => json(CATEGORIES) });
+
+    renderApp("/seller/products/new");
+
+    expect(
+      await screen.findByText(/Your business is waiting for verification\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Put on sale" })).toBeDisabled();
+  });
+});
+
+describe("seller products", () => {
+  it("searches and filters listings through the API", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/products": () => json(PAGE),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products");
+    expect(await screen.findByRole("heading", { name: "Electric Kettle" })).toBeInTheDocument();
+    expect(screen.getByText("Hidden from buyers")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Low stock 1" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search your products" }), "kettle");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    await waitFor(() => {
+      const last = new URL(requests.filter((r) => r.url.includes("/seller/products")).at(-1)!.url);
+      expect(last.searchParams.get("view")).toBe("low_stock");
+      expect(last.searchParams.get("q")).toBe("kettle");
+    });
+    expect(screen.getByRole("button", { name: "Low stock 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("edits a listing in place, checks the MRP and sends only what changed", async () => {
+    let current = KETTLE;
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/products": () => json({ ...PAGE, items: [current, TIFFIN] }),
+      "PATCH /api/v1/seller/offers/of1": () => {
+        current = { ...KETTLE, price_paisa: 180000 };
+        return json(current);
+      },
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products");
+    await user.click(await screen.findByRole("button", { name: "Edit Electric Kettle" }));
+    const price = screen.getByLabelText("Price (Rs)");
+    expect(price).toHaveValue("2000");
+    expect(screen.getByText("MRP Rs. 2,500: the price cannot be higher.")).toBeInTheDocument();
+    await user.clear(price);
+    await user.type(price, "2600");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("The price cannot be higher than the MRP.")).toBeInTheDocument();
+    await user.clear(price);
+    await user.type(price, "1,800");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const row = screen.getByRole("heading", { name: "Electric Kettle" }).closest("li")!;
+    expect(await within(row).findByText("Saved.")).toHaveAttribute("role", "status");
+    const patches = requests.filter((r) => r.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(await patches[0]!.json()).toEqual({ price_paisa: 180000 });
+    expect(patches[0]!.headers.get("X-CSRF-Token")).toBe("csrf-token-123");
+    expect(await screen.findByText("Rs. 1,800")).toBeInTheDocument();
+  });
+
+  it("lists a new product and returns to the products page", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/seller/products": () => json(PAGE),
+      "POST /api/v1/seller/products": () => json({ ...KETTLE, name_en: "Lokta notebook" }, 201),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/new");
+    await user.click(await screen.findByRole("button", { name: "Put on sale" }));
+    expect(screen.getByText("Enter a name of at least 2 characters.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a category.")).toBeInTheDocument();
+    expect(screen.getByText(/^Enter a price from Rs 0.01 to Rs 10,00,000/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Name in English"), "Lokta notebook");
+    await user.selectOptions(screen.getByLabelText("Category"), "Kitchen");
+    await user.type(screen.getByLabelText("Price (Rs)"), "450");
+    await user.type(screen.getByLabelText("Stock"), "12");
+    await user.click(screen.getByRole("button", { name: "Put on sale" }));
+
+    expect(await screen.findByText("Lokta notebook is on sale now.")).toBeInTheDocument();
+    const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/seller/products"))!;
+    expect(await post.json()).toEqual({
+      name_en: "Lokta notebook",
+      name_ne: null,
+      brand: null,
+      description: null,
+      category: "home-kitchen",
+      sku: null,
+      mrp_paisa: null,
+      price_paisa: 45000,
+      stock: 12,
+      delivery_fee_paisa: 0,
+      delivery_days_min: 2,
+      delivery_days_max: 4,
+      cod_available: true,
+    });
+  });
+});
+
+describe("new product errors", () => {
+  it("shows a taken SKU next to the SKU field", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "POST /api/v1/seller/products": () => problem(409, "sku_taken"),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/new");
+    await user.type(await screen.findByLabelText("Name in English"), "Lokta notebook");
+    await user.selectOptions(screen.getByLabelText("Category"), "Kitchen");
+    await user.type(screen.getByLabelText("SKU (optional)"), "K-1");
+    await user.type(screen.getByLabelText("Price (Rs)"), "450");
+    await user.type(screen.getByLabelText("Stock"), "12");
+    await user.click(screen.getByRole("button", { name: "Put on sale" }));
+
+    const sku = screen.getByLabelText("SKU (optional)");
+    await waitFor(() => expect(sku).toHaveAttribute("aria-invalid", "true"));
+    expect(sku).toHaveAccessibleDescription(/Another product already uses this SKU/);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("seller CSV import", () => {
+  const REPORT = {
+    applied: false,
+    created: 0,
+    added: 0,
+    updated: 1,
+    unchanged: 1,
+    rows: [
+      { line: 2, sku: "K-1", action: "update", fields: ["price", "stock"] },
+      { line: 3, sku: "T-1", action: "unchanged", fields: [] },
+    ],
+    problems: [],
+  };
+
+  it("checks the file first, explains problems in words, then saves on request", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "POST /api/v1/seller/products/import": async (request) => {
+        const body = await request.text();
+        if (body.includes("abc")) {
+          return json({
+            ...REPORT,
+            updated: 0,
+            unchanged: 0,
+            rows: [],
+            problems: [
+              { line: 0, column: null, code: "too_many_rows" },
+              { line: 2, column: "price_npr", code: "bad_money" },
+            ],
+          });
+        }
+        const apply = new URL(request.url).searchParams.get("dry_run") === "false";
+        return json({ ...REPORT, applied: apply });
+      },
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/import");
+    const input = await screen.findByLabelText("CSV file");
+    await user.upload(input, new File(["sku,price_npr,stock\r\nK-1,abc,8\r\n"], "bad.csv"));
+
+    expect(
+      await screen.findByText("2 problems in bad.csv. Nothing was saved."),
+    ).toBeInTheDocument();
+    const problems = screen.getByRole("table");
+    expect(within(problems).getByText("Whole file")).toBeInTheDocument();
+    expect(
+      within(problems).getByText("Not an amount in rupees, like 1250 or 1250.50."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Save/ })).not.toBeInTheDocument();
+
+    await user.upload(input, new File(["sku,price_npr,stock\r\nK-1,1950,9\r\n"], "good.csv"));
+    expect(await screen.findByText("1 update · 1 unchanged")).toBeInTheDocument();
+    expect(screen.getByText("Update: price, stock")).toBeInTheDocument();
+    expect(screen.queryByText("T-1")).not.toBeInTheDocument(); // unchanged rows only counted
+    await user.click(screen.getByRole("button", { name: "Save 1 change" }));
+
+    expect(await screen.findByText("Your listings now match good.csv.")).toBeInTheDocument();
+    const imports = requests.filter((r) => r.url.includes("/import"));
+    expect(imports.map((r) => new URL(r.url).searchParams.get("dry_run"))).toEqual([
+      "true",
+      "true",
+      "false",
+    ]);
+    expect(imports[2]!.headers.get("Content-Type")).toBe("text/csv");
+    expect(await imports[2]!.text()).toBe("sku,price_npr,stock\r\nK-1,1950,9\r\n");
+  });
+
+  it("says which product details a CSV leaves alone, and when saving finds the shop changed", async () => {
+    mockApi({
+      ...signedIn(),
+      "POST /api/v1/seller/products/import": (request) =>
+        new URL(request.url).searchParams.get("dry_run") === "false"
+          ? problem(409, "sku_taken")
+          : json({
+              ...REPORT,
+              rows: [
+                { line: 2, sku: "K-1", action: "update", fields: ["price"], ignored: ["mrp_npr"] },
+              ],
+            }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/import");
+    await user.upload(await screen.findByLabelText("CSV file"), new File(["x"], "edit.csv"));
+    expect(
+      await screen.findByText(/so these were left out: line 2 \(mrp_npr\)\./),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save 1 change" }));
+
+    expect(
+      await screen.findByText(/Something in the shop changed while saving, so nothing was saved\./),
+    ).toBeInTheDocument();
+  });
+
+  it("downloads the listings as a CSV file", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/products/export": () =>
+        new Response("sku,name_en\r\nK-1,Electric Kettle\r\n", {
+          headers: { "Content-Type": "text/csv; charset=utf-8" },
+        }),
+    });
+    const created = vi.fn<(blob: Blob) => string>(() => "blob:listings");
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/import");
+    await user.click(await screen.findByRole("button", { name: "Download CSV" }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(click.mock.contexts[0]).toHaveProperty("download", "cartmandu-listings.csv");
+    expect(await created.mock.calls[0]![0].text()).toContain("K-1,Electric Kettle");
+  });
+});
+
+describe("seller payouts", () => {
+  it("shows released money, money held until delivery and the history", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/payouts": () =>
+        json({
+          balance_paisa: 0,
+          released_paisa: 199500,
+          clawed_back_paisa: 199500,
+          commission_paisa: 0,
+          commission_bps: 500,
+          held_paisa: 210000,
+          entries: [
+            {
+              at: "2026-12-08T09:00:00Z",
+              order_id: "o1",
+              order_number: "CM-001001-1",
+              kind: "refunded_after_completion",
+              gross_paisa: -210000,
+              commission_paisa: -10500,
+              net_paisa: -199500,
+            },
+            {
+              at: "2026-12-07T09:00:00Z",
+              order_id: "o1",
+              order_number: "CM-001001-1",
+              kind: "released",
+              gross_paisa: 210000,
+              commission_paisa: 10500,
+              net_paisa: 199500,
+            },
+          ],
+          total: 2,
+          next_offset: null,
+        }),
+    });
+
+    renderApp("/seller/payouts");
+
+    expect(await screen.findByText("Earned, not yet paid out")).toBeInTheDocument();
+    expect(screen.getByText("Held until delivery").nextSibling).toHaveTextContent("Rs. 2,100");
+    expect(screen.getByText("Taken back for returns").nextSibling).toHaveTextContent("−Rs. 1,995");
+    expect(screen.getByText("Cartmandu commission (5%)")).toBeInTheDocument();
+    expect(screen.getByText(/Transfers to a bank account are not part of this demo/)).toBeVisible();
+    const history = screen.getByRole("region", { name: "History" });
+    const rows = within(history).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Taken back: return refunded");
+    expect(rows[0]).toHaveTextContent("−Rs. 1,995");
+    expect(rows[1]).toHaveTextContent("Released");
+    expect(rows[1]).toHaveTextContent("Order Rs. 2,100 · commission Rs. 105");
+  });
+});

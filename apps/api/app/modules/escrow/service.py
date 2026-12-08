@@ -24,6 +24,7 @@ from app.modules.escrow.ledger import Leg
 from app.modules.escrow.models import (
     ActorRole,
     Checkout,
+    Direction,
     LedgerAccount,
     LedgerEntry,
     Order,
@@ -53,6 +54,10 @@ __all__ = [
     "PaymentMethod",
     "ReasonRequiredError",
     "RiskLevel",
+    "SalesDay",
+    "SellerMoney",
+    "SellerPosting",
+    "TopItem",
     "TransitionForbiddenError",
     "balances",
     "create_checkout",
@@ -63,6 +68,11 @@ __all__ = [
     "ledger_entries",
     "list_orders",
     "lock_order",
+    "seller_money",
+    "seller_postings",
+    "seller_sales",
+    "seller_status_counts",
+    "seller_top_items",
     "transition",
 ]
 
@@ -540,3 +550,124 @@ def invariant_violations(session: Session, order_id: uuid.UUID) -> list[str]:
     if bal[A.BUYER] > 0:
         problems.append("the buyer got back more than they paid")
     return problems
+
+
+# --- Seller panel figures (read only; ADR 0010) ----------------------------------------------
+
+KATHMANDU_TZ = "Asia/Kathmandu"
+
+
+@dataclass(frozen=True)
+class SalesDay:
+    day: date
+    orders: int
+    gross_paisa: int
+
+
+@dataclass(frozen=True)
+class TopItem:
+    product_slug: str
+    name_en: str
+    units: int
+    gross_paisa: int
+
+
+@dataclass(frozen=True)
+class SellerMoney:
+    """Where a seller's money stands, from the ledger (ADR 0002 accounts)."""
+
+    released_paisa: int  # credited to the seller when deliveries were confirmed
+    clawed_back_paisa: int  # taken back by refunds after completion
+    commission_paisa: int  # the platform's share, net of commission refunded
+    held_paisa: int  # still in escrow for this seller's orders
+
+    @property
+    def balance_paisa(self) -> int:
+        """The seller account's balance: owed to the seller (negative if refunds exceed it)."""
+        return self.released_paisa - self.clawed_back_paisa
+
+
+@dataclass(frozen=True)
+class SellerPosting:
+    at: datetime
+    order_id: uuid.UUID
+    order_number: str
+    reason: str
+    net_paisa: int  # to (or from, when negative) the seller
+    commission_paisa: int
+
+    @property
+    def gross_paisa(self) -> int:
+        return self.net_paisa + self.commission_paisa
+
+
+def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:
+    counts = repository.seller_status_counts(session, seller_id)
+    return {status: counts.get(status, 0) for status in OrderStatus}
+
+
+def seller_sales(
+    session: Session, seller_id: uuid.UUID, *, days: int = 30, today: date | None = None
+) -> list[SalesDay]:
+    """Completed sales per Kathmandu calendar day, oldest first, one entry for every day of the
+    window (zero on days without a sale)."""
+    zone = catalog_service.KATHMANDU
+    last = today or datetime.now(zone).date()
+    first = last - timedelta(days=days - 1)
+    since = datetime.combine(first, datetime.min.time(), tzinfo=zone)
+    found = {
+        d: (n, gross)
+        for d, n, gross in repository.seller_sales_by_day(session, seller_id, since, KATHMANDU_TZ)
+    }
+    window = [first + timedelta(days=i) for i in range(days)]
+    return [SalesDay(d, *found.get(d, (0, 0))) for d in window]
+
+
+def seller_top_items(
+    session: Session,
+    seller_id: uuid.UUID,
+    *,
+    days: int = 30,
+    limit: int = 5,
+    today: date | None = None,
+) -> list[TopItem]:
+    zone = catalog_service.KATHMANDU
+    last = today or datetime.now(zone).date()
+    since = datetime.combine(last - timedelta(days=days - 1), datetime.min.time(), tzinfo=zone)
+    return [TopItem(*row) for row in repository.seller_top_items(session, seller_id, since, limit)]
+
+
+def seller_money(session: Session, seller_id: uuid.UUID) -> SellerMoney:
+    totals = repository.seller_ledger_totals(session, seller_id)
+
+    def total(account: LedgerAccount, direction: Direction) -> int:
+        return totals.get((account, direction), 0)
+
+    return SellerMoney(
+        released_paisa=total(LedgerAccount.SELLER, Direction.CREDIT),
+        clawed_back_paisa=total(LedgerAccount.SELLER, Direction.DEBIT),
+        commission_paisa=total(LedgerAccount.PLATFORM, Direction.CREDIT)
+        - total(LedgerAccount.PLATFORM, Direction.DEBIT),
+        held_paisa=total(LedgerAccount.ESCROW, Direction.CREDIT)
+        - total(LedgerAccount.ESCROW, Direction.DEBIT),
+    )
+
+
+def seller_postings(
+    session: Session, seller_id: uuid.UUID, *, limit: int = 50, offset: int = 0
+) -> tuple[list[SellerPosting], int]:
+    """Money released to the seller or taken back, newest first, and the total count."""
+    rows, count = repository.seller_postings(session, seller_id, limit=limit, offset=offset)
+    orders = repository.orders_by_ids(session, list({order_id for _, _, order_id, *_ in rows}))
+    postings = [
+        SellerPosting(
+            at=at,
+            order_id=order_id,
+            order_number=orders[order_id].number,
+            reason=reason,
+            net_paisa=net,
+            commission_paisa=commission,
+        )
+        for _, at, order_id, reason, net, commission in rows
+    ]
+    return postings, count

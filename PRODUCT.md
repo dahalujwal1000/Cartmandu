@@ -39,7 +39,7 @@ Nepali-made goods are one category among many, not the identity.
 
 ## Capabilities and Constraints
 
-- Built today: storefront, search with autosuggest, filters, product page with multi-seller offers and price history, cart, guest checkout with a landmark address form, cash on delivery with an optional deposit, orders with escrow states, a rider app with code verification, and a minimal seller orders page.
+- Built today: storefront, search with autosuggest, filters, product page with multi-seller offers and price history, cart, guest checkout with a landmark address form, cash on delivery with an optional deposit, orders with escrow states, a rider app with code verification, and a seller panel (orders, products and stock, CSV import and export, sales and payouts).
 - Not built yet: the eSewa and Khalti sandbox adapters (they show as unavailable unless the mock gateway is switched on), the full seller panel, the admin panel, reviews, coupons and the ML features.
 - Hard rules from AGENTS.md: no real money (sandbox or mock only); synthetic data only; no invented numbers presented as real; all UI strings in `i18n/en.json` and `i18n/ne.json`; mobile-first responsive UI.
 - Stack: React 18, TypeScript, Vite, Tailwind CSS v4, TanStack Query, react-i18next (see AGENTS.md section 3).

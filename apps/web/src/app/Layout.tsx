@@ -67,6 +67,6 @@ export function Layout() {
 
 function workHome(role: string | undefined) {
   if (role === "rider") return "/rider";
-  if (role === "seller") return "/seller/orders";
+  if (role === "seller") return "/seller";
   return "/";
 }

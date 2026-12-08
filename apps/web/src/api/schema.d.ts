@@ -551,6 +551,112 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My listings (offers), 25 a page */
+    get: operations["list_products_api_v1_seller_products_get"];
+    put?: never;
+    /** List a product the catalogue does not have yet */
+    post: operations["create_product_api_v1_seller_products_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/offers/{offer_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change price, stock, delivery or visibility of my listing */
+    patch: operations["update_offer_api_v1_seller_offers__offer_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/seller/products/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check (dry_run=true) or apply a listings CSV
+     * @description The body is the CSV itself (`text/csv`, UTF-8, at most 1 MB and 1,000 rows). Nothing is saved unless `dry_run=false` and the whole file is free of problems.
+     */
+    post: operations["import_products_api_v1_seller_products_import_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/products/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My listings as CSV (the import's format) */
+    get: operations["export_products_api_v1_seller_products_export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Orders to act on, sales, low stock */
+    get: operations["dashboard_api_v1_seller_dashboard_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/payouts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Money released to me, held, and taken back */
+    get: operations["payouts_api_v1_seller_payouts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -818,6 +924,29 @@ export interface components {
         [key: string]: string;
       };
     };
+    /** DashboardOrders */
+    DashboardOrders: {
+      /**
+       * To Ship
+       * @description Paid, or cash on delivery, and waiting for you to ship
+       */
+      to_ship: number;
+      /** Failed Delivery */
+      failed_delivery: number;
+      /**
+       * On The Way
+       * @description With a rider, or at the buyer's door
+       */
+      on_the_way: number;
+      /** Awaiting Payment */
+      awaiting_payment: number;
+      /** Returns And Disputes */
+      returns_and_disputes: number;
+      /** Completed */
+      completed: number;
+      /** Cancelled Or Refunded */
+      cancelled_or_refunded: number;
+    };
     /** DeliveryEstimateResponse */
     DeliveryEstimateResponse: {
       /** District */
@@ -877,6 +1006,84 @@ export interface components {
       /** Source */
       source?: string | null;
     };
+    /** ImportProblem */
+    ImportProblem: {
+      /**
+       * Line
+       * @description 0: the whole file; 1: the header row
+       */
+      line: number;
+      /** Column */
+      column: string | null;
+      /** Code */
+      code: string;
+    };
+    /** ImportReport */
+    ImportReport: {
+      /**
+       * Applied
+       * @description True only when the file had no problems and was saved
+       */
+      applied: boolean;
+      /** Created */
+      created: number;
+      /** Added */
+      added: number;
+      /** Updated */
+      updated: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Rows */
+      rows: components["schemas"]["ImportRow"][];
+      /** Problems */
+      problems: components["schemas"]["ImportProblem"][];
+    };
+    /** ImportRow */
+    ImportRow: {
+      /** Line */
+      line: number;
+      /** Sku */
+      sku: string;
+      /**
+       * Action
+       * @description create: new product; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do
+       * @enum {string}
+       */
+      action: "create" | "add" | "update" | "unchanged";
+      /**
+       * Fields
+       * @description What an update changes
+       */
+      fields: string[];
+      /**
+       * Ignored
+       * @description Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP)
+       */
+      ignored?: string[];
+    };
+    /** ListingCounts */
+    ListingCounts: {
+      /** All */
+      all: number;
+      /** Low Stock */
+      low_stock: number;
+      /** Hidden */
+      hidden: number;
+    };
+    /** ListingPage */
+    ListingPage: {
+      /** Items */
+      items: components["schemas"]["SellerListing"][];
+      /**
+       * Total
+       * @description Listings matching the search and view
+       */
+      total: number;
+      /** @description All of the seller's listings, by view */
+      counts: components["schemas"]["ListingCounts"];
+      /** Next Offset */
+      next_offset: number | null;
+    };
     /** LocationsResponse */
     LocationsResponse: {
       /** Provinces */
@@ -891,6 +1098,56 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /**
+     * NewListingRequest
+     * @description A product the catalogue does not have yet, and the seller's offer for it.
+     */
+    NewListingRequest: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne?: string | null;
+      /** Brand */
+      brand?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Category
+       * @description Category slug
+       */
+      category: string;
+      /**
+       * Sku
+       * @description Leave out to have one made
+       */
+      sku?: string | null;
+      /** Mrp Paisa */
+      mrp_paisa?: number | null;
+      /** Price Paisa */
+      price_paisa: number;
+      /** Stock */
+      stock: number;
+      /**
+       * Delivery Fee Paisa
+       * @default 0
+       */
+      delivery_fee_paisa: number;
+      /**
+       * Cod Available
+       * @default true
+       */
+      cod_available: boolean;
+      /**
+       * Delivery Days Min
+       * @default 2
+       */
+      delivery_days_min: number;
+      /**
+       * Delivery Days Max
+       * @default 4
+       */
+      delivery_days_max: number;
     };
     /** OfferEstimate */
     OfferEstimate: {
@@ -939,6 +1196,26 @@ export interface components {
       delivery_days_min: number;
       /** Delivery Days Max */
       delivery_days_max: number;
+    };
+    /**
+     * OfferUpdate
+     * @description Only the fields sent change.
+     */
+    OfferUpdate: {
+      /** Price Paisa */
+      price_paisa?: number | null;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa?: number | null;
+      /** Stock */
+      stock?: number | null;
+      /** Cod Available */
+      cod_available?: boolean | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Delivery Days Min */
+      delivery_days_min?: number | null;
+      /** Delivery Days Max */
+      delivery_days_max?: number | null;
     };
     /** OrderDetail */
     OrderDetail: {
@@ -1192,6 +1469,35 @@ export interface components {
      * @enum {string}
      */
     PaymentStatus: "initiated" | "completed" | "failed";
+    /** PayoutEntry */
+    PayoutEntry: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Order Number */
+      order_number: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "released" | "refunded_after_completion" | "other";
+      /** Gross Paisa */
+      gross_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+      /**
+       * Net Paisa
+       * @description To you; negative when taken back
+       */
+      net_paisa: number;
+    };
     /** PlaceOrderRequest */
     PlaceOrderRequest: {
       /** Address Id */
@@ -1472,6 +1778,19 @@ export interface components {
       ships_from_district: string;
       otp: components["schemas"]["OtpState"] | null;
     };
+    /** SalesPoint */
+    SalesPoint: {
+      /**
+       * Day
+       * Format: date
+       * @description Calendar day in Asia/Kathmandu
+       */
+      day: string;
+      /** Orders */
+      orders: number;
+      /** Gross Paisa */
+      gross_paisa: number;
+    };
     /** SaveAddressRequest */
     SaveAddressRequest: {
       /** Recipient Name */
@@ -1509,6 +1828,76 @@ export interface components {
        */
       is_default: boolean;
     };
+    /** SellerDashboard */
+    SellerDashboard: {
+      orders: components["schemas"]["DashboardOrders"];
+      /** Sales Days */
+      sales_days: number;
+      /**
+       * Sales
+       * @description Completed sales per day (delivery confirmed with the code), oldest first
+       */
+      sales: components["schemas"]["SalesPoint"][];
+      /** Sales Orders */
+      sales_orders: number;
+      /** Sales Gross Paisa */
+      sales_gross_paisa: number;
+      /** Top Products */
+      top_products: components["schemas"]["TopProduct"][];
+      listings: components["schemas"]["ListingCounts"];
+      /** Low Stock */
+      low_stock: components["schemas"]["SellerListing"][];
+    };
+    /** SellerListing */
+    SellerListing: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Brand */
+      brand: string | null;
+      /** Sku */
+      sku: string;
+      /** Category Slug */
+      category_slug: string;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Mrp Paisa */
+      mrp_paisa: number | null;
+      /** Price Paisa */
+      price_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Stock */
+      stock: number;
+      /** Cod Available */
+      cod_available: boolean;
+      /** Delivery Days Min */
+      delivery_days_min: number;
+      /** Delivery Days Max */
+      delivery_days_max: number;
+      /**
+       * Is Active
+       * @description False: hidden from buyers
+       */
+      is_active: boolean;
+      /**
+       * Low Stock
+       * @description Active with 5 or fewer left
+       */
+      low_stock: boolean;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** SellerOrder */
     SellerOrder: {
       /**
@@ -1542,6 +1931,33 @@ export interface components {
     SellerOrderList: {
       /** Items */
       items: components["schemas"]["SellerOrder"][];
+    };
+    /** SellerPayouts */
+    SellerPayouts: {
+      /**
+       * Balance Paisa
+       * @description Earned and not yet paid out (no transfers in the demo)
+       */
+      balance_paisa: number;
+      /** Released Paisa */
+      released_paisa: number;
+      /** Clawed Back Paisa */
+      clawed_back_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+      /** Commission Bps */
+      commission_bps: number;
+      /**
+       * Held Paisa
+       * @description In escrow for orders not yet delivered
+       */
+      held_paisa: number;
+      /** Entries */
+      entries: components["schemas"]["PayoutEntry"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** SellerProfileResponse */
     SellerProfileResponse: {
@@ -1617,6 +2033,17 @@ export interface components {
      * @enum {string}
      */
     TaskStatus: "assigned" | "arrived" | "delivered" | "failed" | "disputed";
+    /** TopProduct */
+    TopProduct: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Units */
+      units: number;
+      /** Gross Paisa */
+      gross_paisa: number;
+    };
     /** UpdateItemRequest */
     UpdateItemRequest: {
       /** Quantity */
@@ -2717,6 +3144,214 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_products_api_v1_seller_products_get: {
+    parameters: {
+      query?: {
+        /** @description Name, brand or SKU */
+        q?: string | null;
+        view?: "all" | "low_stock" | "hidden";
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListingPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_product_api_v1_seller_products_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewListingRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_offer_api_v1_seller_offers__offer_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  import_products_api_v1_seller_products_import_post: {
+    parameters: {
+      query?: {
+        dry_run?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "text/csv": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_products_api_v1_seller_products_export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
+        };
+      };
+    };
+  };
+  dashboard_api_v1_seller_dashboard_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDashboard"];
+        };
+      };
+    };
+  };
+  payouts_api_v1_seller_payouts_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerPayouts"];
         };
       };
       /** @description Validation Error */
