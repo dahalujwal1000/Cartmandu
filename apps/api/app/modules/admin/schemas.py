@@ -129,6 +129,10 @@ class DisputePage(BaseModel):
 class FlaggedOrder(CaseOrder):
     flags: list[ReviewFlag]
     risk_level: str | None
+    risk_fallback: bool = Field(description="True when the scorer did not answer: medium by rule")
+    risk_reasons: list[checkout_service.CodRiskReason] = Field(
+        description="What raised the COD risk, strongest first"
+    )
     close_action: Literal["refund", "cancel"] | None = Field(
         description="What closing a failed delivery does: refund held money, or cancel"
     )

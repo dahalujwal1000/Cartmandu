@@ -3,11 +3,13 @@ name = "tcn-ml"
 version = "0.1.0"
 description = "Cartmandu - ML inference service and offline training"
 requires-python = ">=3.12,<3.13"
-# scikit-learn, pandas, numpy, scipy and joblib are added in Phase 4 when training code lands.
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
+    "numpy>=2.1",
+    "scikit-learn>=1.6",
+    "joblib>=1.4",
 ]
 
 [dependency-groups]
@@ -39,5 +41,10 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["app"]
+files = ["app", "training"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# No type information published for these.
+module = ["joblib", "sklearn.*"]
+ignore_missing_imports = true

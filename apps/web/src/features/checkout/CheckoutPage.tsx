@@ -442,7 +442,9 @@ function Review({
   const lang = i18n.language;
   const firstAvailable = quote.payment_options.find((o) => o.available)?.method;
   const [method, setMethod] = useState(firstAvailable ?? "");
-  const deposit = quote.payment_options.find((o) => o.method === "cod")?.deposit_paisa ?? 0;
+  const codOption = quote.payment_options.find((o) => o.method === "cod");
+  const deposit = codOption?.deposit_paisa ?? 0;
+  const depositReasons = codOption?.deposit_reasons ?? [];
   const gateways = quote.payment_options.filter((o) => o.method !== "cod" && o.available);
   const [depositMethod, setDepositMethod] = useState(gateways[0]?.method ?? "");
   const needsDeposit = method === "cod" && deposit > 0;
@@ -552,6 +554,16 @@ function Review({
                 rest: formatNpr(quote.total_paisa - deposit, lang),
               })}
             </p>
+            {depositReasons.length > 0 && (
+              <div>
+                <p>{t("checkout.depositWhy")}</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {depositReasons.map((code) => (
+                    <li key={code}>{t(`risk.reasons.${code}`)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <label className="flex items-center gap-2">
               <span>{t("checkout.depositWith")}</span>
               <select

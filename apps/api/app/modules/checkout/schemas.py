@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.modules.cart.schemas import CartItemResponse
 from app.modules.checkout.locations import DISTRICT_PROVINCE, PROVINCES, Zone, canonical_district
+from app.modules.checkout.risk import CodRiskReason
 
 _PHONE_SEPARATORS = re.compile(r"[\s\-()]")
 _NEPAL_MOBILE = re.compile(r"^9\d{9}$")
@@ -178,6 +179,8 @@ class PaymentOption(BaseModel):
     reason: UnavailableReason | None = None
     # COD only: paid online now when the order is high risk (ADR 0007); the rest is cash.
     deposit_paisa: int = 0
+    # COD with a deposit only: what made the order high risk (ADR 0017), strongest first.
+    deposit_reasons: list[CodRiskReason] = []
 
 
 CouponReason = Literal[

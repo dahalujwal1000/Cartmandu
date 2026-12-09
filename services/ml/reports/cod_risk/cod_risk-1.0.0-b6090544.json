@@ -1,0 +1,316 @@
+{
+  "model": "cod_risk",
+  "version": "1.0.0",
+  "seed": 42,
+  "label": "synthetic data: shows the method works, not real-world accuracy",
+  "data": {
+    "source": "training/synthetic/cod_orders.py (docs/ml/synthetic-cod-orders.md)",
+    "rules": {
+      "buyers": 6000,
+      "orders": 30000,
+      "guest_share": 0.3,
+      "phone_verified_share": 0.5,
+      "value_median_npr": 2200.0,
+      "value_sigma": 0.8,
+      "zone_shares": [
+        0.55,
+        0.3,
+        0.15
+      ],
+      "address_flag_p_guest": 0.15,
+      "address_flag_p_account": 0.08,
+      "night_share": 0.12,
+      "intercept": -3.0,
+      "hidden_tendency": 0.9,
+      "guest": 0.55,
+      "per_log_value": 0.45,
+      "zone_city": 0.35,
+      "zone_hill": 0.7,
+      "per_address_flag": 0.35,
+      "night_and_new": 0.5,
+      "new_and_expensive": 1.0,
+      "phone_verified": -0.35,
+      "per_log_completed": -0.3,
+      "per_prior_failed": 0.9,
+      "per_extra_item": 0.15,
+      "noise_sd": 0.3
+    },
+    "split": "time-ordered 70/15/15",
+    "rows": {
+      "train": 21000,
+      "validation": 4500,
+      "test": 4500
+    }
+  },
+  "features": [
+    "log_order_value",
+    "item_count",
+    "zone",
+    "account_age_days",
+    "is_guest",
+    "phone_verified",
+    "prior_completed",
+    "prior_failed",
+    "address_flags",
+    "night_order"
+  ],
+  "baseline": {
+    "method": "standardised logistic regression",
+    "thresholds": {
+      "medium": 0.1507,
+      "high": 0.3228
+    },
+    "validation": {
+      "orders": 4500.0,
+      "risky_share": 0.1793,
+      "roc_auc": 0.8445,
+      "pr_auc": 0.564,
+      "brier": 0.1094,
+      "flag_recall": 0.7955,
+      "flag_precision": 0.4137,
+      "flag_f1": 0.5443,
+      "deposit_precision": 0.6483,
+      "deposit_recall": 0.5254,
+      "share_low": 0.6551,
+      "share_medium": 0.1996,
+      "share_high": 0.1453
+    },
+    "test": {
+      "orders": 4500.0,
+      "risky_share": 0.1989,
+      "roc_auc": 0.8432,
+      "pr_auc": 0.5782,
+      "brier": 0.1179,
+      "flag_recall": 0.7955,
+      "flag_precision": 0.4411,
+      "flag_f1": 0.5676,
+      "deposit_precision": 0.6375,
+      "deposit_recall": 0.5285,
+      "share_low": 0.6413,
+      "share_medium": 0.1938,
+      "share_high": 0.1649
+    }
+  },
+  "random_forest": {
+    "method": "random forest",
+    "search": {
+      "chosen": {
+        "max_depth": 6,
+        "min_samples_leaf": 10
+      },
+      "trees": 300,
+      "grid": [
+        {
+          "max_depth": 6,
+          "min_samples_leaf": 10,
+          "validation_pr_auc": 0.6268
+        },
+        {
+          "max_depth": 6,
+          "min_samples_leaf": 30,
+          "validation_pr_auc": 0.6245
+        },
+        {
+          "max_depth": 6,
+          "min_samples_leaf": 100,
+          "validation_pr_auc": 0.6192
+        },
+        {
+          "max_depth": 10,
+          "min_samples_leaf": 10,
+          "validation_pr_auc": 0.6227
+        },
+        {
+          "max_depth": 10,
+          "min_samples_leaf": 30,
+          "validation_pr_auc": 0.6227
+        },
+        {
+          "max_depth": 10,
+          "min_samples_leaf": 100,
+          "validation_pr_auc": 0.6172
+        },
+        {
+          "max_depth": null,
+          "min_samples_leaf": 10,
+          "validation_pr_auc": 0.6155
+        },
+        {
+          "max_depth": null,
+          "min_samples_leaf": 30,
+          "validation_pr_auc": 0.6208
+        },
+        {
+          "max_depth": null,
+          "min_samples_leaf": 100,
+          "validation_pr_auc": 0.6174
+        }
+      ]
+    },
+    "thresholds": {
+      "medium": 0.1537,
+      "high": 0.448
+    },
+    "feature_importance": {
+      "prior_failed": 0.693,
+      "log_order_value": 0.0746,
+      "account_age_days": 0.0624,
+      "prior_completed": 0.0543,
+      "is_guest": 0.0481,
+      "phone_verified": 0.0246,
+      "address_flags": 0.0156,
+      "zone": 0.0151,
+      "item_count": 0.009,
+      "night_order": 0.0033
+    },
+    "validation": {
+      "orders": 4500.0,
+      "risky_share": 0.1793,
+      "roc_auc": 0.856,
+      "pr_auc": 0.6268,
+      "brier": 0.1016,
+      "flag_recall": 0.8141,
+      "flag_precision": 0.4169,
+      "flag_f1": 0.5514,
+      "deposit_precision": 0.6574,
+      "deposit_recall": 0.5279,
+      "share_low": 0.6498,
+      "share_medium": 0.2062,
+      "share_high": 0.144
+    },
+    "test": {
+      "orders": 4500.0,
+      "risky_share": 0.1989,
+      "roc_auc": 0.8547,
+      "pr_auc": 0.6275,
+      "brier": 0.1104,
+      "flag_recall": 0.8291,
+      "flag_precision": 0.4267,
+      "flag_f1": 0.5634,
+      "deposit_precision": 0.6385,
+      "deposit_recall": 0.5229,
+      "share_low": 0.6136,
+      "share_medium": 0.2236,
+      "share_high": 0.1629
+    }
+  },
+  "seed_check": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "baseline": {
+      "roc_auc": {
+        "mean": 0.8315,
+        "sd": 0.0162
+      },
+      "pr_auc": {
+        "mean": 0.5592,
+        "sd": 0.0375
+      },
+      "flag_recall": {
+        "mean": 0.8136,
+        "sd": 0.0361
+      },
+      "flag_f1": {
+        "mean": 0.528,
+        "sd": 0.0155
+      },
+      "deposit_precision": {
+        "mean": 0.6386,
+        "sd": 0.0218
+      },
+      "share_high": {
+        "mean": 0.1552,
+        "sd": 0.0138
+      }
+    },
+    "random_forest": {
+      "roc_auc": {
+        "mean": 0.8553,
+        "sd": 0.0112
+      },
+      "pr_auc": {
+        "mean": 0.6249,
+        "sd": 0.0208
+      },
+      "flag_recall": {
+        "mean": 0.8307,
+        "sd": 0.019
+      },
+      "flag_f1": {
+        "mean": 0.5556,
+        "sd": 0.0283
+      },
+      "deposit_precision": {
+        "mean": 0.6618,
+        "sd": 0.023
+      },
+      "share_high": {
+        "mean": 0.1444,
+        "sd": 0.0277
+      }
+    },
+    "forest_better_in": {
+      "roc_auc": 4,
+      "pr_auc": 5,
+      "flag_recall": 3,
+      "flag_f1": 4,
+      "deposit_precision": 4
+    }
+  },
+  "reference_profile": {
+    "log_order_value": 7.6831,
+    "item_count": 1.0,
+    "zone": 0.0,
+    "account_age_days": 183.0,
+    "is_guest": 0.0,
+    "phone_verified": 1.0,
+    "prior_completed": 2.0,
+    "prior_failed": 0.0,
+    "address_flags": 0.0,
+    "night_order": 0.0
+  },
+  "example_explanations": [
+    {
+      "score": 0.7608,
+      "risky": true,
+      "reasons": [
+        "previous_failed_deliveries",
+        "guest_checkout"
+      ]
+    },
+    {
+      "score": 0.7452,
+      "risky": true,
+      "reasons": [
+        "previous_failed_deliveries",
+        "guest_checkout"
+      ]
+    },
+    {
+      "score": 0.7428,
+      "risky": true,
+      "reasons": [
+        "previous_failed_deliveries",
+        "guest_checkout"
+      ]
+    },
+    {
+      "score": 0.1145,
+      "risky": false,
+      "reasons": [
+        "guest_checkout"
+      ]
+    },
+    {
+      "score": 0.0371,
+      "risky": false,
+      "reasons": []
+    }
+  ],
+  "run_id": "cod_risk-1.0.0-b6090544"
+}

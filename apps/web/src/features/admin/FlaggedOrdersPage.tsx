@@ -50,6 +50,12 @@ export function FlaggedOrdersPage() {
                   </li>
                 ))}
               </ul>
+              {item.risk_reasons.length > 0 && (
+                <p className="text-sm text-stone-700">
+                  <span className="font-medium">{t("admin.flagged.riskReasons")}:</span>{" "}
+                  {item.risk_reasons.map((code) => t(`risk.reasons.${code}`)).join(" · ")}
+                </p>
+              )}
               <CaseFacts order={item} />
               {item.close_action ? (
                 <Close item={item} onDone={setNotice} />

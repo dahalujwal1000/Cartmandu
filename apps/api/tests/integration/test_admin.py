@@ -538,13 +538,20 @@ class TestFlaggedOrders:
     ) -> None:
         order = place(db_session, shop, cod=True)
         db_session.execute(
-            text("UPDATE orders SET risk_level = 'high' WHERE id = :id"), {"id": order.id}
+            text(
+                "UPDATE orders SET risk_level = 'high', risk_score = 0.7, risk_model = 'test',"
+                ' risk_reasons = \'["previous_failed_deliveries", "guest_checkout"]\''
+                " WHERE id = :id"
+            ),
+            {"id": order.id},
         )
         db_session.commit()
 
         [item] = admin.get(f"{API}/admin/flagged-orders").json()["items"]
 
         assert item["flags"] == ["high_cod_risk"] and item["close_action"] is None
+        assert item["risk_level"] == "high" and item["risk_fallback"] is False
+        assert item["risk_reasons"] == ["previous_failed_deliveries", "guest_checkout"]
 
 
 # --- Audit log -------------------------------------------------------------------------------

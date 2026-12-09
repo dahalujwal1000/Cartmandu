@@ -254,6 +254,7 @@ class TestQuote:
             "available": False,
             "reason": "cod_not_offered",
             "deposit_paisa": 0,
+            "deposit_reasons": [],
         }
         assert options["esewa"]["reason"] == "coming_soon"
 
@@ -272,6 +273,7 @@ class TestQuote:
             "available": True,
             "reason": None,
             "deposit_paisa": 0,
+            "deposit_reasons": [],
         }
 
     def test_no_cod_to_remote_districts(

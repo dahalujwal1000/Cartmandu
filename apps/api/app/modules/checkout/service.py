@@ -17,10 +17,11 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.catalog import service as catalog_service
-from app.modules.checkout import coupons, locations, repository
+from app.modules.checkout import coupons, locations, repository, risk
 from app.modules.checkout.deposit import cod_deposit
 from app.modules.checkout.models import Address, Coupon
 from app.modules.checkout.models import CouponKind as CouponKind  # used by admin
+from app.modules.checkout.risk import CodRiskReason as CodRiskReason  # used by admin
 from app.modules.checkout.schemas import (
     AddressInput,
     AddressResponse,
@@ -249,7 +250,9 @@ def _quote(
     *,
     now: datetime | None = None,
     lock_coupon: bool = False,
-) -> tuple[CheckoutQuote, Coupon | None]:
+) -> tuple[CheckoutQuote, Coupon | None, risk.CodRisk | None]:
+    """The quote, the coupon row to record (if it applies) and, when cash on delivery is
+    possible, the COD risk that sets its payment step."""
     address = _resolve_address(session, shopper, request)
     cart = cart_service.view(session, shopper)
     if not cart.can_checkout:
@@ -304,6 +307,12 @@ def _quote(
         for shipment, share in zip(shipments, shares, strict=True):
             shipment.discount_paisa = share
     discount = result.discount_paisa if result else 0
+    total = subtotal + delivery - discount
+    cod_risk = (
+        _assess_cod_risk(session, shopper, address, shipments, total, moment)
+        if all(s.cod_available for s in shipments)
+        else None
+    )
     return (
         CheckoutQuote(
             address=AddressSnapshot(**address.model_dump(), quality_flags=quality_flags(address)),
@@ -311,11 +320,48 @@ def _quote(
             subtotal_paisa=subtotal,
             delivery_fee_paisa=delivery,
             discount_paisa=discount,
-            total_paisa=subtotal + delivery - discount,
-            payment_options=_payment_options(shipments),
+            total_paisa=total,
+            payment_options=_payment_options(shipments, cod_risk),
             coupon=result,
         ),
         coupon if result and result.applied else None,
+        cod_risk,
+    )
+
+
+_ZONE_RANK = {locations.Zone.LOCAL: 0, locations.Zone.CITY: 1, locations.Zone.HILL: 2}
+
+
+def _assess_cod_risk(
+    session: Session,
+    shopper: cart_service.Shopper,
+    address: AddressInput,
+    shipments: Sequence[ShipmentQuote],
+    total_paisa: int,
+    moment: datetime,
+) -> risk.CodRisk:
+    """Gather what is known before payment and ask the scorer (ADR 0017, docs/ml/cod-risk.md)."""
+    user = users_service.get_by_id(session, shopper.user_id) if shopper.user_id else None
+    is_guest = user is None or user.is_guest
+    completed, failed = escrow_service.delivery_history(
+        session, buyer_id=shopper.user_id, phone=address.phone
+    )
+    furthest = max((s.zone for s in shipments), key=lambda z: _ZONE_RANK[z])
+    return risk.score(
+        risk.CodRiskInput(
+            order_value_paisa=total_paisa,
+            item_count=sum(i.quantity for s in shipments for i in s.items),
+            zone=furthest.value,  # type: ignore[arg-type]  # remote never offers COD
+            account_age_days=0
+            if user is None or is_guest
+            else max(0, (moment - user.created_at).days),
+            is_guest=is_guest,
+            phone_verified=bool(user and user.sign_in_phone),
+            prior_completed=completed,
+            prior_failed=failed,
+            address_flags=len(quality_flags(address)),
+            night_order=risk.is_night(moment),
+        )
     )
 
 
@@ -340,19 +386,29 @@ def _deposits(shipments: Sequence[ShipmentQuote], risk: RiskLevel | None) -> lis
     ]
 
 
-def _payment_options(shipments: Sequence[ShipmentQuote]) -> list[PaymentOption]:
+def _payment_options(
+    shipments: Sequence[ShipmentQuote], cod_risk: risk.CodRisk | None
+) -> list[PaymentOption]:
     online = [
         m for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI) if payments_service.is_available(m)
     ]
     if all(s.cod_available for s in shipments):
-        deposit = sum(_deposits(shipments, cod_risk()[0]))
+        deposit = sum(_deposits(shipments, cod_risk.level if cod_risk else None))
+        # Why a deposit is asked, in the scorer's words (codes the web app translates).
+        why = list(cod_risk.reasons) if deposit and cod_risk else []
         if deposit and not online:
             # A high-risk order must pay its deposit online, and no gateway is switched on.
             cod = PaymentOption(
-                method="cod", available=False, reason="deposit_unavailable", deposit_paisa=deposit
+                method="cod",
+                available=False,
+                reason="deposit_unavailable",
+                deposit_paisa=deposit,
+                deposit_reasons=why,
             )
         else:
-            cod = PaymentOption(method="cod", available=True, deposit_paisa=deposit)
+            cod = PaymentOption(
+                method="cod", available=True, deposit_paisa=deposit, deposit_reasons=why
+            )
     elif any(s.zone is locations.Zone.REMOTE for s in shipments):
         cod = PaymentOption(method="cod", available=False, reason="cod_not_in_area")
     else:
@@ -389,15 +445,6 @@ class DepositMethodRequiredError(DomainError):
     title = "This order needs a deposit. Choose eSewa or Khalti to pay it."
 
 
-def cod_risk() -> tuple[RiskLevel, bool]:
-    """COD risk level and whether it is a fallback.
-
-    The ML risk scorer arrives in Phase 4; until then every order gets the documented fallback,
-    medium (AGENTS.md 9.2: "treat as medium"). The level only picks the payment step.
-    """
-    return RiskLevel.MEDIUM, True
-
-
 def place_order(
     session: Session,
     shopper: cart_service.Shopper,
@@ -416,7 +463,7 @@ def place_order(
     if existing is not None:
         return _replay(session, shopper, existing)
 
-    q, coupon = _quote(session, shopper, request, now=now, lock_coupon=True)
+    q, coupon, cod_risk = _quote(session, shopper, request, now=now, lock_coupon=True)
     if request.coupon_code and coupon is None:
         raise CouponNotApplicableError()
     method = PaymentMethod(request.payment_method)
@@ -426,8 +473,8 @@ def place_order(
     if q.total_paisa != request.expected_total_paisa:
         raise PriceChangedError()
     # Check the deposit before writing anything (guest user, stock).
-    risk, fallback = cod_risk() if method is PaymentMethod.COD else (None, False)
-    deposits = _deposits(q.shipments, risk)
+    assessed = cod_risk if method is PaymentMethod.COD else None
+    deposits = _deposits(q.shipments, assessed.level if assessed else None)
     total_deposit: int = sum(deposits)
     deposit_method = PaymentMethod(request.deposit_method) if request.deposit_method else None
     if total_deposit and (
@@ -468,8 +515,11 @@ def place_order(
                 delivery_fee_paisa=s.delivery_fee_paisa,
                 earliest_date=s.earliest_date,
                 latest_date=s.latest_date,
-                risk_level=risk,
-                risk_fallback=fallback,
+                risk_level=assessed.level if assessed else None,
+                risk_fallback=assessed.fallback if assessed else False,
+                risk_score=assessed.score if assessed else None,
+                risk_reasons=assessed.reasons if assessed else (),
+                risk_model=assessed.model_version if assessed else None,
                 deposit_paisa=deposit,
                 discount_paisa=s.discount_paisa,
                 items=[

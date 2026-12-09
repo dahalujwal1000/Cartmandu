@@ -2,10 +2,13 @@
 
 import random
 
+import numpy as np
+
 SEED = 42
 
 
 def set_global_seed(seed: int = SEED) -> None:
     random.seed(seed)
-    # numpy is seeded here too once it is added in Phase 4:
-    # np.random.seed(seed)
+    # Legacy global numpy state, for any library that still reads it. Our own code passes SEED to
+    # np.random.default_rng and to scikit-learn's random_state explicitly.
+    np.random.seed(seed)

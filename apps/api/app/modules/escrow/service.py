@@ -162,6 +162,9 @@ class NewOrder:
     items: list[NewItem]
     risk_level: RiskLevel | None = None
     risk_fallback: bool = False
+    risk_score: float | None = None
+    risk_reasons: tuple[str, ...] = ()
+    risk_model: str | None = None
     deposit_paisa: int = 0
     discount_paisa: int = 0  # this order's share of the coupon, paid by Cartmandu (ADR 0015)
 
@@ -228,6 +231,9 @@ def create_checkout(
             deposit_paisa=spec.deposit_paisa,
             risk_level=spec.risk_level,
             risk_fallback=spec.risk_fallback,
+            risk_score=spec.risk_score,
+            risk_reasons=list(spec.risk_reasons) if spec.risk_model else None,
+            risk_model=spec.risk_model,
             ships_from_district=spec.ships_from_district,
             earliest_date=spec.earliest_date,
             latest_date=spec.latest_date,
@@ -795,6 +801,13 @@ def coupon_use_counts(session: Session, coupon_ids: Sequence[uuid.UUID]) -> dict
 def has_prior_order(session: Session, *, buyer_id: uuid.UUID | None, phone: str) -> bool:
     """Whether this account or phone number already has an order that was not cancelled."""
     return repository.has_prior_order(session, buyer_id=buyer_id, phone=phone)
+
+
+def delivery_history(
+    session: Session, *, buyer_id: uuid.UUID | None, phone: str
+) -> tuple[int, int]:
+    """This account's or phone number's earlier orders: (completed, ever failed delivery)."""
+    return repository.delivery_history(session, buyer_id=buyer_id, phone=phone)
 
 
 def has_completed_purchase(

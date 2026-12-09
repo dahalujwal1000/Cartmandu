@@ -48,7 +48,9 @@ DATABASE_URL="$DB_URL" uv run alembic upgrade head >/dev/null 2>&1
 DATABASE_URL="$DB_URL" uv run python ../../scripts/import_catalogue.py >/dev/null
 
 echo "Starting the API on :$API_PORT (log: $API_LOG)"
-APP_ENV=development DATABASE_URL="$DB_URL" WEB_URL="http://localhost:$WEB_PORT" \
+# ML_SERVICE_URL empty: COD risk takes its documented fallback (medium, no deposit), so the
+# flow never depends on whether a trained model is around. The scorer has its own tests.
+APP_ENV=development DATABASE_URL="$DB_URL" WEB_URL="http://localhost:$WEB_PORT" ML_SERVICE_URL= \
   WEB_BASE_URL="http://localhost:$WEB_PORT" CORS_ORIGINS="http://localhost:$WEB_PORT" \
   uv run uvicorn app.main:app --port "$API_PORT" >"$API_LOG" 2>&1 &
 pids+=($!)
