@@ -1,6 +1,6 @@
 # ADR 0003: Authentication, sessions and role checks
 
-- Status: Accepted (Phase 2)
+- Status: Accepted (Phase 2); revocation and rate limiting extended by ADR 0021
 - Date: 2026-12-06
 
 ## Context

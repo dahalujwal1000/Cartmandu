@@ -1,5 +1,6 @@
 """ML inference service. Called only by the API, never by the browser."""
 
+import os
 from datetime import timedelta
 
 from fastapi import FastAPI, HTTPException
@@ -28,7 +29,15 @@ from app.schemas import (
 
 def create_app(registry: Registry | None = None) -> FastAPI:
     models = registry if registry is not None else from_environment()
-    app = FastAPI(title="Cartmandu ML", version=__version__)
+    # Only the API calls this service; production publishes no schema or explorer (ADR 0021).
+    production = os.environ.get("APP_ENV") == "production"
+    app = FastAPI(
+        title="Cartmandu ML",
+        version=__version__,
+        docs_url=None if production else "/docs",
+        redoc_url=None,
+        openapi_url=None if production else "/openapi.json",
+    )
 
     @app.get("/health")
     def health() -> HealthResponse:

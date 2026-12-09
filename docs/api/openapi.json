@@ -382,7 +382,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Clear session cookies",
+        "summary": "Sign out: end this session and clear its cookies",
         "operationId": "logout_api_v1_auth_logout_post",
         "responses": {
           "204": {

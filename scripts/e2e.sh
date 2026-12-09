@@ -50,9 +50,12 @@ DATABASE_URL="$DB_URL" uv run python ../../scripts/import_catalogue.py >/dev/nul
 echo "Starting the API on :$API_PORT (log: $API_LOG)"
 # ML_SERVICE_URL empty: COD risk takes its documented fallback (medium, no deposit), so the
 # flow never depends on whether a trained model is around. The scorer has its own tests.
+# A fresh random JWT secret per run: the API refuses to start with a weak one (ADR 0021).
+JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" \
 APP_ENV=development DATABASE_URL="$DB_URL" WEB_URL="http://localhost:$WEB_PORT" ML_SERVICE_URL= \
   WEB_BASE_URL="http://localhost:$WEB_PORT" CORS_ORIGINS="http://localhost:$WEB_PORT" \
-  uv run uvicorn app.main:app --port "$API_PORT" >"$API_LOG" 2>&1 &
+  uv run uvicorn app.main:app --port "$API_PORT" --no-server-header --no-proxy-headers \
+  >"$API_LOG" 2>&1 &
 pids+=($!)
 wait_for "http://localhost:$API_PORT/api/v1/health" API "$API_LOG"
 

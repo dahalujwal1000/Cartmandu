@@ -7,13 +7,13 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.dependencies import CurrentUser
+from app.modules.auth.dependencies import CurrentUser, limit_per_user
 from app.modules.notifications import service
 from app.modules.notifications.schemas import NotificationPage, UnreadCount
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 limiter = RateLimiter("notifications", limit=120, window_seconds=60)
-LIMITED = [Depends(limiter.dependency())]
+LIMITED = [Depends(limit_per_user(limiter))]
 
 
 @router.get("", dependencies=LIMITED, summary="My notifications, newest first")

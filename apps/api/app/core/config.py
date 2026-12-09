@@ -11,6 +11,14 @@ ESEWA_UAT_SECRET_KEY = "8gBm/:&EnhH.1/q"  # noqa: S105 - eSewa's published UAT t
 KHALTI_PLACEHOLDER_KEYS = frozenset({"", "test_secret_key_replace_me"})
 
 
+MIN_JWT_SECRET_LENGTH = 32
+
+
+def insecure_jwt_secret(secret: str) -> bool:
+    """The public default, or too short to resist guessing (anyone could sign sessions)."""
+    return secret == DEFAULT_JWT_SECRET or len(secret) < MIN_JWT_SECRET_LENGTH
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -83,7 +91,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _reject_unsafe_production_config(self) -> Self:
         if self.app_env == "production":
-            if self.jwt_secret == DEFAULT_JWT_SECRET or len(self.jwt_secret) < 32:
+            if insecure_jwt_secret(self.jwt_secret):
                 raise ValueError(
                     "JWT_SECRET must be changed and at least 32 characters in production"
                 )

@@ -38,7 +38,11 @@ def test_the_background_loop_survives_a_failed_round(
         rounds.append(1)
         if len(rounds) == 1:
             raise RuntimeError("database restarting")
-        done.set()
+        if len(rounds) == 3:
+            # The loop logs a round's report before it starts the next round, so by the third
+            # call the second round's line is written (checking right after the second call
+            # raced the logging thread).
+            done.set()
         return fraud.CheckReport(checked=1, held=1)
 
     monkeypatch.setattr(review_check, "run_once", run_once)

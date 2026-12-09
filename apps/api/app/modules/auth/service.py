@@ -4,10 +4,11 @@ import hashlib
 import hmac
 import logging
 import secrets
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -23,7 +24,8 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.auth.google import GoogleIdentity
-from app.modules.auth.models import LoginCode, PasswordReset
+from app.modules.auth.models import AuthSession, LoginCode, PasswordReset
+from app.modules.auth.passwords import weakness
 from app.modules.auth.schemas import GoogleSignInRequest, RegisterRequest
 from app.modules.users import service as users_service
 from app.modules.users.service import SellerDetails, User, UserRole
@@ -34,6 +36,18 @@ class InvalidCredentialsError(DomainError):
     code = "invalid_credentials"
     # Deliberately does not say which part was wrong (no account enumeration).
     title = "Email or password is incorrect"
+
+
+class WeakPasswordError(DomainError):
+    code = "weak_password"
+    title = "Choose a password that is harder to guess"
+
+
+def _check_password(password: str, *, email: str | None, name: str | None) -> None:
+    reason = weakness(password, email=email, name=name)
+    if reason is not None:
+        log.info("refused a weak password (%s)", reason)
+        raise WeakPasswordError()
 
 
 class GoogleNotAllowedError(DomainError):
@@ -57,6 +71,7 @@ class SessionTokens:
 def register(
     session: Session, data: RegisterRequest, settings: Settings
 ) -> tuple[User, SessionTokens]:
+    _check_password(data.password, email=str(data.email), name=data.full_name)
     seller = None
     if data.role == "seller":
         assert data.business_name is not None and data.pan_vat_number is not None  # noqa: S101
@@ -71,7 +86,7 @@ def register(
         seller=seller,
     )
     session.commit()
-    return user, issue_tokens(user, settings)
+    return user, issue_tokens(session, user, settings)
 
 
 def authenticate(
@@ -87,16 +102,49 @@ def authenticate(
     if password_needs_rehash(user.password_hash):
         users_service.update_password_hash(user, hash_password(password))
         session.commit()
-    return user, issue_tokens(user, settings, remember=remember)
+    return user, issue_tokens(session, user, settings, remember=remember)
 
 
-def issue_tokens(user: User, settings: Settings, *, remember: bool = True) -> SessionTokens:
+def issue_tokens(
+    session: Session,
+    user: User,
+    settings: Settings,
+    *,
+    remember: bool = True,
+    session_id: uuid.UUID | None = None,
+) -> SessionTokens:
+    """New cookies for a session: a new one at sign-in, or the same one (with a later end) on
+    refresh. Commits, so the session exists before its tokens are sent."""
+    now = _now()
+    refresh_life = timedelta(days=settings.refresh_token_days)
+    if session_id is None:
+        # Drop this user's finished sessions so the table does not grow with every sign-in.
+        session.execute(
+            delete(AuthSession).where(
+                AuthSession.user_id == user.id,
+                or_(AuthSession.expires_at <= now, AuthSession.revoked_at.is_not(None)),
+            )
+        )
+        auth_session = AuthSession(user_id=user.id, expires_at=now + refresh_life)
+        session.add(auth_session)
+        session.flush()
+        session_id = auth_session.id
+    else:
+        session.execute(
+            update(AuthSession)
+            .where(AuthSession.id == session_id)
+            .values(expires_at=now + refresh_life)
+        )
+    session.commit()
+    sid = session_id
+
     def make(token_type: TokenType, lifetime: timedelta) -> str:
         return create_token(
             user_id=user.id,
             role=user.role.value,
             token_version=user.token_version,
             token_type=token_type,
+            session_id=sid,
             secret=settings.jwt_secret,
             lifetime=lifetime,
             remember=remember,
@@ -116,28 +164,67 @@ def resolve_token(session: Session, token: str, token_type: TokenType, settings:
 
 def _resolve(
     session: Session, token: str, token_type: TokenType, settings: Settings
-) -> tuple[User, bool]:
-    """Return the active user a token belongs to and its "keep me logged in" choice, or raise
-    NotAuthenticatedError.
+) -> tuple[User, bool, uuid.UUID]:
+    """Return the active user a token belongs to, its "keep me logged in" choice and its
+    session, or raise NotAuthenticatedError.
 
-    The role and token version are re-checked against the database, so a role change,
-    deactivation or sign-out-everywhere takes effect immediately rather than at token expiry.
+    The role, token version and session are re-checked against the database, so a role change,
+    deactivation, sign-out-everywhere or signing out takes effect immediately rather than at
+    token expiry.
     """
+    expired = NotAuthenticatedError("Your session has expired. Please sign in again.")
     try:
         claims = decode_token(token, secret=settings.jwt_secret, expected_type=token_type)
     except InvalidTokenError as exc:
-        raise NotAuthenticatedError("Your session has expired. Please sign in again.") from exc
+        raise expired from exc
 
+    live = session.scalar(
+        select(AuthSession.id).where(
+            AuthSession.id == claims.session_id,
+            AuthSession.user_id == claims.user_id,
+            AuthSession.revoked_at.is_(None),
+            AuthSession.expires_at > _now(),
+        )
+    )
     user = users_service.get_active_user(session, claims.user_id)
-    if user is None or user.token_version != claims.token_version or user.role.value != claims.role:
-        raise NotAuthenticatedError("Your session has expired. Please sign in again.")
-    return user, claims.remember
+    if (
+        live is None
+        or user is None
+        or user.token_version != claims.token_version
+        or user.role.value != claims.role
+    ):
+        raise expired
+    return user, claims.remember, claims.session_id
 
 
 def refresh(session: Session, refresh_token: str, settings: Settings) -> tuple[User, SessionTokens]:
     # The new cookies keep the choice made at sign-in, so a browser-session login stays one.
-    user, remember = _resolve(session, refresh_token, "refresh", settings)
-    return user, issue_tokens(user, settings, remember=remember)
+    user, remember, session_id = _resolve(session, refresh_token, "refresh", settings)
+    return user, issue_tokens(session, user, settings, remember=remember, session_id=session_id)
+
+
+def sign_out(session: Session, tokens: list[str | None], settings: Settings) -> None:
+    """End the session the cookies belong to, so neither token works again (ADR 0021). Uses
+    whichever token still decodes: the access token may have expired, the refresh one rarely."""
+    kinds: tuple[TokenType, TokenType] = ("access", "refresh")
+    for token, token_type in zip(tokens, kinds, strict=True):
+        if not token:
+            continue
+        try:
+            claims = decode_token(token, secret=settings.jwt_secret, expected_type=token_type)
+        except InvalidTokenError:
+            continue
+        session.execute(
+            update(AuthSession)
+            .where(
+                AuthSession.id == claims.session_id,
+                AuthSession.user_id == claims.user_id,
+                AuthSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=_now())
+        )
+        session.commit()
+        return
 
 
 # --- Sign in with Google (ADR 0012) ----------------------------------------------------------
@@ -184,7 +271,7 @@ def google_sign_in(
     if user.role not in GOOGLE_ROLES or users_service.get_active_user(session, user.id) is None:
         raise GoogleNotAllowedError()
     session.commit()
-    return user, issue_tokens(user, settings, remember=data.remember), created
+    return user, issue_tokens(session, user, settings, remember=data.remember), created
 
 
 # --- Sign in with a mobile number and SMS code (ADR 0013) ------------------------------------
@@ -340,7 +427,7 @@ def verify_login_code(
         raise AccountUnavailableError()
     login_code.used_at = now
     session.commit()
-    return user, issue_tokens(user, settings, remember=remember), created
+    return user, issue_tokens(session, user, settings, remember=remember), created
 
 
 # --- Password reset by emailed link (ADR 0013) -----------------------------------------------
@@ -408,6 +495,7 @@ def reset_password(session: Session, token: str, password: str) -> None:
     user = users_service.get_active_user(session, reset.user_id)
     if user is None:
         raise ResetLinkInvalidError()
+    _check_password(password, email=user.email, name=user.full_name)
     users_service.set_password(user, password)
     reset.used_at = now
     session.commit()

@@ -4,6 +4,7 @@ Default is deny: `tests/integration/test_rbac.py` fails if any route outside the
 allow-list does not depend on `get_current_user`.
 """
 
+import math
 from collections.abc import Callable
 from typing import Annotated
 
@@ -11,7 +12,8 @@ from fastapi import Depends, Request, Response
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
-from app.core.errors import NotAuthenticatedError, PermissionDeniedError
+from app.core.errors import NotAuthenticatedError, PermissionDeniedError, TooManyRequestsError
+from app.core.rate_limit import RateLimiter
 from app.core.security import tokens_match
 from app.modules.auth import service as auth_service
 from app.modules.auth.cookies import (
@@ -91,3 +93,19 @@ def require_roles(*roles: UserRole) -> Callable[[User], User]:
         return user
 
     return check_role
+
+
+def limit_per_user(limiter: RateLimiter) -> Callable[[User], None]:
+    """Rate-limit a signed-in route per account, after authentication (ADR 0021).
+
+    Counting by user rather than by address means guests and other users cannot use up an
+    admin's or a seller's allowance, even when everyone reaches the API through one proxy.
+    Unauthenticated calls are refused (401) before they count at all.
+    """
+
+    def check(user: CurrentUser) -> None:
+        wait = limiter.hit(f"{limiter.name}:user:{user.id}")
+        if wait is not None:
+            raise TooManyRequestsError(retry_after_seconds=max(1, math.ceil(wait)))
+
+    return check

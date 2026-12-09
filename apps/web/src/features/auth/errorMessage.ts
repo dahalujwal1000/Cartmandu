@@ -14,6 +14,7 @@ const KNOWN_CODES: Record<string, string> = {
   code_attempts_exceeded: "auth.errors.codeAttempts",
   account_unavailable: "auth.errors.accountUnavailable",
   reset_invalid: "auth.errors.resetInvalid",
+  weak_password: "auth.errors.weakPassword",
 };
 
 /** Map an API error to an i18n key. Unknown errors get a generic message. */

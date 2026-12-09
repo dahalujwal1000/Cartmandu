@@ -200,7 +200,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Clear session cookies */
+    /** Sign out: end this session and clear its cookies */
     post: operations["logout_api_v1_auth_logout_post"];
     delete?: never;
     options?: never;

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.delivery import service
 from app.modules.delivery.schemas import (
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/rider", tags=["rider"])
 Rider = Annotated[User, Depends(require_roles(UserRole.RIDER))]
 rider_limiter = RateLimiter("rider", limit=60, window_seconds=60)
 otp_limiter = RateLimiter("otp-verify", limit=10, window_seconds=60)  # AGENTS.md 11 checklist
-LIMITED = [Depends(rider_limiter.dependency())]
+LIMITED = [Depends(limit_per_user(rider_limiter))]
 
 
 def _response(view: service.RiderTask) -> RiderTaskResponse:
@@ -90,7 +90,7 @@ def resend_otp(
 
 @router.post(
     "/tasks/{task_id}/verify-otp",
-    dependencies=[Depends(otp_limiter.dependency())],
+    dependencies=[Depends(limit_per_user(otp_limiter))],
     summary="Check the buyer's code; on success the order completes and escrow is released",
 )
 def verify_otp(

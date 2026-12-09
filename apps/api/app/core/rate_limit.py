@@ -2,6 +2,11 @@
 
 Limits are per API process. That is enough for the single-process demo stack; a shared store
 (e.g. Redis) would be needed for several API replicas. See docs/adr/0003-auth-and-sessions.md.
+
+Keys: signed-in routes count per user (`app/modules/auth/dependencies.py: limit_per_user`), so
+one person cannot use up anyone else's allowance; public routes count per client address. Behind
+a proxy every client shares the proxy's address unless the server is told to trust its
+X-Forwarded-For (ADR 0021), so sign-in also counts failures per account.
 """
 
 import math
@@ -44,6 +49,17 @@ class RateLimiter:
                 return hits[0] + self.window_seconds - now
             hits.append(now)
             return None
+
+    def retry_after(self, key: str) -> float | None:
+        """Seconds to wait if `key` is already at the limit, without recording a request."""
+        now = self._clock()
+        with self._lock:
+            hits = self._hits.get(key)
+            if not hits:
+                return None
+            while hits and hits[0] <= now - self.window_seconds:
+                hits.popleft()
+            return hits[0] + self.window_seconds - now if len(hits) >= self.limit else None
 
     def reset(self) -> None:
         with self._lock:

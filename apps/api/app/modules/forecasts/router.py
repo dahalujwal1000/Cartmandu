@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.forecasts import service
 from app.modules.forecasts.schemas import RestockPage
 from app.modules.users.service import User, UserRole
@@ -19,7 +19,7 @@ limiter = RateLimiter("seller-restock", limit=60, window_seconds=60)
 
 @router.get(
     "/restock",
-    dependencies=[Depends(limiter.dependency())],
+    dependencies=[Depends(limit_per_user(limiter))],
     summary="My listings with forecast demand and restock suggestions, most urgent first",
 )
 def restock(session: DbSession, seller: Seller) -> RestockPage:

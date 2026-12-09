@@ -8,10 +8,10 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 
 | # | Core requirement | Phase | API module | Web feature | Test (location) | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Register, log in, log out, secure cookie sessions, CSRF | 2 | `auth`, `users` | `features/auth` | `apps/api/tests/integration/test_auth.py`, `tests/unit/test_security.py`, `src/tests/auth.test.tsx` | Done |
+| R1 | Register, log in, log out, secure cookie sessions, CSRF | 2 | `auth`, `users` | `features/auth` | `apps/api/tests/integration/test_auth.py`, `tests/unit/test_security.py`, `tests/integration/test_security_hardening.py`, `tests/unit/test_passwords.py`, `src/tests/auth.test.tsx` | Done (sign-out ends the session server-side, weak passwords refused: ADR 0021) |
 | R2 | Four roles, default-deny role check on every endpoint | 2 | `auth/dependencies.py` | `RequireRole` | `apps/api/tests/integration/test_rbac.py` | Done |
-| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py` | n/a | `tests/unit/test_rate_limit.py` | Done (login, search suggest, cart, checkout, orders, OTP verify) |
-| R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py` | n/a | `tests/unit/test_errors.py`, `tests/unit/test_health.py` | Done |
+| R3 | Rate limiting on login (later OTP, search, checkout) | 2 | `core/rate_limit.py`, `auth/dependencies.py: limit_per_user` | n/a | `tests/unit/test_rate_limit.py`, `tests/integration/test_security_hardening.py` | Done (login per address and per account, search suggest, cart, checkout, orders, OTP verify; signed-in panels per user: ADR 0021) |
+| R4 | Problem-details errors, request ids, security headers | 1 | `core/errors.py`, `core/middleware.py`, `core/logging.py` | `vite.config.ts` | `tests/unit/test_errors.py`, `tests/unit/test_health.py`, `tests/unit/test_logging.py`, `tests/integration/test_security_hardening.py` | Done (request ids in every log line, content security policy, request guard: ADR 0021) |
 | R5 | Categories, products, variants, stock, seller offers | 2 | `catalog` | `features/product`, `features/storefront` | `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
 | R6 | 30-day price history, "Lowest in 30 days" badge | 2 | `catalog` (price_history) | `features/catalog` (`PriceHistoryChart`) | `tests/unit/test_price_history.py`, `tests/integration/test_catalog.py`, `src/tests/catalog.test.tsx` | Done |
 | R7 | Offer comparison by total landed price | 2 | `catalog` | `features/product` | `tests/integration/test_catalog.py` (`TestProductPage`), `src/tests/catalog.test.tsx` | Done |
