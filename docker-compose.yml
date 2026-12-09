@@ -63,6 +63,8 @@ services:
     volumes:
       - ./apps/web/src:/app/src:z
       - ./apps/web/index.html:/app/index.html:z
+      # Static files, including the catalogue photos built locally by `make abo-catalogue`.
+      - ./apps/web/public:/app/public:z
 
 volumes:
   db-data:

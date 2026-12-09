@@ -45,6 +45,7 @@ class TokenClaims:
     role: str
     token_version: int
     token_type: TokenType
+    remember: bool = True  # "Keep me logged in": False means browser-session cookies only
 
 
 def create_token(
@@ -56,6 +57,7 @@ def create_token(
     secret: str,
     lifetime: timedelta,
     now: datetime | None = None,
+    remember: bool = True,
 ) -> str:
     issued_at = now or datetime.now(UTC)
     payload = {
@@ -66,6 +68,7 @@ def create_token(
         "iat": issued_at,
         "exp": issued_at + lifetime,
         "jti": secrets.token_hex(8),
+        "rem": remember,
     }
     return jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
 
@@ -91,6 +94,7 @@ def decode_token(token: str, *, secret: str, expected_type: TokenType) -> TokenC
         role=payload["role"],
         token_version=payload["ver"],
         token_type=expected_type,
+        remember=payload.get("rem", True) is not False,
     )
 
 

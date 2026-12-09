@@ -22,7 +22,7 @@ export function FormField({ label, error, hint, ...input }: FormFieldProps) {
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 focus:outline-2 focus:outline-brand-600 aria-[invalid=true]:border-red-600"
+        className="field"
         {...input}
       />
       {hint && !error && (

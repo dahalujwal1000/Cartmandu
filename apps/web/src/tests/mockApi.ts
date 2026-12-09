@@ -40,6 +40,7 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/health": () => json(HEALTH),
     "GET /api/v1/auth/me": () => problem(401, "not_authenticated"),
     "POST /api/v1/auth/refresh": () => problem(401, "not_authenticated"),
+    "GET /api/v1/auth/google/config": () => json({ client_id: null }),
     "GET /api/v1/categories": () => json([]),
     "GET /api/v1/products": () => json({ items: [], next_cursor: null }),
     "GET /api/v1/cart": () => json(EMPTY_CART),

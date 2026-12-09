@@ -1,0 +1,63 @@
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BaseModel, Field, StringConstraints
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)]
+Rating = Annotated[int, Field(ge=1, le=5)]
+
+
+class ReviewSort(StrEnum):
+    RECENT = "recent"
+    HELPFUL = "helpful"
+
+
+class ReviewIn(BaseModel):
+    rating: Rating
+    title: Title | None = None
+    body: Body
+
+
+class ReviewChanges(BaseModel):
+    rating: Rating | None = None
+    title: Title | None = None
+    body: Body | None = None
+
+
+class ReviewOut(BaseModel):
+    id: UUID
+    rating: int
+    title: str | None
+    body: str
+    author_name: str = Field(description='First name and initial, e.g. "Maya G."')
+    verified_purchase: bool = True
+    helpful_count: int
+    created_at: datetime
+    edited_at: datetime | None
+
+
+class RatingSummary(BaseModel):
+    count: int
+    average: float | None = Field(description="Mean rating to one decimal; null with no reviews")
+    stars: list[int] = Field(description="Number of 1, 2, 3, 4 and 5 star reviews, in that order")
+
+
+class ReviewPage(BaseModel):
+    summary: RatingSummary
+    items: list[ReviewOut]
+    total: int = Field(description="Reviews matching the star filter")
+    next_offset: int | None
+
+
+class MyReviewState(BaseModel):
+    can_review: bool = Field(description="Received this product in a completed order")
+    review: ReviewOut | None
+    helpful_review_ids: list[UUID]
+
+
+class HelpfulOut(BaseModel):
+    helpful_count: int
+    voted: bool

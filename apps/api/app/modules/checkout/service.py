@@ -12,10 +12,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout import locations, repository
+from app.modules.checkout.deposit import cod_deposit
 from app.modules.checkout.models import Address
 from app.modules.checkout.schemas import (
     AddressInput,
@@ -37,7 +39,7 @@ from app.modules.checkout.schemas import (
     ShipmentQuote,
 )
 from app.modules.escrow import service as escrow_service
-from app.modules.escrow.service import Checkout, PaymentMethod, RiskLevel
+from app.modules.escrow.service import Checkout, OrderStatus, PaymentMethod, RiskLevel
 from app.modules.orders import service as orders_service
 from app.modules.payments import service as payments_service
 from app.modules.payments.gateways import Initiation
@@ -285,16 +287,43 @@ def _after(today: date, days: int) -> date:
     return today + timedelta(days=days)
 
 
+def _deposits(shipments: Sequence[ShipmentQuote], risk: RiskLevel | None) -> list[int]:
+    """The COD deposit for each shipment: zero unless the order is high risk (ADR 0007)."""
+    if risk is not RiskLevel.HIGH:
+        return [0] * len(shipments)
+    settings = get_settings()
+    return [
+        cod_deposit(
+            s.subtotal_paisa + s.delivery_fee_paisa,
+            s.delivery_fee_paisa,
+            percent_bps=settings.cod_deposit_bps,
+            minimum_paisa=settings.cod_deposit_min_paisa,
+            step_paisa=settings.cod_deposit_step_paisa,
+        )
+        for s in shipments
+    ]
+
+
 def _payment_options(shipments: Sequence[ShipmentQuote]) -> list[PaymentOption]:
+    online = [
+        m for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI) if payments_service.is_available(m)
+    ]
     if all(s.cod_available for s in shipments):
-        cod = PaymentOption(method="cod", available=True)
+        deposit = sum(_deposits(shipments, cod_risk()[0]))
+        if deposit and not online:
+            # A high-risk order must pay its deposit online, and no gateway is switched on.
+            cod = PaymentOption(
+                method="cod", available=False, reason="deposit_unavailable", deposit_paisa=deposit
+            )
+        else:
+            cod = PaymentOption(method="cod", available=True, deposit_paisa=deposit)
     elif any(s.zone is locations.Zone.REMOTE for s in shipments):
         cod = PaymentOption(method="cod", available=False, reason="cod_not_in_area")
     else:
         cod = PaymentOption(method="cod", available=False, reason="cod_not_offered")
     prepaid = [
         PaymentOption(method=m.value, available=True)
-        if payments_service.is_available(m)
+        if m in online
         else PaymentOption(method=m.value, available=False, reason="coming_soon")
         for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI)
     ]
@@ -312,6 +341,11 @@ class PriceChangedError(ConflictError):
 class IdempotencyKeyReusedError(ConflictError):
     code = "idempotency_key_reused"
     title = "This request key was already used for a different order"
+
+
+class DepositMethodRequiredError(DomainError):
+    code = "deposit_method_required"
+    title = "This order needs a deposit. Choose eSewa or Khalti to pay it."
 
 
 def cod_risk() -> tuple[RiskLevel, bool]:
@@ -348,6 +382,15 @@ def place_order(
         raise payments_service.PaymentMethodUnavailableError()
     if q.total_paisa != request.expected_total_paisa:
         raise PriceChangedError()
+    # Check the deposit before writing anything (guest user, stock).
+    risk, fallback = cod_risk() if method is PaymentMethod.COD else (None, False)
+    deposits = _deposits(q.shipments, risk)
+    total_deposit: int = sum(deposits)
+    deposit_method = PaymentMethod(request.deposit_method) if request.deposit_method else None
+    if total_deposit and (
+        deposit_method is None or not payments_service.is_available(deposit_method)
+    ):
+        raise DepositMethodRequiredError()
 
     if shopper.user_id is not None:
         buyer_id = shopper.user_id
@@ -361,7 +404,6 @@ def place_order(
     catalog_service.reserve_stock(
         session, {item.offer_id: item.quantity for s in q.shipments for item in s.items}
     )
-    risk, fallback = cod_risk() if method is PaymentMethod.COD else (None, False)
     address = q.address.model_dump(mode="json")
     new = escrow_service.NewCheckout(
         buyer_id=buyer_id,
@@ -383,6 +425,7 @@ def place_order(
                 latest_date=s.latest_date,
                 risk_level=risk,
                 risk_fallback=fallback,
+                deposit_paisa=deposit,
                 items=[
                     escrow_service.NewItem(
                         offer_id=i.offer_id,
@@ -397,7 +440,7 @@ def place_order(
                     for i in s.items
                 ],
             )
-            for s in q.shipments
+            for s, deposit in zip(q.shipments, deposits, strict=True)
         ],
     )
     try:
@@ -409,7 +452,16 @@ def place_order(
         if winner is None:
             raise
         return _replay(session, shopper, winner)
-    redirect = payments_service.start(session, checkout) if method.prepaid else None
+    redirect: Initiation | None = None
+    try:
+        if method.prepaid:
+            redirect = payments_service.start(session, checkout)
+        elif deposit_method is not None and total_deposit:
+            redirect = payments_service.start_deposit(session, checkout, deposit_method)
+    except payments_service.PaymentGatewayUnavailableError:
+        # The gateway could not start the payment: place nothing, hold no stock, keep the cart.
+        session.rollback()
+        raise
     cart_service.clear(session, shopper)
     session.commit()
     return _response(session, checkout, redirect)
@@ -420,9 +472,8 @@ def _replay(
 ) -> PlaceOrderResponse:
     if not orders_service.owns_checkout(shopper, checkout):
         raise IdempotencyKeyReusedError()
-    redirect = (
-        payments_service.resume(session, checkout) if checkout.payment_method.prepaid else None
-    )
+    waiting = any(o.status is OrderStatus.PAYMENT_PENDING for o in checkout.orders)
+    redirect = payments_service.resume(session, checkout) if waiting else None
     return _response(session, checkout, redirect)
 
 
@@ -435,6 +486,7 @@ def _response(
         number=f"CM-{checkout.number:06d}",
         payment_method=checkout.payment_method.value,
         total_paisa=checkout.total_paisa,
+        deposit_paisa=sum(o.deposit_paisa for o in checkout.orders),
         orders=[
             PlacedOrder(
                 id=o.id,

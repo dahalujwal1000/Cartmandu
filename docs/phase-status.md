@@ -45,9 +45,9 @@ Checked on **2026-12-06** against AGENTS.md section 7. Every "Pass" below was ob
 | Deliverable | Status | Notes |
 | --- | --- | --- |
 | Auth with four roles, RBAC, secure cookies, rate limiting | Done (early) | R1 to R3 in the traceability map |
-| Catalogue of 100 to 200 products | Done | 195 products, 15 sellers in `data/catalogue/`, loaded by `make seed` (NPR converted to paisa). Unsplash photos being fetched by `scripts/fetch_unsplash_images.py` (demo key, 50 requests/hour) |
+| Catalogue of 100 to 200 products | Done, expanded to 695 | 195 hand-written products and 15 sellers in `data/catalogue/` (Unsplash photos being fetched by `scripts/fetch_unsplash_images.py`, demo key, 50 requests/hour), plus 500 products from Amazon Berkeley Objects (CC BY 4.0) in 12 categories with real names, brands, feature bullets, colour, material and photo; their prices, sellers and Nepali search terms are synthetic. Built by `make abo-catalogue` (photos are not committed, about 30 MB), loaded by `make seed` (NPR converted to paisa). Product pages show "About this item" and the photo credit. Data source row 8 |
 | Categories, variants, stock, offers, price history (`catalog` module) | Done (API and web: home, `/products` with filters, `/products/:slug`) | `GET /categories`, `/products`, `/products/{slug}`; migration; 100% service coverage |
-| Search: autosuggest, filters, sorting, Devanagari + Romanized | Done (API and web) | `juta`, `जुत्ता`, `shoes` and the typo `jutaa` all find the 6 shoes; header search box with keyboard-accessible suggestions; ADR 0004 |
+| Search: autosuggest, filters, sorting, Devanagari + Romanized | Done (API and web) | `juta`, `जुत्ता`, `shoes` and the typo `jutaa` all find the same 34 shoes (6 before the ABO products were added); header search box with keyboard-accessible suggestions; ADR 0004 |
 | Cart, guest checkout, addresses, landmark form, delivery estimate | Done (API and web) | Guest cart cookie with merge on sign-in; live pricing and stock checks; landmark address form with quality hints; delivery estimate by district on the product page and per shipment at checkout; `POST /checkout/quote`. ADR 0005. The zone surcharges and extra days are demo assumptions |
 | Product page with price history and offer comparison | Done (API and web) | Offers sorted by landed price; 30-day daily price history; "Lowest in 30 days" only after a real drop |
 | `make seed` | Done | Idempotent: re-running updates rows and never duplicates price history |
@@ -61,21 +61,29 @@ Started early, 2026-12-07. Built in slices, each with tests and docs.
 | Slice | Status | Notes |
 | --- | --- | --- |
 | 1. Orders, escrow and payments core | Done (API and web) | `POST /checkout` places one order per seller (COD, or prepaid through the mock adapter when `ESEWA_MODE`/`KHALTI_MODE=mock`); stock reserved at placement; orders list, detail with timeline, and cancel for buyers and guests; state machine checked against `state-machines.md`; append-only ledger and audit tables. ADR 0006 |
-| 2. Rider app and delivery OTP | Planned | T11 to T14, failed-delivery reasons |
-| 3. eSewa and Khalti sandbox adapters, mock pay page | Planned | Includes refunding payments that arrive after a cancel, and the payment timeout job (T6) |
-| 4. Seller panel | Planned | Products, stock, CSV upload, orders (ship), sales, payouts |
-| 5. Admin panel | Planned | Seller verification, flagged orders, disputes, audit log |
-| 6. Reviews, coupons, notifications | Planned | |
+| 2. Rider app and delivery OTP | Done (API and web) | Seller ships (rider assigned automatically); rider screens for arrival, the 6-digit code (5 tries, 3 re-issues, 10 minutes, then dispute), cash tick for COD and failed-delivery reasons; `make otp` shows development codes. ADR 0008 |
+| 3. eSewa and Khalti sandbox adapters, mock pay page | Done (API and web) | eSewa ePay v2 against UAT (signed form, status check; signature, form, cancel and status check verified live 2026-12-08); Khalti KPG-2 against dev.khalti.com (needs your own test key in `KHALTI_SECRET_KEY`, so not yet run live); payment return page and mock pay page; payment timeout sweep (T6 after 30 minutes, `make expire-payments`); refunds on cancel and for late payments (Khalti API, eSewa recorded as manual). ADR 0009 |
+| 4. Seller panel | Done (API and web) | `/seller` panel with Overview, Orders, Products and Payouts tabs; listings with search, low-stock and hidden views, edited in place (price history on every price change, price not above MRP); new products; CSV export and import by SKU (dry run first, then all rows or none); dashboard from orders and escrow; payouts read from the ledger (no bank transfers in the demo); only verified sellers change listings. ADR 0010 |
+| 5. Admin panel | Done (API and web) | Seller verification, flagged orders, disputes, audit log (ADR 0011) |
+| 6. Reviews, coupons, notifications | In progress | Reviews done (verified purchase, helpful votes; photos need a storage decision), ADR 0014. Coupons and notifications next |
+| Extra: sign-in popup, mobile number + SMS code, keep me signed in, password reset | Done (API and web) | Design in docs/design/login; codes and links in the dev log. ADR 0013 |
+| Extra: sign in with Google | Done (API and web) | Shoppers and sellers; riders and admins keep passwords. Needs `GOOGLE_CLIENT_ID`. ADR 0012 |
 | 7. End-to-end buy flow in CI | Planned | Playwright |
 
-Tests after slice 1: 446 API (coverage 96%; escrow, orders and payments each at 94% or more against the 90% floor) and 63 web.
+Tests after slice 2: 503 API (coverage 98%; delivery service 96%, escrow 100%) and 73 web.
+
+Tests after slice 3: 592 API (coverage 97%; payments 96%, escrow 100%) and 93 web.
+
+Tests after slice 4: 651 API (coverage 97%; escrow 99%, payments 96%, orders 100%, sellers 97%) and 103 web.
+
+Tests after slice 5: 677 API (coverage 97%; escrow 99%, payments 96%, orders 100%, admin 98%) and 110 web.
 
 ## Open decisions for the owner
 
 1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).
-2. Approve the three ERD index additions.
+2. ~~Approve the three ERD index additions~~ Approved 2026-12-07.
 3. The `product catalog/` folder holds files from a different project; the owner asked to leave it untouched. It stays out of git.
 4. ~~Unsplash key~~ Added to `.env` 2026-12-06.
-5. COD deposit rule for high-risk orders (amount or percentage). The deposit path is built (ADR 0006) but nothing sets an amount until the Phase 4 risk model.
-6. Approve the ERD changes in ADR 0006 (`payments` linked to the checkout; new `checkouts` and `orders` columns).
+5. ~~COD deposit rule~~ Decided 2026-12-07 (ADR 0007): the larger of the delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100. Applies only to high-risk orders, so it takes effect with the Phase 4 risk model.
+6. ~~Approve the ERD changes in ADR 0006~~ Approved 2026-12-07.
 7. Optional: add Hypothesis as a test dependency to replace the seeded random walks with property tests.

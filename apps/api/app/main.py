@@ -1,6 +1,7 @@
 """App factory and router registration."""
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,15 +10,21 @@ from fastapi.routing import APIRoute
 from app import __version__
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
+from app.jobs import payment_sweep
+from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.checkout.router import router as checkout_router
+from app.modules.delivery.router import router as rider_router
 from app.modules.health.router import router as health_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
+from app.modules.reviews.router import router as reviews_router
 from app.modules.search.router import router as search_router
+from app.modules.sellers.router import router as seller_router
 
 API_PREFIX = "/api/v1"
 
@@ -32,6 +39,10 @@ API_ROUTERS: list[APIRouter] = [
     checkout_router,
     orders_router,
     payments_router,
+    rider_router,
+    seller_router,
+    admin_router,
+    reviews_router,
 ]
 
 
@@ -46,7 +57,19 @@ def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    configure_logging()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Tests drive the sweep directly; everywhere else it runs in the background (T6).
+        sweeping = settings.payment_sweep_seconds > 0 and settings.app_env != "test"
+        stop = payment_sweep.start_background(settings.payment_sweep_seconds) if sweeping else None
+        yield
+        if stop is not None:
+            stop.set()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Cartmandu API",
         version=__version__,
         openapi_url=f"{API_PREFIX}/openapi.json",

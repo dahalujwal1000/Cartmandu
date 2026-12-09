@@ -130,11 +130,12 @@ or `REFUNDED`.
 | `ISSUED` | `VERIFIED` | correct code before expiry (moves order via T13) |
 | `ISSUED` | `ISSUED` (attempts + 1) | wrong code, attempts < 5 |
 | `ISSUED` | `EXPIRED` | 10 minutes pass |
-| `EXPIRED` | `ISSUED` (new code) | rider requests re-issue, re-issues < 3 |
+| `ISSUED` / `EXPIRED` | `ISSUED` (new code) | rider requests re-issue, re-issues < 3 (allowed before expiry too; ADR 0008) |
 | `ISSUED` / `EXPIRED` | `LOCKED` | 5th wrong attempt, or re-issue limit hit (moves order via T15) |
 
 Codes are 6 digits from `secrets`, stored only as a hash, sent to the console or a local mail
-catcher in development.
+catcher in development. Wrong attempts are counted per delivery attempt across re-issues, so a new
+code does not reset the count (ADR 0008).
 
 ## 7. Phase 1 design review (AGENTS.md 12.4)
 

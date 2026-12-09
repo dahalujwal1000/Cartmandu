@@ -32,7 +32,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email: Mapped[str | None] = mapped_column(String(320), unique=True)
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(20))
+    # The mobile number (10 digits, no +977) proven by an SMS code; signs the user in (ADR 0013).
+    # Separate from `phone`, a contact number that was never verified and may be shared.
+    sign_in_phone: Mapped[str | None] = mapped_column(String(10), unique=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Google's stable account id ("sub") once the user signs in with Google (ADR 0012).
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role", values_callable=_enum_values)
     )

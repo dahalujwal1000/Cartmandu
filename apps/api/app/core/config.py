@@ -7,6 +7,8 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_JWT_SECRET = "change-me-in-real-env"  # noqa: S105 - placeholder, rejected in production
+ESEWA_UAT_SECRET_KEY = "8gBm/:&EnhH.1/q"  # noqa: S105 - eSewa's published UAT test key
+KHALTI_PLACEHOLDER_KEYS = frozenset({"", "test_secret_key_replace_me"})
 
 
 class Settings(BaseSettings):
@@ -26,10 +28,42 @@ class Settings(BaseSettings):
     platform_commission_bps: int = 500
     return_window_days: int = 7
     payment_timeout_minutes: int = 30
+    # COD deposit for high-risk orders (ADR 0007, owner decision 2026-12-07): the larger of the
+    # delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100.
+    cod_deposit_bps: int = 1_000
+    cod_deposit_min_paisa: int = 10_000
+    cod_deposit_step_paisa: int = 1_000
     # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
     # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
+    # Delivery codes (AGENTS.md 8.4). "console" logs the code in development and test only;
+    # there is no real SMS sender (never text a real phone).
+    otp_sender: Literal["console"] = "console"
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+    otp_max_reissues: int = 3
     esewa_mode: Literal["off", "mock", "sandbox"] = "off"
     khalti_mode: Literal["off", "mock", "sandbox"] = "off"
+    # eSewa's UAT merchant and the HMAC key it publishes for UAT (developer.esewa.com.np, Epay):
+    # test values for everyone, not a secret. A real merchant key never goes in this project.
+    esewa_merchant_code: str = "EPAYTEST"
+    esewa_secret_key: str = ESEWA_UAT_SECRET_KEY
+    # Khalti has no public sandbox key: each merchant signs up at test-admin.khalti.com and uses
+    # its own test key. Until one is set, Khalti in sandbox mode counts as unavailable.
+    khalti_secret_key: str = ""
+    gateway_timeout_seconds: float = 10.0
+    # "Continue with Google" (ADR 0012): the OAuth client ID from Google Cloud Console. A client
+    # ID is public by design (it is sent to every browser); no client secret is used. Empty hides
+    # the button.
+    google_client_id: str = ""
+    # Where the web app lives; password reset links point here.
+    web_url: str = "http://localhost:5173"
+    # How often the API checks unpaid payments past the timeout (T6) and retries refunds.
+    # 0 turns the background sweep off (`make expire-payments` still runs it once).
+    payment_sweep_seconds: int = 60
+
+    @property
+    def khalti_key_configured(self) -> bool:
+        return self.khalti_secret_key.strip() not in KHALTI_PLACEHOLDER_KEYS
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,17 @@ class OrderSummary(BaseModel):
     first_item: OrderItemResponse | None
 
 
+class RefundResponse(BaseModel):
+    state: Literal["sent", "processing", "manual", "failed"] = Field(
+        description=(
+            "sent: the gateway confirmed it; processing: being retried; manual: the gateway has "
+            "no refund API, so it is refunded from the merchant portal; failed: needs support"
+        )
+    )
+    amount_paisa: int
+    method: str = Field(description="esewa or khalti")
+
+
 class OrderDetail(OrderSummary):
     items: list[OrderItemResponse]
     subtotal_paisa: int
@@ -53,6 +65,9 @@ class OrderDetail(OrderSummary):
     address: AddressSnapshot
     events: list[OrderEventResponse]
     can_cancel: bool
+    refund: RefundResponse | None = Field(
+        default=None, description="Money going back through eSewa or Khalti, if any"
+    )
 
 
 class OrderList(BaseModel):

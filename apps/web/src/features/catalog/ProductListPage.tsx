@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -41,6 +41,9 @@ export function ProductListPage() {
     minPrice: rupeesParam(params.get("min")),
     maxPrice: rupeesParam(params.get("max")),
   };
+  const hasPrice = Boolean(params.get("min") || params.get("max"));
+  // Phones open the price filter on demand; wider screens always show it.
+  const [priceOpen, setPriceOpen] = useState(hasPrice);
   const selected = useMemo(
     () => findCategory(categories.data ?? [], filters.category),
     [categories.data, filters.category],
@@ -74,15 +77,17 @@ export function ProductListPage() {
     : t("catalog.allProducts");
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   const chip = (active: boolean) =>
-    `inline-block whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-[0.95rem] ${
       active
-        ? "border-brand-700 bg-brand-700 text-white"
-        : "border-stone-300 bg-white text-stone-700 hover:border-brand-600"
+        ? "border-brand-800 bg-brand-800 font-medium text-white"
+        : "border-stone-300 bg-white text-stone-800 hover:border-brand-600 hover:text-brand-800"
     }`;
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-brand-900">{title}</h1>
+      <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-4xl">
+        {title}
+      </h1>
 
       <nav aria-label={t("catalog.categories")} className="space-y-2">
         <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
@@ -116,7 +121,7 @@ export function ProductListPage() {
               <li key={sub.slug}>
                 <Link
                   to={categoryHref(sub.slug)}
-                  className={`${chip(selected.current.slug === sub.slug)} text-xs`}
+                  className={`${chip(selected.current.slug === sub.slug)} min-h-10 text-sm`}
                   aria-current={selected.current.slug === sub.slug ? "page" : undefined}
                 >
                   {categoryName(sub, i18n.language)}
@@ -127,15 +132,15 @@ export function ProductListPage() {
         )}
       </nav>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stone-200 bg-white p-3">
-        <label className="flex flex-col text-sm max-sm:w-full">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 border-y border-stone-200 py-3">
+        <label className="flex flex-col text-sm max-sm:flex-1">
           <span className="text-stone-600">{t("catalog.sortBy")}</span>
           <select
             value={filters.sort}
             onChange={(e) =>
               update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
             }
-            className="mt-1 rounded-md border border-stone-300 bg-white px-2 py-1.5"
+            className="field mt-1 text-[0.95rem] sm:w-auto"
           >
             {sorts.map((sort) => (
               <option key={sort} value={sort}>
@@ -144,11 +149,22 @@ export function ProductListPage() {
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          aria-expanded={priceOpen}
+          aria-controls="price-filter"
+          onClick={() => setPriceOpen((open) => !open)}
+          className="btn-secondary sm:hidden"
+        >
+          {t("catalog.priceFilter")}
+          {hasPrice && <span className="h-2 w-2 rounded-full bg-brand-700" aria-hidden="true" />}
+        </button>
         {/* key resets the inputs when the URL changes (e.g. "Clear"). */}
         <form
+          id="price-filter"
           key={`${params.get("min")}-${params.get("max")}`}
           onSubmit={applyPrice}
-          className="flex flex-wrap items-end gap-2 max-sm:w-full"
+          className={`${priceOpen ? "flex" : "hidden"} flex-wrap items-end gap-2 max-sm:w-full sm:flex`}
         >
           <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
             <span className="text-stone-600">{t("catalog.minPrice")}</span>
@@ -158,7 +174,7 @@ export function ProductListPage() {
               min={0}
               inputMode="numeric"
               defaultValue={params.get("min") ?? ""}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 sm:w-28"
+              className="field mt-1 sm:w-32"
             />
           </label>
           <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
@@ -169,20 +185,17 @@ export function ProductListPage() {
               min={0}
               inputMode="numeric"
               defaultValue={params.get("max") ?? ""}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 sm:w-28"
+              className="field mt-1 sm:w-32"
             />
           </label>
-          <button
-            type="submit"
-            className="rounded-md bg-brand-700 px-4 py-1.5 text-sm font-medium leading-6 text-white hover:bg-brand-900"
-          >
+          <button type="submit" className="btn-primary max-sm:flex-1">
             {t("catalog.apply")}
           </button>
-          {(params.get("min") || params.get("max")) && (
+          {hasPrice && (
             <button
               type="button"
               onClick={() => update({ min: undefined, max: undefined })}
-              className="px-2 py-1.5 text-sm text-stone-600 underline"
+              className="btn px-2 font-medium text-stone-600 underline"
             >
               {t("catalog.clear")}
             </button>
@@ -190,6 +203,7 @@ export function ProductListPage() {
         </form>
       </div>
 
+      <h2 className="sr-only">{t("catalog.results")}</h2>
       <ProductGrid filters={filters} />
     </div>
   );

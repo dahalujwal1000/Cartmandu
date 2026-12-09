@@ -40,9 +40,10 @@ call each other only through `service`.
 | `orders` | Buyer order list, detail, timeline and cancel; reads and moves orders only through `escrow.service` | 3 (done) |
 | `payments` | `PaymentGateway` protocol and adapters (mock now, eSewa/Khalti sandbox next); verifies returns server-side | 3 (mock done) |
 | `escrow` | **Only** place that changes order state and writes ledger entries; owns the checkout, order and ledger tables (ADR 0006) | 3 (done) |
+| `delivery` | Rider assignment, delivery attempts, delivery codes; asks `escrow` for every state change (ADR 0008) | 3 (done) |
 | `delivery` | Rider tasks, OTP issue and verify, failed-delivery reasons | 3 |
 | `reviews`, `disputes` | Verified reviews, returns, disputes | 3 |
-| `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 |
+| `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 (done: sellers ADR 0008 and 0010, admin ADR 0011) |
 | `notifications` | Email/SMS stub | 3 |
 | `ml_client` | HTTP client with timeouts and fallbacks | 4 |
 
@@ -62,8 +63,8 @@ call each other only through `service`.
 
 ## Data flow: a prepaid order (Phase 3)
 
-Steps 1 to 3 are built (slice 1, ADR 0006); COD risk is a stub returning `medium` until Phase 4,
-and coupons arrive in slice 6. Steps 4 and 5 come with the rider slice.
+All five steps are built (slices 1 and 2, ADR 0006 and 0008); COD risk is a stub returning
+`medium` until Phase 4, and coupons arrive in slice 6.
 
 1. Buyer checks out; `checkout.service` validates cart, address and stock, applies coupon, splits
    by seller, and asks `escrow.service` to create orders in `PLACED`.

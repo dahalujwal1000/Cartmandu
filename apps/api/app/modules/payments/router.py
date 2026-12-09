@@ -20,6 +20,7 @@ confirm_limiter = RateLimiter("payment-confirm", limit=20, window_seconds=60)
     "/{payment_id}/confirm",
     dependencies=[Depends(confirm_limiter.dependency())],
     summary="Verify a returning payment with the gateway; capture into escrow or cancel",
+    responses={503: {"description": "The gateway could not be reached; nothing changed"}},
 )
 def confirm_payment(
     payment_id: uuid.UUID,
@@ -38,6 +39,8 @@ def confirm_payment(
     return PaymentResult(
         payment_id=payment.id,
         checkout_id=payment.checkout_id,
+        checkout_number=f"CM-{checkout.number:06d}",
+        method=payment.gateway,
         status=payment.status,
         failure_reason=payment.failure_reason,
     )

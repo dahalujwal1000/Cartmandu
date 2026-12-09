@@ -1,0 +1,187 @@
+"""Admin panel bodies (Phase 3 slice 5, ADR 0011). Money is integer paisa."""
+
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.modules.orders.schemas import OrderItemResponse
+
+VerificationStatus = Literal["pending", "verified", "rejected"]
+DisputeOrigin = Literal["at_door", "after_completion", "return_contested", "other"]
+ReviewFlag = Literal["failed_delivery", "out_of_attempts", "high_cod_risk"]
+AuditEntity = Literal["seller", "order"]
+REASON_MIN = 5
+REASON_MAX = 500
+
+
+def _trimmed(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return " ".join(value.split()) or None
+
+
+class AdminOverview(BaseModel):
+    pending_sellers: int
+    disputes: int
+    flagged_orders: int
+
+
+# --- Sellers ---------------------------------------------------------------------------------
+
+
+class SellerApplication(BaseModel):
+    user_id: uuid.UUID
+    business_name: str
+    pan_vat_number: str
+    ships_from_district: str | None
+    full_name: str
+    email: str | None
+    phone: str | None
+    status: VerificationStatus
+    registered_at: datetime
+    status_changed_at: datetime
+    listings: int = Field(description="All the seller's listings")
+    listings_shown: int = Field(description="Listings buyers can see")
+
+
+class SellerCounts(BaseModel):
+    pending: int
+    verified: int
+    rejected: int
+
+
+class SellerPage(BaseModel):
+    items: list[SellerApplication]
+    total: int
+    counts: SellerCounts
+    next_offset: int | None
+
+
+class SellerDecision(BaseModel):
+    decision: Literal["verified", "rejected"]
+    reason: str | None = Field(
+        default=None,
+        max_length=REASON_MAX,
+        description="Required to reject: the seller is told why",
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def _trim(cls, value: str | None) -> str | None:
+        return _trimmed(value)
+
+
+class SellerDecisionResult(BaseModel):
+    seller: SellerApplication
+    changed: bool = Field(description="False when the seller already had this status")
+    listings_hidden: int = Field(description="Listings hidden from buyers by a rejection")
+
+
+# --- Disputes and flagged orders -----------------------------------------------------------
+
+
+class DeliveryInfo(BaseModel):
+    attempts: int
+    rider_name: str | None
+    failure_reason: str | None
+    failure_note: str | None
+    wrong_codes: int
+    code_resends: int
+
+
+class CaseOrder(BaseModel):
+    id: uuid.UUID
+    number: str
+    placed_at: datetime
+    status: str
+    payment_method: str
+    total_paisa: int
+    deposit_paisa: int
+    held_paisa: int = Field(description="Money Cartmandu holds for this order now")
+    cash_at_door_paisa: int = Field(
+        description="Cash the rider was to collect, not yet recorded (COD orders not completed)"
+    )
+    seller_name: str
+    buyer_name: str
+    deliver_to_district: str
+    items: list[OrderItemResponse]
+    since: datetime = Field(description="When the order entered its current status")
+    why: str | None = Field(description="The reason recorded with that change")
+    delivery: DeliveryInfo | None
+
+
+class DisputeCase(CaseOrder):
+    origin: DisputeOrigin
+    refund_to_buyer_paisa: int
+    release_to_seller_paisa: int = Field(description="After the platform commission")
+    commission_paisa: int
+
+
+class DisputePage(BaseModel):
+    items: list[DisputeCase]
+    total: int
+    next_offset: int | None
+
+
+class FlaggedOrder(CaseOrder):
+    flags: list[ReviewFlag]
+    risk_level: str | None
+    close_action: Literal["refund", "cancel"] | None = Field(
+        description="What closing a failed delivery does: refund held money, or cancel"
+    )
+
+
+class FlaggedPage(BaseModel):
+    items: list[FlaggedOrder]
+    total: int
+    next_offset: int | None
+
+
+class _Reasoned(BaseModel):
+    reason: str = Field(min_length=REASON_MIN, max_length=REASON_MAX)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _trim(cls, value: object) -> object:
+        return _trimmed(value) or "" if isinstance(value, str) else value
+
+
+class DisputeResolution(_Reasoned):
+    outcome: Literal["refund", "release"]
+    cash_collected: bool = Field(
+        default=False,
+        description="Release of a COD order disputed at the door: the rider has the cash",
+    )
+
+
+class CloseOrder(_Reasoned):
+    pass
+
+
+class DecisionResult(BaseModel):
+    order_id: uuid.UUID
+    number: str
+    status: str
+    action: str
+
+
+# --- Audit log -------------------------------------------------------------------------------
+
+
+class AuditEntry(BaseModel):
+    id: uuid.UUID
+    at: datetime
+    actor_name: str
+    action: str
+    entity_type: str
+    entity_id: uuid.UUID
+    label: str = Field(description="The seller's business name or the order number")
+    details: dict[str, Any]
+
+
+class AuditPage(BaseModel):
+    items: list[AuditEntry]
+    total: int
+    next_offset: int | None

@@ -15,14 +15,14 @@ export function CartLink() {
       to="/cart"
       aria-label={t("cart.linkLabel", { count })}
       className={({ isActive }) =>
-        `relative inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-stone-100 ${
-          isActive ? "text-brand-700" : "text-stone-700"
+        `relative inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 ${
+          isActive ? "text-brass-200" : "text-white"
         }`
       }
     >
       <svg
         viewBox="0 0 24 24"
-        className="h-5 w-5"
+        className="h-6 w-6"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
@@ -37,7 +37,7 @@ export function CartLink() {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -right-0.5 -top-0.5 min-w-[1.15rem] rounded-full bg-brand-700 px-1 text-center text-[0.7rem] font-semibold leading-[1.15rem] text-white"
+          className="absolute top-0.5 right-0 min-w-[1.25rem] rounded-full bg-stone-50 px-1 text-center text-[0.72rem] leading-5 font-bold text-brand-900 ring-2 ring-brand-900"
         >
           {shown}
         </span>

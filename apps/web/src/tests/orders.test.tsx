@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -325,5 +325,94 @@ describe("orders", () => {
     renderApp("/orders/missing");
 
     expect(await screen.findByText("We could not find that order.")).toBeInTheDocument();
+  });
+});
+
+describe("high-risk cash on delivery", () => {
+  it("asks for a deposit and sends the chosen gateway", async () => {
+    const highRisk = {
+      ...quote(),
+      payment_options: [
+        { method: "cod", available: true, reason: null, deposit_paisa: 21000 },
+        { method: "esewa", available: true, reason: null, deposit_paisa: 0 },
+        { method: "khalti", available: true, reason: null, deposit_paisa: 0 },
+      ],
+    };
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, assign },
+    });
+    const { requests } = signedIn({
+      "POST /api/v1/checkout/quote": () => json(highRisk),
+      "POST /api/v1/checkout": () =>
+        json(
+          {
+            checkout_id: "c1",
+            number: "CM-001001",
+            payment_method: "cod",
+            total_paisa: 200000,
+            deposit_paisa: 21000,
+            orders: [],
+            payment: { url: "http://localhost:5173/pay/mock?payment=p1", form_fields: {} },
+          },
+          201,
+        ),
+    });
+
+    try {
+      const { user, review } = await reachReview();
+      expect(
+        within(review).getByText(
+          "This order needs a deposit of Rs. 210, paid online now. You pay the remaining Rs. 1,790 in cash on delivery.",
+        ),
+      ).toBeInTheDocument();
+      await user.selectOptions(within(review).getByLabelText("Pay the deposit with"), "khalti");
+      await user.click(within(review).getByRole("button", { name: "Place order" }));
+
+      await waitFor(() =>
+        expect(assign).toHaveBeenCalledWith("http://localhost:5173/pay/mock?payment=p1"),
+      );
+      const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/checkout"))!;
+      expect(await post.json()).toMatchObject({ payment_method: "cod", deposit_method: "khalti" });
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+    }
+  });
+
+  it("explains when the deposit cannot be paid yet", async () => {
+    signedIn({
+      "POST /api/v1/checkout/quote": () =>
+        json({
+          ...quote(),
+          payment_options: [
+            {
+              method: "cod",
+              available: false,
+              reason: "deposit_unavailable",
+              deposit_paisa: 21000,
+            },
+            { method: "esewa", available: false, reason: "coming_soon", deposit_paisa: 0 },
+            { method: "khalti", available: false, reason: "coming_soon", deposit_paisa: 0 },
+          ],
+        }),
+    });
+
+    const { review } = await reachReview();
+
+    expect(
+      within(review).getByText("Needs an online deposit, not available yet"),
+    ).toBeInTheDocument();
+    expect(within(review).getByRole("button", { name: "Place order" })).toBeDisabled();
+  });
+
+  it("shows the deposit and the cash still due on the order page", async () => {
+    signedIn({ "GET /api/v1/orders/ord1": () => json({ ...DETAIL, deposit_paisa: 21000 }) });
+
+    renderApp("/orders/ord1");
+
+    expect(await screen.findByText("Deposit paid online")).toBeInTheDocument();
+    expect(screen.getByText("Cash to pay on delivery").nextSibling).toHaveTextContent("Rs. 1,790");
   });
 });

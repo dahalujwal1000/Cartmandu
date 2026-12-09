@@ -16,8 +16,10 @@ GUEST_CART_DAYS = 30
 
 
 def set_session_cookies(response: Response, tokens: SessionTokens, settings: Settings) -> None:
-    access_age = settings.access_token_minutes * 60
-    refresh_age = settings.refresh_token_days * 24 * 3600
+    access_age: int | None = settings.access_token_minutes * 60
+    refresh_age: int | None = settings.refresh_token_days * 24 * 3600
+    if not tokens.remember:  # "Keep me logged in" unticked: gone when the browser closes
+        access_age = refresh_age = None
     response.set_cookie(
         ACCESS_COOKIE,
         tokens.access_token,

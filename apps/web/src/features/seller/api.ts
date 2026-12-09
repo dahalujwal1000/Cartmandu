@@ -1,0 +1,153 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  api,
+  type ListingView,
+  type NewListingRequest,
+  type OfferUpdate,
+  type SellerListing,
+} from "../../api/client";
+import { withSession } from "../cart/api";
+
+export const sellerKey = ["seller"] as const;
+const listingsKey = [...sellerKey, "listings"] as const;
+const dashboardKey = [...sellerKey, "dashboard"] as const;
+
+export function useSellerOrders() {
+  return useQuery({
+    queryKey: [...sellerKey, "orders"],
+    queryFn: () => withSession(() => api.GET("/api/v1/seller/orders")),
+  });
+}
+
+export function useShipOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // One key per click: a double click ships once; the server assigns the rider.
+    mutationFn: (vars: { orderId: string; key: string }) =>
+      withSession(() =>
+        api.POST("/api/v1/seller/orders/{order_id}/ship", {
+          params: { path: { order_id: vars.orderId }, header: { "Idempotency-Key": vars.key } },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
+      void queryClient.invalidateQueries({ queryKey: dashboardKey });
+    },
+  });
+}
+
+export function useSellerDashboard() {
+  return useQuery({
+    queryKey: dashboardKey,
+    queryFn: () => withSession(() => api.GET("/api/v1/seller/dashboard")),
+  });
+}
+
+export function useListings(q: string, view: ListingView) {
+  return useInfiniteQuery({
+    queryKey: [...listingsKey, q, view],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/seller/products", {
+          params: { query: { q: q || undefined, view, offset: pageParam } },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+/** Listings and the dashboard show the same stock and prices, so a change refreshes both. */
+function useRefreshListings() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: listingsKey });
+    void queryClient.invalidateQueries({ queryKey: dashboardKey });
+  };
+}
+
+export function useUpdateListing() {
+  const refresh = useRefreshListings();
+  return useMutation({
+    mutationFn: (vars: { offerId: string; changes: OfferUpdate }) =>
+      withSession(() =>
+        api.PATCH("/api/v1/seller/offers/{offer_id}", {
+          params: { path: { offer_id: vars.offerId } },
+          body: vars.changes,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useCreateListing() {
+  const refresh = useRefreshListings();
+  return useMutation<SellerListing, Error, NewListingRequest>({
+    mutationFn: (body) => withSession(() => api.POST("/api/v1/seller/products", { body })),
+    onSuccess: refresh,
+  });
+}
+
+/** The file's bytes as they are (FileReader works in every browser and in the test DOM). */
+function readBytes(file: Blob): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error ?? new Error("could not read the file"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+/** Send the file's bytes untouched, so the server, not the browser, judges the encoding. */
+export function useImportCsv() {
+  const refresh = useRefreshListings();
+  return useMutation({
+    mutationFn: async (vars: { file: Blob; apply: boolean }) => {
+      const bytes = await readBytes(vars.file);
+      return withSession(() =>
+        api.POST("/api/v1/seller/products/import", {
+          params: { query: { dry_run: !vars.apply } },
+          // The schema types the CSV body as a string; the bytes go through untouched.
+          body: bytes as unknown as string,
+          bodySerializer: (body) => body,
+          headers: { "Content-Type": "text/csv" },
+        }),
+      );
+    },
+    onSuccess: (report) => {
+      if (report.applied) refresh();
+    },
+  });
+}
+
+export const EXPORT_FILENAME = "cartmandu-listings.csv";
+
+/** Fetch the CSV (refreshing the session if needed) and hand it to the browser as a download. */
+export function useDownloadListings() {
+  return useMutation({
+    mutationFn: async () => {
+      const blob = await withSession(() =>
+        api.GET("/api/v1/seller/products/export", { parseAs: "blob" }),
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = EXPORT_FILENAME;
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+  });
+}
+
+export function usePayouts() {
+  return useInfiniteQuery({
+    queryKey: [...sellerKey, "payouts"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/seller/payouts", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}

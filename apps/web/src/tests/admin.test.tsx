@@ -1,0 +1,324 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { json, mockApi, problem } from "./mockApi";
+import { renderApp } from "./renderApp";
+
+afterEach(() => {
+  document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  vi.restoreAllMocks();
+});
+
+const ADMIN = {
+  id: "a1",
+  email: "admin@example.com",
+  full_name: "Asha Admin",
+  role: "admin",
+  is_guest: false,
+  seller_profile: null,
+};
+const OVERVIEW = { pending_sellers: 1, disputes: 1, flagged_orders: 0 };
+
+function signedIn() {
+  document.cookie = "tcn_csrf=csrf-token-123; path=/";
+  return {
+    "GET /api/v1/auth/me": () => json(ADMIN),
+    "GET /api/v1/admin/overview": () => json(OVERVIEW),
+  };
+}
+
+const APPLICANT = {
+  user_id: "u9",
+  business_name: "Pokhara Lokta Crafts",
+  pan_vat_number: "600000901",
+  ships_from_district: "Kaski",
+  full_name: "Demo Applicant One",
+  email: "pending1.seller@example.com",
+  phone: null,
+  status: "pending",
+  registered_at: "2026-12-08T04:00:00Z",
+  status_changed_at: "2026-12-08T04:00:00Z",
+  listings: 3,
+  listings_shown: 3,
+};
+const SELLERS = {
+  items: [APPLICANT],
+  total: 1,
+  counts: { pending: 1, verified: 15, rejected: 0 },
+  next_offset: null,
+};
+
+const CASE = {
+  id: "o1",
+  number: "CM-001042-1",
+  placed_at: "2026-12-07T05:00:00Z",
+  status: "DISPUTED",
+  payment_method: "cod",
+  total_paisa: 210000,
+  deposit_paisa: 0,
+  held_paisa: 0,
+  cash_at_door_paisa: 210000,
+  seller_name: "Patan Mart",
+  buyer_name: "Bina Buyer",
+  deliver_to_district: "Lalitpur",
+  items: [
+    {
+      offer_id: "of1",
+      product_slug: "kettle",
+      name_en: "Electric Kettle",
+      name_ne: null,
+      variant_attributes: {},
+      image: null,
+      unit_price_paisa: 200000,
+      quantity: 1,
+      line_total_paisa: 200000,
+    },
+  ],
+  since: "2026-12-08T06:00:00Z",
+  why: "Delivery code locked after too many wrong attempts or re-issues",
+  delivery: {
+    attempts: 1,
+    rider_name: "Demo Rider One",
+    failure_reason: null,
+    failure_note: null,
+    wrong_codes: 5,
+    code_resends: 0,
+  },
+};
+const DISPUTE = {
+  ...CASE,
+  origin: "at_door",
+  refund_to_buyer_paisa: 0,
+  release_to_seller_paisa: 199500,
+  commission_paisa: 10500,
+};
+const FLAGGED = {
+  ...CASE,
+  id: "o2",
+  number: "CM-001043-1",
+  status: "FAILED_DELIVERY",
+  payment_method: "esewa",
+  held_paisa: 210000,
+  cash_at_door_paisa: 0,
+  why: "wrong_address: gate locked",
+  delivery: { ...CASE.delivery, attempts: 3, failure_reason: "wrong_address", wrong_codes: 0 },
+  flags: ["failed_delivery", "out_of_attempts"],
+  risk_level: null,
+  close_action: "refund",
+};
+
+describe("admin overview", () => {
+  it("lists what waits, with counts on the tabs", async () => {
+    mockApi(signedIn());
+
+    renderApp("/admin");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
+    const waiting = await screen.findByRole("region", { name: "Waiting for a decision" });
+    expect(within(waiting).getByRole("link", { name: /Orders in dispute\s*1/ })).toHaveAttribute(
+      "href",
+      "/admin/disputes",
+    );
+    const tabs = screen.getByRole("navigation", { name: "Admin panel" });
+    expect(within(tabs).getByRole("link", { name: "Sellers 1 waiting" })).toBeVisible();
+  });
+});
+
+describe("seller verification", () => {
+  it("verifies an applicant in one click", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/sellers": () => json(SELLERS),
+      "POST /api/v1/admin/sellers/u9/verification": () =>
+        json({ seller: { ...APPLICANT, status: "verified" }, changed: true, listings_hidden: 0 }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/sellers");
+    expect(await screen.findByRole("heading", { name: "Pokhara Lokta Crafts" })).toBeVisible();
+    expect(screen.getByText("600000901")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Verify Pokhara Lokta Crafts" }));
+
+    expect(
+      await screen.findByText("Pokhara Lokta Crafts is verified. They can list products now."),
+    ).toHaveAttribute("role", "status");
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(await post.json()).toEqual({ decision: "verified" });
+  });
+
+  it("asks for a reason before rejecting and warns about hidden listings", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/sellers": () => json(SELLERS),
+      "POST /api/v1/admin/sellers/u9/verification": () =>
+        json({ seller: { ...APPLICANT, status: "rejected" }, changed: true, listings_hidden: 3 }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/sellers");
+    await user.click(await screen.findByRole("button", { name: "Reject Pokhara Lokta Crafts" }));
+    expect(screen.getByText(/Their 3 listings will be hidden from buyers/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Reject seller" }));
+    const reason = screen.getByLabelText("Why are you rejecting this seller?");
+    expect(reason).toHaveAttribute("aria-invalid", "true");
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+
+    await user.type(reason, "PAN does not match");
+    await user.click(screen.getByRole("button", { name: "Reject seller" }));
+
+    expect(
+      await screen.findByText(
+        "Pokhara Lokta Crafts is rejected. 3 listings were hidden from buyers.",
+      ),
+    ).toBeVisible();
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(await post.json()).toEqual({ decision: "rejected", reason: "PAN does not match" });
+  });
+});
+
+describe("disputes", () => {
+  it("releases a cash-on-delivery order only once the cash is confirmed", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/disputes": () => json({ items: [DISPUTE], total: 1, next_offset: null }),
+      "POST /api/v1/admin/disputes/o1/resolve": () =>
+        json({
+          order_id: "o1",
+          number: "CM-001042-1",
+          status: "COMPLETED",
+          action: "dispute_released",
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/disputes");
+    expect(
+      await screen.findByText("Delivery code locked at the door after too many wrong tries"),
+    ).toBeVisible();
+    expect(screen.getByText(/5 wrong codes/)).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: /Release Rs\.? ?1,995 to the seller/ }));
+    await user.type(screen.getByLabelText("Reason for your decision"), "Buyer confirmed by phone");
+    await user.click(screen.getByRole("button", { name: /Release Rs\.? ?1,995/ }));
+    expect(
+      screen.getByText(
+        "Tick that the rider has the cash before releasing a cash-on-delivery order.",
+      ),
+    ).toBeVisible();
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+
+    await user.click(screen.getByRole("checkbox", { name: /The rider collected Rs\.? ?2,100/ }));
+    await user.click(screen.getByRole("button", { name: /Release Rs\.? ?1,995/ }));
+
+    expect(
+      await screen.findByText(/Order CM-001042-1: Rs\.? ?1,995 released to the seller\./),
+    ).toBeVisible();
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await post.json()).toEqual({
+      outcome: "release",
+      reason: "Buyer confirmed by phone",
+      cash_collected: true,
+    });
+  });
+
+  it("explains when someone else already decided", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/disputes": () =>
+        json({
+          items: [{ ...DISPUTE, payment_method: "esewa", cash_at_door_paisa: 0 }],
+          total: 1,
+          next_offset: null,
+        }),
+      "POST /api/v1/admin/disputes/o1/resolve": () => problem(409, "not_disputed"),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/disputes");
+    await user.click(await screen.findByRole("radio", { name: /Refund the buyer/ }));
+    await user.type(screen.getByLabelText("Reason for your decision"), "Parcel never arrived");
+    await user.click(screen.getByRole("button", { name: /^Refund / }));
+
+    expect(
+      await screen.findByText("Someone already decided this dispute. The list has been refreshed."),
+    ).toBeVisible();
+  });
+});
+
+describe("orders to review", () => {
+  it("closes a failed delivery with a refund", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/flagged-orders": () =>
+        json({ items: [FLAGGED], total: 1, next_offset: null }),
+      "POST /api/v1/admin/flagged-orders/o2/close": () =>
+        json({
+          order_id: "o2",
+          number: "CM-001043-1",
+          status: "REFUNDED",
+          action: "order_refunded",
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/flagged");
+    expect(await screen.findByText("No delivery attempts left")).toBeVisible();
+    expect(screen.getByText(/Wrong or unclear address/)).toBeVisible();
+    expect(screen.getByText("gate locked")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Close and refund/ }));
+    await user.type(screen.getByLabelText("Reason for closing"), "Buyer unreachable");
+    await user.click(screen.getByRole("button", { name: /Refund Rs\.? ?2,100 and close/ }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/Order CM-001043-1 closed: Rs\.? ?2,100 refunded to the buyer\./),
+      ).toBeVisible(),
+    );
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(await post.json()).toEqual({ reason: "Buyer unreachable" });
+  });
+});
+
+describe("audit log", () => {
+  it("shows who decided what and why, and filters by type", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/audit-log": () =>
+        json({
+          items: [
+            {
+              id: "e1",
+              at: "2026-12-08T06:30:00Z",
+              actor_name: "Asha Admin",
+              action: "seller_rejected",
+              entity_type: "seller",
+              entity_id: "u9",
+              label: "Pokhara Lokta Crafts",
+              details: {
+                from: "pending",
+                to: "rejected",
+                reason: "PAN mismatch",
+                listings_hidden: 3,
+              },
+            },
+          ],
+          total: 1,
+          next_offset: null,
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/audit");
+    expect(await screen.findByText("Rejected seller Pokhara Lokta Crafts")).toBeVisible();
+    expect(screen.getByText("PAN mismatch")).toBeVisible();
+    expect(screen.getByText("3 listings hidden")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Sellers" }));
+
+    await waitFor(() =>
+      expect(
+        requests.some((r) => new URL(r.url).searchParams.get("entity_type") === "seller"),
+      ).toBe(true),
+    );
+  });
+});

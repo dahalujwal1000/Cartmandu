@@ -4,6 +4,7 @@ from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.errors import NotAuthenticatedError
 from app.core.rate_limit import RateLimiter
+from app.modules.auth import google
 from app.modules.auth import service as auth_service
 from app.modules.auth.cookies import (
     CSRF_COOKIE,
@@ -12,14 +13,28 @@ from app.modules.auth.cookies import (
     set_session_cookies,
 )
 from app.modules.auth.dependencies import CurrentUser, verify_csrf
-from app.modules.auth.schemas import LoginRequest, RegisterRequest
-from app.modules.users.schemas import UserResponse
+from app.modules.auth.schemas import (
+    GoogleConfig,
+    GoogleSignInRequest,
+    LoginCodeRequest,
+    LoginCodeSent,
+    LoginCodeVerify,
+    LoginRequest,
+    PasswordForgotRequest,
+    PasswordResetRequest,
+    RegisterRequest,
+)
+from app.modules.users.schemas import GoogleSignInResponse, PhoneSignInResponse, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 login_limiter = RateLimiter("login", limit=10, window_seconds=60)
 register_limiter = RateLimiter("register", limit=5, window_seconds=600)
 refresh_limiter = RateLimiter("refresh", limit=30, window_seconds=60)
+# Per client address; the service also limits codes per number and tries per code (ADR 0013).
+code_request_limiter = RateLimiter("login-code", limit=10, window_seconds=600)
+code_verify_limiter = RateLimiter("login-code-verify", limit=20, window_seconds=60)
+password_limiter = RateLimiter("password-reset", limit=5, window_seconds=600)
 
 
 @router.post(
@@ -43,10 +58,82 @@ def register(payload: RegisterRequest, response: Response, session: DbSession) -
 def login(payload: LoginRequest, response: Response, session: DbSession) -> UserResponse:
     settings = get_settings()
     user, tokens = auth_service.authenticate(
-        session, str(payload.email), payload.password, settings
+        session, str(payload.email), payload.password, settings, remember=payload.remember
     )
     set_session_cookies(response, tokens, settings)
     return UserResponse.model_validate(user)
+
+
+@router.post(
+    "/otp/request",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(code_request_limiter.dependency())],
+    summary="Text a 6-digit sign-in code to a Nepali mobile number",
+)
+def request_login_code(payload: LoginCodeRequest, session: DbSession) -> LoginCodeSent:
+    wait = auth_service.request_login_code(session, payload.phone, get_settings())
+    return LoginCodeSent(resend_after=wait)
+
+
+@router.post(
+    "/otp/verify",
+    dependencies=[Depends(code_verify_limiter.dependency())],
+    summary="Sign in with the texted code; a new number becomes a buyer account",
+)
+def verify_login_code(
+    payload: LoginCodeVerify, response: Response, session: DbSession
+) -> PhoneSignInResponse:
+    settings = get_settings()
+    user, tokens, created = auth_service.verify_login_code(
+        session,
+        phone=payload.phone,
+        code=payload.code,
+        full_name=payload.full_name,
+        remember=payload.remember,
+        settings=settings,
+    )
+    set_session_cookies(response, tokens, settings)
+    return PhoneSignInResponse(user=UserResponse.model_validate(user), is_new=created)
+
+
+@router.post(
+    "/password/forgot",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(password_limiter.dependency())],
+    summary="Email a password reset link (the answer is the same whether or not the email exists)",
+)
+def forgot_password(payload: PasswordForgotRequest, session: DbSession) -> None:
+    auth_service.request_password_reset(session, str(payload.email), get_settings())
+
+
+@router.post(
+    "/password/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(password_limiter.dependency())],
+    summary="Set a new password with a reset link; signs out every device",
+)
+def reset_password(payload: PasswordResetRequest, session: DbSession) -> None:
+    auth_service.reset_password(session, payload.token, payload.password)
+
+
+@router.get("/google/config", summary="Whether sign-in with Google is set up, and its client ID")
+def google_config() -> GoogleConfig:
+    return GoogleConfig(client_id=get_settings().google_client_id.strip() or None)
+
+
+@router.post(
+    "/google",
+    dependencies=[Depends(login_limiter.dependency())],
+    summary="Sign in or sign up with a Google ID token (buyers and sellers)",
+)
+def google_sign_in(
+    payload: GoogleSignInRequest, response: Response, session: DbSession
+) -> GoogleSignInResponse:
+    settings = get_settings()
+    identity = google.verify(payload.credential, settings.google_client_id.strip())
+    user, tokens, created = auth_service.google_sign_in(session, identity, payload, settings)
+    set_session_cookies(response, tokens, settings)
+    return GoogleSignInResponse(user=UserResponse.model_validate(user), created=created)
 
 
 @router.post(

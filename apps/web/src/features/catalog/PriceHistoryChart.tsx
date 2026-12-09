@@ -32,33 +32,45 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
 
   return (
     <figure className="space-y-2">
-      <figcaption className="text-sm font-medium text-stone-700">
+      <figcaption className="font-display text-lg font-semibold text-stone-900">
         {t("catalog.priceHistory")}
       </figcaption>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-24 w-full"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <line
-          x1={PAD}
-          x2={W - PAD}
-          y1={y(low)}
-          y2={y(low)}
-          className="stroke-stone-200"
-          strokeDasharray="3 3"
+      {/* The line stretches with the box; the end dot is HTML so it stays round at any width. */}
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="h-24 w-full"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <line
+            x1={PAD}
+            x2={W - PAD}
+            y1={y(low)}
+            y2={y(low)}
+            className="stroke-stone-300"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={d}
+            fill="none"
+            className="stroke-brand-600"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <span
+          aria-hidden="true"
+          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-700 ring-[3px] ring-white"
+          style={{
+            left: `${(x(prices.length - 1) / W) * 100}%`,
+            top: `${(y(current) / H) * 100}%`,
+          }}
         />
-        <path
-          d={d}
-          fill="none"
-          className="stroke-brand-600"
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        />
-        <circle cx={x(prices.length - 1)} cy={y(current)} r="3.5" className="fill-brand-700" />
-      </svg>
-      <dl className="grid grid-cols-3 gap-2 text-xs">
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-sm [&_dd]:money">
         <div>
           <dt className="text-stone-500">{t("catalog.priceNow")}</dt>
           <dd className="font-semibold text-stone-900">{fmt(current)}</dd>

@@ -1,5 +1,6 @@
 """Catalogue endpoints and the catalogue import, against a real PostgreSQL."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -171,6 +172,42 @@ class TestProductPage:
         assert response.status_code == 404
         assert response.json()["code"] == "product_not_found"
         assert "Bravo Sandals" not in names(client)
+
+
+def test_import_stores_and_updates_product_details(db_session: Session, client: TestClient) -> None:
+    sellers = [seller("S8")]
+    photo = {
+        "url": "/catalogue/abo/abc.webp",
+        "thumb": "/catalogue/abo/abc-480.webp",
+        "alt": "Running shoes",
+        "credit_name": "Amazon.com",
+        "credit_url": "https://example.org/abo",
+        "source": "abo",
+    }
+    detailed = replace(
+        product("D1", offers=[offer("S8", 1500)]),
+        description="Breathable mesh upper\nCushioned sole",
+        colour="Navy",
+        material="Mesh",
+        images=[photo],
+    )
+    plain = product("D2", offers=[offer("S8", 900)])
+    import_catalogue(db_session, sellers, [detailed, plain], demo_password="test-password-123")
+
+    body = client.get(f"{API}/products/product-d1").json()
+    bare = client.get(f"{API}/products/product-d2").json()
+
+    assert body["description"] == "Breathable mesh upper\nCushioned sole"
+    assert (body["colour"], body["material"]) == ("Navy", "Mesh")
+    assert body["images"][0]["source"] == "abo"
+    assert (bare["description"], bare["colour"], bare["material"]) == (None, None, None)
+
+    # A later import replaces the details rather than keeping stale ones.
+    changed = replace(detailed, description=None, colour="Black", material=None)
+    import_catalogue(db_session, sellers, [changed, plain], demo_password="test-password-123")
+    again = client.get(f"{API}/products/product-d1").json()
+
+    assert (again["description"], again["colour"], again["material"]) == (None, "Black", None)
 
 
 def test_import_is_safe_to_rerun(db_session: Session) -> None:

@@ -435,6 +435,30 @@ class TestAfterCompletion:
         bal = escrow.balances(world.session, order.id)
         assert bal[A.ESCROW] == 0 and bal[A.SELLER] + bal[A.PLATFORM] == TOTAL
 
+    def test_t25_on_cod_at_the_door_records_the_cash_and_releases_it(self, world: World) -> None:
+        order = disputed_at_door(world)
+        with pytest.raises(escrow.GuardFailedError):
+            move(world, order, S.COMPLETED, world.admin, reason="buyer has the parcel")
+        move(
+            world,
+            order,
+            S.COMPLETED,
+            world.admin,
+            reason="buyer has the parcel",
+            cod_cash_collected=True,
+        )
+        bal = escrow.balances(world.session, order.id)
+        assert bal[A.ESCROW] == 0 and bal[A.COD_COLLECTED] == 0
+        assert bal[A.SELLER] + bal[A.PLATFORM] == TOTAL
+        assert escrow.invariant_violations(world.session, order.id) == []
+
+    def test_t24_on_cod_at_the_door_refunds_only_what_was_held(self, world: World) -> None:
+        order = disputed_at_door(world)
+        move(world, order, S.REFUNDED, world.admin, reason="buyer never got it")
+        bal = escrow.balances(world.session, order.id)
+        assert bal[A.SELLER] == 0 and bal[A.ESCROW] == 0
+        assert escrow.invariant_violations(world.session, order.id) == []
+
     def test_t25_after_completion_moves_no_money(self, world: World) -> None:
         order = disputed_after_completion(world)
         before = escrow.balances(world.session, order.id)

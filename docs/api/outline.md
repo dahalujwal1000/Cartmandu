@@ -24,7 +24,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |
 | POST | `/checkout/quote` (shipments per seller, delivery dates, totals, payment options; nothing charged) | buyer or guest | 2 (done) |
 | POST | `/coupons/validate` | buyer or guest | 3 |
-| POST | `/checkout` **(idem)** (`expected_total_paisa`; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti; ADR 0006) | buyer or guest | 3 (done) |
+| POST | `/checkout` **(idem)** (`expected_total_paisa`; `deposit_method` when a high-risk COD deposit applies; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti or the deposit; ADR 0006, 0007) | buyer or guest | 3 (done) |
 | **Orders and payments** | | | |
 | GET | `/orders` (cursor pages), `/orders/{id}` (timeline, `can_cancel`) | buyer (own) or guest (this browser) | 3 (done) |
 | POST | `/orders/{id}/cancel` **(idem)** (cancels, or refunds from escrow if money is held) | buyer or guest (own) | 3 (done) |
@@ -36,21 +36,28 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/order-items/{id}/review` | buyer (verified purchase) | 3 |
 | POST | `/reviews/{id}/vote` | buyer | 3 |
 | **Seller** | | | |
-| GET / POST / PATCH | `/seller/products`, `/seller/offers/{id}` | seller (own) | 3 |
-| POST | `/seller/products/import` (CSV) | seller | 3 |
-| GET | `/seller/orders`, `/seller/dashboard`, `/seller/payouts` | seller (own) | 3 |
-| POST | `/seller/orders/{id}/ship` **(idem)** | seller (own) | 3 |
+| GET | `/seller/products?q=&view=all\|low_stock\|hidden&offset=` (25 a page, with counts per view) | seller (own) | 3 (done, ADR 0010) |
+| POST | `/seller/products` (new product and offer; verified sellers only) | seller | 3 (done) |
+| PATCH | `/seller/offers/{id}` (price, stock, delivery, COD, visibility; price history; price not above MRP; verified sellers only) | seller (own) | 3 (done) |
+| POST | `/seller/products/import?dry_run=` (raw `text/csv` body, 1 MB, 1,000 rows; dry run by default, applies all rows or none) | seller | 3 (done) |
+| GET | `/seller/products/export` (CSV in the import's format) | seller (own) | 3 (done) |
+| GET | `/seller/orders` | seller (own) | 3 (done, ADR 0008) |
+| GET | `/seller/dashboard` (orders to act on, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
+| GET | `/seller/payouts?offset=` (released, taken back, commission, held; history from the ledger) | seller (own) | 3 (done) |
+| POST | `/seller/orders/{id}/ship` **(idem)** (rider assigned automatically; also re-ships after a failed attempt) | seller (own) | 3 (done) |
 | GET | `/seller/forecast?product_id=` | seller (own) | 4 |
 | **Rider** | | | |
-| GET | `/rider/tasks` | rider (assigned) | 3 |
-| POST | `/rider/tasks/{id}/arrived` (issues OTP) | rider | 3 |
-| POST | `/rider/tasks/{id}/verify-otp` **(idem)** | rider | 3 |
-| POST | `/rider/tasks/{id}/failed` | rider | 3 |
+| GET | `/rider/tasks`, `/rider/tasks/{id}` (address, items, cash to collect; no prices) | rider (assigned) | 3 (done) |
+| POST | `/rider/tasks/{id}/arrived` (issues OTP), `/rider/tasks/{id}/resend-otp` | rider | 3 (done) |
+| POST | `/rider/tasks/{id}/verify-otp` (rate limited; safe to retry: a delivered task is returned as it is) | rider | 3 (done) |
+| POST | `/rider/tasks/{id}/failed` (reason code and note) | rider | 3 (done) |
 | **Admin** | | | |
-| GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verify` | admin | 3 |
-| GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 |
-| GET | `/admin/flagged-orders`, `/admin/flagged-reviews` | admin | 3 to 4 |
-| GET | `/admin/audit-log` | admin | 3 |
+| GET | `/admin/overview` (counts of what waits) | admin | 3 (done, ADR 0011) |
+| GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verification` | admin | 3 (done) |
+| GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 (done) |
+| GET / POST | `/admin/flagged-orders`, `/admin/flagged-orders/{id}/close` **(idem)** | admin | 3 (done) |
+| GET | `/admin/flagged-reviews` | admin | 4 |
+| GET | `/admin/audit-log` | admin | 3 (done) |
 | GET | `/admin/models` (metrics from ML reports) | admin | 4 |
 | **Recommendations** | | | |
 | GET | `/recommendations?context=home|product&product_id=` | public / buyer | 4 |

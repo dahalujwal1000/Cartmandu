@@ -1,0 +1,144 @@
+"""Admin panel endpoints (Phase 3 slice 5, ADR 0011). Admins only. Every decision writes an
+audit row; decisions that move money take an Idempotency-Key, so a double click acts once."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, Query, Request
+
+from app.core.deps import DbSession
+from app.core.rate_limit import RateLimiter
+from app.modules.admin import service
+from app.modules.admin.schemas import (
+    AdminOverview,
+    AuditEntity,
+    AuditPage,
+    CloseOrder,
+    DecisionResult,
+    DisputePage,
+    DisputeResolution,
+    FlaggedPage,
+    SellerDecision,
+    SellerDecisionResult,
+    SellerPage,
+    VerificationStatus,
+)
+from app.modules.auth.dependencies import require_roles
+from app.modules.users.service import SellerVerificationStatus, User, UserRole
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+Admin = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+admin_limiter = RateLimiter("admin", limit=60, window_seconds=60)
+LIMITED = [Depends(admin_limiter.dependency())]
+IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
+Offset = Annotated[int, Query(ge=0, le=100_000)]
+
+
+@router.get("/overview", dependencies=LIMITED, summary="How many decisions are waiting")
+def overview(admin: Admin, session: DbSession) -> AdminOverview:
+    return service.overview(session)
+
+
+@router.get("/sellers", dependencies=LIMITED, summary="Sellers by verification status")
+def list_sellers(
+    admin: Admin,
+    session: DbSession,
+    status: VerificationStatus = "pending",
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    offset: Offset = 0,
+) -> SellerPage:
+    return service.list_sellers(session, SellerVerificationStatus(status), q=q, offset=offset)
+
+
+@router.post(
+    "/sellers/{seller_id}/verification",
+    dependencies=LIMITED,
+    summary="Verify or reject a seller (rejecting hides their listings)",
+)
+def decide_seller(
+    seller_id: uuid.UUID,
+    body: SellerDecision,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+) -> SellerDecisionResult:
+    return service.decide_seller(
+        session,
+        admin.id,
+        seller_id,
+        body.decision,
+        reason=body.reason,
+        request_id=request.state.request_id,
+    )
+
+
+@router.get("/disputes", dependencies=LIMITED, summary="Orders in dispute, longest waiting first")
+def list_disputes(admin: Admin, session: DbSession, offset: Offset = 0) -> DisputePage:
+    return service.list_disputes(session, offset=offset)
+
+
+@router.post(
+    "/disputes/{order_id}/resolve",
+    dependencies=LIMITED,
+    summary="Refund the buyer or release the money to the seller",
+)
+def resolve_dispute(
+    order_id: uuid.UUID,
+    body: DisputeResolution,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+) -> DecisionResult:
+    return service.resolve_dispute(
+        session,
+        admin.id,
+        order_id,
+        body.outcome,
+        reason=body.reason,
+        cash_collected=body.cash_collected,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )
+
+
+@router.get(
+    "/flagged-orders",
+    dependencies=LIMITED,
+    summary="Failed deliveries and high-risk orders on their way",
+)
+def list_flagged(admin: Admin, session: DbSession, offset: Offset = 0) -> FlaggedPage:
+    return service.list_flagged(session, offset=offset)
+
+
+@router.post(
+    "/flagged-orders/{order_id}/close",
+    dependencies=LIMITED,
+    summary="End a failed delivery: refund held money, or cancel",
+)
+def close_failed_delivery(
+    order_id: uuid.UUID,
+    body: CloseOrder,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+) -> DecisionResult:
+    return service.close_failed_delivery(
+        session,
+        admin.id,
+        order_id,
+        reason=body.reason,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )
+
+
+@router.get("/audit-log", dependencies=LIMITED, summary="Admin decisions, newest first")
+def audit_log(
+    admin: Admin,
+    session: DbSession,
+    entity_type: AuditEntity | None = None,
+    offset: Offset = 0,
+) -> AuditPage:
+    return service.audit_log(session, entity_type=entity_type, offset=offset)

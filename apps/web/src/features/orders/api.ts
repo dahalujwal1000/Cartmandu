@@ -4,6 +4,7 @@ import {
   api,
   type OrderDetail,
   type PaymentRedirect,
+  type PaymentResult,
   type PlaceOrderRequest,
 } from "../../api/client";
 import { cartKey, withSession } from "../cart/api";
@@ -66,6 +67,21 @@ export function usePlaceOrder() {
       void queryClient.invalidateQueries({ queryKey: cartKey });
       void queryClient.invalidateQueries({ queryKey: ordersKey });
     },
+  });
+}
+
+/** Ask the API to check a returning payment with its gateway. Safe to repeat. */
+export function useConfirmPayment(paymentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: Record<string, string>) =>
+      withSession<PaymentResult>(() =>
+        api.POST("/api/v1/payments/{payment_id}/confirm", {
+          params: { path: { payment_id: paymentId } },
+          body: { params },
+        }),
+      ),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ordersKey }),
   });
 }
 

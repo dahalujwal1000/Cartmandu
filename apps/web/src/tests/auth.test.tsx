@@ -29,45 +29,93 @@ function accountNav() {
   return screen.getByRole("navigation", { name: "Account" });
 }
 
-describe("sign in", () => {
-  it("signs in, updates the header and returns to the requested page", async () => {
-    mockApi({ "POST /api/v1/auth/login": () => json(BUYER) });
+describe("sign in page", () => {
+  it("signs in with email, updates the header and returns to the requested page", async () => {
+    const { requests } = mockApi({ "POST /api/v1/auth/login": () => json(BUYER) });
     const user = userEvent.setup();
 
     renderApp("/account");
-    // Anonymous visitors to a protected page are sent to sign in.
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    // Anonymous visitors to a protected page are sent to the sign-in page.
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Sign in to Cartmandu" }),
+    ).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Email"), "sita@example.com");
+    await user.click(screen.getByRole("radio", { name: "Email" }));
+    await user.type(screen.getByLabelText("Email address"), "sita@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await user.click(screen.getByLabelText("Keep me signed in on this device"));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { name: "My account" })).toBeInTheDocument();
     expect(within(accountNav()).getByText("Sita Buyer")).toBeInTheDocument();
+    const login = requests.find((r) => r.url.endsWith("/auth/login"))!;
+    expect(await login.json()).toEqual({
+      email: "sita@example.com",
+      password: "correct-horse-battery",
+      remember: true,
+    });
   });
 
-  it("shows a generic message for wrong credentials", async () => {
-    mockApi({ "POST /api/v1/auth/login": () => problem(401, "invalid_credentials") });
+  it("shows one generic message under the password for wrong credentials", async () => {
+    const { requests } = mockApi({
+      "POST /api/v1/auth/login": () => problem(401, "invalid_credentials"),
+    });
     const user = userEvent.setup();
 
     renderApp("/login");
-    await user.type(screen.getByLabelText("Email"), "sita@example.com");
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
+    await user.type(screen.getByLabelText("Email address"), "sita@example.com");
     await user.type(screen.getByLabelText("Password"), "wrong");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
+    const login = requests.find((r) => r.url.endsWith("/auth/login"))!;
+    expect(await login.json()).toMatchObject({ remember: false });
   });
 
-  it("validates the form before calling the API", async () => {
+  it("validates the email form before calling the API", async () => {
     const { requests } = mockApi();
     const user = userEvent.setup();
 
     renderApp("/login");
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(screen.getByText("Enter your password.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
     expect(requests.some((r) => r.url.endsWith("/auth/login"))).toBe(false);
+  });
+
+  it("shows and hides the password", async () => {
+    mockApi();
+    const user = userEvent.setup();
+
+    renderApp("/login");
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
+    const password = screen.getByLabelText("Password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+
+    expect(password).toHaveAttribute("type", "text");
+    expect(password).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
+  it("never follows ?next= off the site", async () => {
+    mockApi({ "POST /api/v1/auth/login": () => json(BUYER) });
+    const user = userEvent.setup();
+
+    renderApp("/login?next=//evil.example/steal");
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
+    await user.type(screen.getByLabelText("Email address"), "sita@example.com");
+    await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Home page, not the other site.
+    expect(await screen.findByRole("link", { name: "Sita Buyer" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Sign in to Cartmandu" })).toBeNull();
   });
 });
 
@@ -89,6 +137,15 @@ describe("register", () => {
 
     expect(screen.getByText("PAN / VAT number must be 9 digits")).toBeInTheDocument();
     expect(requests.some((r) => r.url.endsWith("/auth/register"))).toBe(false);
+  });
+
+  it("opens with the seller form chosen when linked from Sell on Cartmandu", () => {
+    mockApi();
+
+    renderApp("/register?as=seller");
+
+    expect(screen.getByLabelText("Seller")).toBeChecked();
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
   });
 
   it("registers a seller and shows the pending verification notice", async () => {

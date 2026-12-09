@@ -72,6 +72,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/otp/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Text a 6-digit sign-in code to a Nepali mobile number */
+    post: operations["request_login_code_api_v1_auth_otp_request_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/otp/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sign in with the texted code; a new number becomes a buyer account */
+    post: operations["verify_login_code_api_v1_auth_otp_verify_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/password/forgot": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Email a password reset link (the answer is the same whether or not the email exists) */
+    post: operations["forgot_password_api_v1_auth_password_forgot_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/password/reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set a new password with a reset link; signs out every device */
+    post: operations["reset_password_api_v1_auth_password_reset_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/google/config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether sign-in with Google is set up, and its client ID */
+    get: operations["google_config_api_v1_auth_google_config_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/google": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sign in or sign up with a Google ID token (buyers and sellers) */
+    post: operations["google_sign_in_api_v1_auth_google_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/refresh": {
     parameters: {
       query?: never;
@@ -415,6 +517,455 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/rider/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Deliveries assigned to me, oldest first */
+    get: operations["list_tasks_api_v1_rider_tasks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my deliveries */
+    get: operations["get_task_api_v1_rider_tasks__task_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/arrived": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** I am at the door: send the buyer their delivery code */
+    post: operations["arrived_api_v1_rider_tasks__task_id__arrived_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/resend-otp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send the buyer a new code */
+    post: operations["resend_otp_api_v1_rider_tasks__task_id__resend_otp_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/verify-otp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check the buyer's code; on success the order completes and escrow is released */
+    post: operations["verify_otp_api_v1_rider_tasks__task_id__verify_otp_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/rider/tasks/{task_id}/failed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record why it was not delivered */
+    post: operations["failed_api_v1_rider_tasks__task_id__failed_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My orders, newest first */
+    get: operations["list_orders_api_v1_seller_orders_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders/{order_id}/ship": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hand the parcel to a rider (assigned automatically) */
+    post: operations["ship_api_v1_seller_orders__order_id__ship_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My listings (offers), 25 a page */
+    get: operations["list_products_api_v1_seller_products_get"];
+    put?: never;
+    /** List a product the catalogue does not have yet */
+    post: operations["create_product_api_v1_seller_products_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/offers/{offer_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change price, stock, delivery or visibility of my listing */
+    patch: operations["update_offer_api_v1_seller_offers__offer_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/seller/products/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check (dry_run=true) or apply a listings CSV
+     * @description The body is the CSV itself (`text/csv`, UTF-8, at most 1 MB and 1,000 rows). Nothing is saved unless `dry_run=false` and the whole file is free of problems.
+     */
+    post: operations["import_products_api_v1_seller_products_import_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/products/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My listings as CSV (the import's format) */
+    get: operations["export_products_api_v1_seller_products_export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Orders to act on, sales, low stock */
+    get: operations["dashboard_api_v1_seller_dashboard_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/payouts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Money released to me, held, and taken back */
+    get: operations["payouts_api_v1_seller_payouts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many decisions are waiting */
+    get: operations["overview_api_v1_admin_overview_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sellers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sellers by verification status */
+    get: operations["list_sellers_api_v1_admin_sellers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sellers/{seller_id}/verification": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify or reject a seller (rejecting hides their listings) */
+    post: operations["decide_seller_api_v1_admin_sellers__seller_id__verification_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Orders in dispute, longest waiting first */
+    get: operations["list_disputes_api_v1_admin_disputes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{order_id}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund the buyer or release the money to the seller */
+    post: operations["resolve_dispute_api_v1_admin_disputes__order_id__resolve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/flagged-orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Failed deliveries and high-risk orders on their way */
+    get: operations["list_flagged_api_v1_admin_flagged_orders_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/flagged-orders/{order_id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a failed delivery: refund held money, or cancel */
+    post: operations["close_failed_delivery_api_v1_admin_flagged_orders__order_id__close_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/audit-log": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin decisions, newest first */
+    get: operations["audit_log_api_v1_admin_audit_log_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{slug}/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Published reviews and the rating summary */
+    get: operations["list_reviews_api_v1_products__slug__reviews_get"];
+    put?: never;
+    /** Review a product received in a completed order (once) */
+    post: operations["create_review_api_v1_products__slug__reviews_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{slug}/reviews/mine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the buyer may review, their own review and the reviews they found helpful */
+    get: operations["my_review_api_v1_products__slug__reviews_mine_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reviews/{review_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete your review */
+    delete: operations["delete_review_api_v1_reviews__review_id__delete"];
+    options?: never;
+    head?: never;
+    /** Edit your own review */
+    patch: operations["update_review_api_v1_reviews__review_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/reviews/{review_id}/helpful": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Mark a review as helpful */
+    put: operations["mark_helpful_api_v1_reviews__review_id__helpful_put"];
+    post?: never;
+    /** Take back a helpful vote */
+    delete: operations["unmark_helpful_api_v1_reviews__review_id__helpful_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -540,6 +1091,57 @@ export interface components {
       lng?: string | null;
       /** Quality Flags */
       quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
+    };
+    /** AdminOverview */
+    AdminOverview: {
+      /** Pending Sellers */
+      pending_sellers: number;
+      /** Disputes */
+      disputes: number;
+      /** Flagged Orders */
+      flagged_orders: number;
+    };
+    /** AuditEntry */
+    AuditEntry: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Actor Name */
+      actor_name: string;
+      /** Action */
+      action: string;
+      /** Entity Type */
+      entity_type: string;
+      /**
+       * Entity Id
+       * Format: uuid
+       */
+      entity_id: string;
+      /**
+       * Label
+       * @description The seller's business name or the order number
+       */
+      label: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+    };
+    /** AuditPage */
+    AuditPage: {
+      /** Items */
+      items: components["schemas"]["AuditEntry"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** CancelRequest */
     CancelRequest: {
@@ -675,6 +1277,11 @@ export interface components {
       /** Payment Options */
       payment_options: components["schemas"]["PaymentOption"][];
     };
+    /** CloseOrder */
+    CloseOrder: {
+      /** Reason */
+      reason: string;
+    };
     /** ConfirmRequest */
     ConfirmRequest: {
       /** Params */
@@ -682,12 +1289,156 @@ export interface components {
         [key: string]: string;
       };
     };
+    /** DashboardOrders */
+    DashboardOrders: {
+      /**
+       * To Ship
+       * @description Paid, or cash on delivery, and waiting for you to ship
+       */
+      to_ship: number;
+      /** Failed Delivery */
+      failed_delivery: number;
+      /**
+       * On The Way
+       * @description With a rider, or at the buyer's door
+       */
+      on_the_way: number;
+      /** Awaiting Payment */
+      awaiting_payment: number;
+      /** Returns And Disputes */
+      returns_and_disputes: number;
+      /** Completed */
+      completed: number;
+      /** Cancelled Or Refunded */
+      cancelled_or_refunded: number;
+    };
+    /** DecisionResult */
+    DecisionResult: {
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Number */
+      number: string;
+      /** Status */
+      status: string;
+      /** Action */
+      action: string;
+    };
     /** DeliveryEstimateResponse */
     DeliveryEstimateResponse: {
       /** District */
       district: string;
       /** Estimates */
       estimates: components["schemas"]["OfferEstimate"][];
+    };
+    /** DeliveryInfo */
+    DeliveryInfo: {
+      /** Attempts */
+      attempts: number;
+      /** Rider Name */
+      rider_name: string | null;
+      /** Failure Reason */
+      failure_reason: string | null;
+      /** Failure Note */
+      failure_note: string | null;
+      /** Wrong Codes */
+      wrong_codes: number;
+      /** Code Resends */
+      code_resends: number;
+    };
+    /** DisputeCase */
+    DisputeCase: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deposit Paisa */
+      deposit_paisa: number;
+      /**
+       * Held Paisa
+       * @description Money Cartmandu holds for this order now
+       */
+      held_paisa: number;
+      /**
+       * Cash At Door Paisa
+       * @description Cash the rider was to collect, not yet recorded (COD orders not completed)
+       */
+      cash_at_door_paisa: number;
+      /** Seller Name */
+      seller_name: string;
+      /** Buyer Name */
+      buyer_name: string;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /**
+       * Since
+       * Format: date-time
+       * @description When the order entered its current status
+       */
+      since: string;
+      /**
+       * Why
+       * @description The reason recorded with that change
+       */
+      why: string | null;
+      delivery: components["schemas"]["DeliveryInfo"] | null;
+      /**
+       * Origin
+       * @enum {string}
+       */
+      origin: "at_door" | "after_completion" | "return_contested" | "other";
+      /** Refund To Buyer Paisa */
+      refund_to_buyer_paisa: number;
+      /**
+       * Release To Seller Paisa
+       * @description After the platform commission
+       */
+      release_to_seller_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+    };
+    /** DisputePage */
+    DisputePage: {
+      /** Items */
+      items: components["schemas"]["DisputeCase"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /** DisputeResolution */
+    DisputeResolution: {
+      /** Reason */
+      reason: string;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "refund" | "release";
+      /**
+       * Cash Collected
+       * @description Release of a COD order disputed at the door: the rider has the cash
+       * @default false
+       */
+      cash_collected: boolean;
     };
     /** DistrictList */
     DistrictList: {
@@ -697,6 +1448,130 @@ export interface components {
       name_ne: string;
       /** Districts */
       districts: string[];
+    };
+    /** FailedRequest */
+    FailedRequest: {
+      reason: components["schemas"]["FailureReason"];
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * FailureReason
+     * @enum {string}
+     */
+    FailureReason: "not_home" | "refused" | "wrong_address" | "unreachable" | "other";
+    /** FlaggedOrder */
+    FlaggedOrder: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deposit Paisa */
+      deposit_paisa: number;
+      /**
+       * Held Paisa
+       * @description Money Cartmandu holds for this order now
+       */
+      held_paisa: number;
+      /**
+       * Cash At Door Paisa
+       * @description Cash the rider was to collect, not yet recorded (COD orders not completed)
+       */
+      cash_at_door_paisa: number;
+      /** Seller Name */
+      seller_name: string;
+      /** Buyer Name */
+      buyer_name: string;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /**
+       * Since
+       * Format: date-time
+       * @description When the order entered its current status
+       */
+      since: string;
+      /**
+       * Why
+       * @description The reason recorded with that change
+       */
+      why: string | null;
+      delivery: components["schemas"]["DeliveryInfo"] | null;
+      /** Flags */
+      flags: ("failed_delivery" | "out_of_attempts" | "high_cod_risk")[];
+      /** Risk Level */
+      risk_level: string | null;
+      /**
+       * Close Action
+       * @description What closing a failed delivery does: refund held money, or cancel
+       */
+      close_action: ("refund" | "cancel") | null;
+    };
+    /** FlaggedPage */
+    FlaggedPage: {
+      /** Items */
+      items: components["schemas"]["FlaggedOrder"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /** GoogleConfig */
+    GoogleConfig: {
+      /**
+       * Client Id
+       * @description Null when sign-in with Google is not set up
+       */
+      client_id: string | null;
+    };
+    /**
+     * GoogleSignInRequest
+     * @description The ID token from Google Identity Services. A new seller also sends business details;
+     *     an existing account just signs in, whatever role is asked for (ADR 0012).
+     */
+    GoogleSignInRequest: {
+      /** Credential */
+      credential: string;
+      /**
+       * Role
+       * @default buyer
+       * @enum {string}
+       */
+      role: "buyer" | "seller";
+      /**
+       * Remember
+       * @description Stay signed in after the browser closes
+       * @default true
+       */
+      remember: boolean;
+      /** Business Name */
+      business_name?: string | null;
+      /** Pan Vat Number */
+      pan_vat_number?: string | null;
+    };
+    /** GoogleSignInResponse */
+    GoogleSignInResponse: {
+      user: components["schemas"]["UserResponse"];
+      /**
+       * Created
+       * @description True when this sign-in created the account
+       */
+      created: boolean;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -715,6 +1590,13 @@ export interface components {
       /** Environment */
       environment: string;
     };
+    /** HelpfulOut */
+    HelpfulOut: {
+      /** Helpful Count */
+      helpful_count: number;
+      /** Voted */
+      voted: boolean;
+    };
     /** ImageResponse */
     ImageResponse: {
       /** Url */
@@ -730,10 +1612,116 @@ export interface components {
       /** Source */
       source?: string | null;
     };
+    /** ImportProblem */
+    ImportProblem: {
+      /**
+       * Line
+       * @description 0: the whole file; 1: the header row
+       */
+      line: number;
+      /** Column */
+      column: string | null;
+      /** Code */
+      code: string;
+    };
+    /** ImportReport */
+    ImportReport: {
+      /**
+       * Applied
+       * @description True only when the file had no problems and was saved
+       */
+      applied: boolean;
+      /** Created */
+      created: number;
+      /** Added */
+      added: number;
+      /** Updated */
+      updated: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Rows */
+      rows: components["schemas"]["ImportRow"][];
+      /** Problems */
+      problems: components["schemas"]["ImportProblem"][];
+    };
+    /** ImportRow */
+    ImportRow: {
+      /** Line */
+      line: number;
+      /** Sku */
+      sku: string;
+      /**
+       * Action
+       * @description create: new product; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do
+       * @enum {string}
+       */
+      action: "create" | "add" | "update" | "unchanged";
+      /**
+       * Fields
+       * @description What an update changes
+       */
+      fields: string[];
+      /**
+       * Ignored
+       * @description Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP)
+       */
+      ignored?: string[];
+    };
+    /** ListingCounts */
+    ListingCounts: {
+      /** All */
+      all: number;
+      /** Low Stock */
+      low_stock: number;
+      /** Hidden */
+      hidden: number;
+    };
+    /** ListingPage */
+    ListingPage: {
+      /** Items */
+      items: components["schemas"]["SellerListing"][];
+      /**
+       * Total
+       * @description Listings matching the search and view
+       */
+      total: number;
+      /** @description All of the seller's listings, by view */
+      counts: components["schemas"]["ListingCounts"];
+      /** Next Offset */
+      next_offset: number | null;
+    };
     /** LocationsResponse */
     LocationsResponse: {
       /** Provinces */
       provinces: components["schemas"]["DistrictList"][];
+    };
+    /** LoginCodeRequest */
+    LoginCodeRequest: {
+      /** Phone */
+      phone: string;
+    };
+    /** LoginCodeSent */
+    LoginCodeSent: {
+      /**
+       * Resend After
+       * @description Seconds before another code may be asked for
+       */
+      resend_after: number;
+    };
+    /** LoginCodeVerify */
+    LoginCodeVerify: {
+      /** Phone */
+      phone: string;
+      /** Code */
+      code: string;
+      /** Full Name */
+      full_name?: string | null;
+      /**
+       * Remember
+       * @description Stay signed in after the browser closes
+       * @default true
+       */
+      remember: boolean;
     };
     /** LoginRequest */
     LoginRequest: {
@@ -744,6 +1732,73 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+      /**
+       * Remember
+       * @description Stay signed in after the browser closes
+       * @default true
+       */
+      remember: boolean;
+    };
+    /** MyReviewState */
+    MyReviewState: {
+      /**
+       * Can Review
+       * @description Received this product in a completed order
+       */
+      can_review: boolean;
+      review: components["schemas"]["ReviewOut"] | null;
+      /** Helpful Review Ids */
+      helpful_review_ids: string[];
+    };
+    /**
+     * NewListingRequest
+     * @description A product the catalogue does not have yet, and the seller's offer for it.
+     */
+    NewListingRequest: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne?: string | null;
+      /** Brand */
+      brand?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Category
+       * @description Category slug
+       */
+      category: string;
+      /**
+       * Sku
+       * @description Leave out to have one made
+       */
+      sku?: string | null;
+      /** Mrp Paisa */
+      mrp_paisa?: number | null;
+      /** Price Paisa */
+      price_paisa: number;
+      /** Stock */
+      stock: number;
+      /**
+       * Delivery Fee Paisa
+       * @default 0
+       */
+      delivery_fee_paisa: number;
+      /**
+       * Cod Available
+       * @default true
+       */
+      cod_available: boolean;
+      /**
+       * Delivery Days Min
+       * @default 2
+       */
+      delivery_days_min: number;
+      /**
+       * Delivery Days Max
+       * @default 4
+       */
+      delivery_days_max: number;
     };
     /** OfferEstimate */
     OfferEstimate: {
@@ -792,6 +1847,26 @@ export interface components {
       delivery_days_min: number;
       /** Delivery Days Max */
       delivery_days_max: number;
+    };
+    /**
+     * OfferUpdate
+     * @description Only the fields sent change.
+     */
+    OfferUpdate: {
+      /** Price Paisa */
+      price_paisa?: number | null;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa?: number | null;
+      /** Stock */
+      stock?: number | null;
+      /** Cod Available */
+      cod_available?: boolean | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Delivery Days Min */
+      delivery_days_min?: number | null;
+      /** Delivery Days Max */
+      delivery_days_max?: number | null;
     };
     /** OrderDetail */
     OrderDetail: {
@@ -856,6 +1931,8 @@ export interface components {
       events: components["schemas"]["OrderEventResponse"][];
       /** Can Cancel */
       can_cancel: boolean;
+      /** @description Money going back through eSewa or Khalti, if any */
+      refund?: components["schemas"]["RefundResponse"] | null;
     };
     /** OrderEventResponse */
     OrderEventResponse: {
@@ -955,6 +2032,39 @@ export interface components {
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
     };
+    /** OtpState */
+    OtpState: {
+      status: components["schemas"]["OtpStatus"];
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Attempts Left */
+      attempts_left: number;
+      /** Reissues Left */
+      reissues_left: number;
+    };
+    /**
+     * OtpStatus
+     * @enum {string}
+     */
+    OtpStatus: "issued" | "verified" | "expired" | "locked";
+    /** PasswordForgotRequest */
+    PasswordForgotRequest: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** PasswordResetRequest */
+    PasswordResetRequest: {
+      /** Token */
+      token: string;
+      /** Password */
+      password: string;
+    };
     /**
      * PaymentMethod
      * @enum {string}
@@ -970,7 +2080,13 @@ export interface components {
       /** Available */
       available: boolean;
       /** Reason */
-      reason?: ("cod_not_offered" | "cod_not_in_area" | "coming_soon") | null;
+      reason?:
+        ("cod_not_offered" | "cod_not_in_area" | "coming_soon" | "deposit_unavailable") | null;
+      /**
+       * Deposit Paisa
+       * @default 0
+       */
+      deposit_paisa: number;
     };
     /**
      * PaymentRedirect
@@ -996,8 +2112,22 @@ export interface components {
        * Format: uuid
        */
       checkout_id: string;
+      /**
+       * Checkout Number
+       * @description Shown to the buyer, e.g. CM-001001
+       */
+      checkout_number: string;
+      /**
+       * Method
+       * @description esewa or khalti
+       */
+      method: string;
+      /** @description initiated while the gateway has not confirmed either way */
       status: components["schemas"]["PaymentStatus"];
-      /** Failure Reason */
+      /**
+       * Failure Reason
+       * @description Why it failed (e.g. cancelled_by_buyer, expired), or paid_after_cancel_refund_due when it arrived after the orders were cancelled
+       */
       failure_reason: string | null;
     };
     /**
@@ -1005,6 +2135,44 @@ export interface components {
      * @enum {string}
      */
     PaymentStatus: "initiated" | "completed" | "failed";
+    /** PayoutEntry */
+    PayoutEntry: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Order Number */
+      order_number: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "released" | "refunded_after_completion" | "other";
+      /** Gross Paisa */
+      gross_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+      /**
+       * Net Paisa
+       * @description To you; negative when taken back
+       */
+      net_paisa: number;
+    };
+    /** PhoneSignInResponse */
+    PhoneSignInResponse: {
+      user: components["schemas"]["UserResponse"];
+      /**
+       * Is New
+       * @description True when this sign-in created the account
+       */
+      is_new: boolean;
+    };
     /** PlaceOrderRequest */
     PlaceOrderRequest: {
       /** Address Id */
@@ -1017,6 +2185,8 @@ export interface components {
       payment_method: "cod" | "esewa" | "khalti";
       /** Expected Total Paisa */
       expected_total_paisa: number;
+      /** Deposit Method */
+      deposit_method?: ("esewa" | "khalti") | null;
     };
     /** PlaceOrderResponse */
     PlaceOrderResponse: {
@@ -1037,9 +2207,15 @@ export interface components {
       payment_method: "cod" | "esewa" | "khalti";
       /** Total Paisa */
       total_paisa: number;
+      /**
+       * Deposit Paisa
+       * @description COD deposit to pay online now, if any
+       * @default 0
+       */
+      deposit_paisa: number;
       /** Orders */
       orders: components["schemas"]["PlacedOrder"][];
-      /** @description Set for eSewa and Khalti: send the buyer here to pay */
+      /** @description Set for eSewa and Khalti, or a COD deposit: send the buyer here to pay */
       payment?: components["schemas"]["PaymentRedirect"] | null;
     };
     /** PlacedOrder */
@@ -1087,8 +2263,15 @@ export interface components {
       name_ne: string | null;
       /** Brand */
       brand: string | null;
-      /** Description */
+      /**
+       * Description
+       * @description Feature bullets, one per line
+       */
       description: string | null;
+      /** Colour */
+      colour: string | null;
+      /** Material */
+      material: string | null;
       category: components["schemas"]["CategoryRef"];
       parent_category: components["schemas"]["CategoryRef"] | null;
       /** Mrp Paisa */
@@ -1174,6 +2357,21 @@ export interface components {
       address_id?: string | null;
       address?: components["schemas"]["AddressInput"] | null;
     };
+    /** RatingSummary */
+    RatingSummary: {
+      /** Count */
+      count: number;
+      /**
+       * Average
+       * @description Mean rating to one decimal; null with no reviews
+       */
+      average: number | null;
+      /**
+       * Stars
+       * @description Number of 1, 2, 3, 4 and 5 star reviews, in that order
+       */
+      stars: number[];
+    };
     /** ReadinessResponse */
     ReadinessResponse: {
       /**
@@ -1186,6 +2384,22 @@ export interface components {
        * @enum {string}
        */
       database: "ok" | "unavailable";
+    };
+    /** RefundResponse */
+    RefundResponse: {
+      /**
+       * State
+       * @description sent: the gateway confirmed it; processing: being retried; manual: the gateway has no refund API, so it is refunded from the merchant portal; failed: needs support
+       * @enum {string}
+       */
+      state: "sent" | "processing" | "manual" | "failed";
+      /** Amount Paisa */
+      amount_paisa: number;
+      /**
+       * Method
+       * @description esewa or khalti
+       */
+      method: string;
     };
     /** RegisterRequest */
     RegisterRequest: {
@@ -1208,6 +2422,133 @@ export interface components {
       business_name?: string | null;
       /** Pan Vat Number */
       pan_vat_number?: string | null;
+    };
+    /** ReviewChanges */
+    ReviewChanges: {
+      /** Rating */
+      rating?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Body */
+      body?: string | null;
+    };
+    /** ReviewIn */
+    ReviewIn: {
+      /** Rating */
+      rating: number;
+      /** Title */
+      title?: string | null;
+      /** Body */
+      body: string;
+    };
+    /** ReviewOut */
+    ReviewOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Rating */
+      rating: number;
+      /** Title */
+      title: string | null;
+      /** Body */
+      body: string;
+      /**
+       * Author Name
+       * @description First name and initial, e.g. "Maya G."
+       */
+      author_name: string;
+      /**
+       * Verified Purchase
+       * @default true
+       */
+      verified_purchase: boolean;
+      /** Helpful Count */
+      helpful_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Edited At */
+      edited_at: string | null;
+    };
+    /** ReviewPage */
+    ReviewPage: {
+      summary: components["schemas"]["RatingSummary"];
+      /** Items */
+      items: components["schemas"]["ReviewOut"][];
+      /**
+       * Total
+       * @description Reviews matching the star filter
+       */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /**
+     * ReviewSort
+     * @enum {string}
+     */
+    ReviewSort: "recent" | "helpful";
+    /** RiderItem */
+    RiderItem: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Quantity */
+      quantity: number;
+    };
+    /** RiderTaskList */
+    RiderTaskList: {
+      /** Items */
+      items: components["schemas"]["RiderTaskResponse"][];
+    };
+    /**
+     * RiderTaskResponse
+     * @description What a rider needs at the door. No prices: only the cash to collect (AGENTS.md 8.1).
+     */
+    RiderTaskResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Order Number */
+      order_number: string;
+      /** Attempt No */
+      attempt_no: number;
+      status: components["schemas"]["TaskStatus"];
+      /** Payment Method */
+      payment_method: string;
+      /** Cod To Collect Paisa */
+      cod_to_collect_paisa: number;
+      address: components["schemas"]["AddressSnapshot"];
+      /** Items */
+      items: components["schemas"]["RiderItem"][];
+      /** Ships From District */
+      ships_from_district: string;
+      otp: components["schemas"]["OtpState"] | null;
+    };
+    /** SalesPoint */
+    SalesPoint: {
+      /**
+       * Day
+       * Format: date
+       * @description Calendar day in Asia/Kathmandu
+       */
+      day: string;
+      /** Orders */
+      orders: number;
+      /** Gross Paisa */
+      gross_paisa: number;
     };
     /** SaveAddressRequest */
     SaveAddressRequest: {
@@ -1245,6 +2586,228 @@ export interface components {
        * @default false
        */
       is_default: boolean;
+    };
+    /** SellerApplication */
+    SellerApplication: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Business Name */
+      business_name: string;
+      /** Pan Vat Number */
+      pan_vat_number: string;
+      /** Ships From District */
+      ships_from_district: string | null;
+      /** Full Name */
+      full_name: string;
+      /** Email */
+      email: string | null;
+      /** Phone */
+      phone: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "verified" | "rejected";
+      /**
+       * Registered At
+       * Format: date-time
+       */
+      registered_at: string;
+      /**
+       * Status Changed At
+       * Format: date-time
+       */
+      status_changed_at: string;
+      /**
+       * Listings
+       * @description All the seller's listings
+       */
+      listings: number;
+      /**
+       * Listings Shown
+       * @description Listings buyers can see
+       */
+      listings_shown: number;
+    };
+    /** SellerCounts */
+    SellerCounts: {
+      /** Pending */
+      pending: number;
+      /** Verified */
+      verified: number;
+      /** Rejected */
+      rejected: number;
+    };
+    /** SellerDashboard */
+    SellerDashboard: {
+      orders: components["schemas"]["DashboardOrders"];
+      /** Sales Days */
+      sales_days: number;
+      /**
+       * Sales
+       * @description Completed sales per day (delivery confirmed with the code), oldest first
+       */
+      sales: components["schemas"]["SalesPoint"][];
+      /** Sales Orders */
+      sales_orders: number;
+      /** Sales Gross Paisa */
+      sales_gross_paisa: number;
+      /** Top Products */
+      top_products: components["schemas"]["TopProduct"][];
+      listings: components["schemas"]["ListingCounts"];
+      /** Low Stock */
+      low_stock: components["schemas"]["SellerListing"][];
+    };
+    /** SellerDecision */
+    SellerDecision: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "verified" | "rejected";
+      /**
+       * Reason
+       * @description Required to reject: the seller is told why
+       */
+      reason?: string | null;
+    };
+    /** SellerDecisionResult */
+    SellerDecisionResult: {
+      seller: components["schemas"]["SellerApplication"];
+      /**
+       * Changed
+       * @description False when the seller already had this status
+       */
+      changed: boolean;
+      /**
+       * Listings Hidden
+       * @description Listings hidden from buyers by a rejection
+       */
+      listings_hidden: number;
+    };
+    /** SellerListing */
+    SellerListing: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Brand */
+      brand: string | null;
+      /** Sku */
+      sku: string;
+      /** Category Slug */
+      category_slug: string;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Mrp Paisa */
+      mrp_paisa: number | null;
+      /** Price Paisa */
+      price_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Stock */
+      stock: number;
+      /** Cod Available */
+      cod_available: boolean;
+      /** Delivery Days Min */
+      delivery_days_min: number;
+      /** Delivery Days Max */
+      delivery_days_max: number;
+      /**
+       * Is Active
+       * @description False: hidden from buyers
+       */
+      is_active: boolean;
+      /**
+       * Low Stock
+       * @description Active with 5 or fewer left
+       */
+      low_stock: boolean;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** SellerOrder */
+    SellerOrder: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Can Ship */
+      can_ship: boolean;
+      /** Delivery Attempts */
+      delivery_attempts: number;
+    };
+    /** SellerOrderList */
+    SellerOrderList: {
+      /** Items */
+      items: components["schemas"]["SellerOrder"][];
+    };
+    /** SellerPage */
+    SellerPage: {
+      /** Items */
+      items: components["schemas"]["SellerApplication"][];
+      /** Total */
+      total: number;
+      counts: components["schemas"]["SellerCounts"];
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /** SellerPayouts */
+    SellerPayouts: {
+      /**
+       * Balance Paisa
+       * @description Earned and not yet paid out (no transfers in the demo)
+       */
+      balance_paisa: number;
+      /** Released Paisa */
+      released_paisa: number;
+      /** Clawed Back Paisa */
+      clawed_back_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+      /** Commission Bps */
+      commission_bps: number;
+      /**
+       * Held Paisa
+       * @description In escrow for orders not yet delivered
+       */
+      held_paisa: number;
+      /** Entries */
+      entries: components["schemas"]["PayoutEntry"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** SellerProfileResponse */
     SellerProfileResponse: {
@@ -1315,6 +2878,22 @@ export interface components {
       /** Products */
       products: components["schemas"]["SuggestProduct"][];
     };
+    /**
+     * TaskStatus
+     * @enum {string}
+     */
+    TaskStatus: "assigned" | "arrived" | "delivered" | "failed" | "disputed";
+    /** TopProduct */
+    TopProduct: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Units */
+      units: number;
+      /** Gross Paisa */
+      gross_paisa: number;
+    };
     /** UpdateItemRequest */
     UpdateItemRequest: {
       /** Quantity */
@@ -1372,6 +2951,16 @@ export interface components {
        * @description Sorted by landed price, cheapest first
        */
       offers: components["schemas"]["OfferResponse"][];
+    };
+    /** VerifyOtpRequest */
+    VerifyOtpRequest: {
+      /** Code */
+      code: string;
+      /**
+       * Cash Collected
+       * @default false
+       */
+      cash_collected: boolean;
     };
     /**
      * Zone
@@ -1489,6 +3078,189 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UserResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  request_login_code_api_v1_auth_otp_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginCodeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoginCodeSent"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  verify_login_code_api_v1_auth_otp_verify_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginCodeVerify"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PhoneSignInResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  forgot_password_api_v1_auth_password_forgot_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordForgotRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reset_password_api_v1_auth_password_reset_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordResetRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  google_config_api_v1_auth_google_config_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GoogleConfig"];
+        };
+      };
+    };
+  };
+  google_sign_in_api_v1_auth_google_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GoogleSignInRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GoogleSignInResponse"];
         };
       };
       /** @description Validation Error */
@@ -2162,6 +3934,942 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PaymentResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The gateway could not be reached; nothing changed */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  list_tasks_api_v1_rider_tasks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskList"];
+        };
+      };
+    };
+  };
+  get_task_api_v1_rider_tasks__task_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  arrived_api_v1_rider_tasks__task_id__arrived_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resend_otp_api_v1_rider_tasks__task_id__resend_otp_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  verify_otp_api_v1_rider_tasks__task_id__verify_otp_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VerifyOtpRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  failed_api_v1_rider_tasks__task_id__failed_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        task_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FailedRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderTaskResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_orders_api_v1_seller_orders_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrderList"];
+        };
+      };
+    };
+  };
+  ship_api_v1_seller_orders__order_id__ship_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_products_api_v1_seller_products_get: {
+    parameters: {
+      query?: {
+        /** @description Name, brand or SKU */
+        q?: string | null;
+        view?: "all" | "low_stock" | "hidden";
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListingPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_product_api_v1_seller_products_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewListingRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_offer_api_v1_seller_offers__offer_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  import_products_api_v1_seller_products_import_post: {
+    parameters: {
+      query?: {
+        dry_run?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "text/csv": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_products_api_v1_seller_products_export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
+        };
+      };
+    };
+  };
+  dashboard_api_v1_seller_dashboard_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDashboard"];
+        };
+      };
+    };
+  };
+  payouts_api_v1_seller_payouts_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerPayouts"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  overview_api_v1_admin_overview_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminOverview"];
+        };
+      };
+    };
+  };
+  list_sellers_api_v1_admin_sellers_get: {
+    parameters: {
+      query?: {
+        status?: "pending" | "verified" | "rejected";
+        q?: string | null;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_seller_api_v1_admin_sellers__seller_id__verification_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        seller_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_disputes_api_v1_admin_disputes_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resolve_dispute_api_v1_admin_disputes__order_id__resolve_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DisputeResolution"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_flagged_api_v1_admin_flagged_orders_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FlaggedPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  close_failed_delivery_api_v1_admin_flagged_orders__order_id__close_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CloseOrder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  audit_log_api_v1_admin_audit_log_get: {
+    parameters: {
+      query?: {
+        entity_type?: ("seller" | "order") | null;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_reviews_api_v1_products__slug__reviews_get: {
+    parameters: {
+      query?: {
+        sort?: components["schemas"]["ReviewSort"];
+        /** @description Only this many stars */
+        rating?: number | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_review_api_v1_products__slug__reviews_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_review_api_v1_products__slug__reviews_mine_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyReviewState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_review_api_v1_reviews__review_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_review_api_v1_reviews__review_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewChanges"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_helpful_api_v1_reviews__review_id__helpful_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HelpfulOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unmark_helpful_api_v1_reviews__review_id__helpful_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HelpfulOut"];
         };
       };
       /** @description Validation Error */

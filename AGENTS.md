@@ -179,7 +179,7 @@ trusted-commerce-nepal/
 │   ├── interim/                  # Git-ignored
 │   ├── processed/                # Git-ignored
 │   ├── synthetic/                # Generated; small samples may be committed
-│   └── catalogue/                # 100 to 200 products: catalogue.csv + images with attribution
+│   └── catalogue/                # Demo catalogue (195 own + 500 from ABO) with image attribution
 ├── scripts/
 │   ├── seed_db.py
 │   ├── generate_synthetic.py     # Seeded, documented rules
@@ -595,8 +595,11 @@ ML_SERVICE_URL=http://ml:8001
 ML_TIMEOUT_MS=500
 ESEWA_MODE=sandbox
 ESEWA_MERCHANT_CODE=EPAYTEST
+ESEWA_SECRET_KEY=8gBm/:&EnhH.1/q
 KHALTI_MODE=sandbox
 KHALTI_SECRET_KEY=test_secret_key_replace_me
+GATEWAY_TIMEOUT_SECONDS=10
+PAYMENT_SWEEP_SECONDS=60
 OTP_SENDER=console
 CORS_ORIGINS=http://localhost:5173
 ```

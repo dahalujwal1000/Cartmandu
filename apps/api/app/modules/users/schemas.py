@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.users.models import SellerVerificationStatus, UserRole
 
@@ -21,3 +21,13 @@ class UserResponse(BaseModel):
     role: UserRole
     is_guest: bool
     seller_profile: SellerProfileResponse | None
+
+
+class PhoneSignInResponse(BaseModel):
+    user: UserResponse
+    is_new: bool = Field(description="True when this sign-in created the account")
+
+
+class GoogleSignInResponse(BaseModel):
+    user: UserResponse
+    created: bool = Field(description="True when this sign-in created the account")

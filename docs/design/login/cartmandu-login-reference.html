@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · Cartmandu</title>
+<!--
+  Cartmandu — buyer login page (reference implementation)
+  Plain HTML/CSS/JS, no build step. Open in a browser to try it.
+  Source of truth for look + behavior. See cartmandu-login-spec.md for the rules.
+  Demo stubs (search "API stubs"): OTP 123456 works; any password of 8+ characters works.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --cm-crimson-900: #9F1239;  /* brand panel bg, primary hover */
+    --cm-crimson-700: #BE123C;  /* primary button, links, focus ring */
+    --cm-crimson-600: #B3234F;  /* icon tiles on brand panel */
+    --cm-crimson-400: #D4587B;  /* chip borders on brand panel */
+    --cm-crimson-100: #FCE7EC;  /* success badge bg */
+    --cm-blush:       #F9D7DF;  /* secondary text on brand panel (6:1) */
+    --cm-focus-halo:  #F6D5DD;  /* 3px halo around focused fields */
+
+    --cm-ink:   #1C1917;        /* headings, input text */
+    --cm-ink-2: #292524;        /* labels */
+    --cm-ink-3: #44403C;        /* secondary controls */
+    --cm-muted: #57534E;        /* body/secondary text (7:1 on bg) */
+    --cm-placeholder: #78716C;  /* placeholders (4.7:1 on white) */
+
+    --cm-bg:        #FAF7F2;    /* page background (warm off-white) */
+    --cm-surface:   #FFFFFF;    /* inputs, cards, active tab */
+    --cm-surface-2: #FBF8F4;    /* +977 prefix cell */
+    --cm-track:     #EFE8DF;    /* segmented control track */
+    --cm-hover:     #F3EEE7;    /* ghost button hover */
+
+    --cm-border-strong: #958C82; /* input borders (3:1 on white) */
+    --cm-border:        #D6CCC0; /* ghost buttons */
+    --cm-border-soft:   #E3DBD0; /* divider lines */
+    --cm-border-lang:   #DDD5CB; /* language toggle outline */
+    --cm-divider:       #E7DFD5; /* prefix separator */
+    --cm-error:         #B91C1C; /* error text + field border (6:1) */
+
+    --cm-radius-sm: 10px;
+    --cm-radius:    12px;
+    --cm-radius-lg: 14px;
+    --cm-radius-pill: 999px;
+    --cm-shadow-tab: 0 1px 3px rgba(28, 25, 23, 0.16);
+
+    --cm-font-display: 'Anek Devanagari', system-ui, sans-serif;
+    --cm-font-body: 'Mukta', system-ui, sans-serif;
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--cm-font-body);
+    line-height: 1.45;
+    color: var(--cm-ink);
+    background: var(--cm-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cm-crimson-700); }
+  a:hover { color: var(--cm-crimson-900); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--cm-crimson-700); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .page { min-height: 100vh; display: flex; flex-wrap: wrap; }
+
+  /* ---------- Brand panel ---------- */
+  .brand {
+    flex: 1 1 520px;
+    position: relative;
+    overflow: hidden;
+    padding: 48px 56px 140px;
+    background: var(--cm-crimson-900);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  .brand :focus-visible { outline-color: #FFFFFF; }
+  .brand__logo {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 12px;
+    color: #FFFFFF; text-decoration: none;
+  }
+  .brand__logo:hover { color: #FFFFFF; }
+  .brand__wordmark { font-family: var(--cm-font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand__body { display: flex; flex-direction: column; gap: 36px; max-width: 420px; }
+  .brand__eyebrow { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 0.04em; color: var(--cm-blush); }
+  .brand__headline {
+    margin: 14px 0 0;
+    font-family: var(--cm-font-display);
+    font-size: 40px; font-weight: 600; line-height: 1.08; letter-spacing: -0.015em;
+  }
+  .perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+  .perk { display: flex; gap: 16px; align-items: flex-start; }
+  .perk__icon {
+    flex: none; width: 44px; height: 44px; border-radius: var(--cm-radius);
+    background: var(--cm-crimson-600); display: grid; place-items: center;
+  }
+  .perk__title { display: block; font-size: 17px; font-weight: 600; }
+  .perk__text { display: block; margin-top: 2px; font-size: 15px; color: var(--cm-blush); }
+  .brand__foot { display: flex; flex-direction: column; gap: 14px; }
+  .paywith { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+  .paywith__label { margin-right: 4px; color: var(--cm-blush); }
+  .chip { padding: 5px 12px; border: 1px solid var(--cm-crimson-400); border-radius: var(--cm-radius-pill); font-weight: 600; }
+  .brand__legal { margin: 0; font-size: 13px; color: var(--cm-blush); }
+  .brand__pattern { position: absolute; left: 0; bottom: 0; width: 100%; height: 88px; display: block; }
+
+  /* ---------- Form column ---------- */
+  .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 16px 28px;
+  }
+  .topbar__group { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .navlink {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+    font-size: 15px; font-weight: 600; text-decoration: none;
+  }
+  .navlink--muted { color: var(--cm-ink-3); }
+  .navlink--small { font-size: 14px; }
+  .lang { display: inline-flex; border: 1px solid var(--cm-border-lang); border-radius: var(--cm-radius-pill); background: var(--cm-surface); }
+  .lang__btn {
+    min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--cm-radius-pill);
+    background: transparent; color: var(--cm-ink-3); font-size: 14px; font-weight: 600;
+  }
+  .lang__btn[aria-pressed="true"] { background: var(--cm-ink); color: #FFFFFF; }
+
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 24px 48px; }
+  .card { width: 100%; max-width: 420px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+  .title {
+    margin: 0; font-family: var(--cm-font-display);
+    font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.015em;
+  }
+  .subtitle { margin: 6px 0 4px; font-size: 17px; color: var(--cm-muted); }
+
+  /* Segmented control = native radio group (arrow keys work for free) */
+  .seg {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+    margin: 0; padding: 4px; border: 0; min-width: 0;
+    border-radius: var(--cm-radius-lg); background: var(--cm-track);
+  }
+  .seg__opt { position: relative; display: block; }
+  .seg__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .seg__opt span {
+    display: flex; align-items: center; justify-content: center; min-height: 44px;
+    border-radius: var(--cm-radius-sm); color: var(--cm-muted); font-size: 15px; font-weight: 600;
+  }
+  .seg__opt input:checked + span { background: var(--cm-surface); color: var(--cm-ink); box-shadow: var(--cm-shadow-tab); }
+  .seg__opt input:focus-visible + span { outline: 3px solid var(--cm-crimson-700); outline-offset: 2px; }
+
+  /* Fields */
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .label { margin: 0; font-size: 15px; font-weight: 600; color: var(--cm-ink-2); }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .control {
+    display: flex; height: 52px; overflow: hidden;
+    border: 1.5px solid var(--cm-border-strong); border-radius: var(--cm-radius); background: var(--cm-surface);
+  }
+  .control:focus-within { border-color: var(--cm-crimson-700); box-shadow: 0 0 0 3px var(--cm-focus-halo); }
+  .control[data-invalid="true"] { border-color: var(--cm-error); }
+  .control__prefix {
+    display: flex; align-items: center; padding: 0 14px;
+    border-right: 1.5px solid var(--cm-divider); background: var(--cm-surface-2);
+    font-size: 16px; font-weight: 600; color: var(--cm-ink-2);
+  }
+  .control input { flex: 1; min-width: 0; border: 0; padding: 0 14px; background: transparent; font-size: 17px; color: var(--cm-ink); }
+  .control input:focus-visible { outline: none; } /* wrapper shows focus */
+  .control input::placeholder, .otp input::placeholder { color: var(--cm-placeholder); }
+  .control__toggle { min-width: 64px; padding: 0 12px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--cm-ink-3); }
+  .hint { margin: 0; font-size: 14px; color: var(--cm-muted); }
+  .hint--lg { font-size: 15px; }
+  .error { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 14px; font-weight: 500; color: var(--cm-error); }
+  .error svg { flex: none; margin-top: 2px; }
+
+  /* OTP */
+  .otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .otp input {
+    width: 100%; height: 56px; padding: 0;
+    border: 1.5px solid var(--cm-border-strong); border-radius: var(--cm-radius); background: var(--cm-surface);
+    text-align: center; font-size: 22px; font-weight: 600; color: var(--cm-ink);
+  }
+  .otp input:focus-visible { outline: none; border-color: var(--cm-crimson-700); box-shadow: 0 0 0 3px var(--cm-focus-halo); }
+  .otp[data-invalid="true"] input { border-color: var(--cm-error); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 52px; padding: 0 20px; border-radius: var(--cm-radius);
+    font-size: 17px; font-weight: 600;
+  }
+  .btn--primary { border: 0; background: var(--cm-crimson-700); color: #FFFFFF; }
+  .btn--primary:hover { background: var(--cm-crimson-900); }
+  .btn--primary:disabled { cursor: progress; opacity: 0.88; }
+  .btn--ghost { border: 1.5px solid var(--cm-border); background: var(--cm-surface); color: var(--cm-ink-2); font-size: 16px; }
+  .btn--ghost:hover { background: var(--cm-hover); }
+  .btn--block { width: 100%; }
+  .btn--sm { height: 44px; font-size: 15px; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.45); border-top-color: #FFFFFF;
+    animation: cm-spin 0.8s linear infinite;
+  }
+  @keyframes cm-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  .linkbtn {
+    padding: 0; border: 0; background: none;
+    font-size: inherit; font-weight: 600; color: var(--cm-crimson-700); text-decoration: underline;
+  }
+  .linkbtn:hover { color: var(--cm-crimson-900); }
+
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--cm-ink-3); cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--cm-crimson-700); }
+
+  .divider { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--cm-muted); }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--cm-border-soft); }
+  .social { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .signup { margin: 0; text-align: center; font-size: 15px; color: var(--cm-muted); }
+  .signup a { font-weight: 600; }
+  .legal { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--cm-muted); }
+  .legal svg { flex: none; margin-top: 2px; }
+
+  .success { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .success:focus { outline: none; }
+  .success__badge {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--cm-crimson-100); color: var(--cm-crimson-700); display: grid; place-items: center;
+  }
+  .success__title { margin: 0; font-family: var(--cm-font-display); font-size: 32px; font-weight: 600; line-height: 1.1; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1080px) {
+    .brand { flex-basis: 100%; padding: 16px 24px; gap: 0; }
+    .brand__body, .brand__foot, .brand__pattern { display: none; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 12px 16px; }
+    .stage { padding: 16px 20px 40px; }
+    .title { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ===== Brand panel ===== -->
+  <aside class="brand" aria-label="About Cartmandu">
+    <a class="brand__logo" href="/" aria-label="Cartmandu home">
+      <!-- Logo mark: pagoda roof over a shopping basket. Extract to logo-mark.svg / <LogoMark/> -->
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#FFFFFF"/>
+        <path d="M9 16.5L20 9l11 7.5M12.5 21l7.5-5 7.5 5" fill="none" stroke="#9F1239" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 23h16l-1.4 8.6a2 2 0 0 1-2 1.7h-9.2a2 2 0 0 1-2-1.7z" fill="#9F1239"/>
+      </svg>
+      <span class="brand__wordmark">Cartmandu</span>
+    </a>
+
+    <div class="brand__body">
+      <div>
+        <p class="brand__eyebrow"><span lang="ne">नमस्ते</span> · <span data-i18n="eyebrow">Welcome back</span></p>
+        <p class="brand__headline" data-i18n="headline">Shop sellers across Nepal. Pay with peace of mind.</p>
+      </div>
+      <ul class="perks">
+        <li class="perk">
+          <span class="perk__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span><span class="perk__title" data-i18n="perk1Title">Escrow-protected payments</span><span class="perk__text" data-i18n="perk1Text">Your money is held safely and released to the seller only after OTP-verified delivery.</span></span>
+        </li>
+        <li class="perk">
+          <span class="perk__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2z"/><path d="M14 9h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg></span>
+          <span><span class="perk__title" data-i18n="perk2Title">Track every step</span><span class="perk__text" data-i18n="perk2Text">A live order timeline with SMS updates, from the seller's shelf to your door.</span></span>
+        </li>
+        <li class="perk">
+          <span class="perk__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>
+          <span><span class="perk__title" data-i18n="perk3Title">Easy returns &amp; refunds</span><span class="perk__text" data-i18n="perk3Text">Start a return or refund right from your order page.</span></span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="brand__foot">
+      <div class="paywith">
+        <span class="paywith__label" data-i18n="payWith">Pay with</span>
+        <span class="chip" data-i18n="cod">Cash on Delivery</span>
+        <span class="chip">eSewa</span>
+        <span class="chip">Khalti</span>
+      </div>
+      <p class="brand__legal">© 2026 Cartmandu · <span data-i18n="location">Kathmandu, Nepal</span></p>
+    </div>
+
+    <!-- Dhaka-topi-inspired pattern band -->
+    <svg class="brand__pattern" aria-hidden="true">
+      <defs>
+        <pattern id="cm-dhaka" width="44" height="44" patternUnits="userSpaceOnUse">
+          <path d="M22 3L41 22 22 41 3 22z" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+          <path d="M22 13l9 9-9 9-9-9z" fill="#FFFFFF" fill-opacity="0.09"/>
+          <circle cx="22" cy="22" r="2.2" fill="#FFFFFF" fill-opacity="0.4"/>
+          <circle cx="0" cy="0" r="2.2" fill="#FFFFFF" fill-opacity="0.25"/>
+          <circle cx="44" cy="0" r="2.2" fill="#FFFFFF" fill-opacity="0.25"/>
+          <circle cx="0" cy="44" r="2.2" fill="#FFFFFF" fill-opacity="0.25"/>
+          <circle cx="44" cy="44" r="2.2" fill="#FFFFFF" fill-opacity="0.25"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#cm-dhaka)"/>
+    </svg>
+  </aside>
+
+  <!-- ===== Form column ===== -->
+  <main class="main">
+    <header class="topbar">
+      <a class="navlink navlink--muted" href="/">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span data-i18n="backToStore">Back to store</span>
+      </a>
+      <div class="topbar__group">
+        <div class="lang" role="group" aria-label="Language" data-i18n-aria="languageGroup">
+          <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">English</button>
+          <button type="button" class="lang__btn" data-lang="ne" lang="ne" aria-pressed="false">नेपाली</button>
+        </div>
+        <a class="navlink" href="/seller/login">
+          <span data-i18n="sellerCenter">Seller Center</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="stage">
+      <section class="card" aria-labelledby="login-title">
+
+        <!-- ----- Login view ----- -->
+        <div id="view-login" class="stack">
+          <div>
+            <h1 id="login-title" class="title" data-i18n="title">Log in to Cartmandu</h1>
+            <p class="subtitle" data-i18n="subtitle">Track your orders and check out faster.</p>
+          </div>
+
+          <fieldset class="seg">
+            <legend class="sr-only" data-i18n="methodLegend">Log in with</legend>
+            <label class="seg__opt"><input type="radio" name="method" value="phone" checked><span data-i18n="tabPhone">Mobile number</span></label>
+            <label class="seg__opt"><input type="radio" name="method" value="email"><span data-i18n="tabEmail">Email</span></label>
+          </fieldset>
+
+          <!-- Step 1: phone number -->
+          <form id="form-phone" class="stack" novalidate>
+            <div class="field">
+              <label class="label" for="phone" data-i18n="phoneLabel">Mobile number</label>
+              <div class="control" data-field="phone">
+                <span class="control__prefix">+977</span>
+                <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="98XXXXXXXX" required aria-describedby="phone-hint phone-error">
+              </div>
+              <p id="phone-hint" class="hint" data-i18n="phoneHint">We'll text a 6-digit code to this number.</p>
+              <p id="phone-error" class="error" role="alert" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+                <span class="error__msg"></span>
+              </p>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block"><span class="btn__label" data-i18n="sendOtp">Send OTP</span></button>
+          </form>
+
+          <!-- Step 2: OTP -->
+          <form id="form-otp" class="stack" novalidate hidden>
+            <div>
+              <p id="otp-label" class="label" data-i18n="otpLabel">Enter the 6-digit code</p>
+              <p class="hint hint--lg" style="margin-top: 4px">
+                <span data-i18n="sentTo">Sent to</span> <strong id="otp-phone">+977 98XXXXXXXX</strong> ·
+                <button type="button" class="linkbtn" id="change-number" data-i18n="change">Change</button>
+              </p>
+            </div>
+            <div class="otp" id="otp" role="group" aria-labelledby="otp-label" aria-describedby="otp-error">
+              <input inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1 of 6">
+              <input inputmode="numeric" autocomplete="off" aria-label="Digit 2 of 6">
+              <input inputmode="numeric" autocomplete="off" aria-label="Digit 3 of 6">
+              <input inputmode="numeric" autocomplete="off" aria-label="Digit 4 of 6">
+              <input inputmode="numeric" autocomplete="off" aria-label="Digit 5 of 6">
+              <input inputmode="numeric" autocomplete="off" aria-label="Digit 6 of 6">
+            </div>
+            <p id="otp-error" class="error" role="alert" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+              <span class="error__msg"></span>
+            </p>
+            <p class="hint">
+              <span data-i18n="didntGet">Didn't get it?</span>
+              <span id="resend-wait"><span data-i18n="resendIn">Resend in</span> <span id="resend-timer">0:30</span></span>
+              <button type="button" class="linkbtn" id="resend" data-i18n="resend" hidden>Resend code</button>
+            </p>
+            <button type="submit" class="btn btn--primary btn--block"><span class="btn__label" data-i18n="verify">Verify &amp; log in</span></button>
+          </form>
+
+          <!-- Email + password -->
+          <form id="form-email" class="stack" novalidate hidden>
+            <div class="field">
+              <label class="label" for="email" data-i18n="emailLabel">Email address</label>
+              <div class="control" data-field="email">
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="email-error">
+              </div>
+              <p id="email-error" class="error" role="alert" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+                <span class="error__msg"></span>
+              </p>
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label class="label" for="password" data-i18n="passwordLabel">Password</label>
+                <a class="navlink navlink--small" href="/forgot-password" data-i18n="forgot">Forgot password?</a>
+              </div>
+              <div class="control" data-field="password">
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" data-i18n-placeholder="passwordPlaceholder" required aria-describedby="password-error">
+                <button type="button" class="control__toggle" id="toggle-password" aria-controls="password" aria-label="Show password"><span data-i18n="show">Show</span></button>
+              </div>
+              <p id="password-error" class="error" role="alert" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+                <span class="error__msg"></span>
+              </p>
+            </div>
+            <label class="check"><input type="checkbox" name="remember"><span data-i18n="remember">Keep me logged in on this device</span></label>
+            <button type="submit" class="btn btn--primary btn--block"><span class="btn__label" data-i18n="login">Log in</span></button>
+          </form>
+
+          <p class="divider" data-i18n="orContinue">or continue with</p>
+
+          <!-- Replace with the official Google / Facebook sign-in buttons (brand guidelines) -->
+          <div class="social">
+            <button type="button" class="btn btn--ghost" data-provider="google">Google</button>
+            <button type="button" class="btn btn--ghost" data-provider="facebook">Facebook</button>
+          </div>
+
+          <p class="signup"><span data-i18n="newHere">New to Cartmandu?</span> <a href="/signup" data-i18n="createAccount">Create an account</a></p>
+
+          <p class="legal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span data-i18n-html="legal">By continuing, you agree to Cartmandu's <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.</span>
+          </p>
+        </div>
+
+        <!-- ----- Success view (demo stand-in: production redirects instead) ----- -->
+        <div id="view-success" class="success" tabindex="-1" hidden>
+          <span class="success__badge"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h2 class="success__title" data-i18n="successTitle">You're logged in</h2>
+          <p class="subtitle" data-i18n="successText">Taking you back to where you left off…</p>
+          <button type="button" class="btn btn--ghost btn--sm" id="back-to-login" data-i18n="backToLogin">Back to log in</button>
+        </div>
+
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Copy (EN + Nepali). Nepali is a first draft: have it reviewed. ---------- */
+  const I18N = {
+    en: {
+      eyebrow: 'Welcome back',
+      headline: 'Shop sellers across Nepal. Pay with peace of mind.',
+      perk1Title: 'Escrow-protected payments',
+      perk1Text: 'Your money is held safely and released to the seller only after OTP-verified delivery.',
+      perk2Title: 'Track every step',
+      perk2Text: "A live order timeline with SMS updates, from the seller's shelf to your door.",
+      perk3Title: 'Easy returns & refunds',
+      perk3Text: 'Start a return or refund right from your order page.',
+      payWith: 'Pay with',
+      cod: 'Cash on Delivery',
+      location: 'Kathmandu, Nepal',
+      backToStore: 'Back to store',
+      sellerCenter: 'Seller Center',
+      languageGroup: 'Language',
+      title: 'Log in to Cartmandu',
+      subtitle: 'Track your orders and check out faster.',
+      methodLegend: 'Log in with',
+      tabPhone: 'Mobile number',
+      tabEmail: 'Email',
+      phoneLabel: 'Mobile number',
+      phoneHint: "We'll text a 6-digit code to this number.",
+      phoneError: 'Enter a valid 10-digit mobile number starting with 9.',
+      sendFailed: "We couldn't send the code. Please try again.",
+      sendOtp: 'Send OTP',
+      sending: 'Sending code…',
+      otpLabel: 'Enter the 6-digit code',
+      sentTo: 'Sent to',
+      change: 'Change',
+      digit: 'Digit {n} of 6',
+      otpIncomplete: 'Enter all 6 digits.',
+      otpError: "That code didn't match. Check the SMS and try again.",
+      didntGet: "Didn't get it?",
+      resendIn: 'Resend in',
+      resend: 'Resend code',
+      verify: 'Verify & log in',
+      verifying: 'Verifying…',
+      emailLabel: 'Email address',
+      emailError: 'Enter a valid email address.',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Your password',
+      passwordRequired: 'Enter your password.',
+      loginError: 'Email or password is incorrect.',
+      forgot: 'Forgot password?',
+      show: 'Show',
+      hide: 'Hide',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
+      remember: 'Keep me logged in on this device',
+      login: 'Log in',
+      loggingIn: 'Logging in…',
+      orContinue: 'or continue with',
+      newHere: 'New to Cartmandu?',
+      createAccount: 'Create an account',
+      legal: 'By continuing, you agree to Cartmandu\'s <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.',
+      successTitle: "You're logged in",
+      successText: 'Taking you back to where you left off…',
+      backToLogin: 'Back to log in'
+    },
+    ne: {
+      eyebrow: 'फेरि स्वागत छ',
+      headline: 'नेपालभरका बिक्रेताबाट किनमेल गर्नुहोस्। ढुक्कसँग भुक्तानी गर्नुहोस्।',
+      perk1Title: 'एस्क्रो-सुरक्षित भुक्तानी',
+      perk1Text: 'तपाईंको पैसा सुरक्षित राखिन्छ र OTP-प्रमाणित डेलिभरीपछि मात्र बिक्रेतालाई दिइन्छ।',
+      perk2Title: 'हरेक चरण ट्र्याक गर्नुहोस्',
+      perk2Text: 'बिक्रेताको पसलदेखि तपाईंको ढोकासम्म, SMS अपडेटसहितको लाइभ अर्डर टाइमलाइन।',
+      perk3Title: 'सजिलो फिर्ता र रिफन्ड',
+      perk3Text: 'आफ्नै अर्डर पेजबाट फिर्ता वा रिफन्ड सुरु गर्नुहोस्।',
+      payWith: 'भुक्तानी माध्यम',
+      cod: 'क्यास अन डेलिभरी',
+      location: 'काठमाडौं, नेपाल',
+      backToStore: 'स्टोरमा फर्कनुहोस्',
+      sellerCenter: 'सेलर सेन्टर',
+      languageGroup: 'भाषा',
+      title: 'Cartmandu मा लग इन गर्नुहोस्',
+      subtitle: 'आफ्ना अर्डर ट्र्याक गर्नुहोस् र छिटो चेकआउट गर्नुहोस्।',
+      methodLegend: 'लग इन गर्ने तरिका',
+      tabPhone: 'मोबाइल नम्बर',
+      tabEmail: 'इमेल',
+      phoneLabel: 'मोबाइल नम्बर',
+      phoneHint: 'हामी यो नम्बरमा ६ अंकको कोड SMS गर्नेछौं।',
+      phoneError: '९ बाट सुरु हुने १० अंकको सही मोबाइल नम्बर हाल्नुहोस्।',
+      sendFailed: 'कोड पठाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्।',
+      sendOtp: 'OTP पठाउनुहोस्',
+      sending: 'कोड पठाउँदै…',
+      otpLabel: '६ अंकको कोड हाल्नुहोस्',
+      sentTo: 'कोड पठाइएको नम्बर:',
+      change: 'परिवर्तन गर्नुहोस्',
+      digit: 'अंक {n} (६ मध्ये)',
+      otpIncomplete: 'सबै ६ अंक हाल्नुहोस्।',
+      otpError: 'कोड मिलेन। SMS हेरेर फेरि प्रयास गर्नुहोस्।',
+      didntGet: 'कोड आएन?',
+      resendIn: 'फेरि पठाउन बाँकी समय',
+      resend: 'कोड फेरि पठाउनुहोस्',
+      verify: 'प्रमाणित गरी लग इन गर्नुहोस्',
+      verifying: 'प्रमाणित गर्दै…',
+      emailLabel: 'इमेल ठेगाना',
+      emailError: 'सही इमेल ठेगाना हाल्नुहोस्।',
+      passwordLabel: 'पासवर्ड',
+      passwordPlaceholder: 'तपाईंको पासवर्ड',
+      passwordRequired: 'पासवर्ड हाल्नुहोस्।',
+      loginError: 'इमेल वा पासवर्ड मिलेन।',
+      forgot: 'पासवर्ड बिर्सनुभयो?',
+      show: 'देखाउनुहोस्',
+      hide: 'लुकाउनुहोस्',
+      showPassword: 'पासवर्ड देखाउनुहोस्',
+      hidePassword: 'पासवर्ड लुकाउनुहोस्',
+      remember: 'यो डिभाइसमा लग इन गरिराख्नुहोस्',
+      login: 'लग इन',
+      loggingIn: 'लग इन हुँदै…',
+      orContinue: 'वा यसबाट जारी राख्नुहोस्',
+      newHere: 'Cartmandu मा नयाँ हुनुहुन्छ?',
+      createAccount: 'खाता खोल्नुहोस्',
+      legal: 'जारी राख्दा, तपाईं Cartmandu का <a href="/terms">प्रयोगका सर्तहरू</a> र <a href="/privacy">गोपनीयता नीति</a>मा सहमत हुनुहुन्छ।',
+      successTitle: 'तपाईं लग इन हुनुभयो',
+      successText: 'तपाईंलाई अघि छोडेकै ठाउँमा फर्काउँदै…',
+      backToLogin: 'लग इनमा फर्कनुहोस्'
+    }
+  };
+
+  /* ---------- API stubs: replace with real calls (see spec §6) ---------- */
+  const DEMO_OTP = '123456';
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const api = {
+    // POST /api/auth/otp/request  { phone }
+    async requestOtp(phone) { await wait(700); return { ok: true, resendAfter: 30 }; },
+    // POST /api/auth/otp/verify   { phone, code }
+    async verifyOtp(phone, code) { await wait(700); return { ok: code === DEMO_OTP }; },
+    // POST /api/auth/login        { email, password, remember }
+    async login(email, password, remember) { await wait(700); return { ok: password.length >= 8 }; }
+  };
+
+  /* ---------- Helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  let lang = 'en';
+  const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+
+  const PHONE_RE = /^9\d{9}$/;                    // Nepali mobile: 10 digits, starts with 9
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const RESEND_SECONDS = 30;
+
+  const views = { login: $('#view-login'), success: $('#view-success') };
+  const forms = { phone: $('#form-phone'), otp: $('#form-otp'), email: $('#form-email') };
+  const phoneInput = $('#phone');
+  const emailInput = $('#email');
+  const passwordInput = $('#password');
+  const otpGroup = $('#otp');
+  const otpInputs = $$('#otp input');
+
+  let method = 'phone';   // 'phone' | 'email'
+  let step = 'enter';     // 'enter' | 'verify'  (phone only)
+  let showPassword = false;
+  let busy = false;
+  let resendLeft = 0;
+  let resendTimer = null;
+
+  function render() {
+    forms.phone.hidden = !(method === 'phone' && step === 'enter');
+    forms.otp.hidden = !(method === 'phone' && step === 'verify');
+    forms.email.hidden = method !== 'email';
+  }
+
+  function submitButton(form) { return $('button[type="submit"]', form); }
+
+  function setBusy(button, on, busyKey) {
+    busy = on;
+    button.disabled = on;
+    button.setAttribute('aria-busy', String(on));
+    const label = $('.btn__label', button);
+    let spinner = $('.spinner', button);
+    if (on && !spinner) {
+      spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      button.prepend(spinner);
+    }
+    if (!on && spinner) spinner.remove();
+    label.textContent = t(on ? busyKey : label.dataset.i18n);
+  }
+
+  // Show (key) or clear (null) a field error. name = phone | email | password | otp
+  function setError(name, key) {
+    const box = $('#' + name + '-error');
+    const msg = $('.error__msg', box);
+    if (key) { msg.dataset.i18n = key; msg.textContent = t(key); }
+    box.hidden = !key;
+    if (name === 'otp') {
+      otpGroup.dataset.invalid = String(Boolean(key));
+      otpInputs.forEach((input) => input.setAttribute('aria-invalid', String(Boolean(key))));
+    } else {
+      $('[data-field="' + name + '"]').dataset.invalid = String(Boolean(key));
+      $('#' + name).setAttribute('aria-invalid', String(Boolean(key)));
+    }
+  }
+
+  /* ---------- Language ---------- */
+  function applyLanguage(next) {
+    lang = I18N[next] ? next : 'en';
+    document.documentElement.lang = lang;
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });   // trusted strings only
+    $$('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    otpInputs.forEach((input, i) => input.setAttribute('aria-label', t('digit').replace('{n}', i + 1)));
+    $$('.lang__btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    syncPasswordToggle();
+    try { localStorage.setItem('cm-lang', lang); } catch (e) { /* storage unavailable */ }
+  }
+  $$('.lang__btn').forEach((b) => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
+
+  /* ---------- Method switch ---------- */
+  $$('input[name="method"]').forEach((radio) => {
+    radio.addEventListener('change', () => { method = radio.value; render(); });
+  });
+
+  /* ---------- Phone step ---------- */
+  // Digits only, max 10. A pasted "+977 98XXXXXXXX" drops the country code.
+  function normalizePhone(value) {
+    let digits = value.replace(/\D/g, '');
+    if (digits.length > 10 && digits.startsWith('977')) digits = digits.slice(3);
+    return digits.slice(0, 10);
+  }
+  phoneInput.addEventListener('input', () => {
+    const digits = normalizePhone(phoneInput.value);
+    if (digits !== phoneInput.value) phoneInput.value = digits;
+    setError('phone', null);
+  });
+
+  forms.phone.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const phone = phoneInput.value;
+    if (!PHONE_RE.test(phone)) { setError('phone', 'phoneError'); phoneInput.focus(); return; }
+    const button = submitButton(forms.phone);
+    setBusy(button, true, 'sending');
+    const res = await api.requestOtp(phone);
+    setBusy(button, false);
+    if (!res.ok) { setError('phone', 'sendFailed'); return; }
+    $('#otp-phone').textContent = '+977 ' + phone;
+    step = 'verify';
+    render();
+    clearOtp();
+    setError('otp', null);
+    startResendTimer(res.resendAfter || RESEND_SECONDS);
+    otpInputs[0].focus();
+  });
+
+  /* ---------- OTP step ---------- */
+  const otpCode = () => otpInputs.map((input) => input.value).join('');
+  function clearOtp() { otpInputs.forEach((input) => { input.value = ''; }); }
+  function submitOtp() {
+    if (typeof forms.otp.requestSubmit === 'function') forms.otp.requestSubmit();
+    else forms.otp.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+  function fillOtp(digits, start) {
+    digits.slice(0, otpInputs.length - start).split('').forEach((d, k) => { otpInputs[start + k].value = d; });
+    otpInputs[Math.min(start + digits.length, otpInputs.length - 1)].focus();
+    setError('otp', null);
+    if (otpCode().length === otpInputs.length) submitOtp();
+  }
+
+  otpInputs.forEach((input, i) => {
+    input.addEventListener('input', () => {
+      const digits = input.value.replace(/\D/g, '');
+      if (digits.length > 1) { fillOtp(digits, i); return; }   // SMS autofill / IME
+      input.value = digits;
+      setError('otp', null);
+      if (digits && i < otpInputs.length - 1) otpInputs[i + 1].focus();
+      if (otpCode().length === otpInputs.length) submitOtp();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Backspace' && !input.value && i > 0) {
+        event.preventDefault();
+        otpInputs[i - 1].value = '';
+        otpInputs[i - 1].focus();
+      } else if (event.key === 'ArrowLeft' && i > 0) {
+        event.preventDefault(); otpInputs[i - 1].focus();
+      } else if (event.key === 'ArrowRight' && i < otpInputs.length - 1) {
+        event.preventDefault(); otpInputs[i + 1].focus();
+      }
+    });
+    input.addEventListener('paste', (event) => {
+      const digits = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+      if (!digits) return;
+      event.preventDefault();
+      fillOtp(digits, i);
+    });
+    input.addEventListener('focus', () => input.select());
+  });
+
+  forms.otp.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const code = otpCode();
+    if (code.length < otpInputs.length) {
+      setError('otp', 'otpIncomplete');
+      (otpInputs.find((input) => !input.value) || otpInputs[0]).focus();
+      return;
+    }
+    const button = submitButton(forms.otp);
+    setBusy(button, true, 'verifying');
+    const res = await api.verifyOtp(phoneInput.value, code);
+    setBusy(button, false);
+    if (!res.ok) { setError('otp', 'otpError'); clearOtp(); otpInputs[0].focus(); return; }
+    succeed();
+  });
+
+  function startResendTimer(seconds) {
+    clearInterval(resendTimer);
+    resendLeft = seconds;
+    renderResend();
+    resendTimer = setInterval(() => {
+      resendLeft -= 1;
+      renderResend();
+      if (resendLeft <= 0) clearInterval(resendTimer);
+    }, 1000);
+  }
+  function renderResend() {
+    const waiting = resendLeft > 0;
+    $('#resend-wait').hidden = !waiting;
+    $('#resend').hidden = waiting;
+    $('#resend-timer').textContent = '0:' + String(Math.max(resendLeft, 0)).padStart(2, '0');
+  }
+  $('#resend').addEventListener('click', async () => {
+    if (busy) return;
+    const res = await api.requestOtp(phoneInput.value);
+    if (!res.ok) { setError('otp', 'sendFailed'); return; }
+    clearOtp();
+    setError('otp', null);
+    startResendTimer(res.resendAfter || RESEND_SECONDS);
+    otpInputs[0].focus();
+  });
+  $('#change-number').addEventListener('click', () => {
+    clearInterval(resendTimer);
+    resendLeft = 0;
+    step = 'enter';
+    render();
+    phoneInput.focus();
+  });
+
+  /* ---------- Email + password ---------- */
+  function syncPasswordToggle() {
+    const toggle = $('#toggle-password');
+    const label = $('span', toggle);
+    passwordInput.type = showPassword ? 'text' : 'password';
+    label.dataset.i18n = showPassword ? 'hide' : 'show';
+    label.textContent = t(label.dataset.i18n);
+    toggle.setAttribute('aria-label', t(showPassword ? 'hidePassword' : 'showPassword'));
+  }
+  $('#toggle-password').addEventListener('click', () => {
+    showPassword = !showPassword;
+    syncPasswordToggle();
+    passwordInput.focus();
+  });
+  emailInput.addEventListener('input', () => setError('email', null));
+  passwordInput.addEventListener('input', () => setError('password', null));
+
+  forms.email.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    const emailOk = EMAIL_RE.test(email);
+    setError('email', emailOk ? null : 'emailError');
+    setError('password', password ? null : 'passwordRequired');
+    if (!emailOk) { emailInput.focus(); return; }
+    if (!password) { passwordInput.focus(); return; }
+    const button = submitButton(forms.email);
+    setBusy(button, true, 'loggingIn');
+    const res = await api.login(email, password, forms.email.elements.remember.checked);
+    setBusy(button, false);
+    if (!res.ok) { setError('password', 'loginError'); passwordInput.focus(); return; }   // generic on purpose
+    succeed();
+  });
+
+  /* ---------- Social (wire to OAuth start routes) ---------- */
+  $$('[data-provider]').forEach((button) => {
+    button.addEventListener('click', () => {
+      // window.location.assign('/api/auth/oauth/' + button.dataset.provider + '/start');
+      console.info('[demo] OAuth start:', button.dataset.provider);
+    });
+  });
+
+  /* ---------- Success ---------- */
+  // Production: redirect to ?next= only if it is a same-origin relative path, else '/'.
+  function safeNext() {
+    const next = new URLSearchParams(window.location.search).get('next') || '/';
+    const sameOrigin = next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\');
+    return sameOrigin ? next : '/';
+  }
+  function succeed() {
+    clearInterval(resendTimer);
+    console.info('[demo] would redirect to', safeNext());
+    views.login.hidden = true;
+    views.success.hidden = false;
+    views.success.focus();
+  }
+  $('#back-to-login').addEventListener('click', () => {
+    views.success.hidden = true;
+    views.login.hidden = false;
+    step = 'enter';
+    clearOtp();
+    render();
+    (method === 'email' ? emailInput : phoneInput).focus();
+  });
+
+  /* ---------- Init ---------- */
+  let saved = 'en';
+  try { saved = localStorage.getItem('cm-lang') || 'en'; } catch (e) { /* storage unavailable */ }
+  applyLanguage(saved);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T18:10:00Z",
+  "title": "Design System: Cartmandu",
+  "extensions": {
+    "colorMeta": {
+      "indigo-shell": { "role": "primary", "displayName": "Dyed-Wool Indigo", "canonical": "oklch(0.26 0.075 278)", "tonalRamp": ["oklch(0.21 0.06 278)", "oklch(0.26 0.075 278)", "oklch(0.32 0.1 278)", "oklch(0.39 0.12 278)", "oklch(0.47 0.13 278)", "oklch(0.62 0.11 278)", "oklch(0.86 0.05 278)", "oklch(0.97 0.012 278)"] },
+      "indigo-action": { "role": "primary", "displayName": "Action Indigo", "canonical": "oklch(0.39 0.12 278)" },
+      "indigo-action-deep": { "role": "primary", "displayName": "Action Indigo, pressed", "canonical": "oklch(0.32 0.1 278)" },
+      "indigo-focus": { "role": "primary", "displayName": "Focus Indigo", "canonical": "oklch(0.47 0.13 278)" },
+      "indigo-mist": { "role": "primary", "displayName": "Indigo Mist", "canonical": "oklch(0.97 0.012 278)" },
+      "brass-thread": { "role": "secondary", "displayName": "Brass Thread", "canonical": "oklch(0.75 0.13 78)", "tonalRamp": ["oklch(0.32 0.06 58)", "oklch(0.4 0.08 60)", "oklch(0.48 0.095 65)", "oklch(0.57 0.11 70)", "oklch(0.75 0.13 78)", "oklch(0.81 0.115 80)", "oklch(0.88 0.085 82)", "oklch(0.975 0.025 85)"] },
+      "brass-on-dark": { "role": "secondary", "displayName": "Brass On Dark", "canonical": "oklch(0.81 0.115 80)" },
+      "brass-ink": { "role": "secondary", "displayName": "Brass Ink", "canonical": "oklch(0.32 0.06 58)" },
+      "brass-wash": { "role": "secondary", "displayName": "Brass Wash", "canonical": "oklch(0.975 0.025 85)" },
+      "madder": { "role": "tertiary", "displayName": "Madder", "canonical": "oklch(0.46 0.145 30)", "tonalRamp": ["oklch(0.46 0.145 30)", "oklch(0.53 0.16 30)", "oklch(0.965 0.018 30)"] },
+      "juniper": { "role": "tertiary", "displayName": "Juniper", "canonical": "oklch(0.45 0.08 160)", "tonalRamp": ["oklch(0.37 0.065 160)", "oklch(0.45 0.08 160)", "oklch(0.52 0.09 160)", "oklch(0.92 0.04 160)", "oklch(0.965 0.02 160)"] },
+      "juniper-wash": { "role": "tertiary", "displayName": "Juniper Wash", "canonical": "oklch(0.965 0.02 160)" },
+      "lokta-paper": { "role": "neutral", "displayName": "Lokta Paper", "canonical": "oklch(0.975 0.008 80)", "tonalRamp": ["oklch(0.17 0.012 50)", "oklch(0.23 0.016 50)", "oklch(0.39 0.02 55)", "oklch(0.54 0.02 65)", "oklch(0.7 0.018 70)", "oklch(0.84 0.016 74)", "oklch(0.905 0.014 76)", "oklch(0.975 0.008 80)"] },
+      "lokta-shade": { "role": "neutral", "displayName": "Lokta Shade", "canonical": "oklch(0.945 0.012 78)" },
+      "lokta-rule": { "role": "neutral", "displayName": "Lokta Rule", "canonical": "oklch(0.905 0.014 76)" },
+      "lokta-edge": { "role": "neutral", "displayName": "Lokta Edge", "canonical": "oklch(0.84 0.016 74)" },
+      "ink-quiet": { "role": "neutral", "displayName": "Ink Quiet", "canonical": "oklch(0.54 0.02 65)" },
+      "ink-soft": { "role": "neutral", "displayName": "Ink Soft", "canonical": "oklch(0.47 0.02 60)" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.23 0.016 50)" },
+      "white": { "role": "neutral", "displayName": "White", "canonical": "#ffffff" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The home headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles (h1)." },
+      "title": { "displayName": "Title", "purpose": "Section headings (h2)." },
+      "price": { "displayName": "Price", "purpose": "Headline prices, totals, the phone buy bar, the rider's collect line and the door code." },
+      "body": { "displayName": "Body", "purpose": "Running text, addresses, notes." },
+      "label": { "displayName": "Label", "purpose": "Buttons, chips, navigation." },
+      "caption": { "displayName": "Caption", "purpose": "Card metadata, thread step details, credits." }
+    },
+    "shadows": [
+      { "name": "search-lift", "value": "0 1px 2px rgb(0 0 0 / 0.2)", "purpose": "Lifts the white search bar off the indigo shell." },
+      { "name": "popover", "value": "0 12px 32px -8px rgb(20 20 51 / 0.35)", "purpose": "The search suggestions list." },
+      { "name": "thumb-bar", "value": "0 -8px 24px -12px rgb(20 20 51 / 0.25)", "purpose": "The fixed phone buy bar." }
+    ],
+    "motion": [
+      { "name": "thread-fill", "value": "700ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The money thread fills to the current knot once on arrival; none under reduced motion. The only authored motion." },
+      { "name": "state-change", "value": "150ms ease", "purpose": "Colour changes on buttons and links." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Every primary action: Add to cart, Continue, Place order, Ship.",
+      "html": "<button class=\"ds-btn-primary\">Add to cart</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--color-brand-700, oklch(0.39 0.12 278)); color: #fff; font: 600 0.95rem/1.25 Mukta, 'Noto Sans Devanagari', system-ui, sans-serif; transition: background-color 150ms; cursor: pointer; } .ds-btn-primary:hover { background: var(--color-brand-800, oklch(0.32 0.1 278)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-brand-600, oklch(0.47 0.13 278)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Second actions beside a primary: Add to cart on other sellers, View cart, Load more.",
+      "html": "<button class=\"ds-btn-secondary\">View cart</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--color-stone-300, oklch(0.84 0.016 74)); border-radius: 8px; background: #fff; color: var(--color-stone-800, oklch(0.3 0.018 50)); font: 600 0.95rem/1.25 Mukta, system-ui, sans-serif; transition: background-color 150ms, border-color 150ms; cursor: pointer; } .ds-btn-secondary:hover { border-color: var(--color-stone-400, oklch(0.7 0.018 70)); background: var(--color-stone-50, oklch(0.975 0.008 80)); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-brand-600, oklch(0.47 0.13 278)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Every text input and select.",
+      "html": "<input class=\"ds-field\" placeholder=\"Nearest landmark\" />",
+      "css": ".ds-field { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-stone-300, oklch(0.84 0.016 74)); border-radius: 8px; background: #fff; color: var(--color-stone-900, oklch(0.23 0.016 50)); font: 400 1rem Mukta, system-ui, sans-serif; } .ds-field::placeholder { color: var(--color-stone-500, oklch(0.54 0.02 65)); } .ds-field:focus { outline: none; border-color: var(--color-brand-600, oklch(0.47 0.13 278)); box-shadow: 0 0 0 2px oklch(0.47 0.13 278 / 0.2); }"
+    },
+    {
+      "name": "Header",
+      "kind": "nav",
+      "refersTo": "indigo-shell",
+      "description": "The indigo shell with logo, language toggle, cart and account.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-logo\">Cartmandu</span><nav><a href=\"#\">नेपाली</a><a href=\"#\" class=\"ds-active\">Orders</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--color-brand-900, oklch(0.26 0.075 278)); color: #fff; } .ds-logo { font: 600 1.35rem/1 Eczar, Georgia, serif; } .ds-header nav { display: flex; gap: 4px; } .ds-header a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--color-brand-100, oklch(0.93 0.03 278)); font: 500 0.95rem Mukta, system-ui, sans-serif; text-decoration: none; } .ds-header a:hover { background: var(--color-brand-800, oklch(0.32 0.1 278)); color: #fff; } .ds-header a.ds-active { color: var(--color-brass-200, oklch(0.88 0.085 82)); }"
+    },
+    {
+      "name": "Category Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Category filters and home category links.",
+      "html": "<a class=\"ds-chip\" href=\"#\">Footwear</a><a class=\"ds-chip ds-chip-on\" href=\"#\">All</a>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; margin-right: 8px; border: 1px solid var(--color-stone-300, oklch(0.84 0.016 74)); border-radius: 9999px; background: #fff; color: var(--color-stone-800, oklch(0.3 0.018 50)); font: 400 0.95rem Mukta, system-ui, sans-serif; text-decoration: none; } .ds-chip:hover { border-color: var(--color-brand-600, oklch(0.47 0.13 278)); color: var(--color-brand-800, oklch(0.32 0.1 278)); } .ds-chip-on { border-color: var(--color-brand-800, oklch(0.32 0.1 278)); background: var(--color-brand-800, oklch(0.32 0.1 278)); color: #fff; font-weight: 500; }"
+    },
+    {
+      "name": "Money Thread",
+      "kind": "custom",
+      "refersTo": "brass-thread",
+      "description": "The signature: a brass thread with a knot per step showing where the buyer's money is.",
+      "html": "<ol class=\"ds-thread\"><li class=\"ds-done\"><i></i>Placed</li><li class=\"ds-done ds-here\" aria-current=\"step\"><i></i>Shipped</li><li><i></i>At your door</li><li><i></i>Delivered</li></ol>",
+      "css": ".ds-thread { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; font: 400 0.8rem/1.35 Mukta, system-ui, sans-serif; color: var(--color-stone-500, oklch(0.54 0.02 65)); } .ds-thread::before { content: ''; position: absolute; top: 7px; left: 12.5%; right: 12.5%; height: 2px; background: linear-gradient(to right, var(--color-brass-400, oklch(0.75 0.13 78)) 33.3%, var(--color-stone-200, oklch(0.905 0.014 76)) 33.3%); } .ds-thread li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; } .ds-thread i { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--color-stone-300, oklch(0.84 0.016 74)); border-radius: 50%; background: var(--color-stone-50, oklch(0.975 0.008 80)); } .ds-thread .ds-done { color: var(--color-stone-900, oklch(0.23 0.016 50)); font-weight: 600; } .ds-thread .ds-done i { border-color: var(--color-brass-400, oklch(0.75 0.13 78)); background: var(--color-brass-400, oklch(0.75 0.13 78)); } .ds-thread .ds-here i { box-shadow: 0 0 0 4px oklch(0.75 0.13 78 / 0.25); }"
+    },
+    {
+      "name": "At-Door Card",
+      "kind": "card",
+      "refersTo": "door-card",
+      "description": "The order page's peak state while the rider waits at the door.",
+      "html": "<section class=\"ds-door\"><h2>Your rider is at the door</h2><p class=\"ds-cash\">Pay Rs. 7,740 in cash</p><p>Give them the 6-digit code we sent to your phone, but only once the parcel is in your hands.</p></section>",
+      "css": ".ds-door { padding: 24px 20px; border-radius: 16px; background: var(--color-brand-900, oklch(0.26 0.075 278)); color: #fff; } .ds-door h2 { margin: 0 0 12px; font: 600 1.75rem/1.2 Eczar, Georgia, serif; letter-spacing: -0.01em; } .ds-door .ds-cash { margin: 0 0 12px; font: 600 1.5rem Eczar, Georgia, serif; color: var(--color-brass-300, oklch(0.81 0.115 80)); } .ds-door p { margin: 0; font: 400 1rem/1.5 Mukta, system-ui, sans-serif; color: var(--color-brand-100, oklch(0.93 0.03 278)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Brass Thread",
+    "overview": "Cartmandu is a general shop whose edge is trust, so the system spends its one bold gesture on showing where the buyer's money is. A dyed-wool indigo shell (the header, the home field, the at-door card) frames a warm lokta-paper ground where products and forms live. Brass appears only where money is being protected, most visibly as the money thread: a brass line with a knot per step that follows an order from checkout to the door code. Everything else stays quiet so the thread is legible.\n\nThe density is a phone shopper's: one column at 390px, 44px touch targets everywhere (48px and up on rider screens), headings in a Devanagari-capable display face, and the primary action within thumb reach. Photos lead the catalogue and sit unboxed on paper; boxes appear only where grouping needs them. The world lends type, palette, density and one signature move; controls and navigation stay standard because people operate this app rather than admire it.\n\nThe rejected look is the stock marketplace template: teal-on-grey boxes, a brand-name hero, flat category walls and a pile of badges.",
+    "keyCharacteristics": [
+      "Indigo shell, lokta-paper ground, brass for money only.",
+      "Eczar for headings, prices and the door code; Mukta for everything you operate.",
+      "The money thread is the one signature and the one authored motion.",
+      "Photos unboxed; hairlines group; surfaces only where grouping needs them.",
+      "Every role gets its own header: riders and sellers never see the shop."
+    ],
+    "rules": [
+      { "name": "The Brass Means Money Rule", "body": "Brass appears only where Cartmandu is holding or tracking the buyer's money: the thread, cash to collect, deposits and held payments. A brass element anywhere else dilutes the promise.", "section": "colors" },
+      { "name": "The One Meaning Rule", "body": "Madder means discount, juniper means delivered or good news. Neither is decoration, and neither ever carries a meaning the words beside it do not state.", "section": "colors" },
+      { "name": "The Two Voices Rule", "body": "h1 and h2 speak in Eczar; anything you tap, type into or scan in a list speaks in Mukta. List-row headings (order numbers, task addresses) are h2 in markup but set in Mukta.", "section": "typography" },
+      { "name": "The Whole Number Rule", "body": "Prices and order numbers never break: money uses tabular figures with no wrapping, and order numbers stay on one line.", "section": "typography" },
+      { "name": "The One Elevation Rule", "body": "An element declares depth once, as a border or a shadow, never both.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep brass for money: the thread, cash to collect, deposits and held payments.",
+      "Do set h1 and h2 in Eczar and everything operable in Mukta, in both English and Nepali.",
+      "Do keep every touch target at 44px or more, and 48px or more on rider screens.",
+      "Do show the money thread wherever the buyer decides or waits: home, the review step and the order page.",
+      "Do label a struck price as MRP and show a discount only from 5% off.",
+      "Do run thread motion once, and never under reduced motion."
+    ],
+    "donts": [
+      "Don't put a bordered box inside a surface; use hairlines or a full-bleed band.",
+      "Don't give an element both a border and a shadow.",
+      "Don't add a second authored motion; the thread is the only one.",
+      "Don't put a label or kicker above a heading.",
+      "Don't show search or the cart to riders and sellers.",
+      "Don't claim anything the build does not do; demo limits are stated in the footer."
+    ]
+  }
+}
