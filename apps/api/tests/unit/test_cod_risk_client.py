@@ -61,6 +61,15 @@ class _Server:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def do_GET(self) -> None:
+                outer.received.append({"get": self.path})
+                status, body, delay = outer.reply
+                time.sleep(delay)
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
             def log_message(self, *args: object) -> None:
                 pass
 
@@ -184,3 +193,15 @@ def test_no_url_configured_never_touches_the_network() -> None:
 )
 def test_night_is_kathmandu_time(utc: datetime, night: bool) -> None:
     assert risk.is_night(utc) is night
+
+
+def test_get_json_reads_an_answer_and_reports_failures(server: _Server) -> None:
+    server.reply = (200, b'{"models": []}', 0.0)
+    assert ml.get_json("/v1/models", timeout_ms=300) == {"models": []}
+    assert server.received[-1] == {"get": "/v1/models"}
+    server.reply = (200, b"[1, 2]", 0.0)
+    with pytest.raises(ml.MlUnavailable, match="unexpected response"):
+        ml.get_json("/v1/models", timeout_ms=300)
+    server.reply = (200, b"{}", 0.5)
+    with pytest.raises(ml.MlUnavailable):
+        ml.get_json("/v1/models", timeout_ms=100)

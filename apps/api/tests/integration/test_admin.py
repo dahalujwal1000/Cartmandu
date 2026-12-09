@@ -12,6 +12,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.core import ml
 from app.core.db import get_db
 from app.modules.admin.models import AuditLog
 from app.modules.catalog.models import Offer, Product, ProductVariant
@@ -23,7 +24,7 @@ from app.modules.escrow.models import ActorRole, LedgerAccount, Order, OrderStat
 from app.modules.users.models import SellerVerificationStatus, User
 from app.modules.users.service import UserRole, find_by_email
 from tests.factories.catalog import offer, product, seller
-from tests.factories.users import csrf_headers, login, make_user
+from tests.factories.users import DEFAULT_PASSWORD, csrf_headers, login, make_user
 
 API = "/api/v1"
 PASSWORD = "test-password-123"
@@ -599,3 +600,53 @@ class TestAuditLog:
         with pytest.raises(DBAPIError):
             db_session.execute(text("DELETE FROM audit_logs"))
         db_session.rollback()
+
+
+MODELS: dict[str, Any] = {
+    "models": [
+        {
+            "name": "forecast",
+            "version": "1.0.0",
+            "trained_at": "2026-12-09T16:07:16+00:00",
+            "run_id": "forecast-1.0.0-c6480c80",
+            "label": "synthetic data: shows the method works, not real-world accuracy",
+            "test": {"mae": 1.49, "rmse": 3.34},
+            "baseline_test": {"mae": 1.92, "rmse": 4.4},
+        }
+    ]
+}
+
+
+class TestModelMetrics:
+    def test_admins_see_each_model_against_its_baseline(
+        self, admin: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+
+        def get_json(path: str, *, timeout_ms: int) -> dict[str, Any]:
+            calls.append(path)
+            return MODELS
+
+        monkeypatch.setattr(ml, "get_json", get_json)
+        body = admin.get(f"{API}/admin/models").json()
+        assert calls == ["/v1/models"]
+        assert body["available"] is True
+        [model] = body["models"]
+        assert model["test"]["mae"] < model["baseline_test"]["mae"]
+        assert model["label"].startswith("synthetic data")
+
+    @pytest.mark.parametrize("reply", [ml.MlUnavailable("down"), {"models": [{"name": "x"}]}, {}])
+    def test_without_the_ml_service_the_page_says_so(
+        self, admin: TestClient, monkeypatch: pytest.MonkeyPatch, reply: Any
+    ) -> None:
+        def get_json(path: str, *, timeout_ms: int) -> dict[str, Any]:
+            if isinstance(reply, Exception):
+                raise reply
+            return reply  # type: ignore[no-any-return]
+
+        monkeypatch.setattr(ml, "get_json", get_json)
+        assert admin.get(f"{API}/admin/models").json() == {"available": False, "models": []}
+
+    def test_only_admins(self, as_user: Callable[..., TestClient], shop: dict[str, Any]) -> None:
+        buyer = as_user(shop["buyer"], DEFAULT_PASSWORD)
+        assert buyer.get(f"{API}/admin/models").status_code == 403

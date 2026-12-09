@@ -57,3 +57,15 @@ def review_fraud(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     )
     out = rf_train.run(data, root, (1.0,), (1, 2))
     return {**out, "root": root, "dataset": data}
+
+
+@pytest.fixture(scope="session")
+def forecast(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    """A small demand forecaster over 200 synthetic days, in its own folder (no retail data)."""
+    from training.forecast import train as fc_train
+    from training.synthetic.sales import SalesRules
+
+    root = tmp_path_factory.mktemp("ml-fc")
+    (root / "artifacts").mkdir()
+    out = fc_train.run(root, SalesRules(days=200), (50,), (1, 2), use_retail=False)
+    return {**out, "root": root}

@@ -275,6 +275,18 @@ def _seller_offers(seller_id: uuid.UUID, q: str | None, view: str, low_stock: in
     return query
 
 
+def active_offers(session: Session) -> list[tuple[uuid.UUID, uuid.UUID, str, int, datetime]]:
+    """(offer, seller, product slug, stock, listed at) of every offer on sale."""
+    rows = session.execute(
+        select(Offer.id, Offer.seller_id, Product.slug, Offer.stock, Offer.created_at)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.is_active.is_(True))
+        .order_by(Offer.seller_id, Offer.id)
+    ).all()
+    return [(o, s, slug, int(stock), at) for o, s, slug, stock, at in rows]
+
+
 def list_seller_offers(
     session: Session,
     seller_id: uuid.UUID,

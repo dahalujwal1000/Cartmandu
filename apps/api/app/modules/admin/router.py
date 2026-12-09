@@ -23,6 +23,7 @@ from app.modules.admin.schemas import (
     DisputeResolution,
     FlaggedPage,
     HeldReviewPage,
+    ModelsOverview,
     ReviewDecisionIn,
     ReviewDecisionResult,
     SellerDecision,
@@ -212,3 +213,12 @@ def decide_review(
         reason=body.reason,
         request_id=request.state.request_id,
     )
+
+
+@router.get(
+    "/models",
+    dependencies=LIMITED,
+    summary="The ML models in use and their test metrics against their baselines",
+)
+def models(admin: Admin) -> ModelsOverview:
+    return service.models_overview()

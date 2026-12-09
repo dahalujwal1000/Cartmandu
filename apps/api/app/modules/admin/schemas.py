@@ -308,3 +308,21 @@ class ReviewDecisionIn(BaseModel):
 class ReviewDecisionResult(BaseModel):
     id: uuid.UUID
     status: Literal["published", "hidden"]
+
+
+# --- Model metrics (AGENTS.md 7: admins see model metrics) -----------------------------------
+
+
+class ModelMetrics(BaseModel):
+    name: str
+    version: str
+    trained_at: str
+    run_id: str | None
+    label: str | None = Field(description="The synthetic-data label, when it applies")
+    test: dict[str, float] = Field(description="The model's metrics on its test split")
+    baseline_test: dict[str, float] = Field(description="Its baseline's, on the same split")
+
+
+class ModelsOverview(BaseModel):
+    available: bool = Field(description="False when the ML service could not be reached")
+    models: list[ModelMetrics]

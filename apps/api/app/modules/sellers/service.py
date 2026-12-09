@@ -2,6 +2,7 @@
 payouts (slice 4, ADR 0010). Every query is scoped to the signed-in seller."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from sqlalchemy.orm import Session
@@ -21,6 +22,7 @@ from app.modules.catalog.service import (
 from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Order, OrderStatus
+from app.modules.forecasts import service as forecasts_service
 from app.modules.orders import service as orders_service
 from app.modules.sellers import csv_import
 from app.modules.sellers.schemas import (
@@ -394,6 +396,7 @@ def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
         ],
         listings=_counts(session, seller_id),
         low_stock=[listing_view(i) for i in low],
+        restock_alerts=forecasts_service.alert_count(session, seller_id, now=datetime.now(UTC)),
     )
 
 

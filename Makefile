@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: check-reviews train e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -43,16 +43,31 @@ expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry ref
 check-reviews: ## Check new and edited reviews with the fake-review detector now; the API also does this every 30 s
 	$(COMPOSE) exec -T api python -m app.jobs.review_check
 
+forecast: ## Forecast demand and restock needs for every listing now; the API also does this daily
+	$(COMPOSE) exec -T api python -m app.jobs.forecast_batch
+
 otp: ## Show the latest development codes and links (delivery codes, sign-in codes, password resets)
 	$(COMPOSE) logs api 2>&1 | grep -E "delivery code for order|sign-in code for|password reset link for" | tail -5
 
 notifications: ## Show the latest order notifications the email/SMS stub "sent"
 	$(COMPOSE) logs api 2>&1 | grep -E "notification .* for order" | tail -10
 
+synthetic: ## Write every synthetic training dataset to data/synthetic as CSV (kept out of git)
+	cd $(ML_DIR) && uv run python -m training.generate_synthetic
+
 train: ## Train the ML models into services/ml/artifacts (then: podman compose restart ml)
 	cd $(ML_DIR) && uv run python -m training.cod_risk.train
 	cd $(ML_DIR) && uv run python -m training.recommender.train
 	cd $(ML_DIR) && uv run python -m training.review_fraud.train
+	cd $(ML_DIR) && uv run python -m training.forecast.train
+
+RETAIL_DIR := data/raw/online_retail_ii
+
+forecast-data: ## Download UCI Online Retail II (CC BY 4.0) and turn it into daily units for the forecaster
+	mkdir -p $(RETAIL_DIR)
+	test -f $(RETAIL_DIR)/online_retail_ii.zip || curl -sSLf -o $(RETAIL_DIR)/online_retail_ii.zip "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
+	echo "572e36277c2390fbfde10664750731e0a86f55e33470d91919085f0408e67bfb  $(RETAIL_DIR)/online_retail_ii.zip" | sha256sum -c -
+	python3 -I $(ML_DIR)/training/forecast/retail.py $(RETAIL_DIR)/online_retail_ii.zip $(RETAIL_DIR)/daily_units.csv
 
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh

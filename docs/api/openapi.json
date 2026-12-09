@@ -2701,6 +2701,27 @@
         }
       }
     },
+    "/api/v1/admin/models": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The ML models in use and their test metrics against their baselines",
+        "operationId": "models_api_v1_admin_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{slug}/reviews": {
       "get": {
         "tags": [
@@ -3285,6 +3306,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/restock": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My listings with forecast demand and restock suggestions, most urgent first",
+        "operationId": "restock_api_v1_seller_restock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockPage"
                 }
               }
             }
@@ -5814,6 +5856,94 @@
         ],
         "title": "LoginRequest"
       },
+      "ModelMetrics": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "trained_at": {
+            "type": "string",
+            "title": "Trained At"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "The synthetic-data label, when it applies"
+          },
+          "test": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Test",
+            "description": "The model's metrics on its test split"
+          },
+          "baseline_test": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Baseline Test",
+            "description": "Its baseline's, on the same split"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "trained_at",
+          "run_id",
+          "label",
+          "test",
+          "baseline_test"
+        ],
+        "title": "ModelMetrics"
+      },
+      "ModelsOverview": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when the ML service could not be reached"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelMetrics"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "models"
+        ],
+        "title": "ModelsOverview"
+      },
       "MyReviewState": {
         "properties": {
           "can_review": {
@@ -7707,6 +7837,178 @@
         ],
         "title": "RegisterRequest"
       },
+      "RestockItem": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          },
+          "sold_last_7_days": {
+            "type": "integer",
+            "title": "Sold Last 7 Days",
+            "description": "Units ordered in the last 7 full days"
+          },
+          "forecast_units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Units",
+            "description": "Expected units over the next horizon_days; null before the first forecast"
+          },
+          "days_of_cover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Of Cover",
+            "description": "Days the stock lasts at the forecast rate"
+          },
+          "restock_needed": {
+            "type": "boolean",
+            "title": "Restock Needed",
+            "description": "Stock is below the reorder point of a forecast from the latest run; never true for a forecast left over from an earlier run (AGENTS.md 9.5)"
+          },
+          "suggested_quantity": {
+            "type": "integer",
+            "title": "Suggested Quantity",
+            "description": "Units to order now; 0 unless restock_needed"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "The forecast is from an earlier run: shown, but no alert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "image",
+          "stock",
+          "sold_last_7_days",
+          "forecast_units",
+          "days_of_cover",
+          "restock_needed",
+          "suggested_quantity",
+          "computed_at",
+          "stale"
+        ],
+        "title": "RestockItem"
+      },
+      "RestockPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RestockItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "alerts": {
+            "type": "integer",
+            "title": "Alerts"
+          },
+          "horizon_days": {
+            "type": "integer",
+            "title": "Horizon Days"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "title": "Lead Time Days"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run",
+            "description": "When the newest forecast shown was made"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "alerts",
+          "horizon_days",
+          "lead_time_days",
+          "last_run",
+          "model_version"
+        ],
+        "title": "RestockPage"
+      },
       "ReviewChanges": {
         "properties": {
           "rating": {
@@ -8387,6 +8689,12 @@
             },
             "type": "array",
             "title": "Low Stock"
+          },
+          "restock_alerts": {
+            "type": "integer",
+            "title": "Restock Alerts",
+            "description": "Listings the demand forecaster says to restock now",
+            "default": 0
           }
         },
         "type": "object",

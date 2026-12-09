@@ -426,3 +426,61 @@ describe("audit log", () => {
     );
   });
 });
+
+const MODELS = {
+  available: true,
+  models: [
+    {
+      name: "forecast",
+      version: "1.0.0",
+      trained_at: "2026-12-09T16:07:16+00:00",
+      run_id: "forecast-1.0.0-c6480c80",
+      label: "synthetic data: shows the method works, not real-world accuracy",
+      test: { mae: 1.49, rmse: 3.338, bias: -0.095 },
+      baseline_test: { mae: 1.917, rmse: 4.402 },
+    },
+    {
+      name: "review_fraud",
+      version: "1.0.0",
+      trained_at: "2026-12-09T15:27:26+00:00",
+      run_id: "review_fraud-1.0.0-9aa7ac69",
+      label: "synthetic data: shows the method works, not real-world accuracy",
+      test: { precision: 0.982, recall: 0.762, f1: 0.858, pr_auc: 0.95 },
+      baseline_test: { precision: 0.961, recall: 0.685, f1: 0.8, pr_auc: 0.844 },
+    },
+  ],
+};
+
+describe("model metrics", () => {
+  it("shows each model against its baseline", async () => {
+    mockApi({ ...signedIn(), "GET /api/v1/admin/models": () => json(MODELS) });
+
+    renderApp("/admin/models");
+
+    const fraud = await screen.findByRole("table", {
+      name: "Test metrics of the Fake-review detector and its baseline",
+    });
+    expect(within(fraud).getByRole("columnheader", { name: "Text only" })).toBeVisible();
+    const f1 = within(fraud).getByRole("row", { name: /F1/ });
+    expect(f1).toHaveTextContent("0.858 better than the baseline0.8");
+    const forecast = screen.getByRole("table", {
+      name: "Test metrics of the Demand forecaster and its baseline",
+    });
+    const mae = within(forecast).getByRole("row", { name: /Mean absolute error/ });
+    expect(mae).toHaveTextContent("(lower is better)1.49 better than the baseline1.917");
+    expect(within(forecast).queryByText(/bias/i)).toBeNull(); // only the metrics it is judged by
+    // Cards follow the order of the four models, not the order the service sent them in.
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Fake-review detector", "Demand forecaster"]);
+    expect(screen.getAllByText(/Synthetic data: shows the method works/)).toHaveLength(2);
+  });
+
+  it("says when the ML service cannot be reached", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/models": () => json({ available: false, models: [] }),
+    });
+    renderApp("/admin/models");
+    expect(await screen.findByText(/ML service could not be reached/)).toBeVisible();
+  });
+});

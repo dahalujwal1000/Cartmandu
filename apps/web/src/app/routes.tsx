@@ -12,6 +12,7 @@ import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { DisputesPage } from "../features/admin/DisputesPage";
 import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
 import { HeldReviewsPage } from "../features/admin/HeldReviewsPage";
+import { ModelsPage } from "../features/admin/ModelsPage";
 import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
@@ -26,6 +27,7 @@ import { RiderTasksPage } from "../features/rider/RiderTasksPage";
 import { ImportPage } from "../features/seller/ImportPage";
 import { NewListingPage } from "../features/seller/NewListingPage";
 import { PayoutsPage } from "../features/seller/PayoutsPage";
+import { RestockPage } from "../features/seller/RestockPage";
 import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
 import { SellerLayout } from "../features/seller/SellerLayout";
 import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
@@ -101,6 +103,7 @@ export const routes: RouteObject[] = [
           { path: "products", element: <SellerProductsPage /> },
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },
+          { path: "restock", element: <RestockPage /> },
           { path: "payouts", element: <PayoutsPage /> },
         ],
       },
@@ -120,6 +123,7 @@ export const routes: RouteObject[] = [
           { path: "reviews", element: <HeldReviewsPage /> },
           { path: "coupons", element: <CouponsPage /> },
           { path: "audit", element: <AuditLogPage /> },
+          { path: "models", element: <ModelsPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

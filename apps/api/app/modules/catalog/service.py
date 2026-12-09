@@ -730,6 +730,20 @@ def _listing(offer: Offer) -> ListingInfo:
     )
 
 
+@dataclass(frozen=True)
+class OfferToForecast:
+    offer_id: uuid.UUID
+    seller_id: uuid.UUID
+    product_slug: str
+    stock: int
+    listed_at: datetime
+
+
+def offers_to_forecast(session: Session) -> list[OfferToForecast]:
+    """Every offer on sale, for the demand forecaster's batch."""
+    return [OfferToForecast(*row) for row in repository.active_offers(session)]
+
+
 def seller_listings(
     session: Session,
     seller_id: uuid.UUID,

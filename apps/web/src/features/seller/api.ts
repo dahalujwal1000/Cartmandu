@@ -37,6 +37,13 @@ export function useShipOrder() {
   });
 }
 
+export function useRestock() {
+  return useQuery({
+    queryKey: [...sellerKey, "restock"],
+    queryFn: () => withSession(() => api.GET("/api/v1/seller/restock")),
+  });
+}
+
 export function useSellerDashboard() {
   return useQuery({
     queryKey: dashboardKey,

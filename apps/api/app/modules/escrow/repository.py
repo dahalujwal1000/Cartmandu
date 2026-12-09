@@ -130,6 +130,26 @@ def units_ordered(session: Session, since: datetime, limit: int) -> list[tuple[s
     return [(slug, int(n)) for slug, n in rows]
 
 
+def units_by_offer_and_day(
+    session: Session, since: datetime, tz: str, seller_id: uuid.UUID | None = None
+) -> list[tuple[uuid.UUID, date, int]]:
+    """(offer, local day the order was placed, units) since `since`, leaving out cancelled and
+    refunded orders: demand, as the forecaster counts it."""
+    day = cast(func.timezone(tz, Order.created_at), Date)
+    query = (
+        select(OrderItem.offer_id, day, func.sum(OrderItem.quantity))
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(
+            Order.created_at >= since,
+            Order.status.not_in((OrderStatus.CANCELLED, OrderStatus.REFUNDED)),
+        )
+        .group_by(OrderItem.offer_id, day)
+    )
+    if seller_id is not None:
+        query = query.where(Order.seller_id == seller_id)
+    return [(o, d, int(n)) for o, d, n in session.execute(query).all()]
+
+
 def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:
     rows = session.execute(
         select(Order.status, func.count())

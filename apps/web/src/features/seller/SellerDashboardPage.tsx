@@ -185,6 +185,13 @@ function LowStock({ dashboard }: { dashboard: SellerDashboard }) {
           <> · {t("seller.overview.hiddenCount", { count: listings.hidden })}</>
         )}
       </p>
+      {dashboard.restock_alerts > 0 && (
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          <Link to="/seller/restock" className="font-semibold underline">
+            {t("seller.overview.restockAlerts", { count: dashboard.restock_alerts })}
+          </Link>
+        </p>
+      )}
       {listings.low_stock > 0 && (
         <Link to="/seller/products?view=low_stock" className="btn-secondary max-sm:w-full">
           {t("seller.overview.updateStock")}

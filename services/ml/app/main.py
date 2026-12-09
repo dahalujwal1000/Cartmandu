@@ -1,20 +1,26 @@
 """ML inference service. Called only by the API, never by the browser."""
 
+from datetime import timedelta
+
 from fastapi import FastAPI, HTTPException
 
 from app import __version__
 from app.cod_risk import CodRiskFeatures, contributions, level_for, to_row, top_reasons
+from app.forecast import ForecastModel, ForecastRequest, restock
 from app.recommender import Hybrid, history_weights
 from app.registry import Registry, from_environment
 from app.review_fraud import FLAGS, ReviewFacts, ReviewFraudModel
 from app.schemas import (
     CodRiskResponse,
+    ForecastDay,
+    ForecastResponse,
     HealthResponse,
     ModelsResponse,
     Reason,
     RecommendedItem,
     RecommendRequest,
     RecommendResponse,
+    RestockOut,
     ReviewFlag,
     ReviewFraudResponse,
 )
@@ -88,6 +94,30 @@ def create_app(registry: Registry | None = None) -> FastAPI:
             score=round(scored.score, 4),
             flagged=scored.flagged,
             flags=[ReviewFlag(code=c, text=FLAGS[c]) for c in scored.flags],
+            model_version=loaded.version,
+        )
+
+    @app.post("/v1/forecast")
+    def forecast(request: ForecastRequest) -> ForecastResponse:
+        loaded = models.get("forecast")
+        if loaded is None:
+            # The API's batch keeps the last forecast it had and raises no alert (AGENTS.md 9.5).
+            raise HTTPException(503, "model_not_loaded")
+        forecaster: ForecastModel = loaded.model
+        series = forecaster.forecast(request.history, request.last_day, request.horizon)
+        r = restock(series, request.history, request.stock, request.lead_time_days)
+        return ForecastResponse(
+            forecast=[
+                ForecastDay(date=request.last_day + timedelta(days=i + 1), units=round(u, 3))
+                for i, u in enumerate(series)
+            ],
+            expected_units=round(sum(series), 2),
+            restock=RestockOut(
+                needed=r.needed,
+                quantity=r.quantity,
+                reorder_point=r.reorder_point,
+                days_of_cover=r.days_of_cover,
+            ),
             model_version=loaded.version,
         )
 
