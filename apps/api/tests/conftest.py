@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 # Tests never read the developer's .env or touch the shared development database.
 # `make test-db` starts a throwaway PostgreSQL on port 5433; CI overrides DATABASE_URL.
 os.environ["APP_ENV"] = "test"
+# No ML service in tests: COD risk falls back to medium unless a test fakes the scorer.
+os.environ["ML_SERVICE_URL"] = ""
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://app:app@localhost:5433/commerce_test")
 os.environ.setdefault("JWT_SECRET", "test-secret-not-used-anywhere-else-0123456789")
 

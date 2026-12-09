@@ -326,6 +326,24 @@ def coupon_use_counts(session: Session, coupon_ids: Sequence[uuid.UUID]) -> dict
     return {cid: int(n) for cid, n in rows if cid is not None}
 
 
+def delivery_history(
+    session: Session, *, buyer_id: uuid.UUID | None, phone: str
+) -> tuple[int, int]:
+    failed_once = exists().where(
+        OrderEvent.order_id == Order.id, OrderEvent.to_status == OrderStatus.FAILED_DELIVERY
+    )
+    completed, failed = session.execute(
+        select(
+            func.count().filter(Order.status == OrderStatus.COMPLETED),
+            func.count().filter(failed_once),
+        )
+        .select_from(Order)
+        .join(Checkout, Order.checkout_id == Checkout.id)
+        .where(_shopper(buyer_id, phone))
+    ).one()
+    return int(completed), int(failed)
+
+
 def has_prior_order(session: Session, *, buyer_id: uuid.UUID | None, phone: str) -> bool:
     found = session.scalar(
         select(Checkout.id).where(_shopper(buyer_id, phone), _live_checkout()).limit(1)

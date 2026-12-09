@@ -105,6 +105,8 @@ const FLAGGED = {
   delivery: { ...CASE.delivery, attempts: 3, failure_reason: "wrong_address", wrong_codes: 0 },
   flags: ["failed_delivery", "out_of_attempts"],
   risk_level: null,
+  risk_fallback: false,
+  risk_reasons: [],
   close_action: "refund",
 };
 
@@ -265,6 +267,7 @@ describe("orders to review", () => {
     renderApp("/admin/flagged");
     expect(await screen.findByText("No delivery attempts left")).toBeVisible();
     expect(screen.getByText(/Wrong or unclear address/)).toBeVisible();
+    expect(screen.queryByText(/Risk check found/)).not.toBeInTheDocument();
     expect(screen.getByText("gate locked")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Close and refund/ }));
     await user.type(screen.getByLabelText("Reason for closing"), "Buyer unreachable");
@@ -277,6 +280,37 @@ describe("orders to review", () => {
     );
     const post = requests.find((r) => r.method === "POST")!;
     expect(await post.json()).toEqual({ reason: "Buyer unreachable" });
+  });
+});
+
+describe("high-risk orders on their way", () => {
+  it("shows what the risk check found", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/flagged-orders": () =>
+        json({
+          items: [
+            {
+              ...FLAGGED,
+              status: "COD_PENDING",
+              payment_method: "cod",
+              flags: ["high_cod_risk"],
+              risk_level: "high",
+              risk_reasons: ["previous_failed_deliveries", "guest_checkout"],
+              close_action: null,
+            },
+          ],
+          total: 1,
+          next_offset: null,
+        }),
+    });
+
+    renderApp("/admin/flagged");
+    expect(await screen.findByText("High cash-on-delivery risk")).toBeVisible();
+    expect(
+      screen.getByText("Earlier deliveries were refused or failed · Checking out as a guest"),
+    ).toBeVisible();
+    expect(screen.getByText(/Nothing to do yet/)).toBeVisible();
   });
 });
 

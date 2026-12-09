@@ -4822,6 +4822,31 @@
             ],
             "title": "Risk Level"
           },
+          "risk_fallback": {
+            "type": "boolean",
+            "title": "Risk Fallback",
+            "description": "True when the scorer did not answer: medium by rule"
+          },
+          "risk_reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "high_order_value",
+                "many_items",
+                "distant_area",
+                "new_account",
+                "guest_checkout",
+                "phone_not_verified",
+                "few_completed_orders",
+                "previous_failed_deliveries",
+                "incomplete_address",
+                "late_night_order"
+              ]
+            },
+            "type": "array",
+            "title": "Risk Reasons",
+            "description": "What raised the COD risk, strongest first"
+          },
           "close_action": {
             "anyOf": [
               {
@@ -4859,6 +4884,8 @@
           "delivery",
           "flags",
           "risk_level",
+          "risk_fallback",
+          "risk_reasons",
           "close_action"
         ],
         "title": "FlaggedOrder"
@@ -6348,6 +6375,26 @@
             "type": "integer",
             "title": "Deposit Paisa",
             "default": 0
+          },
+          "deposit_reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "high_order_value",
+                "many_items",
+                "distant_area",
+                "new_account",
+                "guest_checkout",
+                "phone_not_verified",
+                "few_completed_orders",
+                "previous_failed_deliveries",
+                "incomplete_address",
+                "late_night_order"
+              ]
+            },
+            "type": "array",
+            "title": "Deposit Reasons",
+            "default": []
           }
         },
         "type": "object",

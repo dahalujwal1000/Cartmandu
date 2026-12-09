@@ -519,10 +519,13 @@ DEPOSITS = {"Kettle": 21_000, "Shawl": 50_000}
 
 @pytest.fixture
 def high_risk(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.modules.checkout import service as checkout_service
+    from app.modules.checkout import risk
     from app.modules.escrow.service import RiskLevel
 
-    monkeypatch.setattr(checkout_service, "cod_risk", lambda: (RiskLevel.HIGH, False))
+    answer = risk.CodRisk(
+        RiskLevel.HIGH, False, 0.8, ("previous_failed_deliveries",), "cod_risk-test"
+    )
+    monkeypatch.setattr(risk, "score", lambda features: answer)
 
 
 def _two_items(client: TestClient, offers: dict[str, uuid.UUID]) -> None:
@@ -561,6 +564,7 @@ class TestCodDeposit:
             "available": False,
             "reason": "deposit_unavailable",
             "deposit_paisa": 71_000,
+            "deposit_reasons": ["previous_failed_deliveries"],
         }
         assert place(client).status_code == 409
 

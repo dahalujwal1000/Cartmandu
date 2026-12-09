@@ -1769,6 +1769,27 @@ export interface components {
       /** Risk Level */
       risk_level: string | null;
       /**
+       * Risk Fallback
+       * @description True when the scorer did not answer: medium by rule
+       */
+      risk_fallback: boolean;
+      /**
+       * Risk Reasons
+       * @description What raised the COD risk, strongest first
+       */
+      risk_reasons: (
+        | "high_order_value"
+        | "many_items"
+        | "distant_area"
+        | "new_account"
+        | "guest_checkout"
+        | "phone_not_verified"
+        | "few_completed_orders"
+        | "previous_failed_deliveries"
+        | "incomplete_address"
+        | "late_night_order"
+      )[];
+      /**
        * Close Action
        * @description What closing a failed delivery does: refund held money, or cancel
        */
@@ -2379,6 +2400,22 @@ export interface components {
        * @default 0
        */
       deposit_paisa: number;
+      /**
+       * Deposit Reasons
+       * @default []
+       */
+      deposit_reasons: (
+        | "high_order_value"
+        | "many_items"
+        | "distant_area"
+        | "new_account"
+        | "guest_checkout"
+        | "phone_not_verified"
+        | "few_completed_orders"
+        | "previous_failed_deliveries"
+        | "incomplete_address"
+        | "late_night_order"
+      )[];
     };
     /**
      * PaymentRedirect

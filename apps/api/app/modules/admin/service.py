@@ -361,6 +361,8 @@ def list_flagged(session: Session, *, offset: int = 0) -> FlaggedPage:
                 **case.model_dump(),
                 flags=_flags(case, order),
                 risk_level=order.risk_level.value if order.risk_level else None,
+                risk_fallback=order.risk_fallback,
+                risk_reasons=order.risk_reasons or [],
                 close_action=close,
             )
         )

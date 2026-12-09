@@ -16,3 +16,15 @@ class ModelInfo(BaseModel):
 
 class ModelsResponse(BaseModel):
     models: list[ModelInfo]
+
+
+class Reason(BaseModel):
+    code: str
+    text: str
+
+
+class CodRiskResponse(BaseModel):
+    level: Literal["low", "medium", "high"]
+    score: float
+    reasons: list[Reason]
+    model_version: str

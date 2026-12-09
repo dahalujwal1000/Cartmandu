@@ -78,6 +78,19 @@ Tests after slice 4: 651 API (coverage 97%; escrow 99%, payments 96%, orders 100
 
 Tests after slice 5: 677 API (coverage 97%; escrow 99%, payments 96%, orders 100%, admin 98%) and 110 web.
 
+## Phase 4: Machine learning (1 Mar to 4 Apr 2027)
+
+All results are on synthetic or public data: they show the method works, not real-world accuracy.
+
+| Model | Status | Notes |
+| --- | --- | --- |
+| COD risk scorer (R24) | Done (synthetic data) | Random forest against logistic regression on 30,000 synthetic COD orders (rules in `docs/ml/synthetic-cod-orders.md`), split by time. Test: ROC-AUC 0.855 against 0.843, PR-AUC 0.627 against 0.578; at the cut-offs both ask about 16% of COD buyers for a deposit, about 64% of whom fail. Over five more generated datasets the forest's PR-AUC is better every time (0.625 ± 0.021 against 0.559 ± 0.037); cut-off metrics are close. Thresholds learned on validation; reasons from feature contributions. `POST /v1/cod-risk`; the API uses it at quote and order time with a 500 ms medium fallback (R27), keeps score, reasons and model version on the order, shows reasons to the buyer when a deposit is asked and to admins on flagged orders. Model card `docs/ml/cod-risk.md`, ADR 0017, `make train` |
+| Hybrid recommender (R23) | Planned | |
+| Fake-review detector (R25) | Planned | |
+| Demand forecaster (R26) | Planned | |
+
+Tests after the COD risk scorer: 846 API (checkout risk 100%), 36 ML, 161 web, e2e buy flow.
+
 ## Open decisions for the owner
 
 1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).

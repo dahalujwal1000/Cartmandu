@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: train e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -45,6 +45,9 @@ otp: ## Show the latest development codes and links (delivery codes, sign-in cod
 
 notifications: ## Show the latest order notifications the email/SMS stub "sent"
 	$(COMPOSE) logs api 2>&1 | grep -E "notification .* for order" | tail -10
+
+train: ## Train the ML models into services/ml/artifacts (then: podman compose restart ml)
+	cd $(ML_DIR) && uv run python -m training.cod_risk.train
 
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh

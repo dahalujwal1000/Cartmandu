@@ -460,7 +460,8 @@
         "already_used": "You have already used this code.",
         "first_order_only": "This code is for a first order only."
       }
-    }
+    },
+    "depositWhy": "Why a deposit (from our cash-on-delivery risk check):"
   },
   "orders": {
     "title": "My orders",
@@ -1013,7 +1014,8 @@
       "closeRefund": "Close and refund",
       "closeCancel": "Close and cancel",
       "refunded": "Order {{number}} closed: {{amount}} refunded to the buyer.",
-      "cancelled": "Order {{number}} cancelled."
+      "cancelled": "Order {{number}} cancelled.",
+      "riskReasons": "Risk check found"
     },
     "audit": {
       "title": "Audit log",
@@ -1247,6 +1249,20 @@
         "order_refunded": "Order {{number}} was refunded to the buyer.",
         "dispute_released": "Our team closed the dispute on order {{number}} in your favour."
       }
+    }
+  },
+  "risk": {
+    "reasons": {
+      "high_order_value": "High order value",
+      "many_items": "Many items in one order",
+      "distant_area": "Delivery outside the seller's area",
+      "new_account": "New account",
+      "guest_checkout": "Checking out as a guest",
+      "phone_not_verified": "Phone number not verified",
+      "few_completed_orders": "Few completed orders so far",
+      "previous_failed_deliveries": "Earlier deliveries were refused or failed",
+      "incomplete_address": "Address is missing details",
+      "late_night_order": "Placed late at night"
     }
   }
 }

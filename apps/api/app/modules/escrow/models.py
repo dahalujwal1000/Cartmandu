@@ -16,6 +16,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Identity,
     Index,
@@ -145,6 +146,9 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(
             "deposit_paisa >= 0 AND deposit_paisa <= total_paisa", name="deposit_in_range"
         ),
+        CheckConstraint(
+            "risk_score IS NULL OR (risk_score >= 0 AND risk_score <= 1)", name="risk_score_range"
+        ),
         Index("ix_orders_seller_id_status", "seller_id", "status"),
     )
 
@@ -165,6 +169,10 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Enum(RiskLevel, name="risk_level", values_callable=_enum_values)
     )
     risk_fallback: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the COD risk scorer said (ADR 0017); null for prepaid orders and fallbacks.
+    risk_score: Mapped[float | None] = mapped_column(Float)
+    risk_reasons: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    risk_model: Mapped[str | None] = mapped_column(String(80))
     ships_from_district: Mapped[str] = mapped_column(String(40))
     earliest_date: Mapped[date] = mapped_column(Date)
     latest_date: Mapped[date] = mapped_column(Date)

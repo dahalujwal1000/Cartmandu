@@ -333,7 +333,13 @@ describe("high-risk cash on delivery", () => {
     const highRisk = {
       ...quote(),
       payment_options: [
-        { method: "cod", available: true, reason: null, deposit_paisa: 21000 },
+        {
+          method: "cod",
+          available: true,
+          reason: null,
+          deposit_paisa: 21000,
+          deposit_reasons: ["previous_failed_deliveries", "high_order_value"],
+        },
         { method: "esewa", available: true, reason: null, deposit_paisa: 0 },
         { method: "khalti", available: true, reason: null, deposit_paisa: 0 },
       ],
@@ -368,6 +374,12 @@ describe("high-risk cash on delivery", () => {
           "This order needs a deposit of Rs. 210, paid online now. You pay the remaining Rs. 1,790 in cash on delivery.",
         ),
       ).toBeInTheDocument();
+      const why = within(review).getByText("Why a deposit (from our cash-on-delivery risk check):");
+      expect(
+        within(why.parentElement!)
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual(["Earlier deliveries were refused or failed", "High order value"]);
       await user.selectOptions(within(review).getByLabelText("Pay the deposit with"), "khalti");
       await user.click(within(review).getByRole("button", { name: "Place order" }));
 

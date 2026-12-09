@@ -47,6 +47,7 @@ make setup                                             # install deps and pre-co
 | --- | --- |
 | `make test-db` | Start the throwaway PostgreSQL for API integration tests |
 | `make test` | API, ML and web tests |
+| `make train` | Train the ML models (COD risk scorer) into `services/ml/artifacts/`; then `podman compose restart ml` |
 | `make e2e` | The buy-flow test in real browsers against a throwaway stack (needs `make test-db`; first run: `cd tests/e2e && npm ci && npx playwright install chromium`) |
 | `make notifications` | The latest order notifications the email/SMS stub "sent" |
 | `make lint` | ruff, mypy, eslint, prettier, tsc |
