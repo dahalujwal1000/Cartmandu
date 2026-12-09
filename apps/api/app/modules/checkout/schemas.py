@@ -129,6 +129,12 @@ class QuoteRequest(BaseModel):
 
     address_id: uuid.UUID | None = None
     address: AddressInput | None = None
+    coupon_code: str | None = Field(default=None, max_length=40, description="As typed")
+
+    @field_validator("coupon_code")
+    @classmethod
+    def _code(cls, value: str | None) -> str | None:
+        return "".join(value.split()).upper() or None if value is not None else None
 
     @model_validator(mode="after")
     def _exactly_one(self) -> Self:
@@ -155,6 +161,8 @@ class ShipmentQuote(BaseModel):
     earliest_date: date = Field(description="Kathmandu calendar date")
     latest_date: date
     cod_available: bool
+    # This shipment's share of the coupon (ADR 0015). The seller is still paid in full.
+    discount_paisa: int = 0
 
 
 PaymentMethod = Literal["cod", "esewa", "khalti"]
@@ -172,13 +180,37 @@ class PaymentOption(BaseModel):
     deposit_paisa: int = 0
 
 
+CouponReason = Literal[
+    "not_found",
+    "not_started",
+    "expired",
+    "min_order",
+    "used_up",
+    "already_used",
+    "first_order_only",
+]
+
+
+class CouponResult(BaseModel):
+    """What happened to the code the buyer typed. Totals include the discount only if applied."""
+
+    code: str
+    applied: bool
+    reason: CouponReason | None = None
+    discount_paisa: int = 0
+    # Set with reason "min_order": the items subtotal the coupon needs.
+    min_order_paisa: int | None = None
+
+
 class CheckoutQuote(BaseModel):
     address: AddressSnapshot
     shipments: list[ShipmentQuote]
     subtotal_paisa: int
     delivery_fee_paisa: int
+    discount_paisa: int = 0
     total_paisa: int
     payment_options: list[PaymentOption]
+    coupon: CouponResult | None = None
 
 
 class PlaceOrderRequest(QuoteRequest):

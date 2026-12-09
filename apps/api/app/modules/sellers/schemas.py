@@ -23,7 +23,9 @@ class SellerOrder(BaseModel):
     placed_at: datetime
     status: str
     payment_method: str
-    total_paisa: int
+    total_paisa: int = Field(
+        description="Items plus delivery: what the seller is paid on. A coupon is Cartmandu's cost"
+    )
     deliver_to_district: str
     items: list[OrderItemResponse]
     can_ship: bool

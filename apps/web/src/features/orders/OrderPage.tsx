@@ -207,6 +207,12 @@ function OrderView({ order }: { order: OrderDetail }) {
                 <dt>{t("cart.delivery")}</dt>
                 <dd>{formatNpr(order.delivery_fee_paisa, lang)}</dd>
               </div>
+              {order.discount_paisa > 0 && (
+                <div className="flex justify-between text-juniper-800">
+                  <dt>{t("orders.couponDiscount")}</dt>
+                  <dd>−{formatNpr(order.discount_paisa, lang)}</dd>
+                </div>
+              )}
               <div className="flex items-baseline justify-between border-t border-stone-200 pt-2.5 text-base font-semibold">
                 <dt>{t("cart.total")}</dt>
                 <dd className="font-display text-xl">{formatNpr(order.total_paisa, lang)}</dd>

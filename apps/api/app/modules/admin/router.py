@@ -4,7 +4,7 @@ audit row; decisions that move money take an Idempotency-Key, so a double click 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, status
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
@@ -14,6 +14,10 @@ from app.modules.admin.schemas import (
     AuditEntity,
     AuditPage,
     CloseOrder,
+    CouponChanges,
+    CouponIn,
+    CouponOut,
+    CouponPage,
     DecisionResult,
     DisputePage,
     DisputeResolution,
@@ -142,3 +146,35 @@ def audit_log(
     offset: Offset = 0,
 ) -> AuditPage:
     return service.audit_log(session, entity_type=entity_type, offset=offset)
+
+
+@router.get("/coupons", dependencies=LIMITED, summary="Coupons, newest first, with their uses")
+def list_coupons(admin: Admin, session: DbSession, offset: Offset = 0) -> CouponPage:
+    return service.list_coupons(session, offset=offset)
+
+
+@router.post(
+    "/coupons",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=LIMITED,
+    summary="Create a coupon (Cartmandu pays the discount)",
+)
+def create_coupon(body: CouponIn, admin: Admin, session: DbSession, request: Request) -> CouponOut:
+    return service.create_coupon(session, admin.id, body, request_id=request.state.request_id)
+
+
+@router.patch(
+    "/coupons/{coupon_id}",
+    dependencies=LIMITED,
+    summary="Switch a coupon off or on, or change its end date or use limit",
+)
+def update_coupon(
+    coupon_id: uuid.UUID,
+    body: CouponChanges,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+) -> CouponOut:
+    return service.update_coupon(
+        session, admin.id, coupon_id, body, request_id=request.state.request_id
+    )

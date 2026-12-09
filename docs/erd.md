@@ -71,8 +71,8 @@ erDiagram
 | --- | --- | --- |
 | `carts` | user_id FK (nullable), session_token_hash (SHA-256 of the guest cookie token) | unique(user_id), unique(session_token_hash); check exactly one owner |
 | `cart_items` | cart_id FK, offer_id FK, quantity (no stored price: always priced live) | unique(cart_id, offer_id), index(offer_id); check quantity > 0 |
-| `coupons` | code (unique), kind (`percent`/`fixed`), value, min_order_paisa, valid_from, valid_to, max_uses, used_count | unique(code) |
-| `checkouts` | number (identity from 1001), buyer_id FK, guest_token_hash (SHA-256 of the guest cart cookie), address_snapshot (jsonb), coupon_id FK (Phase 3, coupons slice), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, idempotency_key | unique(number), unique(idempotency_key), index(buyer_id), index(guest_token_hash); check total adds up |
+| `coupons` | code (unique), kind (`percent`/`fixed`), value, max_discount_paisa, min_order_paisa, valid_from, valid_to, max_uses, once_per_shopper, first_order_only, active, created_by FK (uses are counted from checkouts, ADR 0015) | unique(code); checks on value, cap and window |
+| `checkouts` | number (identity from 1001), buyer_id FK, guest_token_hash (SHA-256 of the guest cart cookie), address_snapshot (jsonb), coupon_id FK, coupon_code (ADR 0015), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, idempotency_key | unique(number), unique(idempotency_key), index(buyer_id), index(guest_token_hash); check total adds up |
 
 ### Orders, money and delivery
 

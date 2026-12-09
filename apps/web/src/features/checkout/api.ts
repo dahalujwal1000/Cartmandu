@@ -107,8 +107,9 @@ export function useDeleteAddress() {
 
 export function useQuote() {
   return useMutation({
-    mutationFn: (body: { address_id: string } | { address: AddressInput }) =>
-      withSession<CheckoutQuote>(() => api.POST("/api/v1/checkout/quote", { body })),
+    mutationFn: (
+      body: ({ address_id: string } | { address: AddressInput }) & { coupon_code?: string },
+    ) => withSession<CheckoutQuote>(() => api.POST("/api/v1/checkout/quote", { body })),
   });
 }
 

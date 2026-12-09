@@ -6,6 +6,7 @@ Other modules use this service, never the checkout repository or models.
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -16,14 +17,16 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.catalog import service as catalog_service
-from app.modules.checkout import locations, repository
+from app.modules.checkout import coupons, locations, repository
 from app.modules.checkout.deposit import cod_deposit
-from app.modules.checkout.models import Address
+from app.modules.checkout.models import Address, Coupon
+from app.modules.checkout.models import CouponKind as CouponKind  # used by admin
 from app.modules.checkout.schemas import (
     AddressInput,
     AddressResponse,
     AddressSnapshot,
     CheckoutQuote,
+    CouponResult,
     DeliveryEstimateResponse,
     DistrictList,
     LocationsResponse,
@@ -46,6 +49,8 @@ from app.modules.payments.gateways import Initiation
 from app.modules.users import service as users_service
 
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
+COUPON_CODE_PATTERN = coupons.CODE_PATTERN
+normalise_code = coupons.normalise_code
 MAX_ADDRESSES = 10
 MAX_ESTIMATE_OFFERS = 20
 MIN_LANDMARK_LENGTH = 5
@@ -232,16 +237,26 @@ def quote(
     *,
     now: datetime | None = None,
 ) -> CheckoutQuote:
-    """Price the cart for one address: one shipment per seller with its own delivery estimate.
+    """Price the cart for one address: one shipment per seller with its own delivery estimate,
+    and the coupon if one was typed. Nothing is reserved or charged."""
+    return _quote(session, shopper, request, now=now)[0]
 
-    Nothing is reserved or charged; the order itself is placed in Phase 3.
-    """
+
+def _quote(
+    session: Session,
+    shopper: cart_service.Shopper,
+    request: QuoteRequest,
+    *,
+    now: datetime | None = None,
+    lock_coupon: bool = False,
+) -> tuple[CheckoutQuote, Coupon | None]:
     address = _resolve_address(session, shopper, request)
     cart = cart_service.view(session, shopper)
     if not cart.can_checkout:
         raise CartNotReadyError()
 
-    today = (now or datetime.now(UTC)).astimezone(KATHMANDU).date()
+    moment = now or datetime.now(UTC)
+    today = moment.astimezone(KATHMANDU).date()
     shipments = []
     for group in cart.groups:
         est = locations.estimate(
@@ -273,13 +288,34 @@ def quote(
 
     subtotal = sum(s.subtotal_paisa for s in shipments)
     delivery = sum(s.delivery_fee_paisa for s in shipments)
-    return CheckoutQuote(
-        address=AddressSnapshot(**address.model_dump(), quality_flags=quality_flags(address)),
-        shipments=shipments,
-        subtotal_paisa=subtotal,
-        delivery_fee_paisa=delivery,
-        total_paisa=subtotal + delivery,
-        payment_options=_payment_options(shipments),
+    coupon: Coupon | None = None
+    result: CouponResult | None = None
+    if request.coupon_code:
+        coupon, result = _check_coupon(
+            session,
+            request.coupon_code,
+            buyer_id=shopper.user_id,
+            phone=address.phone,
+            items_subtotal=subtotal,
+            now=moment,
+            lock=lock_coupon,
+        )
+        shares = coupons.allocate(result.discount_paisa, [s.subtotal_paisa for s in shipments])
+        for shipment, share in zip(shipments, shares, strict=True):
+            shipment.discount_paisa = share
+    discount = result.discount_paisa if result else 0
+    return (
+        CheckoutQuote(
+            address=AddressSnapshot(**address.model_dump(), quality_flags=quality_flags(address)),
+            shipments=shipments,
+            subtotal_paisa=subtotal,
+            delivery_fee_paisa=delivery,
+            discount_paisa=discount,
+            total_paisa=subtotal + delivery - discount,
+            payment_options=_payment_options(shipments),
+            coupon=result,
+        ),
+        coupon if result and result.applied else None,
     )
 
 
@@ -294,7 +330,7 @@ def _deposits(shipments: Sequence[ShipmentQuote], risk: RiskLevel | None) -> lis
     settings = get_settings()
     return [
         cod_deposit(
-            s.subtotal_paisa + s.delivery_fee_paisa,
+            s.subtotal_paisa + s.delivery_fee_paisa - s.discount_paisa,
             s.delivery_fee_paisa,
             percent_bps=settings.cod_deposit_bps,
             minimum_paisa=settings.cod_deposit_min_paisa,
@@ -343,6 +379,11 @@ class IdempotencyKeyReusedError(ConflictError):
     title = "This request key was already used for a different order"
 
 
+class CouponNotApplicableError(ConflictError):
+    code = "coupon_not_applicable"
+    title = "This coupon can no longer be used on this order. Review your order again."
+
+
 class DepositMethodRequiredError(DomainError):
     code = "deposit_method_required"
     title = "This order needs a deposit. Choose eSewa or Khalti to pay it."
@@ -375,7 +416,9 @@ def place_order(
     if existing is not None:
         return _replay(session, shopper, existing)
 
-    q = quote(session, shopper, request, now=now)
+    q, coupon = _quote(session, shopper, request, now=now, lock_coupon=True)
+    if request.coupon_code and coupon is None:
+        raise CouponNotApplicableError()
     method = PaymentMethod(request.payment_method)
     option = next(o for o in q.payment_options if o.method == method.value)
     if not option.available:
@@ -415,6 +458,8 @@ def place_order(
         idempotency_key=idempotency_key,
         address=address,
         payment_method=method,
+        coupon_id=coupon.id if coupon else None,
+        coupon_code=coupon.code if coupon else None,
         orders=[
             escrow_service.NewOrder(
                 seller_id=s.seller_id,
@@ -426,6 +471,7 @@ def place_order(
                 risk_level=risk,
                 risk_fallback=fallback,
                 deposit_paisa=deposit,
+                discount_paisa=s.discount_paisa,
                 items=[
                     escrow_service.NewItem(
                         offer_id=i.offer_id,
@@ -501,3 +547,144 @@ def _response(
         if redirect
         else None,
     )
+
+
+# --- Coupons (ADR 0015) ----------------------------------------------------------------------
+
+
+class CouponNotFoundError(NotFoundError):
+    code = "coupon_not_found"
+    title = "Coupon not found"
+
+
+class CouponCodeTakenError(ConflictError):
+    code = "coupon_code_taken"
+    title = "A coupon with this code already exists"
+
+
+def _check_coupon(
+    session: Session,
+    code: str,
+    *,
+    buyer_id: uuid.UUID | None,
+    phone: str,
+    items_subtotal: int,
+    now: datetime,
+    lock: bool,
+) -> tuple[Coupon | None, CouponResult]:
+    """Whether the code applies to this shopper and cart, and the discount it gives."""
+    coupon = repository.coupon_by_code(session, code, lock=lock)
+
+    def refused(reason: str, **extra: int) -> tuple[Coupon | None, CouponResult]:
+        return coupon, CouponResult.model_validate(
+            {"code": code, "applied": False, "reason": reason, **extra}
+        )
+
+    if coupon is None or not coupon.active:
+        return refused("not_found")
+    if now < coupon.valid_from:
+        return refused("not_started")
+    if coupon.valid_to is not None and now >= coupon.valid_to:
+        return refused("expired")
+    if items_subtotal < coupon.min_order_paisa:
+        return refused("min_order", min_order_paisa=coupon.min_order_paisa)
+    if coupon.max_uses is not None or coupon.once_per_shopper:
+        uses = escrow_service.coupon_uses(session, coupon.id, buyer_id=buyer_id, phone=phone)
+        if coupon.max_uses is not None and uses.total >= coupon.max_uses:
+            return refused("used_up")
+        if coupon.once_per_shopper and uses.by_shopper > 0:
+            return refused("already_used")
+    if coupon.first_order_only and escrow_service.has_prior_order(
+        session, buyer_id=buyer_id, phone=phone
+    ):
+        return refused("first_order_only")
+    discount = coupons.discount_for(
+        coupon.kind.value, coupon.value, coupon.max_discount_paisa, items_subtotal
+    )
+    return coupon, CouponResult(code=code, applied=True, discount_paisa=discount)
+
+
+@dataclass(frozen=True)
+class CouponSpec:
+    code: str
+    kind: CouponKind
+    value: int
+    max_discount_paisa: int | None
+    min_order_paisa: int
+    valid_from: datetime
+    valid_to: datetime | None
+    max_uses: int | None
+    once_per_shopper: bool
+    first_order_only: bool
+
+
+@dataclass(frozen=True)
+class CouponView:
+    coupon: Coupon
+    uses: int
+
+
+def create_coupon(session: Session, admin_id: uuid.UUID, spec: CouponSpec) -> Coupon:
+    """Add a coupon. Does not commit: the admin service commits it with the audit row."""
+    code = coupons.normalise_code(spec.code)
+    if repository.coupon_by_code(session, code) is not None:
+        raise CouponCodeTakenError()
+    coupon = Coupon(
+        code=code,
+        kind=spec.kind,
+        value=spec.value,
+        max_discount_paisa=spec.max_discount_paisa if spec.kind is CouponKind.PERCENT else None,
+        min_order_paisa=spec.min_order_paisa,
+        valid_from=spec.valid_from,
+        valid_to=spec.valid_to,
+        max_uses=spec.max_uses,
+        once_per_shopper=spec.once_per_shopper,
+        first_order_only=spec.first_order_only,
+        created_by=admin_id,
+    )
+    try:
+        with session.begin_nested():
+            repository.add_coupon(session, coupon)
+    except IntegrityError as exc:  # the same code created at the same moment
+        raise CouponCodeTakenError() from exc
+    return coupon
+
+
+_UNSET = object()
+
+
+def update_coupon(
+    session: Session,
+    coupon_id: uuid.UUID,
+    *,
+    active: bool | None = None,
+    valid_to: datetime | object | None = _UNSET,
+    max_uses: int | object | None = _UNSET,
+) -> CouponView:
+    """Switch a coupon off or on, or change its end date or use limit. Does not commit."""
+    coupon = repository.get_coupon(session, coupon_id)
+    if coupon is None:
+        raise CouponNotFoundError()
+    if active is not None:
+        coupon.active = active
+    if valid_to is not _UNSET:
+        if isinstance(valid_to, datetime) and valid_to <= coupon.valid_from:
+            raise CouponWindowError()
+        coupon.valid_to = valid_to  # type: ignore[assignment]
+    if max_uses is not _UNSET:
+        coupon.max_uses = max_uses  # type: ignore[assignment]
+    session.flush()
+    return CouponView(
+        coupon, escrow_service.coupon_use_counts(session, [coupon.id]).get(coupon.id, 0)
+    )
+
+
+class CouponWindowError(DomainError):
+    code = "coupon_window"
+    title = "The end must be after the start"
+
+
+def list_coupons(session: Session, *, offset: int, limit: int) -> tuple[list[CouponView], int]:
+    rows, total = repository.list_coupons(session, offset=offset, limit=limit)
+    uses = escrow_service.coupon_use_counts(session, [c.id for c in rows])
+    return [CouponView(c, uses.get(c.id, 0)) for c in rows], total

@@ -63,7 +63,7 @@ def _view(session: Session, order: Order) -> SellerOrder:
         placed_at=order.created_at,
         status=order.status.value,
         payment_method=order.payment_method.value,
-        total_paisa=order.total_paisa,
+        total_paisa=order.subtotal_paisa + order.delivery_fee_paisa,  # coupons: ADR 0015
         deliver_to_district=str(order.checkout.address_snapshot.get("district", "")),
         items=[orders_service.item_response(i) for i in order.items],
         can_ship=can_ship,

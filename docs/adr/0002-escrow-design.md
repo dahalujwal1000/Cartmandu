@@ -20,7 +20,7 @@ Table `ledger_entries` (one row per leg):
 | `id` | uuid | |
 | `order_id` | uuid FK | every entry belongs to one order |
 | `posting_id` | uuid | groups the legs of one business event; legs of a posting balance |
-| `account` | enum | `buyer`, `escrow`, `seller`, `platform`, `cod_collected` |
+| `account` | enum | `buyer`, `escrow`, `seller`, `platform`, `cod_collected`, `promotion` (coupons, ADR 0015) |
 | `direction` | enum | `debit` or `credit` |
 | `amount_paisa` | bigint | `> 0`, check constraint |
 | `reason` | text | e.g. `prepaid_captured`, `escrow_released`, `refund` |
@@ -50,6 +50,9 @@ Notation: `debit A / credit B, amount` moves value from A to B.
 | COD completed (T13) | debit `buyer` / credit `cod_collected`, total - deposit; then debit `cod_collected` (total - deposit) and debit `escrow` (deposit); credit `seller` total - commission; credit `platform` commission |
 | Refund from escrow (T8, T10b, T17, T24) | debit `escrow` / credit `buyer`, held amount |
 | Refund after completion (T21, T24) | debit `seller` / credit `buyer`, seller share; debit `platform` / credit `buyer`, commission |
+
+With a coupon (ADR 0015), each release also debits `promotion` by the order's discount, so
+`total` in the release and commission is the full price before the discount.
 
 Commission is `round_half_up(total * PLATFORM_COMMISSION_BPS / 10000)` in integer paisa. The
 placeholder is 500 bps (5%) for demo data only.

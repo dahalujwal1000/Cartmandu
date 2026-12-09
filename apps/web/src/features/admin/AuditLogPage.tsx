@@ -7,14 +7,14 @@ import { formatNpr } from "../../lib/money";
 import { useAuditLog } from "./api";
 import { adminErrorKey } from "./errors";
 
-const FILTERS: (AuditEntity | null)[] = [null, "seller", "order"];
+const FILTERS: (AuditEntity | null)[] = [null, "seller", "order", "coupon"];
 
 /** Every admin decision, newest first. Rows cannot be edited or deleted (database trigger). */
 export function AuditLogPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const raw = params.get("type");
-  const entity: AuditEntity | null = raw === "seller" || raw === "order" ? raw : null;
+  const entity = FILTERS.find((f) => f !== null && f === raw) ?? null;
   const log = useAuditLog(entity);
   const items = log.data?.pages.flatMap((page) => page.items) ?? [];
 

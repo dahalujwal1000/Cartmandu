@@ -3,6 +3,7 @@ and the audit log that records each of them. Money moves only through escrow tra
 
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from sqlalchemy.orm import Session
@@ -15,6 +16,10 @@ from app.modules.admin.schemas import (
     AuditEntry,
     AuditPage,
     CaseOrder,
+    CouponChanges,
+    CouponIn,
+    CouponOut,
+    CouponPage,
     DecisionResult,
     DeliveryInfo,
     DisputeCase,
@@ -29,6 +34,7 @@ from app.modules.admin.schemas import (
     SellerPage,
 )
 from app.modules.catalog import service as catalog_service
+from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
@@ -428,6 +434,8 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
     }
 
     def label(row: AuditLog) -> str:
+        if row.entity_type == "coupon":
+            return str(row.details.get("code", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -448,3 +456,88 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
         for r in rows
     ]
     return AuditPage(items=items, total=total, next_offset=_next(offset, len(items), total))
+
+
+# --- Coupons (ADR 0015) ----------------------------------------------------------------------
+
+
+def _coupon_out(view: checkout_service.CouponView) -> CouponOut:
+    c = view.coupon
+    return CouponOut(
+        id=c.id,
+        code=c.code,
+        kind=c.kind.value,
+        value=c.value,
+        max_discount_paisa=c.max_discount_paisa,
+        min_order_paisa=c.min_order_paisa,
+        valid_from=c.valid_from,
+        valid_to=c.valid_to,
+        max_uses=c.max_uses,
+        once_per_shopper=c.once_per_shopper,
+        first_order_only=c.first_order_only,
+        active=c.active,
+        uses=view.uses,
+        created_at=c.created_at,
+    )
+
+
+def list_coupons(session: Session, *, offset: int = 0) -> CouponPage:
+    views, total = checkout_service.list_coupons(session, offset=offset, limit=PAGE_SIZE)
+    items = [_coupon_out(v) for v in views]
+    return CouponPage(items=items, total=total, next_offset=_next(offset, len(items), total))
+
+
+def create_coupon(
+    session: Session,
+    admin_id: uuid.UUID,
+    body: CouponIn,
+    *,
+    request_id: str | None,
+    now: datetime | None = None,
+) -> CouponOut:
+    spec = checkout_service.CouponSpec(
+        code=body.code,
+        kind=checkout_service.CouponKind(body.kind),
+        value=body.value,
+        max_discount_paisa=body.max_discount_paisa,
+        min_order_paisa=body.min_order_paisa,
+        valid_from=body.valid_from or now or datetime.now(UTC),
+        valid_to=body.valid_to,
+        max_uses=body.max_uses,
+        once_per_shopper=body.once_per_shopper,
+        first_order_only=body.first_order_only,
+    )
+    if spec.valid_to is not None and spec.valid_to <= spec.valid_from:
+        raise checkout_service.CouponWindowError()
+    coupon = checkout_service.create_coupon(session, admin_id, spec)
+    details = body.model_dump(mode="json", exclude={"valid_from"})
+    _record(
+        session, admin_id, "coupon_created", "coupon", coupon.id, details, request_id=request_id
+    )
+    session.commit()
+    return _coupon_out(checkout_service.CouponView(coupon, 0))
+
+
+def update_coupon(
+    session: Session,
+    admin_id: uuid.UUID,
+    coupon_id: uuid.UUID,
+    body: CouponChanges,
+    *,
+    request_id: str | None,
+) -> CouponOut:
+    sent = body.model_fields_set
+    changes: dict[str, Any] = {}
+    if "active" in sent and body.active is not None:
+        changes["active"] = body.active
+    if "valid_to" in sent:
+        changes["valid_to"] = body.valid_to
+    if "max_uses" in sent:
+        changes["max_uses"] = body.max_uses
+    view = checkout_service.update_coupon(session, coupon_id, **changes)
+    details = {"code": view.coupon.code, **body.model_dump(mode="json", include=sent)}
+    _record(
+        session, admin_id, "coupon_updated", "coupon", coupon_id, details, request_id=request_id
+    )
+    session.commit()
+    return _coupon_out(view)
