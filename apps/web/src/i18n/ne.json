@@ -1264,5 +1264,20 @@
       "incomplete_address": "ठेगानामा विवरण अपुग",
       "late_night_order": "राति अबेर राखिएको"
     }
+  },
+  "recommend": {
+    "alsoLike": "तपाईंलाई यी पनि मन पर्न सक्छन्",
+    "forYou": "तपाईंका लागि छानिएका",
+    "short": {
+      "chosen_together": "प्रायः सँगै रोजिन्छ",
+      "similar": "उस्तै सामान"
+    },
+    "reasons": {
+      "chosen_together": "{{name}} सँग प्रायः रोजिन्छ",
+      "similar": "{{name}} जस्तै",
+      "more_in_category": "{{category}} मा अरू",
+      "popular": "Cartmandu मा लोकप्रिय",
+      "new_arrival": "Cartmandu मा नयाँ"
+    }
   }
 }

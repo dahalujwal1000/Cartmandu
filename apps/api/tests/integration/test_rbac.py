@@ -34,6 +34,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/products"),
     ("GET", "/api/v1/products/{slug}"),
     ("GET", "/api/v1/products/{slug}/reviews"),  # published reviews are public
+    ("GET", "/api/v1/products/{slug}/recommendations"),  # from the product alone, no shopper
     ("GET", "/api/v1/search/suggest"),
     # Address form data and delivery estimates are shown on public product pages.
     ("GET", "/api/v1/locations"),
@@ -53,6 +54,7 @@ GUEST_ROUTES = {
     ("GET", "/api/v1/orders/{order_id}"),
     ("POST", "/api/v1/orders/{order_id}/cancel"),
     ("POST", "/api/v1/payments/{payment_id}/confirm"),
+    ("GET", "/api/v1/recommendations"),
 }
 
 

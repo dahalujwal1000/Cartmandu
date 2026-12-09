@@ -4,8 +4,17 @@ from fastapi import FastAPI, HTTPException
 
 from app import __version__
 from app.cod_risk import CodRiskFeatures, contributions, level_for, to_row, top_reasons
+from app.recommender import Hybrid, history_weights
 from app.registry import Registry, from_environment
-from app.schemas import CodRiskResponse, HealthResponse, ModelsResponse, Reason
+from app.schemas import (
+    CodRiskResponse,
+    HealthResponse,
+    ModelsResponse,
+    Reason,
+    RecommendedItem,
+    RecommendRequest,
+    RecommendResponse,
+)
 
 
 def create_app(registry: Registry | None = None) -> FastAPI:
@@ -37,6 +46,30 @@ def create_app(registry: Registry | None = None) -> FastAPI:
             level=level_for(score, th["medium"], th["high"]),
             score=round(score, 4),
             reasons=[Reason(code=c, text=t) for c, t in reasons],
+            model_version=loaded.version,
+        )
+
+    @app.post("/v1/recommend")
+    def recommend(request: RecommendRequest) -> RecommendResponse:
+        loaded = models.get("recommender")
+        if loaded is None:
+            # The API falls back to its popularity list, as on a timeout (AGENTS.md 9.5).
+            raise HTTPException(503, "model_not_loaded")
+        hybrid: Hybrid = loaded.model
+        # Products the model has never seen (added after training) are skipped, not an error.
+        known = [(hybrid.index[t.slug], t.kind) for t in request.touches if t.slug in hybrid.index]
+        exclude = [hybrid.index[s] for s in request.exclude if s in hybrid.index]
+        picks = hybrid.recommend(history_weights(known), request.k, exclude)
+        return RecommendResponse(
+            items=[
+                RecommendedItem(
+                    slug=hybrid.slugs[p.item],
+                    score=round(p.score, 4),
+                    reason=p.reason,
+                    because=hybrid.slugs[p.because],
+                )
+                for p in picks
+            ],
             model_version=loaded.version,
         )
 

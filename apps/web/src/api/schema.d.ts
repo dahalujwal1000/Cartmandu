@@ -1069,6 +1069,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{slug}/recommendations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Products that go with or are like this one (popular products if the model is off) */
+    get: operations["for_product_api_v1_products__slug__recommendations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/recommendations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Products for this shopper, from their orders, cart and recently viewed products */
+    get: operations["for_shopper_api_v1_recommendations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1245,6 +1279,15 @@ export interface components {
       total: number;
       /** Next Offset */
       next_offset: number | null;
+    };
+    /** BecauseProduct */
+    BecauseProduct: {
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
     };
     /** CancelRequest */
     CancelRequest: {
@@ -2723,6 +2766,32 @@ export interface components {
        * @enum {string}
        */
       database: "ok" | "unavailable";
+    };
+    /** Recommendation */
+    Recommendation: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "chosen_together" | "similar" | "more_in_category" | "popular" | "new_arrival";
+      /** @description The product behind an chosen_together or similar reason */
+      because?: components["schemas"]["BecauseProduct"] | null;
+    };
+    /** RecommendationList */
+    RecommendationList: {
+      /** Items */
+      items: components["schemas"]["Recommendation"][];
+      /**
+       * Fallback
+       * @description True when the recommender could not answer in time and the list is the popularity fallback
+       */
+      fallback: boolean;
+      /**
+       * Model Version
+       * @description Set when the recommender answered
+       */
+      model_version: string | null;
     };
     /** RefundResponse */
     RefundResponse: {
@@ -5420,6 +5489,72 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  for_product_api_v1_products__slug__recommendations_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecommendationList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  for_shopper_api_v1_recommendations_get: {
+    parameters: {
+      query?: {
+        /** @description Recently viewed product slugs, newest first */
+        seen?: string[];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecommendationList"];
+        };
       };
       /** @description Validation Error */
       422: {

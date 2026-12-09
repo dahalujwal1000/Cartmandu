@@ -1,0 +1,58 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { api, toApiError, type RecommendationList } from "../../api/client";
+
+const VIEWED_KEY = "cartmandu.recentlyViewed";
+const MAX_VIEWED = 20; // the API takes at most 20
+
+/** Recently viewed product slugs, newest first. Kept in this browser only; sent with requests
+ * for recommendations, never stored on the server. */
+export function recentlyViewed(): string[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(VIEWED_KEY) ?? "[]") as unknown;
+    return Array.isArray(raw)
+      ? raw.filter((s): s is string => typeof s === "string" && /^[a-z0-9-]{1,160}$/.test(s))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberViewed(slug: string): void {
+  const next = [slug, ...recentlyViewed().filter((s) => s !== slug)].slice(0, MAX_VIEWED);
+  try {
+    window.localStorage.setItem(VIEWED_KEY, JSON.stringify(next));
+  } catch {
+    // Storage full or blocked: recommendations simply use orders and the cart.
+  }
+}
+
+export function useProductRecommendations(slug: string, limit = 8) {
+  return useQuery<RecommendationList>({
+    queryKey: ["recommendations", "product", slug, limit],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/v1/products/{slug}/recommendations", {
+        params: { path: { slug }, query: { limit } },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useShopperRecommendations(enabled: boolean, limit = 8) {
+  const seen = recentlyViewed();
+  return useQuery<RecommendationList>({
+    queryKey: ["recommendations", "shopper", seen, limit],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/v1/recommendations", {
+        params: { query: { seen, limit } },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+    enabled,
+    staleTime: 60_000,
+  });
+}

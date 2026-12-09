@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -8,6 +8,8 @@ import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
 import { DistrictSelect } from "../checkout/DistrictSelect";
+import { rememberViewed, useProductRecommendations } from "../recommendations/api";
+import { RecommendationRow } from "../recommendations/RecommendationRow";
 import { RatingLine } from "../reviews/RatingLine";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
@@ -21,6 +23,11 @@ export function ProductPage() {
   const [district, setDistrict] = useDeliveryDistrict();
   const offerIds = query.data?.variants.flatMap((v) => v.offers.map((o) => o.id)) ?? [];
   const estimates = useDeliveryEstimates(district, offerIds);
+  const recommendations = useProductRecommendations(slug);
+  const found = query.isSuccess;
+  useEffect(() => {
+    if (found) rememberViewed(slug);
+  }, [found, slug]);
 
   if (query.isPending) {
     return (
@@ -201,6 +208,13 @@ export function ProductPage() {
       </div>
 
       <ReviewsSection slug={product.slug} />
+
+      <RecommendationRow
+        id="also-like-heading"
+        title={t("recommend.alsoLike")}
+        items={recommendations.data?.items ?? []}
+        here={product.slug}
+      />
     </article>
   );
 }

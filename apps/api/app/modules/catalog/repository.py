@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select, update
 from sqlalchemy.orm import Session, joinedload
@@ -99,18 +100,8 @@ def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
     return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
 
 
-def list_products(
-    session: Session,
-    *,
-    search: Sequence[Sequence[str]] = (),
-    match_all: bool = True,
-    category_ids: list[uuid.UUID] | None,
-    min_price: int | None,
-    max_price: int | None,
-    sort: ProductSort,
-    offset: int,
-    limit: int,
-) -> list[ProductRow]:
+def _product_rows() -> tuple[Select[Any], Any]:
+    """Live products with their offer stats: the rows behind every product card."""
     stats = _offer_stats().subquery()
     query = (
         select(
@@ -123,6 +114,30 @@ def list_products(
         .outerjoin(stats, stats.c.product_id == Product.id)
         .where(Product.deleted_at.is_(None))
     )
+    return query, stats
+
+
+def products_by_slugs(session: Session, slugs: Sequence[str]) -> list[ProductRow]:
+    if not slugs:
+        return []
+    query, _ = _product_rows()
+    rows = session.execute(query.where(Product.slug.in_(list(slugs)))).all()
+    return [ProductRow(*row) for row in rows]
+
+
+def list_products(
+    session: Session,
+    *,
+    search: Sequence[Sequence[str]] = (),
+    match_all: bool = True,
+    category_ids: list[uuid.UUID] | None,
+    min_price: int | None,
+    max_price: int | None,
+    sort: ProductSort,
+    offset: int,
+    limit: int,
+) -> list[ProductRow]:
+    query, stats = _product_rows()
     relevance: ColumnElement[float] = literal(0.0)
     if search:
         matches = [_token_match(terms) for terms in search]

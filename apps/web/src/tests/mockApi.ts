@@ -46,6 +46,7 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/cart": () => json(EMPTY_CART),
     "GET /api/v1/locations": () => json(LOCATIONS),
     "GET /api/v1/notifications/unread": () => json({ unread: 0 }),
+    "GET /api/v1/recommendations": () => json({ items: [], fallback: false, model_version: null }),
     ...routes,
   };
   const requests: Request[] = [];

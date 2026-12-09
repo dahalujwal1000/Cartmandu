@@ -112,6 +112,24 @@ def _counts_as_sale() -> ColumnElement[bool]:
     return and_(Order.completed_at.is_not(None), Order.status != OrderStatus.REFUNDED)
 
 
+def units_ordered(session: Session, since: datetime, limit: int) -> list[tuple[str, int]]:
+    """(product slug, units) most ordered since `since`, leaving out cancelled and refunded
+    orders: what "popular" means for recommendations."""
+    units = func.sum(OrderItem.quantity)
+    rows = session.execute(
+        select(OrderItem.product_slug, units)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(
+            Order.created_at >= since,
+            Order.status.not_in((OrderStatus.CANCELLED, OrderStatus.REFUNDED)),
+        )
+        .group_by(OrderItem.product_slug)
+        .order_by(units.desc(), OrderItem.product_slug)
+        .limit(limit)
+    ).all()
+    return [(slug, int(n)) for slug, n in rows]
+
+
 def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:
     rows = session.execute(
         select(Order.status, func.count())
