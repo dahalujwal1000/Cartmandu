@@ -335,3 +335,9 @@ def set_seller_status(
 
 def full_names(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
     return repository.names(session, list(set(user_ids)))
+
+
+def joined_at(session: Session, user_id: uuid.UUID) -> datetime | None:
+    """When the account was made (the fake-review detector weighs new accounts)."""
+    user = session.get(User, user_id)
+    return user.created_at if user is not None else None

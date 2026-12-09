@@ -6,6 +6,7 @@ from app import __version__
 from app.cod_risk import CodRiskFeatures, contributions, level_for, to_row, top_reasons
 from app.recommender import Hybrid, history_weights
 from app.registry import Registry, from_environment
+from app.review_fraud import FLAGS, ReviewFacts, ReviewFraudModel
 from app.schemas import (
     CodRiskResponse,
     HealthResponse,
@@ -14,6 +15,8 @@ from app.schemas import (
     RecommendedItem,
     RecommendRequest,
     RecommendResponse,
+    ReviewFlag,
+    ReviewFraudResponse,
 )
 
 
@@ -70,6 +73,21 @@ def create_app(registry: Registry | None = None) -> FastAPI:
                 )
                 for p in picks
             ],
+            model_version=loaded.version,
+        )
+
+    @app.post("/v1/review-fraud")
+    def review_fraud(facts: ReviewFacts) -> ReviewFraudResponse:
+        loaded = models.get("review_fraud")
+        if loaded is None:
+            # The API leaves the review published and checks it again later (AGENTS.md 9.5).
+            raise HTTPException(503, "model_not_loaded")
+        detector: ReviewFraudModel = loaded.model
+        scored = detector.explain(facts)
+        return ReviewFraudResponse(
+            score=round(scored.score, 4),
+            flagged=scored.flagged,
+            flags=[ReviewFlag(code=c, text=FLAGS[c]) for c in scored.flags],
             model_version=loaded.version,
         )
 

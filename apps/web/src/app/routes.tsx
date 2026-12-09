@@ -11,6 +11,7 @@ import { CouponsPage } from "../features/admin/CouponsPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { DisputesPage } from "../features/admin/DisputesPage";
 import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
+import { HeldReviewsPage } from "../features/admin/HeldReviewsPage";
 import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
@@ -116,6 +117,7 @@ export const routes: RouteObject[] = [
           { path: "sellers", element: <SellersPage /> },
           { path: "disputes", element: <DisputesPage /> },
           { path: "flagged", element: <FlaggedOrdersPage /> },
+          { path: "reviews", element: <HeldReviewsPage /> },
           { path: "coupons", element: <CouponsPage /> },
           { path: "audit", element: <AuditLogPage /> },
         ],

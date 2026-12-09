@@ -172,6 +172,13 @@ def _summary(row: repository.ProductRow) -> ProductSummary:
     )
 
 
+def product_names(
+    session: Session, product_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[str, str]]:
+    """(slug, English name) per product id, deleted products included (for admin screens)."""
+    return repository.product_names(session, product_ids)
+
+
 def summaries_by_slugs(session: Session, slugs: Sequence[str]) -> dict[str, ProductSummary]:
     """Product cards for the live products among `slugs` (deleted or unknown ones are left out)."""
     return {row.product.slug: _summary(row) for row in repository.products_by_slugs(session, slugs)}

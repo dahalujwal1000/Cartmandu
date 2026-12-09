@@ -2417,7 +2417,8 @@
                   "enum": [
                     "seller",
                     "order",
-                    "coupon"
+                    "coupon",
+                    "review"
                   ],
                   "type": "string"
                 },
@@ -2585,6 +2586,104 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CouponOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reviews the fake-review detector held, longest waiting first",
+        "operationId": "list_held_reviews_api_v1_admin_reviews_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldReviewPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/{review_id}/decision": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publish a held review or remove it from the shop",
+        "operationId": "decide_review_api_v1_admin_reviews__review_id__decision_post",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDecisionResult"
                 }
               }
             }
@@ -3583,6 +3682,11 @@
           "flagged_orders": {
             "type": "integer",
             "title": "Flagged Orders"
+          },
+          "held_reviews": {
+            "type": "integer",
+            "title": "Held Reviews",
+            "default": 0
           }
         },
         "type": "object",
@@ -5202,6 +5306,139 @@
           "environment"
         ],
         "title": "HealthResponse"
+      },
+      "HeldReviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "fraud_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraud Score",
+            "description": "The detector's score, 0 to 1"
+          },
+          "flags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "new_account",
+                "burst_posting",
+                "rating_far_from_average",
+                "duplicate_text",
+                "right_after_delivery",
+                "one_seller_reviewer",
+                "wording_like_fakes"
+              ]
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_slug",
+          "product_name",
+          "author_name",
+          "rating",
+          "title",
+          "body",
+          "fraud_score",
+          "flags",
+          "created_at",
+          "edited_at"
+        ],
+        "title": "HeldReviewOut"
+      },
+      "HeldReviewPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HeldReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "HeldReviewPage"
       },
       "HelpfulOut": {
         "properties": {
@@ -7514,6 +7751,59 @@
         "type": "object",
         "title": "ReviewChanges"
       },
+      "ReviewDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "remove"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Required to remove a review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewDecisionIn"
+      },
+      "ReviewDecisionResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "hidden"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "ReviewDecisionResult"
+      },
       "ReviewIn": {
         "properties": {
           "rating": {
@@ -7604,6 +7894,17 @@
               }
             ],
             "title": "Edited At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "held",
+              "hidden"
+            ],
+            "title": "Status",
+            "description": "Lists show published reviews only; the author also sees held (being checked by an admin) and hidden (removed by an admin)",
+            "default": "published"
           }
         },
         "type": "object",

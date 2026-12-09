@@ -39,3 +39,21 @@ def recommender(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     data = rec_load(ShopperRules(shoppers=800))
     out = rec_train.run(data, root, (0.0, 0.5, 1.0), (5.0,), (1, 2))
     return {**out, "root": root, "dataset": data}
+
+
+@pytest.fixture(scope="session")
+def review_fraud(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    """A small fake-review detector over the real catalogue, in its own folder."""
+    from training.review_fraud import train as rf_train
+    from training.review_fraud.data import load as rf_load
+    from training.synthetic.reviews import ReviewRules
+
+    root = tmp_path_factory.mktemp("ml-rf")
+    (root / "artifacts").mkdir()
+    data = rf_load(
+        ReviewRules(
+            genuine_reviewers=1_500, genuine_reviews=3_000, promo_campaigns=30, attack_campaigns=10
+        )
+    )
+    out = rf_train.run(data, root, (1.0,), (1, 2))
+    return {**out, "root": root, "dataset": data}

@@ -134,4 +134,6 @@ export type CaseOrder = Pick<
 export type DisputeCase = components["schemas"]["DisputeCase"];
 export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
 export type AuditEntry = components["schemas"]["AuditEntry"];
-export type AuditEntity = "seller" | "order" | "coupon";
+export type AuditEntity = "seller" | "order" | "coupon" | "review";
+export type HeldReview = components["schemas"]["HeldReviewOut"];
+export type ReviewFlagCode = HeldReview["flags"][number];

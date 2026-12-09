@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
-from app.jobs import payment_sweep
+from app.jobs import payment_sweep, review_check
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
@@ -66,10 +66,15 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Tests drive the sweep directly; everywhere else it runs in the background (T6).
-        sweeping = settings.payment_sweep_seconds > 0 and settings.app_env != "test"
-        stop = payment_sweep.start_background(settings.payment_sweep_seconds) if sweeping else None
+        background = settings.app_env != "test"
+        stops = []
+        if background and settings.payment_sweep_seconds > 0:
+            stops.append(payment_sweep.start_background(settings.payment_sweep_seconds))
+        if background and settings.review_check_seconds > 0:
+            # Fake-review checks run after publishing, never in the request (AGENTS.md 9.5).
+            stops.append(review_check.start_background(settings.review_check_seconds))
         yield
-        if stop is not None:
+        for stop in stops:
             stop.set()
 
     app = FastAPI(

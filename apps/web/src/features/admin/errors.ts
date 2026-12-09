@@ -9,6 +9,8 @@ const ADMIN_CODES: Record<string, string> = {
   cash_not_confirmed: "admin.errors.cashNotConfirmed",
   order_not_found: "admin.errors.orderGone",
   validation_error: "admin.errors.validation",
+  review_not_held: "admin.reviews.errors.notHeld",
+  review_not_found: "admin.reviews.errors.notFound",
   coupon_code_taken: "admin.coupons.errors.taken",
   coupon_window: "admin.coupons.errors.window",
   coupon_not_found: "admin.coupons.errors.notFound",

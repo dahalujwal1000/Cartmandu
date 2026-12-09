@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.recommender import ReasonCode
+from app.review_fraud import FlagCode
 
 
 class HealthResponse(BaseModel):
@@ -54,4 +55,16 @@ class RecommendedItem(BaseModel):
 
 class RecommendResponse(BaseModel):
     items: list[RecommendedItem]
+    model_version: str
+
+
+class ReviewFlag(BaseModel):
+    code: FlagCode
+    text: str
+
+
+class ReviewFraudResponse(BaseModel):
+    score: float
+    flagged: bool  # hold the review for an admin
+    flags: list[ReviewFlag]  # why, when flagged; empty otherwise
     model_version: str

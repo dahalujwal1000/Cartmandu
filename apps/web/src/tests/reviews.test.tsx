@@ -259,6 +259,23 @@ describe("product reviews", () => {
     expect(await screen.findByRole("button", { name: "Write a review" })).toBeVisible();
   });
 
+  it("tells the author their review is held for a check", async () => {
+    mockApi({
+      ...BASE,
+      ...signedInBuyer(),
+      "GET /api/v1/products/kettle-1/reviews": () => json(EMPTY),
+      "GET /api/v1/products/kettle-1/reviews/mine": () =>
+        json({
+          can_review: false,
+          review: review("r9", 5, { status: "held" }),
+          helpful_review_ids: [],
+        }),
+    });
+
+    renderApp("/products/kettle-1");
+    expect(await screen.findByText(/automatic check has held this review/)).toBeVisible();
+  });
+
   it("explains a refused review", async () => {
     mockApi({
       ...BASE,

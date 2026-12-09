@@ -8,11 +8,12 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_val
 
 from app.modules.checkout import service as checkout_service
 from app.modules.orders.schemas import OrderItemResponse
+from app.modules.reviews import service as reviews_service
 
 VerificationStatus = Literal["pending", "verified", "rejected"]
 DisputeOrigin = Literal["at_door", "after_completion", "return_contested", "other"]
 ReviewFlag = Literal["failed_delivery", "out_of_attempts", "high_cod_risk"]
-AuditEntity = Literal["seller", "order", "coupon"]
+AuditEntity = Literal["seller", "order", "coupon", "review"]
 REASON_MIN = 5
 REASON_MAX = 500
 
@@ -27,6 +28,7 @@ class AdminOverview(BaseModel):
     pending_sellers: int
     disputes: int
     flagged_orders: int
+    held_reviews: int = 0
 
 
 # --- Sellers ---------------------------------------------------------------------------------
@@ -266,3 +268,43 @@ class CouponPage(BaseModel):
     items: list[CouponOut]
     total: int
     next_offset: int | None
+
+
+# --- Held reviews (ADR 0019) -----------------------------------------------------------------
+
+
+class HeldReviewOut(BaseModel):
+    id: uuid.UUID
+    product_slug: str
+    product_name: str
+    author_name: str
+    rating: int
+    title: str | None
+    body: str
+    fraud_score: float | None = Field(description="The detector's score, 0 to 1")
+    flags: list[reviews_service.ReviewFlagCode]
+    created_at: datetime
+    edited_at: datetime | None
+
+
+class HeldReviewPage(BaseModel):
+    items: list[HeldReviewOut]
+    total: int
+    next_offset: int | None
+
+
+class ReviewDecisionIn(BaseModel):
+    decision: Literal["publish", "remove"]
+    reason: str | None = Field(
+        default=None, max_length=REASON_MAX, description="Required to remove a review"
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def _trim(cls, value: str | None) -> str | None:
+        return _trimmed(value)
+
+
+class ReviewDecisionResult(BaseModel):
+    id: uuid.UUID
+    status: Literal["published", "hidden"]

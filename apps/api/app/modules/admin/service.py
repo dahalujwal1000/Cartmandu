@@ -27,6 +27,9 @@ from app.modules.admin.schemas import (
     DisputePage,
     FlaggedOrder,
     FlaggedPage,
+    HeldReviewOut,
+    HeldReviewPage,
+    ReviewDecisionResult,
     ReviewFlag,
     SellerApplication,
     SellerCounts,
@@ -39,6 +42,7 @@ from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
 from app.modules.orders import service as orders_service
+from app.modules.reviews import service as reviews_service
 from app.modules.users import service as users_service
 from app.modules.users.service import SellerVerificationStatus
 
@@ -109,7 +113,12 @@ def _record(
 def overview(session: Session) -> AdminOverview:
     disputes, flagged = escrow_service.admin_queue_counts(session)
     pending = users_service.seller_status_counts(session)[V.PENDING]
-    return AdminOverview(pending_sellers=pending, disputes=disputes, flagged_orders=flagged)
+    return AdminOverview(
+        pending_sellers=pending,
+        disputes=disputes,
+        flagged_orders=flagged,
+        held_reviews=reviews_service.held_count(session),
+    )
 
 
 # --- Sellers ---------------------------------------------------------------------------------
@@ -438,6 +447,8 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
     def label(row: AuditLog) -> str:
         if row.entity_type == "coupon":
             return str(row.details.get("code", ""))
+        if row.entity_type == "review":
+            return str(row.details.get("product", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -543,3 +554,64 @@ def update_coupon(
     )
     session.commit()
     return _coupon_out(view)
+
+
+# --- Held reviews (ADR 0019) -----------------------------------------------------------------
+
+
+def list_held_reviews(session: Session, *, offset: int = 0) -> HeldReviewPage:
+    rows, total = reviews_service.held_reviews(session, limit=PAGE_SIZE, offset=offset)
+    return HeldReviewPage(
+        items=[
+            HeldReviewOut(
+                id=r.id,
+                product_slug=r.product_slug,
+                product_name=r.product_name,
+                author_name=r.author_name,
+                rating=r.rating,
+                title=r.title,
+                body=r.body,
+                fraud_score=r.fraud_score,
+                flags=list(r.flags),  # codes were checked when stored
+                created_at=r.created_at,
+                edited_at=r.edited_at,
+            )
+            for r in rows
+        ],
+        total=total,
+        next_offset=_next(offset, len(rows), total),
+    )
+
+
+def decide_review(
+    session: Session,
+    admin_id: uuid.UUID,
+    review_id: uuid.UUID,
+    decision: Literal["publish", "remove"],
+    *,
+    reason: str | None,
+    request_id: str | None = None,
+) -> ReviewDecisionResult:
+    """Publish a held review, or remove it from the shop (it stays in the database). Removing
+    needs a reason, kept in the audit log."""
+    if decision == "remove" and not reason:
+        raise ReasonRequiredError()
+    review = reviews_service.moderate(session, review_id, decision, now=datetime.now(UTC))
+    product = catalog_service.product_names(session, [review.product_id]).get(review.product_id)
+    _record(
+        session,
+        admin_id,
+        f"review_{decision}",
+        "review",
+        review_id,
+        {
+            "reason": reason,
+            "product": product[1] if product else "",
+            "fraud_score": review.fraud_score,
+            "flags": review.fraud_flags or [],
+            "model": review.fraud_model,
+        },
+        request_id=request_id,
+    )
+    session.commit()
+    return ReviewDecisionResult(id=review.id, status=review.status.value)

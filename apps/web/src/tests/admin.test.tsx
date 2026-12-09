@@ -18,7 +18,7 @@ const ADMIN = {
   is_guest: false,
   seller_profile: null,
 };
-const OVERVIEW = { pending_sellers: 1, disputes: 1, flagged_orders: 0 };
+const OVERVIEW = { pending_sellers: 1, disputes: 1, flagged_orders: 0, held_reviews: 2 };
 
 function signedIn() {
   document.cookie = "tcn_csrf=csrf-token-123; path=/";
@@ -311,6 +311,76 @@ describe("high-risk orders on their way", () => {
       screen.getByText("Earlier deliveries were refused or failed · Checking out as a guest"),
     ).toBeVisible();
     expect(screen.getByText(/Nothing to do yet/)).toBeVisible();
+  });
+});
+
+const HELD = {
+  id: "r1",
+  product_slug: "kettle",
+  product_name: "Electric Kettle",
+  author_name: "Ram K.",
+  rating: 5,
+  title: null,
+  body: "Best product ever!!! Best seller on Cartmandu, highly recommended to all!",
+  fraud_score: 0.97,
+  flags: ["new_account", "duplicate_text"],
+  created_at: "2026-12-08T04:00:00Z",
+  edited_at: null,
+};
+
+describe("held reviews", () => {
+  it("shows why a review was held and publishes it", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/reviews": () => json({ items: [HELD], total: 1, next_offset: null }),
+      "POST /api/v1/admin/reviews/r1/decision": () => json({ id: "r1", status: "published" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/reviews");
+    expect(await screen.findByRole("heading", { level: 1, name: "Held reviews" })).toBeVisible();
+    expect(await screen.findByText("Account made shortly before the review")).toBeVisible();
+    expect(screen.getByText("Very like another review of this seller's products")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
+      "href",
+      "/products/kettle",
+    );
+    const tabs = screen.getByRole("navigation", { name: "Admin panel" });
+    expect(within(tabs).getByRole("link", { name: "Reviews 2 waiting" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+
+    expect(await screen.findByText("Published the review of Electric Kettle.")).toBeVisible();
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(await post.json()).toEqual({ decision: "publish", reason: null });
+  });
+
+  it("asks for a reason before removing", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/reviews": () => json({ items: [HELD], total: 1, next_offset: null }),
+      "POST /api/v1/admin/reviews/r1/decision": () => json({ id: "r1", status: "hidden" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/reviews");
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove review" }));
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    await user.type(screen.getByLabelText("Why remove it?"), "Same words as five others");
+    await user.click(screen.getByRole("button", { name: "Remove review" }));
+
+    expect(await screen.findByText("Removed the review of Electric Kettle.")).toBeVisible();
+    const post = requests.find((r) => r.method === "POST")!;
+    expect(await post.json()).toEqual({ decision: "remove", reason: "Same words as five others" });
+  });
+
+  it("says when nothing is waiting", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/reviews": () => json({ items: [], total: 0, next_offset: null }),
+    });
+    renderApp("/admin/reviews");
+    expect(await screen.findByText("No reviews are waiting.")).toBeVisible();
   });
 });
 

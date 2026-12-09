@@ -307,6 +307,26 @@ def has_completed_item(
     return found is not None
 
 
+def latest_completed_item(
+    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
+) -> tuple[uuid.UUID, datetime | None] | None:
+    """(seller, completed at) of the buyer's latest completed order holding one of the offers."""
+    if not offer_ids:
+        return None
+    row = session.execute(
+        select(Order.seller_id, Order.completed_at)
+        .join(OrderItem, OrderItem.order_id == Order.id)
+        .where(
+            Order.buyer_id == buyer_id,
+            Order.status == OrderStatus.COMPLETED,
+            OrderItem.offer_id.in_(offer_ids),
+        )
+        .order_by(Order.completed_at.desc().nulls_last())
+        .limit(1)
+    ).first()
+    return (row[0], row[1]) if row is not None else None
+
+
 def _live_checkout() -> ColumnElement[bool]:
     """The checkout has an order that was not cancelled before payment."""
     return exists(

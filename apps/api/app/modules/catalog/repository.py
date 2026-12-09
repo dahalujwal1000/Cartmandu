@@ -117,6 +117,15 @@ def _product_rows() -> tuple[Select[Any], Any]:
     return query, stats
 
 
+def product_names(session: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(Product.id, Product.slug, Product.name_en).where(Product.id.in_(list(ids)))
+    ).all()
+    return {pid: (slug, name) for pid, slug, name in rows}
+
+
 def products_by_slugs(session: Session, slugs: Sequence[str]) -> list[ProductRow]:
     if not slugs:
         return []
