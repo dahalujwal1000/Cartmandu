@@ -139,6 +139,13 @@ export function useDecideReview() {
   });
 }
 
+export function useModels() {
+  return useQuery({
+    queryKey: [...adminKey, "models"],
+    queryFn: () => withSession(() => api.GET("/api/v1/admin/models")),
+  });
+}
+
 export function useAuditLog(entity: AuditEntity | null) {
   return useInfiniteQuery({
     queryKey: [...adminKey, "audit", entity],

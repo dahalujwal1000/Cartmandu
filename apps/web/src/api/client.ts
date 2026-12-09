@@ -136,4 +136,6 @@ export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
 export type AuditEntry = components["schemas"]["AuditEntry"];
 export type AuditEntity = "seller" | "order" | "coupon" | "review";
 export type HeldReview = components["schemas"]["HeldReviewOut"];
+export type RestockItem = components["schemas"]["RestockItem"];
+export type ModelMetrics = components["schemas"]["ModelMetrics"];
 export type ReviewFlagCode = HeldReview["flags"][number];

@@ -964,6 +964,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The ML models in use and their test metrics against their baselines */
+    get: operations["models_api_v1_admin_models_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{slug}/reviews": {
     parameters: {
       query?: never;
@@ -1129,6 +1146,23 @@ export interface paths {
     };
     /** Products for this shopper, from their orders, cart and recently viewed products */
     get: operations["for_shopper_api_v1_recommendations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/restock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My listings with forecast demand and restock suggestions, most urgent first */
+    get: operations["restock_api_v1_seller_restock_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2145,6 +2179,46 @@ export interface components {
        */
       remember: boolean;
     };
+    /** ModelMetrics */
+    ModelMetrics: {
+      /** Name */
+      name: string;
+      /** Version */
+      version: string;
+      /** Trained At */
+      trained_at: string;
+      /** Run Id */
+      run_id: string | null;
+      /**
+       * Label
+       * @description The synthetic-data label, when it applies
+       */
+      label: string | null;
+      /**
+       * Test
+       * @description The model's metrics on its test split
+       */
+      test: {
+        [key: string]: number;
+      };
+      /**
+       * Baseline Test
+       * @description Its baseline's, on the same split
+       */
+      baseline_test: {
+        [key: string]: number;
+      };
+    };
+    /** ModelsOverview */
+    ModelsOverview: {
+      /**
+       * Available
+       * @description False when the ML service could not be reached
+       */
+      available: boolean;
+      /** Models */
+      models: components["schemas"]["ModelMetrics"][];
+    };
     /** MyReviewState */
     MyReviewState: {
       /**
@@ -2921,6 +2995,73 @@ export interface components {
       /** Pan Vat Number */
       pan_vat_number?: string | null;
     };
+    /** RestockItem */
+    RestockItem: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Stock */
+      stock: number;
+      /**
+       * Sold Last 7 Days
+       * @description Units ordered in the last 7 full days
+       */
+      sold_last_7_days: number;
+      /**
+       * Forecast Units
+       * @description Expected units over the next horizon_days; null before the first forecast
+       */
+      forecast_units: number | null;
+      /**
+       * Days Of Cover
+       * @description Days the stock lasts at the forecast rate
+       */
+      days_of_cover: number | null;
+      /**
+       * Restock Needed
+       * @description Stock is below the reorder point of a forecast from the latest run; never true for a forecast left over from an earlier run (AGENTS.md 9.5)
+       */
+      restock_needed: boolean;
+      /**
+       * Suggested Quantity
+       * @description Units to order now; 0 unless restock_needed
+       */
+      suggested_quantity: number;
+      /** Computed At */
+      computed_at: string | null;
+      /**
+       * Stale
+       * @description The forecast is from an earlier run: shown, but no alert
+       */
+      stale: boolean;
+    };
+    /** RestockPage */
+    RestockPage: {
+      /** Items */
+      items: components["schemas"]["RestockItem"][];
+      /** Alerts */
+      alerts: number;
+      /** Horizon Days */
+      horizon_days: number;
+      /** Lead Time Days */
+      lead_time_days: number;
+      /**
+       * Last Run
+       * @description When the newest forecast shown was made
+       */
+      last_run: string | null;
+      /** Model Version */
+      model_version: string | null;
+    };
     /** ReviewChanges */
     ReviewChanges: {
       /** Rating */
@@ -3191,6 +3332,12 @@ export interface components {
       listings: components["schemas"]["ListingCounts"];
       /** Low Stock */
       low_stock: components["schemas"]["SellerListing"][];
+      /**
+       * Restock Alerts
+       * @description Listings the demand forecaster says to restock now
+       * @default 0
+       */
+      restock_alerts: number;
     };
     /** SellerDecision */
     SellerDecision: {
@@ -5363,6 +5510,26 @@ export interface operations {
       };
     };
   };
+  models_api_v1_admin_models_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelsOverview"];
+        };
+      };
+    };
+  };
   list_reviews_api_v1_products__slug__reviews_get: {
     parameters: {
       query?: {
@@ -5752,6 +5919,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  restock_api_v1_seller_restock_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RestockPage"];
         };
       };
     };

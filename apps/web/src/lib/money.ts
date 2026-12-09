@@ -23,6 +23,16 @@ export function formatNumber(value: number, language: string = "en"): string {
   return COUNT_FORMATTERS[language.startsWith("ne") ? "ne" : "en"].format(value);
 }
 
+const METRIC_FORMATTERS = {
+  en: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }),
+  ne: new Intl.NumberFormat("ne-NP", { maximumFractionDigits: 3, numberingSystem: "deva" }),
+};
+
+/** A model metric such as 0.858, to three decimals, in the reader's digits. */
+export function formatMetric(value: number, language: string = "en"): string {
+  return METRIC_FORMATTERS[language.startsWith("ne") ? "ne" : "en"].format(value);
+}
+
 /** Savings smaller than this are noise, not a deal, so they are not shown as a discount. */
 export const MIN_DISCOUNT_PERCENT = 5;
 

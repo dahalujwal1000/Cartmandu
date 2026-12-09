@@ -1,0 +1,382 @@
+{
+  "model": "forecast",
+  "version": "1.0.0",
+  "seed": 42,
+  "label": "synthetic data: shows the method works, not real-world accuracy",
+  "horizon_days": 14,
+  "evaluation": "forecasts from an origin every 7 days in the window, each for the next 14 days from sales before the origin; MAE and RMSE in units per product-day",
+  "synthetic": {
+    "source": "own catalogue (data sources 6 and 8) with synthetic daily sales from training/synthetic/sales.py (docs/ml/synthetic-sales.md)",
+    "products": 695,
+    "days": {
+      "first": "2025-01-01",
+      "last": "2026-12-31",
+      "validation_from": "2026-05-26",
+      "test_from": "2026-09-13"
+    },
+    "split": "calendar days 70/15/15",
+    "holt_winters": {
+      "chosen": {
+        "alpha": 0.01,
+        "beta": 0.05,
+        "gamma": 0.02
+      },
+      "damping": 0.9,
+      "tried": 72
+    },
+    "forest": {
+      "chosen": {
+        "log_target": true,
+        "min_samples_leaf": 100
+      },
+      "tried": [
+        {
+          "log_target": false,
+          "min_samples_leaf": 20,
+          "validation_mae": 1.182
+        },
+        {
+          "log_target": false,
+          "min_samples_leaf": 50,
+          "validation_mae": 1.1791
+        },
+        {
+          "log_target": false,
+          "min_samples_leaf": 100,
+          "validation_mae": 1.178
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 20,
+          "validation_mae": 1.1181
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 50,
+          "validation_mae": 1.1175
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 100,
+          "validation_mae": 1.1169
+        }
+      ],
+      "correction": 1.3379,
+      "top_features": {
+        "log_scale": 0.1945,
+        "year_sin": 0.1571,
+        "year_cos": 0.0767,
+        "weekday_mean": 0.0583,
+        "weekday_5": 0.0568,
+        "mean_7": 0.0517,
+        "days_ahead": 0.0378,
+        "lag_1": 0.0308
+      }
+    },
+    "validation": {
+      "seasonal_naive": {
+        "mae": 1.4986,
+        "rmse": 3.1337,
+        "mae_week_1": 1.4937,
+        "mae_week_2": 1.5034,
+        "relative_mae": 1.0383,
+        "bias": -0.0193,
+        "mean_units": 1.4433,
+        "forecasts": 136220
+      },
+      "holt_winters": {
+        "mae": 1.1651,
+        "rmse": 2.2777,
+        "mae_week_1": 1.1588,
+        "mae_week_2": 1.1715,
+        "relative_mae": 0.8073,
+        "bias": -0.0348,
+        "mean_units": 1.4433,
+        "forecasts": 136220
+      },
+      "forest": {
+        "mae": 1.1169
+      },
+      "forest_corrected": {
+        "mae": 1.1746,
+        "rmse": 2.2979,
+        "mae_week_1": 1.168,
+        "mae_week_2": 1.1812,
+        "relative_mae": 0.8139,
+        "bias": 0.0,
+        "mean_units": 1.4433,
+        "forecasts": 136220
+      }
+    },
+    "test": {
+      "seasonal_naive": {
+        "mae": 1.9174,
+        "rmse": 4.4025,
+        "mae_week_1": 1.9164,
+        "mae_week_2": 1.9184,
+        "relative_mae": 1.0049,
+        "bias": 0.0487,
+        "mean_units": 1.9081,
+        "forecasts": 136220
+      },
+      "holt_winters": {
+        "mae": 1.49,
+        "rmse": 3.3382,
+        "mae_week_1": 1.4974,
+        "mae_week_2": 1.4825,
+        "relative_mae": 0.7809,
+        "bias": -0.0948,
+        "mean_units": 1.9081,
+        "forecasts": 136220
+      },
+      "forest": {
+        "mae": 1.421,
+        "rmse": 3.269,
+        "mae_week_1": 1.4331,
+        "mae_week_2": 1.4088,
+        "relative_mae": 0.7447,
+        "bias": -0.3049,
+        "mean_units": 1.9081,
+        "forecasts": 136220
+      },
+      "forest_corrected": {
+        "mae": 1.5522,
+        "rmse": 3.3869,
+        "mae_week_1": 1.5658,
+        "mae_week_2": 1.5387,
+        "relative_mae": 0.8135,
+        "bias": 0.2368,
+        "mean_units": 1.9081,
+        "forecasts": 136220
+      }
+    },
+    "served_choice": "holt_winters",
+    "rules": {
+      "start": "2025-01-01",
+      "days": 730,
+      "base_median": 0.8,
+      "base_spread": 1.0,
+      "weekday": [
+        0.95,
+        0.95,
+        0.95,
+        1.0,
+        1.1,
+        1.25,
+        1.0
+      ],
+      "festival_peak_day": 285,
+      "festival_drift_days": -11,
+      "festival_width_days": 14.0,
+      "trend_spread": 0.3,
+      "promo_chance": 0.015,
+      "promo_lift": [
+        1.0,
+        2.0
+      ],
+      "new_share": 0.1,
+      "dispersion": 2.0,
+      "festival_lift": {
+        "Women's Fashion": 1.6,
+        "Men's Fashion": 1.6,
+        "Electronic Devices": 1.4,
+        "Electronic Accessories": 1.0,
+        "TV & Home Appliances": 1.2,
+        "Watches, Bags & Jewellery": 1.2,
+        "Nepali Handicrafts": 1.0,
+        "Home & Lifestyle": 0.8,
+        "Babies & Toys": 0.8,
+        "Health & Beauty": 0.6,
+        "Groceries & Pets": 0.5,
+        "Sports & Outdoor": 0.4,
+        "Books & Stationery": 0.3,
+        "Automotive & Motorbike": 0.5
+      }
+    }
+  },
+  "retail": {
+    "source": "UCI Online Retail II (data source row 4, CC BY 4.0; Chen 2019): daily units of the 300 best-selling products, cancellations and non-product lines removed",
+    "products": 300,
+    "days": {
+      "first": "2009-12-01",
+      "last": "2011-12-09",
+      "validation_from": "2011-05-02",
+      "test_from": "2011-08-21"
+    },
+    "split": "calendar days 70/15/15",
+    "holt_winters": {
+      "chosen": {
+        "alpha": 0.005,
+        "beta": 0.0,
+        "gamma": 0.2
+      },
+      "damping": 0.9,
+      "tried": 72
+    },
+    "forest": {
+      "chosen": {
+        "log_target": true,
+        "min_samples_leaf": 50
+      },
+      "tried": [
+        {
+          "log_target": false,
+          "min_samples_leaf": 20,
+          "validation_mae": 31.0898
+        },
+        {
+          "log_target": false,
+          "min_samples_leaf": 50,
+          "validation_mae": 29.1789
+        },
+        {
+          "log_target": false,
+          "min_samples_leaf": 100,
+          "validation_mae": 29.1509
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 20,
+          "validation_mae": 19.8404
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 50,
+          "validation_mae": 19.8264
+        },
+        {
+          "log_target": true,
+          "min_samples_leaf": 100,
+          "validation_mae": 19.8517
+        }
+      ],
+      "correction": 1.6773,
+      "top_features": {
+        "weekday_5": 0.2329,
+        "weekday_mean": 0.1112,
+        "year_cos": 0.107,
+        "mean_7": 0.0886,
+        "log_scale": 0.0781,
+        "year_sin": 0.061,
+        "weekday_6": 0.043,
+        "lag_1": 0.038
+      }
+    },
+    "validation": {
+      "seasonal_naive": {
+        "mae": 28.1727,
+        "rmse": 103.7455,
+        "mae_week_1": 27.8853,
+        "mae_week_2": 28.46,
+        "relative_mae": 1.2757,
+        "bias": -1.0521,
+        "mean_units": 22.0839,
+        "forecasts": 58800
+      },
+      "holt_winters": {
+        "mae": 23.881,
+        "rmse": 80.5172,
+        "mae_week_1": 23.6484,
+        "mae_week_2": 24.1136,
+        "relative_mae": 1.0814,
+        "bias": -1.3228,
+        "mean_units": 22.0839,
+        "forecasts": 58800
+      },
+      "forest": {
+        "mae": 19.8264
+      },
+      "forest_corrected": {
+        "mae": 23.0764,
+        "rmse": 77.6262,
+        "mae_week_1": 22.7803,
+        "mae_week_2": 23.3725,
+        "relative_mae": 1.0449,
+        "bias": 0.0003,
+        "mean_units": 22.0839,
+        "forecasts": 58800
+      }
+    },
+    "test": {
+      "seasonal_naive": {
+        "mae": 36.1988,
+        "rmse": 137.2539,
+        "mae_week_1": 35.8055,
+        "mae_week_2": 36.5921,
+        "relative_mae": 1.1793,
+        "bias": -1.7636,
+        "mean_units": 30.6939,
+        "forecasts": 58800
+      },
+      "holt_winters": {
+        "mae": 29.7846,
+        "rmse": 114.692,
+        "mae_week_1": 29.4692,
+        "mae_week_2": 30.1001,
+        "relative_mae": 0.9704,
+        "bias": -4.107,
+        "mean_units": 30.6939,
+        "forecasts": 58800
+      },
+      "forest": {
+        "mae": 25.4487,
+        "rmse": 112.5376,
+        "mae_week_1": 25.0723,
+        "mae_week_2": 25.825,
+        "relative_mae": 0.8291,
+        "bias": -11.4333,
+        "mean_units": 30.6939,
+        "forecasts": 58800
+      },
+      "forest_corrected": {
+        "mae": 29.9834,
+        "rmse": 111.8683,
+        "mae_week_1": 29.7011,
+        "mae_week_2": 30.2658,
+        "relative_mae": 0.9769,
+        "bias": 1.612,
+        "mean_units": 30.6939,
+        "forecasts": 58800
+      }
+    },
+    "served_choice": "forest_corrected"
+  },
+  "served": {
+    "method": "smoothing",
+    "trained_on": "every day of the synthetic shop",
+    "forecasts": "as is"
+  },
+  "seed_check": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "test_mae": {
+      "seasonal_naive": {
+        "mean": 2.0496,
+        "sd": 0.0807
+      },
+      "holt_winters": {
+        "mean": 1.5866,
+        "sd": 0.0622
+      },
+      "forest": {
+        "mean": 1.5148,
+        "sd": 0.0606
+      },
+      "forest_corrected": {
+        "mean": 1.661,
+        "sd": 0.0674
+      }
+    },
+    "better_than_naive": {
+      "holt_winters": 5,
+      "forest": 5,
+      "forest_corrected": 5
+    }
+  },
+  "run_id": "forecast-1.0.0-c6480c80"
+}

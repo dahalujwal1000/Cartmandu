@@ -58,9 +58,27 @@ class Registry:
 
     def info(self) -> list[ModelInfo]:
         return [
-            ModelInfo(name=m.name, version=m.version, trained_at=m.trained_at)
+            ModelInfo(
+                name=m.name,
+                version=m.version,
+                trained_at=m.trained_at,
+                run_id=m.meta.get("run_id"),
+                label=m.meta.get("label"),
+                test=_numbers(m.meta.get("test")),
+                baseline_test=_numbers(m.meta.get("baseline_test")),
+            )
             for m in sorted(self._models.values(), key=lambda m: m.name)
         ]
+
+
+def _numbers(values: object) -> dict[str, float]:
+    if not isinstance(values, dict):
+        return {}
+    return {
+        str(k): float(v)
+        for k, v in values.items()
+        if isinstance(v, int | float) and not isinstance(v, bool)
+    }
 
 
 def from_environment() -> Registry:

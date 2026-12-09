@@ -634,7 +634,8 @@
       "overview": "Overview",
       "orders": "Orders",
       "products": "Products",
-      "payouts": "Payouts"
+      "payouts": "Payouts",
+      "restock": "Restock"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -670,7 +671,9 @@
       "updateStock": "Update stock",
       "listingsCount_one": "{{count}} product",
       "listingsCount_other": "{{count}} products",
-      "hiddenCount": "{{count}} hidden from buyers"
+      "hiddenCount": "{{count}} hidden from buyers",
+      "restockAlerts_one": "{{count, number}} listing to restock, from the demand forecast",
+      "restockAlerts_other": "{{count, number}} listings to restock, from the demand forecast"
     },
     "products": {
       "title": "Products",
@@ -870,6 +873,28 @@
       "showMore": "Show more",
       "released": "Released to you so far",
       "clawedBack": "Taken back for returns"
+    },
+    "restock": {
+      "title": "Restock",
+      "intro": "A forecast of how many of each listing will sell in the next {{days}} days, from its own past sales. When stock would not last the {{lead}} days a restock usually takes, with a little extra for busy days, the listing moves to the top with how many to order.",
+      "empty": "You have no listings on sale.",
+      "lastRun": "Forecast made {{at}}",
+      "notYet": "No forecast yet. It runs once a day.",
+      "alerts_one": "{{count, number}} to restock",
+      "alerts_other": "{{count, number}} to restock",
+      "toRestock": "to restock",
+      "inStock_one": "{{count, number}} in stock",
+      "inStock_other": "{{count, number}} in stock",
+      "soldWeek_one": "{{count, number}} sold in the last 7 days",
+      "soldWeek_other": "{{count, number}} sold in the last 7 days",
+      "forecast": "about {{units}} in the next {{days}} days",
+      "cover_one": "lasts about {{count, number}} day",
+      "cover_other": "lasts about {{count, number}} days",
+      "order_one": "Order about {{count, number}}",
+      "order_other": "Order about {{count, number}}",
+      "stale": "This forecast is from an earlier run: the latest run could not reach the forecaster. No restock alert until it does.",
+      "noForecast": "No forecast yet: showing last week's sales.",
+      "note": "Forecasts follow each listing's own sales pattern, so they cannot see a sale or festival rush coming that has not shown up in your sales yet. The model was tested on synthetic shop data and a real online shop's sales: it shows the method works, not how accurate it will be for you."
     }
   },
   "admin": {
@@ -888,7 +913,8 @@
       "flagged": "Orders to review",
       "audit": "Audit log",
       "coupons": "Coupons",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "models": "Models"
     },
     "overview": {
       "title": "Admin",
@@ -1129,6 +1155,44 @@
       "errors": {
         "notHeld": "Someone already decided on this review. The list has been refreshed.",
         "notFound": "This review was deleted by its author."
+      }
+    },
+    "models": {
+      "title": "Models",
+      "intro": "The four machine learning models in use, each measured against a simple baseline on the same held-out test data. A model is only worth using where it beats its baseline.",
+      "unavailable": "The ML service could not be reached, so model metrics are not available. The shop keeps working: each feature falls back to its simple rule.",
+      "none": "No models are loaded. Run make train, then restart the ML service.",
+      "trained": "trained {{at}}",
+      "tableCaption": "Test metrics of the {{name}} and its baseline",
+      "metric": "Test metric",
+      "model": "Model",
+      "baseline": "Baseline",
+      "lower": "(lower is better)",
+      "better": "better than the baseline",
+      "synthetic": "Synthetic data: shows the method works, not real-world accuracy.",
+      "names": {
+        "recommender": "Recommender",
+        "cod_risk": "Cash-on-delivery risk",
+        "review_fraud": "Fake-review detector",
+        "forecast": "Demand forecaster"
+      },
+      "baselines": {
+        "recommender": "Popularity",
+        "cod_risk": "Logistic regression",
+        "review_fraud": "Text only",
+        "forecast": "Same day last week"
+      },
+      "metrics": {
+        "precision": "Precision",
+        "recall": "Recall",
+        "ndcg": "NDCG@10",
+        "roc_auc": "ROC-AUC",
+        "pr_auc": "PR-AUC",
+        "flag_recall": "Risky orders caught",
+        "flag_precision": "Flagged orders that were risky",
+        "f1": "F1",
+        "mae": "Mean absolute error (units a day)",
+        "rmse": "Root mean squared error"
       }
     }
   },

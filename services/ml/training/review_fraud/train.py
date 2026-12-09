@@ -154,6 +154,7 @@ def run(
         "run_id": run_id,
         "threshold": round(threshold, 4),
         "test": det_metrics["test"],
+        "baseline_test": lr_metrics["test"],
         "label": SYNTHETIC_NOTE,
     }
     artifacts = ml_dir / "artifacts"

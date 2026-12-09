@@ -65,6 +65,7 @@ __all__ = [
     "coupon_use_counts",
     "coupon_uses",
     "create_checkout",
+    "daily_units_by_offer",
     "find_checkout",
     "get_checkout",
     "get_order",
@@ -669,6 +670,20 @@ class SellerPosting:
 
 def units_ordered(session: Session, since: datetime, limit: int = 200) -> dict[str, int]:
     return dict(repository.units_ordered(session, since, limit))
+
+
+def daily_units_by_offer(
+    session: Session, first: date, seller_id: uuid.UUID | None = None
+) -> dict[uuid.UUID, dict[date, int]]:
+    """Units ordered per offer per Kathmandu day from `first` on (cancelled and refunded orders
+    left out), optionally for one seller."""
+    since = datetime.combine(first, datetime.min.time(), tzinfo=catalog_service.KATHMANDU)
+    out: dict[uuid.UUID, dict[date, int]] = {}
+    for offer, day, units in repository.units_by_offer_and_day(
+        session, since, KATHMANDU_TZ, seller_id
+    ):
+        out.setdefault(offer, {})[day] = units
+    return out
 
 
 def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:

@@ -210,6 +210,9 @@ class SellerDashboard(BaseModel):
     top_products: list[TopProduct]
     listings: ListingCounts
     low_stock: list[SellerListing]
+    restock_alerts: int = Field(
+        default=0, description="Listings the demand forecaster says to restock now"
+    )
 
 
 class PayoutEntry(BaseModel):

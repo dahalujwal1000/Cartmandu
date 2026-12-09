@@ -190,6 +190,7 @@ def run(
         "thresholds": rf_th.__dict__,
         "reference": reference,
         "test": rf_metrics["test"],
+        "baseline_test": lr_metrics["test"],
         "label": SYNTHETIC_NOTE,
     }
     joblib.dump({**meta, "model": forest}, artifacts / f"{stem}.joblib", compress=3)

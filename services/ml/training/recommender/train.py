@@ -223,6 +223,7 @@ def run(
         "shrink": shrink,
         "products": len(slugs),
         "test": test["hybrid"],
+        "baseline_test": test["popular"],  # the AGENTS.md baseline: plain popularity
         "label": SYNTHETIC_NOTE,
     }
     artifacts = ml_dir / "artifacts"

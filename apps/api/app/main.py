@@ -12,13 +12,14 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
-from app.jobs import payment_sweep, review_check
+from app.jobs import forecast_batch, payment_sweep, review_check
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.delivery.router import router as rider_router
+from app.modules.forecasts.router import router as forecasts_router
 from app.modules.health.router import router as health_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
@@ -47,6 +48,7 @@ API_ROUTERS: list[APIRouter] = [
     reviews_router,
     notifications_router,
     recommendations_router,
+    forecasts_router,
 ]
 
 
@@ -73,6 +75,9 @@ def create_app() -> FastAPI:
         if background and settings.review_check_seconds > 0:
             # Fake-review checks run after publishing, never in the request (AGENTS.md 9.5).
             stops.append(review_check.start_background(settings.review_check_seconds))
+        if background and settings.forecast_batch_hours > 0:
+            # Forecasts are a batch; the panel shows the last one if a run fails (AGENTS.md 9.5).
+            stops.append(forecast_batch.start_background(settings.forecast_batch_hours))
         yield
         for stop in stops:
             stop.set()

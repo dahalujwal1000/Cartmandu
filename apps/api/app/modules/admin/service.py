@@ -1,6 +1,7 @@
 """Admin decisions (Phase 3 slice 5, ADR 0011): seller verification, disputes, failed deliveries,
 and the audit log that records each of them. Money moves only through escrow transitions."""
 
+import logging
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -8,6 +9,7 @@ from typing import Any, Literal
 
 from sqlalchemy.orm import Session
 
+from app.core import ml
 from app.core.errors import ConflictError, DomainError
 from app.modules.admin import repository
 from app.modules.admin.models import AuditLog
@@ -29,6 +31,8 @@ from app.modules.admin.schemas import (
     FlaggedPage,
     HeldReviewOut,
     HeldReviewPage,
+    ModelMetrics,
+    ModelsOverview,
     ReviewDecisionResult,
     ReviewFlag,
     SellerApplication,
@@ -615,3 +619,21 @@ def decide_review(
     )
     session.commit()
     return ReviewDecisionResult(id=review.id, status=review.status.value)
+
+
+# --- Model metrics -------------------------------------------------------------------------
+
+MODELS_TIMEOUT_MS = 1000
+log = logging.getLogger(__name__)
+
+
+def models_overview() -> ModelsOverview:
+    """The loaded models and their test metrics against their baselines, from the ML service.
+    If it cannot be reached the page says so; nothing else depends on this."""
+    try:
+        body = ml.get_json("/v1/models", timeout_ms=MODELS_TIMEOUT_MS)
+        models = [ModelMetrics.model_validate(m) for m in body["models"]]
+    except (ml.MlUnavailable, KeyError, TypeError, ValueError) as exc:
+        log.warning("Model metrics unavailable (%s)", exc)
+        return ModelsOverview(available=False, models=[])
+    return ModelsOverview(available=True, models=models)

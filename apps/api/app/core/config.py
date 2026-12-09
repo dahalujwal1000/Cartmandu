@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     ml_review_timeout_ms: int = 2000  # checked in the background, so it may take longer
     # Seconds between fake-review checks in the API (0: off; `make check-reviews` runs it once).
     review_check_seconds: int = 30
+    ml_forecast_timeout_ms: int = 2000  # a batch call, so it may take longer
+    # Hours between demand forecast runs in the API (0: off; `make forecast` runs it once).
+    forecast_batch_hours: float = 24
+    forecast_horizon_days: int = 14
+    forecast_lead_time_days: int = 7  # how long a seller takes to restock (one value for all)
+    # A forecast older than this is shown as the last known one, without a restock alert.
+    forecast_fresh_hours: int = 36
     cors_origins: str = "http://localhost:5173"
     web_base_url: str = "http://localhost:5173"  # where gateways send the buyer back
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.

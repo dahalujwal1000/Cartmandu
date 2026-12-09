@@ -83,6 +83,7 @@ const DASHBOARD = {
   ],
   listings: COUNTS,
   low_stock: [TIFFIN],
+  restock_alerts: 0,
 };
 const CATEGORIES = [
   {
@@ -96,7 +97,11 @@ const CATEGORIES = [
 
 function signedIn(user: object = SELLER) {
   document.cookie = "tcn_csrf=csrf-token-123; path=/";
-  return { "GET /api/v1/auth/me": () => json(user) };
+  return {
+    "GET /api/v1/auth/me": () => json(user),
+    // Every seller page reads the dashboard for the restock count on its tab.
+    "GET /api/v1/seller/dashboard": () => json(DASHBOARD),
+  };
 }
 
 describe("seller overview", () => {
@@ -436,5 +441,100 @@ describe("seller payouts", () => {
     expect(rows[0]).toHaveTextContent("−Rs. 1,995");
     expect(rows[1]).toHaveTextContent("Released");
     expect(rows[1]).toHaveTextContent("Order Rs. 2,100 · commission Rs. 105");
+  });
+});
+
+const RESTOCK_ITEM = {
+  offer_id: "of1",
+  product_slug: "kettle",
+  name_en: "Electric Kettle",
+  name_ne: null,
+  image: null,
+  stock: 3,
+  sold_last_7_days: 9,
+  forecast_units: 18.4,
+  days_of_cover: 2.3,
+  restock_needed: true,
+  suggested_quantity: 21,
+  computed_at: "2026-12-09T00:15:00Z",
+  stale: false,
+};
+const RESTOCK = {
+  items: [
+    RESTOCK_ITEM,
+    {
+      ...RESTOCK_ITEM,
+      offer_id: "of2",
+      product_slug: "tiffin",
+      name_en: "Tiffin box",
+      stock: 40,
+      sold_last_7_days: 2,
+      forecast_units: 4.2,
+      days_of_cover: 133.3,
+      restock_needed: false,
+      suggested_quantity: 0,
+      stale: true,
+    },
+    {
+      ...RESTOCK_ITEM,
+      offer_id: "of3",
+      product_slug: "mug",
+      name_en: "Clay mug",
+      stock: 5,
+      sold_last_7_days: 0,
+      forecast_units: null,
+      days_of_cover: null,
+      restock_needed: false,
+      suggested_quantity: 0,
+      computed_at: null,
+    },
+  ],
+  alerts: 1,
+  horizon_days: 14,
+  lead_time_days: 7,
+  last_run: "2026-12-09T00:15:00Z",
+  model_version: "forecast-1.0.0-test",
+};
+
+describe("restock", () => {
+  it("puts listings to restock first, with how many to order", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/dashboard": () => json({ ...DASHBOARD, restock_alerts: 1 }),
+      "GET /api/v1/seller/restock": () => json(RESTOCK),
+    });
+
+    renderApp("/seller/restock");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Restock" })).toBeVisible();
+    expect(await screen.findByText("Order about 21")).toBeVisible();
+    const [kettle, tiffin, mug] = screen
+      .getAllByRole("listitem")
+      .filter((li) => within(li).queryByRole("link", { name: /Kettle|Tiffin|mug/ }));
+    expect(kettle).toHaveTextContent(
+      "3 in stock · 9 sold in the last 7 days · about 18 in the next 14 days · lasts about 2 days",
+    );
+    expect(tiffin).toHaveTextContent(/from an earlier run/);
+    expect(within(tiffin!).queryByText(/Order about/)).toBeNull();
+    expect(mug).toHaveTextContent("No forecast yet: showing last week's sales.");
+    expect(screen.getByText(/Forecast made/)).toBeVisible();
+    const tabs = screen.getByRole("navigation", { name: "Seller panel" });
+    expect(within(tabs).getByRole("link", { name: "Restock 1 to restock" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("points to the restock page from the overview", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/dashboard": () => json({ ...DASHBOARD, restock_alerts: 2 }),
+    });
+
+    renderApp("/seller");
+
+    expect(
+      await screen.findByRole("link", { name: "2 listings to restock, from the demand forecast" }),
+    ).toHaveAttribute("href", "/seller/restock");
   });
 });

@@ -16,14 +16,22 @@ class MlUnavailable(Exception):  # noqa: N818 - reads better at the call sites t
 
 
 def post_json(path: str, payload: dict[str, Any], *, timeout_ms: int) -> dict[str, Any]:
+    return _call(path, json.dumps(payload).encode(), timeout_ms)
+
+
+def get_json(path: str, *, timeout_ms: int) -> dict[str, Any]:
+    return _call(path, None, timeout_ms)
+
+
+def _call(path: str, data: bytes | None, timeout_ms: int) -> dict[str, Any]:
     base = get_settings().ml_service_url.rstrip("/")
     if not base:
         raise MlUnavailable("ML_SERVICE_URL is not set")
     req = request.Request(  # noqa: S310 - the URL comes from settings, not from a user
         f"{base}{path}",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
+        data=data,
+        headers={"Content-Type": "application/json"} if data is not None else {},
+        method="POST" if data is not None else "GET",
     )
     try:
         # The timeout applies to connecting and to each read; the answer is a few hundred bytes.
