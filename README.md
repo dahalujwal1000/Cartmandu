@@ -47,6 +47,7 @@ make setup                                             # install deps and pre-co
 | --- | --- |
 | `make test-db` | Start the throwaway PostgreSQL for API integration tests |
 | `make test` | API, ML and web tests |
+| `make notifications` | The latest order notifications the email/SMS stub "sent" |
 | `make lint` | ruff, mypy, eslint, prettier, tsc |
 | `make openapi` | Export OpenAPI and regenerate frontend types |
 | `make migrate` | Apply database migrations |

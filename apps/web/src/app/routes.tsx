@@ -8,6 +8,7 @@ import { AdminLayout } from "../features/admin/AdminLayout";
 import { AdminOverviewPage } from "../features/admin/AdminOverviewPage";
 import { AuditLogPage } from "../features/admin/AuditLogPage";
 import { CouponsPage } from "../features/admin/CouponsPage";
+import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { DisputesPage } from "../features/admin/DisputesPage";
 import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
 import { SellersPage } from "../features/admin/SellersPage";
@@ -53,6 +54,14 @@ export const routes: RouteObject[] = [
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      {
+        path: "/notifications",
+        element: (
+          <RequireRole roles={["buyer", "seller"]}>
+            <NotificationsPage />
+          </RequireRole>
+        ),
+      },
       {
         path: "/account",
         element: (

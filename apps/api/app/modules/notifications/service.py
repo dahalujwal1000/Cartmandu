@@ -1,0 +1,195 @@
+"""Notifications (R22, ADR 0016): who hears about each order change, the in-app list, and the
+email/SMS stub that writes each message to the API log once the change is committed.
+
+Escrow calls `order_changed` inside the transition's transaction, so a change that rolls back
+leaves no notification. Other modules use this service, never the repository or models.
+"""
+
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import event
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.errors import NotFoundError
+from app.modules.notifications import repository
+from app.modules.notifications.models import Channel, Notification
+from app.modules.notifications.schemas import NotificationOut, NotificationPage, UnreadCount
+from app.modules.users import service as users_service
+
+log = logging.getLogger("app.notifications")
+PAGE_SIZE = 20
+_OUTBOX = "notifications_outbox"
+
+# Transition id (docs/state-machines.md) -> message for the buyer and for the seller.
+# Nobody is told about their own action, and sellers never hear about orders still unpaid.
+BUYER: dict[str, str] = {
+    "T2": "order_confirmed",
+    "T5": "order_confirmed",
+    "T4": "payment_received",
+    "T6": "payment_expired",
+    "T3": "order_cancelled",
+    "T10": "order_cancelled",
+    "T18": "order_cancelled",
+    "T7": "order_shipped",
+    "T9": "order_shipped",
+    "T16": "order_shipped",
+    "T12": "delivery_failed",
+    "T14": "delivery_failed",
+    "T13": "order_delivered",
+    "T15": "order_disputed",
+    "T23": "return_contested",
+    "T22": "return_rejected",
+    "T8": "order_refunded",
+    "T10b": "order_refunded",
+    "T17": "order_refunded",
+    "T21": "order_refunded",
+    "T24": "order_refunded",
+    "T25": "dispute_released",
+}
+SELLER: dict[str, str] = {
+    "T2": "new_order",
+    "T4": "new_order",
+    "T5": "new_order",
+    "T10": "order_cancelled",
+    "T18": "order_cancelled",
+    "T12": "delivery_failed",
+    "T14": "delivery_failed",
+    "T13": "order_delivered",
+    "T15": "order_disputed",
+    "T20": "order_disputed",
+    "T19": "return_requested",
+    "T8": "order_refunded",
+    "T10b": "order_refunded",
+    "T17": "order_refunded",
+    "T21": "order_refunded",
+    "T24": "order_refunded",
+    "T25": "dispute_released",
+}
+
+
+@dataclass(frozen=True)
+class OrderChange:
+    transition: str
+    order_id: uuid.UUID
+    number: str
+    buyer_id: uuid.UUID
+    seller_id: uuid.UUID
+    actor_id: uuid.UUID | None
+
+
+class NotificationNotFoundError(NotFoundError):
+    code = "notification_not_found"
+    title = "Notification not found"
+
+
+def order_changed(session: Session, change: OrderChange) -> list[Notification]:
+    """Queue the messages one order change sends. Does not commit; sent after the caller does."""
+    made = []
+    for audience, table, user_id in (
+        ("buyer", BUYER, change.buyer_id),
+        ("seller", SELLER, change.seller_id),
+    ):
+        message = table.get(change.transition)
+        if message is None or user_id == change.actor_id:
+            continue
+        user = users_service.get_by_id(session, user_id)
+        if user is None:  # pragma: no cover - orders keep their users (RESTRICT)
+            continue
+        note = Notification(
+            user_id=user_id,
+            kind=f"{audience}.{message}",
+            order_id=change.order_id,
+            payload={"number": change.number, "audience": audience},
+            channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
+        )
+        session.add(note)
+        contact = user.email or user.phone or ""
+        session.info.setdefault(_OUTBOX, []).append(
+            (note.kind, change.number, note.channel, contact)
+        )
+        made.append(note)
+    return made
+
+
+class StubSender:
+    """Development stand-in for email and SMS (AGENTS.md 8.4): one line in the API log.
+
+    The address is shown only in development and test; elsewhere it is masked.
+    """
+
+    def send(self, kind: str, number: str, channel: Channel, contact: str) -> None:
+        shown = contact if get_settings().app_env in ("development", "test") else _mask(contact)
+        via = "email" if channel is Channel.EMAIL_STUB else "SMS"
+        log.info("notification %s for order %s by %s to %s", kind, number, via, shown)
+
+
+def _mask(contact: str) -> str:
+    if "@" in contact:
+        name, _, domain = contact.partition("@")
+        return f"{name[:1]}***@{domain}"
+    return contact[:2] + "*****" + contact[-3:] if len(contact) > 5 else "***"
+
+
+sender = StubSender()
+
+
+@event.listens_for(Session, "after_commit")
+def _send_outbox(session: Session) -> None:
+    for message in session.info.pop(_OUTBOX, []):
+        try:
+            sender.send(*message)
+        except Exception:  # a failed stub must not undo or break the committed order change
+            log.exception("notification %s could not be sent", message[0])
+
+
+@event.listens_for(Session, "after_rollback")
+def _drop_outbox(session: Session) -> None:
+    session.info.pop(_OUTBOX, None)
+
+
+# --- The in-app list ---------------------------------------------------------------------------
+
+
+def _out(note: Notification) -> NotificationOut:
+    number = note.payload.get("number")
+    return NotificationOut(
+        id=note.id,
+        kind=note.kind,
+        audience="seller" if note.kind.startswith("seller.") else "buyer",
+        order_id=note.order_id,
+        order_number=str(number) if number else None,
+        created_at=note.created_at,
+        read=note.read_at is not None,
+    )
+
+
+def list_for(session: Session, user_id: uuid.UUID, *, offset: int = 0) -> NotificationPage:
+    rows, total = repository.page(session, user_id, offset=offset, limit=PAGE_SIZE)
+    nxt = offset + len(rows) if offset + len(rows) < total else None
+    return NotificationPage(
+        items=[_out(n) for n in rows],
+        total=total,
+        unread=repository.unread_count(session, user_id),
+        next_offset=nxt,
+    )
+
+
+def unread(session: Session, user_id: uuid.UUID) -> UnreadCount:
+    return UnreadCount(unread=repository.unread_count(session, user_id))
+
+
+def mark_read(session: Session, user_id: uuid.UUID, notification_id: uuid.UUID) -> None:
+    """Mark one of the user's notifications read. Someone else's answers 404."""
+    if repository.get_for_user(session, user_id, notification_id) is None:
+        raise NotificationNotFoundError()
+    repository.mark_read(session, user_id, datetime.now(UTC), notification_id)
+    session.commit()
+
+
+def mark_all_read(session: Session, user_id: uuid.UUID) -> None:
+    repository.mark_read(session, user_id, datetime.now(UTC))
+    session.commit()

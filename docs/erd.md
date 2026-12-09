@@ -95,7 +95,7 @@ erDiagram
 | `disputes` | order_id FK, opened_by FK, kind (`return`/`dispute`/`otp_lockout`), reason, status, resolution, resolved_by FK | index(status) |
 | `cod_risk_scores` | order_id FK (unique), level, score, reasons (jsonb), model_version, fallback_used | |
 | `audit_logs` | actor_id FK, actor_role, action, entity_type, entity_id, details (jsonb, no personal data), request_id | index(entity_type, entity_id), index(created_at) |
-| `notifications` | user_id FK, channel (`console`/`email_stub`), template, payload, sent_at | index(user_id) |
+| `notifications` | user_id FK, kind (message key), order_id FK, payload (order number only), channel (`email_stub`/`sms_stub`), read_at, created_at (ADR 0016) | index(user_id, created_at), index(order_id) |
 
 ## Notes
 

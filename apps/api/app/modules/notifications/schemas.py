@@ -1,0 +1,28 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Audience = Literal["buyer", "seller"]
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    kind: str = Field(description='Message key, e.g. "buyer.order_shipped"; the app words it')
+    audience: Audience
+    order_id: uuid.UUID | None
+    order_number: str | None
+    created_at: datetime
+    read: bool
+
+
+class NotificationPage(BaseModel):
+    items: list[NotificationOut]
+    total: int
+    unread: int
+    next_offset: int | None
+
+
+class UnreadCount(BaseModel):
+    unread: int
