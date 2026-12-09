@@ -3,6 +3,13 @@ import type { RouteObject } from "react-router-dom";
 import { AccountPage } from "../features/auth/AccountPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
+import { AdminLayout } from "../features/admin/AdminLayout";
+import { AdminOverviewPage } from "../features/admin/AdminOverviewPage";
+import { AuditLogPage } from "../features/admin/AuditLogPage";
+import { DisputesPage } from "../features/admin/DisputesPage";
+import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
+import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
@@ -44,6 +51,7 @@ export const routes: RouteObject[] = [
       { path: "/orders/:orderId", element: <OrderPage /> },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
       {
         path: "/account",
         element: (
@@ -83,6 +91,22 @@ export const routes: RouteObject[] = [
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },
           { path: "payouts", element: <PayoutsPage /> },
+        ],
+      },
+      {
+        // The admin panel: decisions on sellers, disputes and failed deliveries (ADR 0011).
+        path: "/admin",
+        element: (
+          <RequireRole roles={["admin"]}>
+            <AdminLayout />
+          </RequireRole>
+        ),
+        children: [
+          { index: true, element: <AdminOverviewPage /> },
+          { path: "sellers", element: <SellersPage /> },
+          { path: "disputes", element: <DisputesPage /> },
+          { path: "flagged", element: <FlaggedOrdersPage /> },
+          { path: "audit", element: <AuditLogPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

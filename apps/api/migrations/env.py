@@ -5,6 +5,8 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.core.db import Base
+from app.modules.admin import models as admin_models  # noqa: F401
+from app.modules.auth import models as auth_models  # noqa: F401
 
 # Import every models module so autogenerate sees all tables.
 from app.modules.cart import models as cart_models  # noqa: F401
@@ -13,6 +15,7 @@ from app.modules.checkout import models as checkout_models  # noqa: F401
 from app.modules.delivery import models as delivery_models  # noqa: F401
 from app.modules.escrow import models as escrow_models  # noqa: F401
 from app.modules.payments import models as payments_models  # noqa: F401
+from app.modules.reviews import models as reviews_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 
 config = context.config

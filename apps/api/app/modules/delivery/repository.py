@@ -50,3 +50,22 @@ def active_load(session: Session, rider_ids: Sequence[uuid.UUID]) -> dict[uuid.U
         .group_by(DeliveryTask.rider_id)
     ).all()
     return {rider_id: count for rider_id, count in rows}
+
+
+def tasks_for_orders(session: Session, order_ids: Sequence[uuid.UUID]) -> Sequence[DeliveryTask]:
+    if not order_ids:
+        return []
+    return session.scalars(
+        select(DeliveryTask)
+        .where(DeliveryTask.order_id.in_(order_ids))
+        .order_by(DeliveryTask.order_id, DeliveryTask.attempt_no)
+    ).all()
+
+
+def otps_for_tasks(session: Session, task_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, DeliveryOtp]:
+    if not task_ids:
+        return {}
+    otps = session.scalars(
+        select(DeliveryOtp).where(DeliveryOtp.delivery_task_id.in_(task_ids))
+    ).all()
+    return {o.delivery_task_id: o for o in otps}

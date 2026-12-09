@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, Date, and_, case, cast, func, select
+from sqlalchemy import ColumnElement, Date, and_, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.escrow.models import (
@@ -16,6 +16,7 @@ from app.modules.escrow.models import (
     OrderEvent,
     OrderItem,
     OrderStatus,
+    RiskLevel,
 )
 
 
@@ -206,3 +207,82 @@ def orders_by_ids(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid
     if not order_ids:
         return {}
     return {o.id: o for o in session.scalars(select(Order).where(Order.id.in_(order_ids))).all()}
+
+
+# --- Admin panel queues (read only; ADR 0011) -----------------------------------------------
+
+
+def _queue(statuses: Sequence[OrderStatus], risky: Sequence[OrderStatus]) -> ColumnElement[bool]:
+    """Orders in `statuses`, plus high-risk orders in `risky`."""
+    conditions: list[ColumnElement[bool]] = [Order.status.in_(statuses)]
+    if risky:
+        conditions.append(and_(Order.risk_level == RiskLevel.HIGH, Order.status.in_(risky)))
+    return or_(*conditions)
+
+
+def admin_queue(
+    session: Session,
+    *,
+    statuses: Sequence[OrderStatus],
+    risky: Sequence[OrderStatus] = (),
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Order], int]:
+    """Orders waiting for an admin, longest waiting first (updated_at moves with the status)."""
+    where = _queue(statuses, risky)
+    total = session.scalar(select(func.count()).select_from(Order).where(where)) or 0
+    rows = session.scalars(
+        select(Order).where(where).order_by(Order.updated_at, Order.id).limit(limit).offset(offset)
+    ).all()
+    return rows, total
+
+
+def admin_queue_count(
+    session: Session, *, statuses: Sequence[OrderStatus], risky: Sequence[OrderStatus] = ()
+) -> int:
+    where = _queue(statuses, risky)
+    return session.scalar(select(func.count()).select_from(Order).where(where)) or 0
+
+
+def latest_events_into(
+    session: Session, order_ids: Sequence[uuid.UUID], status: OrderStatus
+) -> dict[uuid.UUID, OrderEvent]:
+    """The newest event that moved each order into `status`."""
+    if not order_ids:
+        return {}
+    events = session.scalars(
+        select(OrderEvent)
+        .where(OrderEvent.order_id.in_(order_ids), OrderEvent.to_status == status)
+        .order_by(OrderEvent.created_at)
+    ).all()
+    return {e.order_id: e for e in events}  # later rows overwrite earlier ones
+
+
+def held_by_order(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """The escrow balance of each order."""
+    if not order_ids:
+        return {}
+    rows = session.execute(
+        select(LedgerEntry.order_id, func.sum(_signed()))
+        .where(LedgerEntry.order_id.in_(order_ids), LedgerEntry.account == LedgerAccount.ESCROW)
+        .group_by(LedgerEntry.order_id)
+    ).all()
+    return {order_id: int(total) for order_id, total in rows}
+
+
+def has_completed_item(
+    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
+) -> bool:
+    if not offer_ids:
+        return False
+    found = session.scalar(
+        select(OrderItem.id)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(
+            Order.buyer_id == buyer_id,
+            Order.status == OrderStatus.COMPLETED,
+            OrderItem.offer_id.in_(offer_ids),
+        )
+        .limit(1)
+    )
+    return found is not None

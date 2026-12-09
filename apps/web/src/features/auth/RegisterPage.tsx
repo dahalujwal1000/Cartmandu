@@ -2,9 +2,12 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import type { GoogleSignInRequest } from "../../api/client";
 import { FormField } from "../../components/FormField";
-import { useRegister } from "./api";
+import { useGoogleSignIn, useRegister } from "./api";
 import { authErrorKey } from "./errorMessage";
+import { GoogleButton } from "./GoogleButton";
+import { SignInLink } from "./login/LoginDialog";
 import { fieldErrors, registerSchema, type FieldErrors, type RegisterForm } from "./schemas";
 
 const EMPTY: RegisterForm = {
@@ -20,6 +23,8 @@ export function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const register = useRegister();
+  const google = useGoogleSignIn();
+  const [existing, setExisting] = useState<string | null>(null);
   // "Sell on Cartmandu" links here with ?as=seller, so the seller form is already chosen.
   const [params] = useSearchParams();
   const [form, setForm] = useState<RegisterForm>(() => ({
@@ -33,6 +38,33 @@ export function RegisterPage() {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  /** Google gives the name and email; a new seller still owes the business details. */
+  function onGoogle(credential: string) {
+    register.reset();
+    setExisting(null);
+    let body: GoogleSignInRequest = { credential, role: "buyer", remember: true };
+    if (isSeller) {
+      const business_name = (form.business_name ?? "").trim();
+      const pan_vat_number = (form.pan_vat_number ?? "").trim();
+      const problems: FieldErrors<RegisterForm> = {};
+      if (business_name.length < 2) problems.business_name = "auth.validation.businessName";
+      if (!/^\d{9}$/.test(pan_vat_number)) problems.pan_vat_number = "auth.validation.pan";
+      setErrors(problems);
+      if (Object.keys(problems).length > 0) return;
+      body = { credential, role: "seller", business_name, pan_vat_number, remember: true };
+    }
+    google.mutate(body, {
+      onSuccess: ({ user, created }) => {
+        // An account that already existed just signs in, whatever type was chosen here.
+        if (!created && user.role !== form.role) {
+          setExisting(t("auth.google.existing", { role: t(`auth.roles.${user.role}`) }));
+          return;
+        }
+        navigate("/account", { replace: true });
+      },
+    });
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const parsed = registerSchema.safeParse(form);
@@ -41,6 +73,7 @@ export function RegisterPage() {
       return;
     }
     setErrors({});
+    google.reset();
     const { business_name, pan_vat_number, ...rest } = parsed.data;
     const body = isSeller ? { ...rest, business_name, pan_vat_number } : rest;
     register.mutate(body, { onSuccess: () => navigate("/account", { replace: true }) });
@@ -70,6 +103,27 @@ export function RegisterPage() {
             ))}
           </div>
         </fieldset>
+        {isSeller && (
+          <>
+            <FormField
+              label={t("auth.fields.businessName")}
+              autoComplete="organization"
+              value={form.business_name}
+              error={errors.business_name && t(errors.business_name)}
+              onChange={(e) => update("business_name", e.target.value)}
+            />
+            <FormField
+              label={t("auth.fields.pan")}
+              inputMode="numeric"
+              maxLength={9}
+              hint={t("auth.fields.panHint")}
+              value={form.pan_vat_number}
+              error={errors.pan_vat_number && t(errors.pan_vat_number)}
+              onChange={(e) => update("pan_vat_number", e.target.value)}
+            />
+          </>
+        )}
+        <GoogleButton context="signup" onCredential={onGoogle} />
         <FormField
           label={t("auth.fields.fullName")}
           autoComplete="name"
@@ -94,40 +148,33 @@ export function RegisterPage() {
           error={errors.password && t(errors.password)}
           onChange={(e) => update("password", e.target.value)}
         />
-        {isSeller && (
-          <>
-            <FormField
-              label={t("auth.fields.businessName")}
-              autoComplete="organization"
-              value={form.business_name}
-              error={errors.business_name && t(errors.business_name)}
-              onChange={(e) => update("business_name", e.target.value)}
-            />
-            <FormField
-              label={t("auth.fields.pan")}
-              inputMode="numeric"
-              maxLength={9}
-              hint={t("auth.fields.panHint")}
-              value={form.pan_vat_number}
-              error={errors.pan_vat_number && t(errors.pan_vat_number)}
-              onChange={(e) => update("pan_vat_number", e.target.value)}
-            />
-          </>
-        )}
-        {register.isError && (
+        {(register.error ?? google.error) && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
-            {t(authErrorKey(register.error))}
+            {t(authErrorKey(register.error ?? google.error))}
           </p>
         )}
-        <button type="submit" disabled={register.isPending} className="btn-primary w-full">
+        {existing && (
+          <p role="status" className="rounded-lg bg-brand-50 px-3 py-2.5 text-sm text-brand-900">
+            {existing}{" "}
+            <Link to="/account" className="font-semibold underline">
+              {t("auth.google.toAccount")}
+            </Link>
+          </p>
+        )}
+        {google.isPending && <p className="text-sm text-stone-600">{t("auth.google.signingIn")}</p>}
+        <button
+          type="submit"
+          disabled={register.isPending || google.isPending}
+          className="btn-primary w-full"
+        >
           {register.isPending ? t("auth.register.submitting") : t("auth.register.submit")}
         </button>
       </form>
       <p className="text-sm text-stone-700">
         {t("auth.register.haveAccount")}{" "}
-        <Link to="/login" className="font-semibold text-brand-700 underline">
+        <SignInLink className="font-semibold text-brand-700 underline">
           {t("auth.login.link")}
-        </Link>
+        </SignInLink>
       </p>
     </div>
   );

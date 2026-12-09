@@ -13,6 +13,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import register_middleware
 from app.jobs import payment_sweep
+from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
@@ -21,6 +22,7 @@ from app.modules.delivery.router import router as rider_router
 from app.modules.health.router import router as health_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
+from app.modules.reviews.router import router as reviews_router
 from app.modules.search.router import router as search_router
 from app.modules.sellers.router import router as seller_router
 
@@ -39,6 +41,8 @@ API_ROUTERS: list[APIRouter] = [
     payments_router,
     rider_router,
     seller_router,
+    admin_router,
+    reviews_router,
 ]
 
 

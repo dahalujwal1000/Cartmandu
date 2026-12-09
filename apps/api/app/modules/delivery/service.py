@@ -435,3 +435,38 @@ def failed(
     task.finished_at = datetime.now(UTC)
     session.commit()
     return _view(session, task)
+
+
+# --- What an admin sees about delivery (ADR 0011) ------------------------------------------
+
+
+@dataclass(frozen=True)
+class DeliverySummary:
+    attempts: int
+    rider_id: uuid.UUID
+    failure_reason: FailureReason | None
+    failure_note: str | None
+    wrong_codes: int  # on the last attempt
+    reissues: int
+
+
+def delivery_summaries(
+    session: Session, order_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, DeliverySummary]:
+    """The last delivery attempt of each order that has one."""
+    latest: dict[uuid.UUID, DeliveryTask] = {}
+    for task in repository.tasks_for_orders(session, order_ids):
+        latest[task.order_id] = task  # ordered by attempt, so the last one wins
+    otps = repository.otps_for_tasks(session, [t.id for t in latest.values()])
+    result = {}
+    for order_id, task in latest.items():
+        otp = otps.get(task.id)
+        result[order_id] = DeliverySummary(
+            attempts=task.attempt_no,
+            rider_id=task.rider_id,
+            failure_reason=task.failure_reason,
+            failure_note=task.failure_note,
+            wrong_codes=otp.attempts if otp else 0,
+            reissues=otp.reissue_count if otp else 0,
+        )
+    return result

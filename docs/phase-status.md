@@ -64,8 +64,10 @@ Started early, 2026-12-07. Built in slices, each with tests and docs.
 | 2. Rider app and delivery OTP | Done (API and web) | Seller ships (rider assigned automatically); rider screens for arrival, the 6-digit code (5 tries, 3 re-issues, 10 minutes, then dispute), cash tick for COD and failed-delivery reasons; `make otp` shows development codes. ADR 0008 |
 | 3. eSewa and Khalti sandbox adapters, mock pay page | Done (API and web) | eSewa ePay v2 against UAT (signed form, status check; signature, form, cancel and status check verified live 2026-12-08); Khalti KPG-2 against dev.khalti.com (needs your own test key in `KHALTI_SECRET_KEY`, so not yet run live); payment return page and mock pay page; payment timeout sweep (T6 after 30 minutes, `make expire-payments`); refunds on cancel and for late payments (Khalti API, eSewa recorded as manual). ADR 0009 |
 | 4. Seller panel | Done (API and web) | `/seller` panel with Overview, Orders, Products and Payouts tabs; listings with search, low-stock and hidden views, edited in place (price history on every price change, price not above MRP); new products; CSV export and import by SKU (dry run first, then all rows or none); dashboard from orders and escrow; payouts read from the ledger (no bank transfers in the demo); only verified sellers change listings. ADR 0010 |
-| 5. Admin panel | Planned | Seller verification, flagged orders, disputes, audit log |
-| 6. Reviews, coupons, notifications | Planned | |
+| 5. Admin panel | Done (API and web) | Seller verification, flagged orders, disputes, audit log (ADR 0011) |
+| 6. Reviews, coupons, notifications | In progress | Reviews done (verified purchase, helpful votes; photos need a storage decision), ADR 0014. Coupons and notifications next |
+| Extra: sign-in popup, mobile number + SMS code, keep me signed in, password reset | Done (API and web) | Design in docs/design/login; codes and links in the dev log. ADR 0013 |
+| Extra: sign in with Google | Done (API and web) | Shoppers and sellers; riders and admins keep passwords. Needs `GOOGLE_CLIENT_ID`. ADR 0012 |
 | 7. End-to-end buy flow in CI | Planned | Playwright |
 
 Tests after slice 2: 503 API (coverage 98%; delivery service 96%, escrow 100%) and 73 web.
@@ -73,6 +75,8 @@ Tests after slice 2: 503 API (coverage 98%; delivery service 96%, escrow 100%) a
 Tests after slice 3: 592 API (coverage 97%; payments 96%, escrow 100%) and 93 web.
 
 Tests after slice 4: 651 API (coverage 97%; escrow 99%, payments 96%, orders 100%, sellers 97%) and 103 web.
+
+Tests after slice 5: 677 API (coverage 97%; escrow 99%, payments 96%, orders 100%, admin 98%) and 110 web.
 
 ## Open decisions for the owner
 

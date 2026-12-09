@@ -62,10 +62,18 @@ export type HealthResponse = components["schemas"]["HealthResponse"];
 export type User = components["schemas"]["UserResponse"];
 export type RegisterRequest = components["schemas"]["RegisterRequest"];
 export type LoginRequest = components["schemas"]["LoginRequest"];
+export type GoogleSignInRequest = components["schemas"]["GoogleSignInRequest"];
+export type LoginCodeVerify = components["schemas"]["LoginCodeVerify"];
 export type Category = components["schemas"]["CategoryResponse"];
 export type ProductSummary = components["schemas"]["ProductSummary"];
 export type ProductPage = components["schemas"]["ProductPage"];
 export type ProductDetail = components["schemas"]["ProductDetail"];
+export type Review = components["schemas"]["ReviewOut"];
+export type ReviewIn = components["schemas"]["ReviewIn"];
+export type ReviewChanges = components["schemas"]["ReviewChanges"];
+export type ReviewPage = components["schemas"]["ReviewPage"];
+export type ReviewSort = components["schemas"]["ReviewSort"];
+export type MyReviewState = components["schemas"]["MyReviewState"];
 export type Offer = components["schemas"]["OfferResponse"];
 export type PricePoint = components["schemas"]["PricePoint"];
 export type ProductImage = components["schemas"]["ImageResponse"];
@@ -104,3 +112,17 @@ export type SellerDashboard = components["schemas"]["SellerDashboard"];
 export type SalesPoint = components["schemas"]["SalesPoint"];
 export type SellerPayouts = components["schemas"]["SellerPayouts"];
 export type PayoutEntry = components["schemas"]["PayoutEntry"];
+export type AdminOverview = components["schemas"]["AdminOverview"];
+export type SellerApplication = components["schemas"]["SellerApplication"];
+export type SellerPage = components["schemas"]["SellerPage"];
+export type VerificationStatus = SellerApplication["status"];
+export type SellerDecision = components["schemas"]["SellerDecision"];
+/** What a dispute and a flagged order have in common. */
+export type CaseOrder = Pick<
+  components["schemas"]["DisputeCase"],
+  keyof components["schemas"]["DisputeCase"] & keyof components["schemas"]["FlaggedOrder"]
+>;
+export type DisputeCase = components["schemas"]["DisputeCase"];
+export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
+export type AuditEntry = components["schemas"]["AuditEntry"];
+export type AuditEntity = "seller" | "order";

@@ -64,6 +64,7 @@ __all__ = [
     "find_checkout",
     "get_checkout",
     "get_order",
+    "has_completed_purchase",
     "invariant_violations",
     "ledger_entries",
     "list_orders",
@@ -379,8 +380,18 @@ def _check_guard(
             )
         case "T21":
             need(facts.item_received, "The returned item has not been received.")
+        case "T25" if _cash_still_out(order):
+            need(
+                facts.cod_cash_collected,
+                "Confirm the rider collected the cash before releasing a cash-on-delivery order.",
+            )
         case _:
             pass
+
+
+def _cash_still_out(order: Order) -> bool:
+    """A COD order that never completed: the doorstep cash is not in the ledger yet."""
+    return not order.payment_method.prepaid and order.completed_at is None
 
 
 def _postings(
@@ -403,7 +414,8 @@ def _postings(
             ]
         case "T13" if order.payment_method.prepaid:
             return [("release", "escrow_released", ledger.release({A.ESCROW: held}, bps))]
-        case "T13":
+        case "T13" | "T25" if rule.id == "T13" or _cash_still_out(order):
+            # T25 on a COD order disputed at the door: the cash is recorded as T13 would have.
             cash = order.total_paisa - held
             return [
                 ("cash", "cod_collected", ledger.move(A.BUYER, A.COD_COLLECTED, cash)),
@@ -671,3 +683,52 @@ def seller_postings(
         for _, at, order_id, reason, net, commission in rows
     ]
     return postings, count
+
+
+# --- Admin panel queues (read only; ADR 0011) -----------------------------------------------
+
+DISPUTE_STATUSES = (S.DISPUTED,)
+REVIEW_STATUSES = (S.FAILED_DELIVERY,)
+# High-risk orders still on their way: shown to the admin, who may watch or cancel them.
+RISKY_STATUSES = (S.PAYMENT_PENDING, S.COD_PENDING, S.SHIPPED, S.DELIVERED_AWAITING_OTP)
+
+
+def disputed_orders(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Order], int]:
+    return repository.admin_queue(session, statuses=DISPUTE_STATUSES, limit=limit, offset=offset)
+
+
+def orders_to_review(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Order], int]:
+    """Failed deliveries, and high-risk orders still on their way."""
+    return repository.admin_queue(
+        session, statuses=REVIEW_STATUSES, risky=RISKY_STATUSES, limit=limit, offset=offset
+    )
+
+
+def admin_queue_counts(session: Session) -> tuple[int, int]:
+    """(disputes, orders to review)."""
+    return (
+        repository.admin_queue_count(session, statuses=DISPUTE_STATUSES),
+        repository.admin_queue_count(session, statuses=REVIEW_STATUSES, risky=RISKY_STATUSES),
+    )
+
+
+def latest_events_into(
+    session: Session, order_ids: Sequence[uuid.UUID], status: OrderStatus
+) -> dict[uuid.UUID, OrderEvent]:
+    return repository.latest_events_into(session, order_ids, status)
+
+
+def held_by_order(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    return repository.held_by_order(session, order_ids)
+
+
+def commission_paisa(amount_paisa: int) -> int:
+    """The platform's commission on a release of this amount."""
+    return ledger.commission(amount_paisa, get_settings().platform_commission_bps)
+
+
+def has_completed_purchase(
+    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
+) -> bool:
+    """Whether the buyer received one of these offers in a completed order (verified purchase)."""
+    return repository.has_completed_item(session, buyer_id, offer_ids)

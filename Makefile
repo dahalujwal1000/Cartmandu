@@ -40,8 +40,8 @@ abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its phot
 expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry refunds; the API also does this every minute
 	$(COMPOSE) exec -T api python -m app.jobs.payment_sweep
 
-otp: ## Show the latest development delivery codes (the console OTP sender writes them to the API log)
-	$(COMPOSE) logs api 2>&1 | grep "delivery code for order" | tail -5
+otp: ## Show the latest development codes and links (delivery codes, sign-in codes, password resets)
+	$(COMPOSE) logs api 2>&1 | grep -E "delivery code for order|sign-in code for|password reset link for" | tail -5
 
 test-db: ## Start the throwaway PostgreSQL used by integration tests (port 5433)
 	$(COMPOSE) -f docker-compose.test.yml up -d

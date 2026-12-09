@@ -38,3 +38,24 @@ const DATE_TIME = {
 export function formatDateTime(isoTimestamp: string, language: string = "en"): string {
   return DATE_TIME[language.startsWith("ne") ? "ne" : "en"].format(new Date(isoTimestamp));
 }
+
+const DATE = {
+  en: new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kathmandu",
+  }),
+  ne: new Intl.DateTimeFormat("ne-NP", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kathmandu",
+    numberingSystem: "deva",
+  }),
+};
+
+/** A UTC timestamp's Kathmandu calendar date, e.g. "7 Dec 2026". */
+export function formatDate(isoTimestamp: string, language: string = "en"): string {
+  return DATE[language.startsWith("ne") ? "ne" : "en"].format(new Date(isoTimestamp));
+}

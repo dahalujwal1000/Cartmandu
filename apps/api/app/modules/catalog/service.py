@@ -199,6 +199,23 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     return SuggestResponse(query=query.text, categories=categories, products=products)
 
 
+@dataclass(frozen=True)
+class ProductRef:
+    """What other modules need to attach something to a product (reviews)."""
+
+    id: uuid.UUID
+    slug: str
+    offer_ids: tuple[uuid.UUID, ...]  # every offer, on sale or not
+
+
+def product_ref(session: Session, slug: str) -> ProductRef:
+    product = repository.get_product_by_slug(session, slug)
+    if product is None:
+        raise ProductNotFoundError()
+    offers = tuple(o.id for v in product.variants for o in v.offers)
+    return ProductRef(id=product.id, slug=product.slug, offer_ids=offers)
+
+
 def get_product(session: Session, slug: str, *, now: datetime | None = None) -> ProductDetail:
     product = repository.get_product_by_slug(session, slug)
     if product is None:
@@ -961,3 +978,18 @@ def apply_listing_changes(
         session.rollback()
         raise
     session.commit()
+
+
+# --- Admin panel (ADR 0011) ------------------------------------------------------------------
+
+
+def offer_counts_by_seller(
+    session: Session, seller_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """(all listings, listings buyers can see) per seller."""
+    return repository.offer_counts_by_seller(session, list(seller_ids))
+
+
+def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
+    """Hide all of a seller's listings from buyers (a rejected seller). Does not commit."""
+    return repository.hide_seller_offers(session, seller_id)

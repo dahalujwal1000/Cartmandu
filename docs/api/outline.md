@@ -52,10 +52,12 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/rider/tasks/{id}/verify-otp` (rate limited; safe to retry: a delivered task is returned as it is) | rider | 3 (done) |
 | POST | `/rider/tasks/{id}/failed` (reason code and note) | rider | 3 (done) |
 | **Admin** | | | |
-| GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verify` | admin | 3 |
-| GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 |
-| GET | `/admin/flagged-orders`, `/admin/flagged-reviews` | admin | 3 to 4 |
-| GET | `/admin/audit-log` | admin | 3 |
+| GET | `/admin/overview` (counts of what waits) | admin | 3 (done, ADR 0011) |
+| GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verification` | admin | 3 (done) |
+| GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 (done) |
+| GET / POST | `/admin/flagged-orders`, `/admin/flagged-orders/{id}/close` **(idem)** | admin | 3 (done) |
+| GET | `/admin/flagged-reviews` | admin | 4 |
+| GET | `/admin/audit-log` | admin | 3 (done) |
 | GET | `/admin/models` (metrics from ML reports) | admin | 4 |
 | **Recommendations** | | | |
 | GET | `/recommendations?context=home|product&product_id=` | public / buyer | 4 |

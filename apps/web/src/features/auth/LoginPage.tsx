@@ -1,76 +1,34 @@
-import { useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { FormField } from "../../components/FormField";
-import { useLogin } from "./api";
-import { authErrorKey } from "./errorMessage";
-import { fieldErrors, loginSchema, type FieldErrors, type LoginForm } from "./schemas";
+import type { User } from "../../api/client";
+import { BrandPanel } from "./login/BrandPanel";
+import { LoginPanel } from "./login/LoginPanel";
+import { ROLE_HOME, safeNext } from "./login/safeNext";
 
-const ROLE_HOME: Partial<Record<string, string>> = {
-  rider: "/rider",
-  seller: "/seller",
-};
-
+/**
+ * The full sign-in page (docs/design/login): the brand panel beside the form on wide screens,
+ * the form alone on phones. Protected pages and shared links land here; elsewhere sign-in opens
+ * as a popup (LoginDialog).
+ */
 export function LoginPage() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const login = useLogin();
-  const [form, setForm] = useState<LoginForm>({ email: "", password: "" });
-  const [errors, setErrors] = useState<FieldErrors<LoginForm>>({});
-
+  const [params] = useSearchParams();
   const from = (location.state as { from?: string } | null)?.from;
+  const next = safeNext(from) ?? safeNext(params.get("next"));
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = loginSchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
-      return;
-    }
-    setErrors({});
-    // A page that sent the visitor here wins; otherwise each role lands where it works.
-    login.mutate(parsed.data, {
-      onSuccess: (user) => navigate(from ?? ROLE_HOME[user.role] ?? "/", { replace: true }),
-    });
+  function onSignedIn(user: User) {
+    navigate(next ?? ROLE_HOME[user.role] ?? "/", { replace: true });
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-6 sm:pt-6">
-      <h1 className="text-[1.85rem] leading-tight font-semibold">{t("auth.login.title")}</h1>
-      <form noValidate onSubmit={onSubmit} className="surface space-y-4 p-5 sm:p-6">
-        <FormField
-          label={t("auth.fields.email")}
-          type="email"
-          autoComplete="email"
-          value={form.email}
-          error={errors.email && t(errors.email)}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-        <FormField
-          label={t("auth.fields.password")}
-          type="password"
-          autoComplete="current-password"
-          value={form.password}
-          error={errors.password && t(errors.password)}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        {login.isError && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
-            {t(authErrorKey(login.error))}
-          </p>
-        )}
-        <button type="submit" disabled={login.isPending} className="btn-primary w-full">
-          {login.isPending ? t("auth.login.submitting") : t("auth.login.submit")}
-        </button>
-      </form>
-      <p className="text-sm text-stone-700">
-        {t("auth.login.noAccount")}{" "}
-        <Link to="/register" className="font-semibold text-brand-700 underline">
-          {t("auth.register.link")}
-        </Link>
-      </p>
+    <div className="grid gap-10 min-[1081px]:grid-cols-[minmax(0,500px)_minmax(0,1fr)] min-[1081px]:gap-16">
+      <BrandPanel />
+      <div className="flex items-center justify-center">
+        <div className="w-full max-w-[420px] sm:py-4">
+          <LoginPanel headingId="login-title" onSignedIn={onSignedIn} />
+        </div>
+      </div>
     </div>
   );
 }

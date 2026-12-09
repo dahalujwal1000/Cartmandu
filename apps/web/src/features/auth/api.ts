@@ -5,6 +5,8 @@ import {
   CSRF_COOKIE,
   readCookie,
   toApiError,
+  type GoogleSignInRequest,
+  type LoginCodeVerify,
   type LoginRequest,
   type RegisterRequest,
   type User,
@@ -46,6 +48,83 @@ export function useLogin() {
       return data;
     },
     onSuccess: (user) => {
+      queryClient.setQueryData(currentUserKey, user);
+      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+    },
+  });
+}
+
+/** Text a sign-in code to a mobile number (ADR 0013). */
+export function useRequestCode() {
+  return useMutation({
+    mutationFn: async (phone: string) => {
+      const { data, error, response } = await api.POST("/api/v1/auth/otp/request", {
+        body: { phone },
+      });
+      if (!data) throw toApiError(error, response.status);
+      return data;
+    },
+  });
+}
+
+/** Sign in with the texted code; a new number also sends a name and becomes a buyer. */
+export function useVerifyCode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: LoginCodeVerify) => {
+      const { data, error, response } = await api.POST("/api/v1/auth/otp/verify", { body });
+      if (!data) throw toApiError(error, response.status);
+      return data;
+    },
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(currentUserKey, user);
+      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+    },
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const { error, response } = await api.POST("/api/v1/auth/password/forgot", {
+        body: { email },
+      });
+      if (!response.ok) throw toApiError(error, response.status);
+    },
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async (body: { token: string; password: string }) => {
+      const { error, response } = await api.POST("/api/v1/auth/password/reset", { body });
+      if (!response.ok) throw toApiError(error, response.status);
+    },
+  });
+}
+
+export function useGoogleConfig() {
+  return useQuery({
+    queryKey: ["auth", "google-config"],
+    queryFn: async () => {
+      const { data } = await api.GET("/api/v1/auth/google/config");
+      return data ?? { client_id: null };
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/** Sign in or sign up with Google's ID token; the API creates the account the first time. */
+export function useGoogleSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: GoogleSignInRequest) => {
+      const { data, error, response } = await api.POST("/api/v1/auth/google", { body });
+      if (!data) throw toApiError(error, response.status);
+      return data;
+    },
+    onSuccess: ({ user }) => {
       queryClient.setQueryData(currentUserKey, user);
       PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
     },

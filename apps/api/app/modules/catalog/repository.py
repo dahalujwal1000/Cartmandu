@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select
+from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
@@ -351,3 +351,30 @@ def slug_exists(session: Session, slug: str) -> bool:
 
 def category_slugs(session: Session) -> set[str]:
     return set(session.scalars(select(Category.slug)).all())
+
+
+def offer_counts_by_seller(
+    session: Session, seller_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """(all, shown to buyers) offers per seller, on products that are not deleted."""
+    if not seller_ids:
+        return {}
+    rows = session.execute(
+        select(Offer.seller_id, func.count(), func.count().filter(Offer.is_active.is_(True)))
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.seller_id.in_(seller_ids), Product.deleted_at.is_(None))
+        .group_by(Offer.seller_id)
+    ).all()
+    return {seller: (int(every), int(shown)) for seller, every, shown in rows}
+
+
+def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
+    """Hide every offer of a seller. Returns how many were shown before."""
+    result = session.execute(
+        update(Offer)
+        .where(Offer.seller_id == seller_id, Offer.is_active.is_(True))
+        .values(is_active=False)
+        .execution_options(synchronize_session="fetch")
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]

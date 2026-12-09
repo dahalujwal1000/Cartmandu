@@ -23,7 +23,11 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 - Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
   so the Demo 1 walk-through can show saved-address checkout without registering first.
 - Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
-  register themselves; an admin will create them in the admin panel.
+  register themselves.
+- Demo admin: `admin@example.com` (same password), for the admin panel (ADR 0011).
+- Two seller applications waiting for verification, so the admin's queue is not empty:
+  `pending1.seller@example.com` and `pending2.seller@example.com` (same password). Business
+  names, PAN numbers (600000901, 600000902) and districts are synthetic. No listings.
 
 Usage (from the repo root, with `make up` running):
     make seed
@@ -247,6 +251,53 @@ def seed_demo_riders(session: Session, password: str) -> int:
     return created
 
 
+DEMO_ADMIN = ("admin@example.com", "Demo Admin")
+DEMO_APPLICANTS = [
+    (
+        "pending1.seller@example.com",
+        "Demo Applicant One",
+        "Pokhara Lokta Crafts",
+        "600000901",
+        "Kaski",
+    ),
+    (
+        "pending2.seller@example.com",
+        "Demo Applicant Two",
+        "Birgunj Kitchen Supply",
+        "600000902",
+        "Parsa",
+    ),
+]
+
+
+def seed_demo_admin_and_applicants(session: Session, password: str) -> int:
+    """The demo admin and two pending seller applications. Returns how many were created."""
+    created = 0
+    email, name = DEMO_ADMIN
+    if users_service.find_by_email(session, email) is None:
+        users_service.create_user(
+            session,
+            email=email,
+            password=password,
+            full_name=name,
+            role=users_service.UserRole.ADMIN,
+        )
+        created += 1
+    for email, name, business, pan, district in DEMO_APPLICANTS:
+        if users_service.find_by_email(session, email) is None:
+            users_service.create_user(
+                session,
+                email=email,
+                password=password,
+                full_name=name,
+                role=users_service.UserRole.SELLER,
+                seller=users_service.SellerDetails(business, pan, district),
+            )
+            created += 1
+    session.commit()
+    return created
+
+
 def main() -> None:
     now = datetime.now(UTC)
     sellers, products = build_records(now)
@@ -255,12 +306,13 @@ def main() -> None:
         result = import_catalogue(session, sellers, products, demo_password=password)
         buyer_created = seed_demo_buyer(session, password)
         riders_created = seed_demo_riders(session, password)
+        admin_created = seed_demo_admin_and_applicants(session, password)
     print(
         f"Sellers created: {result.sellers_created}, categories created: "
         f"{result.categories_created}, products created: {result.products_created}, "
         f"updated: {result.products_updated}, offers created: {result.offers_created}, "
         f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}, "
-        f"demo riders created: {riders_created}"
+        f"demo riders created: {riders_created}, demo admin and applicants created: {admin_created}"
     )
 
 

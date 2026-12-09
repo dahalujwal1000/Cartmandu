@@ -30,6 +30,64 @@ class RegisterRequest(BaseModel):
         return self
 
 
+# "Keep me logged in": false gives cookies that end when the browser closes.
+Remember = Annotated[bool, Field(description="Stay signed in after the browser closes")]
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    remember: Remember = True
+
+
+class GoogleSignInRequest(BaseModel):
+    """The ID token from Google Identity Services. A new seller also sends business details;
+    an existing account just signs in, whatever role is asked for (ADR 0012)."""
+
+    credential: str = Field(min_length=20, max_length=4096)
+    role: Literal["buyer", "seller"] = "buyer"
+    remember: Remember = True
+    business_name: BusinessName | None = None
+    pan_vat_number: PanVatNumber | None = None
+
+    @model_validator(mode="after")
+    def _seller_fields_match_role(self) -> Self:
+        has_business = self.business_name is not None or self.pan_vat_number is not None
+        if self.role == "seller" and (self.business_name is None or self.pan_vat_number is None):
+            raise ValueError("Sellers must provide business_name and pan_vat_number")
+        if self.role == "buyer" and has_business:
+            raise ValueError("business_name and pan_vat_number are only for sellers")
+        return self
+
+
+class GoogleConfig(BaseModel):
+    client_id: str | None = Field(description="Null when sign-in with Google is not set up")
+
+
+# Nepali mobile numbers: 10 digits starting with 9, without +977 (ADR 0013).
+MobileNumber = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^9\d{9}$")]
+
+
+class LoginCodeRequest(BaseModel):
+    phone: MobileNumber
+
+
+class LoginCodeSent(BaseModel):
+    resend_after: int = Field(description="Seconds before another code may be asked for")
+
+
+class LoginCodeVerify(BaseModel):
+    phone: MobileNumber
+    code: Annotated[str, StringConstraints(pattern=r"^\d{6}$")]
+    # Needed only when the number has no account yet (the API answers 422 name_required).
+    full_name: Name | None = None
+    remember: Remember = True
+
+
+class PasswordForgotRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=8, max_length=128)

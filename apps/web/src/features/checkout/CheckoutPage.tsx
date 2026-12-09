@@ -14,6 +14,7 @@ import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
 import { QualityHints } from "./QualityHints";
+import { SignInLink } from "../auth/login/LoginDialog";
 
 const NEW = "new";
 
@@ -86,13 +87,9 @@ export function CheckoutPage() {
             {!user.data && (
               <p className="text-sm text-stone-700">
                 {t("checkout.guestNote")}{" "}
-                <Link
-                  to="/login"
-                  state={{ from: "/checkout" }}
-                  className="font-medium text-brand-700 underline"
-                >
+                <SignInLink from="/checkout" className="font-medium text-brand-700 underline">
                   {t("checkout.signIn")}
-                </Link>
+                </SignInLink>
               </p>
             )}
 

@@ -86,6 +86,20 @@ Other buyer accounts are created through the register page; guests can shop with
 A seller account opens the seller panel ("My shop"): orders to ship, products and stock,
 CSV import and export, sales and payouts (ADR 0010).
 
+**Sign in with a mobile number (ADR 0013).** Any 10-digit number starting with 9 works; no
+real SMS is sent. After "Send code", run `make otp` to read the code from the API log. A new
+number asks for a name and becomes a buyer. Password reset links appear in `make otp` too.
+
+**Sign in with Google (optional, ADR 0012).** Shoppers and sellers can use "Continue with
+Google" once `GOOGLE_CLIENT_ID` is set in `.env`: in Google Cloud Console create an OAuth client
+ID of type "Web application" with `http://localhost:5173` as an authorised JavaScript origin,
+paste the ID, and restart the API (`make up`). Without it the button stays hidden. Admins and
+riders always sign in with email and password.
+
+`admin@example.com` (same demo password) opens the admin panel: seller applications to verify
+(two synthetic ones are seeded), disputes, failed deliveries to close, and the audit log
+(ADR 0011).
+
 ### Test payments (sandbox only)
 
 With `ESEWA_MODE=sandbox`, checkout sends you to eSewa's UAT payment page. Log in with eSewa's

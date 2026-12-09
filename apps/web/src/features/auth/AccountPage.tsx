@@ -54,6 +54,9 @@ export function AccountPage() {
       {user.role === "seller" && (
         <WorkCard to="/seller" title={t("seller.cardTitle")} body={t("seller.cardBody")} />
       )}
+      {user.role === "admin" && (
+        <WorkCard to="/admin" title={t("admin.cardTitle")} body={t("admin.cardBody")} />
+      )}
       {user.role === "buyer" && (
         <Link
           to="/orders"

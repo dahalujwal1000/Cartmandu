@@ -23,10 +23,17 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),  # authenticates with the refresh cookie itself
     ("POST", "/api/v1/auth/logout"),
+    ("GET", "/api/v1/auth/google/config"),
+    ("POST", "/api/v1/auth/otp/request"),
+    ("POST", "/api/v1/auth/otp/verify"),  # authenticates with the texted code itself
+    ("POST", "/api/v1/auth/password/forgot"),
+    ("POST", "/api/v1/auth/password/reset"),  # authenticates with the emailed link itself
+    ("POST", "/api/v1/auth/google"),  # authenticates with Google's ID token itself
     # Catalogue browsing is public (docs/api/outline.md).
     ("GET", "/api/v1/categories"),
     ("GET", "/api/v1/products"),
     ("GET", "/api/v1/products/{slug}"),
+    ("GET", "/api/v1/products/{slug}/reviews"),  # published reviews are public
     ("GET", "/api/v1/search/suggest"),
     # Address form data and delivery estimates are shown on public product pages.
     ("GET", "/api/v1/locations"),

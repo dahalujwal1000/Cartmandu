@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     # its own test key. Until one is set, Khalti in sandbox mode counts as unavailable.
     khalti_secret_key: str = ""
     gateway_timeout_seconds: float = 10.0
+    # "Continue with Google" (ADR 0012): the OAuth client ID from Google Cloud Console. A client
+    # ID is public by design (it is sent to every browser); no client secret is used. Empty hides
+    # the button.
+    google_client_id: str = ""
+    # Where the web app lives; password reset links point here.
+    web_url: str = "http://localhost:5173"
     # How often the API checks unpaid payments past the timeout (T6) and retries refunds.
     # 0 turns the background sweep off (`make expire-payments` still runs it once).
     payment_sweep_seconds: int = 60

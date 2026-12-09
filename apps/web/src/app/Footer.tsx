@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { SignInLink } from "../features/auth/login/LoginDialog";
 
 import { ApiStatus } from "../components/ApiStatus";
 import { Logo } from "../components/Logo";
@@ -89,7 +90,9 @@ export function Footer({ working }: { working: boolean }) {
                 <FooterLink to="/account">{t("account.title")}</FooterLink>
               ) : (
                 <>
-                  <FooterLink to="/login">{t("auth.login.link")}</FooterLink>
+                  <li>
+                    <SignInLink className={FOOTER_LINK}>{t("auth.login.link")}</SignInLink>
+                  </li>
                   <FooterLink to="/register">{t("auth.register.link")}</FooterLink>
                   <FooterLink to="/register?as=seller">{t("footer.sell")}</FooterLink>
                 </>
@@ -112,13 +115,13 @@ function LinkColumn({ title, children }: { title: string; children: ReactNode })
   );
 }
 
+const FOOTER_LINK =
+  "inline-flex min-h-11 items-center text-[0.95rem] text-stone-700 underline-offset-4 hover:text-brand-800 hover:underline pointer-fine:min-h-9";
+
 function FooterLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <li>
-      <Link
-        to={to}
-        className="inline-flex min-h-11 items-center text-[0.95rem] text-stone-700 underline-offset-4 hover:text-brand-800 hover:underline pointer-fine:min-h-9"
-      >
+      <Link to={to} className={FOOTER_LINK}>
         {children}
       </Link>
     </li>

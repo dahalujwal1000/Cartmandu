@@ -1,0 +1,450 @@
+"""Admin decisions (Phase 3 slice 5, ADR 0011): seller verification, disputes, failed deliveries,
+and the audit log that records each of them. Money moves only through escrow transitions."""
+
+import uuid
+from collections.abc import Sequence
+from typing import Any, Literal
+
+from sqlalchemy.orm import Session
+
+from app.core.errors import ConflictError, DomainError
+from app.modules.admin import repository
+from app.modules.admin.models import AuditLog
+from app.modules.admin.schemas import (
+    AdminOverview,
+    AuditEntry,
+    AuditPage,
+    CaseOrder,
+    DecisionResult,
+    DeliveryInfo,
+    DisputeCase,
+    DisputeOrigin,
+    DisputePage,
+    FlaggedOrder,
+    FlaggedPage,
+    ReviewFlag,
+    SellerApplication,
+    SellerCounts,
+    SellerDecisionResult,
+    SellerPage,
+)
+from app.modules.catalog import service as catalog_service
+from app.modules.delivery import service as delivery_service
+from app.modules.escrow import service as escrow_service
+from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
+from app.modules.orders import service as orders_service
+from app.modules.users import service as users_service
+from app.modules.users.service import SellerVerificationStatus
+
+S = OrderStatus
+V = SellerVerificationStatus
+PAGE_SIZE = 25
+ORIGINS: dict[str | None, DisputeOrigin] = {
+    "T15": "at_door",
+    "T20": "after_completion",
+    "T23": "return_contested",
+}
+
+
+class ReasonRequiredError(DomainError):
+    code = "reason_required"
+    title = "Give a reason: the seller is told why"
+
+
+class NotDisputedError(ConflictError):
+    code = "not_disputed"
+    title = "This order is no longer in dispute"
+
+
+class NotFailedDeliveryError(ConflictError):
+    code = "not_failed_delivery"
+    title = "This order is no longer a failed delivery"
+
+
+class CashNotConfirmedError(DomainError):
+    code = "cash_not_confirmed"
+    title = "Confirm the rider collected the cash before releasing a cash-on-delivery order"
+
+
+def _admin(admin_id: uuid.UUID) -> Actor:
+    return Actor(ActorRole.ADMIN, admin_id)
+
+
+def _next(offset: int, count: int, total: int) -> int | None:
+    return offset + count if offset + count < total else None
+
+
+def _record(
+    session: Session,
+    admin_id: uuid.UUID,
+    action: str,
+    entity_type: str,
+    entity_id: uuid.UUID,
+    details: dict[str, Any],
+    *,
+    request_id: str | None,
+    key: str | None = None,
+) -> None:
+    repository.add(
+        session,
+        AuditLog(
+            actor_id=admin_id,
+            actor_role=ActorRole.ADMIN.value,
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            details=details,
+            request_id=request_id,
+            idempotency_key=key,
+        ),
+    )
+
+
+def overview(session: Session) -> AdminOverview:
+    disputes, flagged = escrow_service.admin_queue_counts(session)
+    pending = users_service.seller_status_counts(session)[V.PENDING]
+    return AdminOverview(pending_sellers=pending, disputes=disputes, flagged_orders=flagged)
+
+
+# --- Sellers ---------------------------------------------------------------------------------
+
+
+def _seller_views(
+    session: Session, accounts: Sequence[users_service.SellerAccount]
+) -> list[SellerApplication]:
+    counts = catalog_service.offer_counts_by_seller(session, [a.user_id for a in accounts])
+    return [
+        SellerApplication(
+            user_id=a.user_id,
+            business_name=a.business_name,
+            pan_vat_number=a.pan_vat_number,
+            ships_from_district=a.ships_from_district,
+            full_name=a.full_name,
+            email=a.email,
+            phone=a.phone,
+            status=a.status.value,
+            registered_at=a.registered_at,
+            status_changed_at=a.status_changed_at,
+            listings=counts.get(a.user_id, (0, 0))[0],
+            listings_shown=counts.get(a.user_id, (0, 0))[1],
+        )
+        for a in accounts
+    ]
+
+
+def list_sellers(
+    session: Session, status: SellerVerificationStatus, *, q: str | None = None, offset: int = 0
+) -> SellerPage:
+    accounts, total = users_service.list_sellers(
+        session, status, q=q, limit=PAGE_SIZE, offset=offset
+    )
+    counts = users_service.seller_status_counts(session)
+    return SellerPage(
+        items=_seller_views(session, accounts),
+        total=total,
+        counts=SellerCounts(
+            pending=counts[V.PENDING], verified=counts[V.VERIFIED], rejected=counts[V.REJECTED]
+        ),
+        next_offset=_next(offset, len(accounts), total),
+    )
+
+
+def decide_seller(
+    session: Session,
+    admin_id: uuid.UUID,
+    seller_id: uuid.UUID,
+    decision: Literal["verified", "rejected"],
+    *,
+    reason: str | None,
+    request_id: str | None = None,
+) -> SellerDecisionResult:
+    """Verify or reject a seller. Rejecting hides all their listings from buyers; verifying
+    again does not show them, the seller chooses what to put back on sale."""
+    status = V(decision)
+    if status is V.REJECTED and not reason:
+        raise ReasonRequiredError()
+    old, account = users_service.set_seller_status(session, seller_id, status)
+    if old is status:
+        session.rollback()  # nothing changed: release the lock, write no audit row
+        return SellerDecisionResult(
+            seller=_seller_views(session, [account])[0], changed=False, listings_hidden=0
+        )
+    hidden = catalog_service.hide_seller_offers(session, seller_id) if status is V.REJECTED else 0
+    _record(
+        session,
+        admin_id,
+        f"seller_{decision}",
+        "seller",
+        seller_id,
+        {"from": old.value, "to": status.value, "reason": reason, "listings_hidden": hidden},
+        request_id=request_id,
+    )
+    session.commit()
+    return SellerDecisionResult(
+        seller=_seller_views(session, [account])[0], changed=True, listings_hidden=hidden
+    )
+
+
+# --- Disputes and flagged orders -----------------------------------------------------------
+
+
+def _cash_at_door(order: Order) -> int:
+    if order.payment_method.prepaid or order.completed_at is not None:
+        return 0
+    return order.total_paisa - order.deposit_paisa
+
+
+def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, Order, Any]]:
+    """The shared part of every queue row, plus the order and its entry event."""
+    ids = [o.id for o in orders]
+    events: dict[uuid.UUID, Any] = {}
+    for status in {o.status for o in orders}:
+        events.update(
+            escrow_service.latest_events_into(
+                session, [o.id for o in orders if o.status is status], status
+            )
+        )
+    held = escrow_service.held_by_order(session, ids)
+    deliveries = delivery_service.delivery_summaries(session, ids)
+    sellers = users_service.get_seller_summaries(session, list({o.seller_id for o in orders}))
+    names = users_service.full_names(
+        session, [o.buyer_id for o in orders] + [d.rider_id for d in deliveries.values()]
+    )
+    rows = []
+    for order in orders:
+        event = events.get(order.id)
+        found = deliveries.get(order.id)
+        seller = sellers.get(order.seller_id)
+        case = CaseOrder(
+            id=order.id,
+            number=order.number,
+            placed_at=order.created_at,
+            status=order.status.value,
+            payment_method=order.payment_method.value,
+            total_paisa=order.total_paisa,
+            deposit_paisa=order.deposit_paisa,
+            held_paisa=held.get(order.id, 0),
+            cash_at_door_paisa=_cash_at_door(order),
+            seller_name=seller.business_name if seller else "",
+            buyer_name=names.get(order.buyer_id, ""),
+            deliver_to_district=str(order.checkout.address_snapshot.get("district", "")),
+            items=[orders_service.item_response(i) for i in order.items],
+            since=event.created_at if event else order.updated_at,
+            why=event.reason if event else None,
+            delivery=DeliveryInfo(
+                attempts=found.attempts,
+                rider_name=names.get(found.rider_id),
+                failure_reason=found.failure_reason.value if found.failure_reason else None,
+                failure_note=found.failure_note,
+                wrong_codes=found.wrong_codes,
+                code_resends=found.reissues,
+            )
+            if found
+            else None,
+        )
+        rows.append((case, order, event))
+    return rows
+
+
+def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:
+    orders, total = escrow_service.disputed_orders(session, limit=PAGE_SIZE, offset=offset)
+    items = []
+    for case, order, event in _cases(session, orders):
+        if case.held_paisa > 0:
+            refund = case.held_paisa
+        else:  # paid out already: a refund takes it back from the seller and the platform
+            bal = escrow_service.balances(session, order.id)
+            refund = (
+                bal[escrow_service.LedgerAccount.SELLER]
+                + bal[escrow_service.LedgerAccount.PLATFORM]
+            )
+        released = case.held_paisa + case.cash_at_door_paisa
+        commission = escrow_service.commission_paisa(released)
+        items.append(
+            DisputeCase(
+                **case.model_dump(),
+                origin=ORIGINS.get(event.transition if event else None, "other"),
+                refund_to_buyer_paisa=refund,
+                release_to_seller_paisa=released - commission,
+                commission_paisa=commission,
+            )
+        )
+    return DisputePage(items=items, total=total, next_offset=_next(offset, len(items), total))
+
+
+def _decided(session: Session, key: str) -> DecisionResult | None:
+    """The result of a decision already made with this key (a retried request)."""
+    row = repository.find_by_key(session, key)
+    if row is None:
+        return None
+    order = escrow_service.get_order(session, row.entity_id)
+    assert order is not None  # noqa: S101 - the FK-free id came from a real order
+    return DecisionResult(
+        order_id=order.id, number=order.number, status=order.status.value, action=row.action
+    )
+
+
+def resolve_dispute(
+    session: Session,
+    admin_id: uuid.UUID,
+    order_id: uuid.UUID,
+    outcome: Literal["refund", "release"],
+    *,
+    reason: str,
+    cash_collected: bool,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> DecisionResult:
+    """Refund the buyer (T24) or release the money to the seller (T25)."""
+    key = f"dispute:{order_id}:{idempotency_key}"
+    done = _decided(session, key)
+    if done is not None:
+        return done
+    order = escrow_service.lock_order(session, order_id)
+    if order is None:
+        raise escrow_service.OrderNotFoundError()
+    if order.status is not S.DISPUTED:
+        raise NotDisputedError()
+    cash = _cash_at_door(order)
+    if outcome == "release" and cash > 0 and not cash_collected:
+        raise CashNotConfirmedError()
+    held = escrow_service.balances(session, order.id)[escrow_service.LedgerAccount.ESCROW]
+    escrow_service.transition(
+        session,
+        order.id,
+        S.REFUNDED if outcome == "refund" else S.COMPLETED,
+        actor=_admin(admin_id),
+        idempotency_key=key,
+        reason=reason,
+        facts=Facts(cod_cash_collected=cash_collected and cash > 0),
+        request_id=request_id,
+        commit=False,
+    )
+    action = "dispute_refunded" if outcome == "refund" else "dispute_released"
+    details: dict[str, Any] = {"reason": reason, "held_paisa": held}
+    if outcome == "release" and cash > 0:
+        details["cash_collected_paisa"] = cash
+    _record(session, admin_id, action, "order", order.id, details, request_id=request_id, key=key)
+    session.commit()
+    return DecisionResult(
+        order_id=order.id, number=order.number, status=order.status.value, action=action
+    )
+
+
+def _flags(case: CaseOrder, order: Order) -> list[ReviewFlag]:
+    flags: list[ReviewFlag] = []
+    if order.status is S.FAILED_DELIVERY:
+        flags.append("failed_delivery")
+        attempts = case.delivery.attempts if case.delivery else 0
+        if attempts >= escrow_service.MAX_DELIVERY_ATTEMPTS:
+            flags.append("out_of_attempts")
+    if order.risk_level is not None and order.risk_level.value == "high":
+        flags.append("high_cod_risk")
+    return flags
+
+
+def list_flagged(session: Session, *, offset: int = 0) -> FlaggedPage:
+    orders, total = escrow_service.orders_to_review(session, limit=PAGE_SIZE, offset=offset)
+    items = []
+    for case, order, _ in _cases(session, orders):
+        close: Literal["refund", "cancel"] | None = None
+        if order.status is S.FAILED_DELIVERY:
+            close = "refund" if case.held_paisa > 0 else "cancel"
+        items.append(
+            FlaggedOrder(
+                **case.model_dump(),
+                flags=_flags(case, order),
+                risk_level=order.risk_level.value if order.risk_level else None,
+                close_action=close,
+            )
+        )
+    return FlaggedPage(items=items, total=total, next_offset=_next(offset, len(items), total))
+
+
+def close_failed_delivery(
+    session: Session,
+    admin_id: uuid.UUID,
+    order_id: uuid.UUID,
+    *,
+    reason: str,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> DecisionResult:
+    """End a failed delivery: refund the held money (T17), or cancel when none is held (T18).
+    Either way the stock goes back to the seller's listing."""
+    key = f"close:{order_id}:{idempotency_key}"
+    done = _decided(session, key)
+    if done is not None:
+        return done
+    order = escrow_service.lock_order(session, order_id)
+    if order is None:
+        raise escrow_service.OrderNotFoundError()
+    if order.status is not S.FAILED_DELIVERY:
+        raise NotFailedDeliveryError()
+    held = escrow_service.balances(session, order.id)[escrow_service.LedgerAccount.ESCROW]
+    refund = held > 0
+    escrow_service.transition(
+        session,
+        order.id,
+        S.REFUNDED if refund else S.CANCELLED,
+        actor=_admin(admin_id),
+        idempotency_key=key,
+        reason=reason,
+        request_id=request_id,
+        commit=False,
+    )
+    action = "order_refunded" if refund else "order_cancelled"
+    _record(
+        session,
+        admin_id,
+        action,
+        "order",
+        order.id,
+        {"reason": reason, "held_paisa": held},
+        request_id=request_id,
+        key=key,
+    )
+    session.commit()
+    return DecisionResult(
+        order_id=order.id, number=order.number, status=order.status.value, action=action
+    )
+
+
+# --- Audit log -------------------------------------------------------------------------------
+
+
+def audit_log(session: Session, *, entity_type: str | None = None, offset: int = 0) -> AuditPage:
+    rows, total = repository.list_entries(
+        session, entity_type=entity_type, limit=PAGE_SIZE, offset=offset
+    )
+    actors = users_service.full_names(session, [r.actor_id for r in rows])
+    sellers = users_service.get_seller_summaries(
+        session, [r.entity_id for r in rows if r.entity_type == "seller"]
+    )
+    orders = {
+        r.entity_id: escrow_service.get_order(session, r.entity_id)
+        for r in rows
+        if r.entity_type == "order"
+    }
+
+    def label(row: AuditLog) -> str:
+        if row.entity_type == "seller":
+            seller = sellers.get(row.entity_id)
+            return seller.business_name if seller else ""
+        order = orders.get(row.entity_id)
+        return order.number if order else ""
+
+    items = [
+        AuditEntry(
+            id=r.id,
+            at=r.created_at,
+            actor_name=actors.get(r.actor_id, ""),
+            action=r.action,
+            entity_type=r.entity_type,
+            entity_id=r.entity_id,
+            label=label(r),
+            details=r.details,
+        )
+        for r in rows
+    ]
+    return AuditPage(items=items, total=total, next_offset=_next(offset, len(items), total))

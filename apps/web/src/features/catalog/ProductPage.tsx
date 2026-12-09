@@ -8,6 +8,8 @@ import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
 import { DistrictSelect } from "../checkout/DistrictSelect";
+import { RatingLine } from "../reviews/RatingLine";
+import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ImageCredit, ProductImage } from "./ProductImage";
@@ -108,6 +110,7 @@ export function ProductPage() {
             <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
               {product.name_en}
             </h1>
+            <RatingLine slug={product.slug} />
             {(product.is_local_product || product.lowest_in_30_days) && (
               // One quiet line of facts instead of a pile of badges.
               <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium text-stone-700">
@@ -196,6 +199,8 @@ export function ProductPage() {
           <PriceHistoryChart points={product.price_history} />
         </div>
       </div>
+
+      <ReviewsSection slug={product.slug} />
     </article>
   );
 }

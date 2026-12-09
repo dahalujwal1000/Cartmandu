@@ -1,12 +1,17 @@
 """Authentication rules: registration, login, token issue and verification. No HTTP here."""
 
+import hashlib
+import hmac
+import logging
+import secrets
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.core.errors import DomainError, NotAuthenticatedError
+from app.core.config import Settings, get_settings
+from app.core.errors import DomainError, NotAuthenticatedError, TooManyRequestsError
 from app.core.security import (
     InvalidTokenError,
     TokenType,
@@ -17,7 +22,9 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
-from app.modules.auth.schemas import RegisterRequest
+from app.modules.auth.google import GoogleIdentity
+from app.modules.auth.models import LoginCode, PasswordReset
+from app.modules.auth.schemas import GoogleSignInRequest, RegisterRequest
 from app.modules.users import service as users_service
 from app.modules.users.service import SellerDetails, User, UserRole
 
@@ -29,11 +36,22 @@ class InvalidCredentialsError(DomainError):
     title = "Email or password is incorrect"
 
 
+class GoogleNotAllowedError(DomainError):
+    status_code = 403
+    code = "google_not_allowed"
+    title = "This account signs in with its email and password"
+
+
+log = logging.getLogger(__name__)
+
+
 @dataclass(frozen=True)
 class SessionTokens:
     access_token: str
     refresh_token: str
     csrf_token: str
+    # False: the cookies last only until the browser closes ("Keep me logged in" unticked).
+    remember: bool = True
 
 
 def register(
@@ -57,7 +75,7 @@ def register(
 
 
 def authenticate(
-    session: Session, email: str, password: str, settings: Settings
+    session: Session, email: str, password: str, settings: Settings, *, remember: bool = True
 ) -> tuple[User, SessionTokens]:
     user = users_service.find_by_email(session, email)
     # verify_password always runs (against a dummy hash if needed) to keep timing uniform.
@@ -69,10 +87,10 @@ def authenticate(
     if password_needs_rehash(user.password_hash):
         users_service.update_password_hash(user, hash_password(password))
         session.commit()
-    return user, issue_tokens(user, settings)
+    return user, issue_tokens(user, settings, remember=remember)
 
 
-def issue_tokens(user: User, settings: Settings) -> SessionTokens:
+def issue_tokens(user: User, settings: Settings, *, remember: bool = True) -> SessionTokens:
     def make(token_type: TokenType, lifetime: timedelta) -> str:
         return create_token(
             user_id=user.id,
@@ -81,17 +99,26 @@ def issue_tokens(user: User, settings: Settings) -> SessionTokens:
             token_type=token_type,
             secret=settings.jwt_secret,
             lifetime=lifetime,
+            remember=remember,
         )
 
     return SessionTokens(
         access_token=make("access", timedelta(minutes=settings.access_token_minutes)),
         refresh_token=make("refresh", timedelta(days=settings.refresh_token_days)),
         csrf_token=new_csrf_token(),
+        remember=remember,
     )
 
 
 def resolve_token(session: Session, token: str, token_type: TokenType, settings: Settings) -> User:
-    """Return the active user a token belongs to, or raise NotAuthenticatedError.
+    return _resolve(session, token, token_type, settings)[0]
+
+
+def _resolve(
+    session: Session, token: str, token_type: TokenType, settings: Settings
+) -> tuple[User, bool]:
+    """Return the active user a token belongs to and its "keep me logged in" choice, or raise
+    NotAuthenticatedError.
 
     The role and token version are re-checked against the database, so a role change,
     deactivation or sign-out-everywhere takes effect immediately rather than at token expiry.
@@ -104,9 +131,283 @@ def resolve_token(session: Session, token: str, token_type: TokenType, settings:
     user = users_service.get_active_user(session, claims.user_id)
     if user is None or user.token_version != claims.token_version or user.role.value != claims.role:
         raise NotAuthenticatedError("Your session has expired. Please sign in again.")
-    return user
+    return user, claims.remember
 
 
 def refresh(session: Session, refresh_token: str, settings: Settings) -> tuple[User, SessionTokens]:
-    user = resolve_token(session, refresh_token, "refresh", settings)
-    return user, issue_tokens(user, settings)
+    # The new cookies keep the choice made at sign-in, so a browser-session login stays one.
+    user, remember = _resolve(session, refresh_token, "refresh", settings)
+    return user, issue_tokens(user, settings, remember=remember)
+
+
+# --- Sign in with Google (ADR 0012) ----------------------------------------------------------
+
+GOOGLE_ROLES = (UserRole.BUYER, UserRole.SELLER)
+
+
+def _google_name(identity: GoogleIdentity) -> str:
+    name = " ".join((identity.name or "").split())[:120]
+    if len(name) >= 2:
+        return name
+    local = identity.email.split("@")[0][:120]
+    return local if len(local) >= 2 else "Cartmandu user"
+
+
+def google_sign_in(
+    session: Session, identity: GoogleIdentity, data: GoogleSignInRequest, settings: Settings
+) -> tuple[User, SessionTokens, bool]:
+    """Sign in with a checked Google identity. Found by Google id, then by verified email (which
+    links the Google account); otherwise a new buyer or seller is created. Riders and admins
+    never sign in with Google. Returns (user, tokens, created)."""
+    created = False
+    user = users_service.find_by_google_sub(session, identity.sub)
+    if user is None:
+        user = users_service.find_by_email(session, identity.email)
+        if user is not None:
+            if user.role not in GOOGLE_ROLES or user.google_sub not in (None, identity.sub):
+                raise GoogleNotAllowedError()
+            users_service.link_google(user, identity.sub)
+        else:
+            seller = None
+            if data.role == "seller":
+                assert data.business_name and data.pan_vat_number  # noqa: S101 - schema checked
+                seller = SellerDetails(data.business_name, data.pan_vat_number)
+            user = users_service.create_google_user(
+                session,
+                email=identity.email,
+                full_name=_google_name(identity),
+                google_sub=identity.sub,
+                role=UserRole(data.role),
+                seller=seller,
+            )
+            created = True
+    if user.role not in GOOGLE_ROLES or users_service.get_active_user(session, user.id) is None:
+        raise GoogleNotAllowedError()
+    session.commit()
+    return user, issue_tokens(user, settings, remember=data.remember), created
+
+
+# --- Sign in with a mobile number and SMS code (ADR 0013) ------------------------------------
+
+CODE_LIFETIME = timedelta(minutes=5)
+MAX_CODE_ATTEMPTS = 5
+RESEND_AFTER_SECONDS = 30
+CODES_PER_PHONE_PER_HOUR = 5
+
+
+class CodeInvalidError(DomainError):
+    status_code = 400
+    code = "code_invalid"
+    title = "That code didn't match or has expired"
+
+
+class CodeAttemptsExceededError(DomainError):
+    status_code = 429
+    code = "code_attempts_exceeded"
+    title = "Too many wrong codes. Ask for a new code."
+
+
+class NameRequiredError(DomainError):
+    status_code = 422
+    code = "name_required"
+    title = "This number has no account yet. Add your name to create one."
+
+
+class AccountUnavailableError(DomainError):
+    status_code = 403
+    code = "account_unavailable"
+    title = "This account cannot sign in. Contact support."
+
+
+class SmsSender:
+    """Development stand-in for SMS (AGENTS.md 8.4): writes the code to the API log.
+
+    The code itself is logged only in development and test; elsewhere just the fact it was sent.
+    """
+
+    def send_login_code(self, *, phone: str, code: str) -> None:
+        if get_settings().app_env in ("development", "test"):
+            log.info("sign-in code for %s: %s", phone, code)
+        else:  # pragma: no cover - no real environment runs the console sender
+            log.info("sign-in code sent to %s", _mask(phone))
+
+    def send_reset_link(self, *, email: str, link: str) -> None:
+        if get_settings().app_env in ("development", "test"):
+            log.info("password reset link for %s: %s", email, link)
+        else:  # pragma: no cover
+            log.info("password reset link sent")
+
+
+def _mask(phone: str) -> str:
+    return phone[:2] + "*****" + phone[-3:]
+
+
+sms = SmsSender()
+
+
+def _code_hash(phone: str, code: str, settings: Settings) -> str:
+    """HMAC with a server secret: a leaked table alone cannot be brute-forced offline."""
+    key = settings.jwt_secret.encode()
+    return hmac.new(key, f"login-code:{phone}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def request_login_code(session: Session, phone: str, settings: Settings) -> int:
+    """Text a 6-digit code to `phone` (10 digits). Returns the seconds before another may be
+    asked for. Earlier unused codes for the number stop working."""
+    now = _now()
+    latest = session.scalar(
+        select(LoginCode.created_at)
+        .where(LoginCode.phone == phone)
+        .order_by(LoginCode.created_at.desc())
+        .limit(1)
+    )
+    if latest is not None:
+        wait = RESEND_AFTER_SECONDS - (now - latest).total_seconds()
+        if wait > 0:
+            raise TooManyRequestsError(retry_after_seconds=max(1, int(wait + 0.999)))
+    sent_last_hour = session.scalar(
+        select(func.count())
+        .select_from(LoginCode)
+        .where(LoginCode.phone == phone, LoginCode.created_at > now - timedelta(hours=1))
+    )
+    if (sent_last_hour or 0) >= CODES_PER_PHONE_PER_HOUR:
+        raise TooManyRequestsError(retry_after_seconds=3600)
+
+    session.execute(
+        update(LoginCode)
+        .where(LoginCode.phone == phone, LoginCode.used_at.is_(None))
+        .values(used_at=now)
+    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    session.add(
+        LoginCode(
+            phone=phone,
+            code_hash=_code_hash(phone, code, settings),
+            expires_at=now + CODE_LIFETIME,
+            created_at=now,
+        )
+    )
+    session.commit()
+    sms.send_login_code(phone=phone, code=code)
+    return RESEND_AFTER_SECONDS
+
+
+def verify_login_code(
+    session: Session,
+    *,
+    phone: str,
+    code: str,
+    full_name: str | None,
+    remember: bool,
+    settings: Settings,
+) -> tuple[User, SessionTokens, bool]:
+    """Sign in with the latest code texted to `phone`. A number with no account becomes a new
+    buyer, once a name is given; until then the code stays valid. Returns (user, tokens,
+    created)."""
+    now = _now()
+    login_code = session.scalar(
+        select(LoginCode)
+        .where(LoginCode.phone == phone, LoginCode.used_at.is_(None))
+        .order_by(LoginCode.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if login_code is None or login_code.expires_at <= now:
+        raise CodeInvalidError()
+    if login_code.attempts >= MAX_CODE_ATTEMPTS:
+        raise CodeAttemptsExceededError()
+    if not hmac.compare_digest(login_code.code_hash, _code_hash(phone, code, settings)):
+        login_code.attempts += 1
+        session.commit()
+        if login_code.attempts >= MAX_CODE_ATTEMPTS:
+            raise CodeAttemptsExceededError()
+        raise CodeInvalidError()
+
+    created = False
+    user = users_service.find_by_sign_in_phone(session, phone)
+    if user is None:
+        if not full_name:
+            session.rollback()  # keeps the code usable for the follow-up request with a name
+            raise NameRequiredError()
+        user = users_service.create_phone_user(session, phone=phone, full_name=full_name)
+        created = True
+    if users_service.get_active_user(session, user.id) is None:
+        session.rollback()
+        raise AccountUnavailableError()
+    login_code.used_at = now
+    session.commit()
+    return user, issue_tokens(user, settings, remember=remember), created
+
+
+# --- Password reset by emailed link (ADR 0013) -----------------------------------------------
+
+RESET_LIFETIME = timedelta(minutes=30)
+RESETS_PER_USER_PER_HOUR = 3
+
+
+class ResetLinkInvalidError(DomainError):
+    status_code = 400
+    code = "reset_invalid"
+    title = "This reset link has expired or was already used"
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def request_password_reset(session: Session, email: str, settings: Settings) -> None:
+    """Email a reset link if an active account uses `email`. Says nothing either way."""
+    user = users_service.find_by_email(session, email)
+    if user is None or user.is_guest or users_service.get_active_user(session, user.id) is None:
+        return
+    now = _now()
+    recent = session.scalar(
+        select(func.count())
+        .select_from(PasswordReset)
+        .where(
+            PasswordReset.user_id == user.id, PasswordReset.created_at > now - timedelta(hours=1)
+        )
+    )
+    if (recent or 0) >= RESETS_PER_USER_PER_HOUR:
+        return
+    session.execute(
+        update(PasswordReset)
+        .where(PasswordReset.user_id == user.id, PasswordReset.used_at.is_(None))
+        .values(used_at=now)
+    )
+    token = secrets.token_urlsafe(32)
+    session.add(
+        PasswordReset(
+            user_id=user.id,
+            token_hash=_token_hash(token),
+            expires_at=now + RESET_LIFETIME,
+            created_at=now,
+        )
+    )
+    session.commit()
+    # In the fragment, so the token never reaches a server log or a Referer header.
+    link = f"{settings.web_url.rstrip('/')}/reset-password#token={token}"
+    assert user.email is not None  # noqa: S101 - found by email
+    sms.send_reset_link(email=user.email, link=link)
+
+
+def reset_password(session: Session, token: str, password: str) -> None:
+    """Set a new password with a reset link's token. Every existing session ends."""
+    now = _now()
+    reset = session.scalar(
+        select(PasswordReset)
+        .where(PasswordReset.token_hash == _token_hash(token))
+        .with_for_update()
+    )
+    if reset is None or reset.used_at is not None or reset.expires_at <= now:
+        raise ResetLinkInvalidError()
+    user = users_service.get_active_user(session, reset.user_id)
+    if user is None:
+        raise ResetLinkInvalidError()
+    users_service.set_password(user, password)
+    reset.used_at = now
+    session.commit()

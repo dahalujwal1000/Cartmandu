@@ -5,11 +5,12 @@
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError
+from app.core.errors import ConflictError, NotFoundError
 from app.core.security import hash_password
 from app.modules.users import repository
 from app.modules.users.models import (
@@ -21,16 +22,27 @@ from app.modules.users.models import (
 
 __all__ = [
     "EmailAlreadyRegisteredError",
+    "PhoneAlreadyRegisteredError",
+    "SellerAccount",
     "SellerDetails",
+    "SellerNotFoundError",
     "SellerSummary",
+    "SellerVerificationStatus",
     "User",
     "UserRole",
+    "create_google_user",
+    "create_phone_user",
     "create_user",
     "find_by_email",
+    "find_by_google_sub",
+    "find_by_sign_in_phone",
     "get_active_user",
+    "get_by_id",
     "get_seller_summaries",
+    "link_google",
     "mark_seller_verified",
     "normalize_email",
+    "set_password",
     "update_password_hash",
 ]
 
@@ -115,6 +127,54 @@ def create_user(
     return user
 
 
+def create_google_user(
+    session: Session,
+    *,
+    email: str,
+    full_name: str,
+    google_sub: str,
+    role: UserRole,
+    seller: SellerDetails | None = None,
+) -> User:
+    """A buyer or seller who signs in with Google (ADR 0012): no password, Google's id stored."""
+    if role not in (UserRole.BUYER, UserRole.SELLER):
+        raise ValueError("only buyers and sellers sign up with Google")
+    if (role is UserRole.SELLER) != (seller is not None):
+        raise ValueError("seller details are required for sellers and only for sellers")
+    email = normalize_email(email)
+    if repository.get_by_email(session, email) is not None:
+        raise EmailAlreadyRegisteredError()
+    user = User(
+        email=email,
+        full_name=full_name,
+        password_hash=None,
+        google_sub=google_sub,
+        role=role,
+        is_guest=False,
+    )
+    if seller is not None:
+        user.seller_profile = SellerProfile(
+            business_name=seller.business_name,
+            pan_vat_number=seller.pan_vat_number,
+            ships_from_district=seller.ships_from_district,
+        )
+    try:
+        repository.add(session, user)
+    except IntegrityError as exc:  # the same Google account or email signing up twice at once
+        session.rollback()
+        raise EmailAlreadyRegisteredError() from exc
+    return user
+
+
+def find_by_google_sub(session: Session, sub: str) -> User | None:
+    return repository.get_by_google_sub(session, sub)
+
+
+def link_google(user: User, sub: str) -> None:
+    """Remember the Google account of an existing user whose verified email matched."""
+    user.google_sub = sub
+
+
 def create_guest(session: Session, *, full_name: str, phone: str) -> User:
     """A buyer record for guest checkout: no email, no password, cannot sign in."""
     user = User(
@@ -131,6 +191,45 @@ def create_guest(session: Session, *, full_name: str, phone: str) -> User:
 
 def update_password_hash(user: User, new_hash: str) -> None:
     user.password_hash = new_hash
+
+
+class PhoneAlreadyRegisteredError(ConflictError):
+    code = "phone_taken"
+    title = "An account with this mobile number already exists"
+
+
+def find_by_sign_in_phone(session: Session, phone: str) -> User | None:
+    return repository.get_by_sign_in_phone(session, phone)
+
+
+def create_phone_user(session: Session, *, phone: str, full_name: str) -> User:
+    """A buyer who signs up with a mobile number proven by an SMS code (ADR 0013): no email,
+    no password. The number is also kept as the contact phone."""
+    user = User(
+        email=None,
+        full_name=full_name,
+        phone=phone,
+        sign_in_phone=phone,
+        password_hash=None,
+        role=UserRole.BUYER,
+        is_guest=False,
+    )
+    try:
+        repository.add(session, user)
+    except IntegrityError as exc:  # the same number verified twice at once
+        session.rollback()
+        raise PhoneAlreadyRegisteredError() from exc
+    return user
+
+
+def get_by_id(session: Session, user_id: uuid.UUID) -> User | None:
+    return session.get(User, user_id)
+
+
+def set_password(user: User, password: str) -> None:
+    """Replace the password and end every existing session (the token version changes)."""
+    user.password_hash = hash_password(password)
+    user.token_version += 1
 
 
 def get_seller_summaries(
@@ -159,3 +258,80 @@ def mark_seller_verified(user: User) -> None:
     if user.seller_profile is None:
         raise ValueError("user has no seller profile")
     user.seller_profile.verification_status = SellerVerificationStatus.VERIFIED
+
+
+# --- Seller verification (admin panel, ADR 0011) -------------------------------------------
+
+
+class SellerNotFoundError(NotFoundError):
+    code = "seller_not_found"
+    title = "Seller not found"
+
+
+@dataclass(frozen=True)
+class SellerAccount:
+    """A seller as the admin sees them when deciding on verification."""
+
+    user_id: uuid.UUID
+    business_name: str
+    pan_vat_number: str
+    ships_from_district: str | None
+    full_name: str
+    email: str | None
+    phone: str | None
+    status: SellerVerificationStatus
+    registered_at: datetime
+    status_changed_at: datetime
+
+
+def _account(user: User, profile: SellerProfile) -> SellerAccount:
+    return SellerAccount(
+        user_id=user.id,
+        business_name=profile.business_name,
+        pan_vat_number=profile.pan_vat_number,
+        ships_from_district=profile.ships_from_district,
+        full_name=user.full_name,
+        email=user.email,
+        phone=user.phone,
+        status=profile.verification_status,
+        registered_at=user.created_at,
+        status_changed_at=profile.updated_at,
+    )
+
+
+def list_sellers(
+    session: Session,
+    status: SellerVerificationStatus,
+    *,
+    q: str | None = None,
+    limit: int,
+    offset: int,
+) -> tuple[list[SellerAccount], int]:
+    rows, total = repository.list_sellers(
+        session, status=status, q=(q or "").strip() or None, limit=limit, offset=offset
+    )
+    return [_account(u, p) for u, p in rows], total
+
+
+def seller_status_counts(session: Session) -> dict[SellerVerificationStatus, int]:
+    counts = repository.seller_status_counts(session)
+    return {status: counts.get(status, 0) for status in SellerVerificationStatus}
+
+
+def set_seller_status(
+    session: Session, user_id: uuid.UUID, status: SellerVerificationStatus
+) -> tuple[SellerVerificationStatus, SellerAccount]:
+    """Lock the seller's profile and set its status. Returns the old status. Does not commit."""
+    found = repository.lock_seller(session, user_id)
+    if found is None:
+        raise SellerNotFoundError()
+    user, profile = found
+    old = profile.verification_status
+    if old is not status:
+        profile.verification_status = status
+        session.flush()
+    return old, _account(user, profile)
+
+
+def full_names(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    return repository.names(session, list(set(user_ids)))
