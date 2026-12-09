@@ -23,6 +23,7 @@ export function AdminLayout() {
       end: false,
       count: overview?.flagged_orders,
     },
+    { to: "/admin/coupons", label: "admin.tabs.coupons", end: false, count: undefined },
     { to: "/admin/audit", label: "admin.tabs.audit", end: false, count: undefined },
   ];
 

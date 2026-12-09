@@ -2,16 +2,17 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
+from app.modules.checkout import service as checkout_service
 from app.modules.orders.schemas import OrderItemResponse
 
 VerificationStatus = Literal["pending", "verified", "rejected"]
 DisputeOrigin = Literal["at_door", "after_completion", "return_contested", "other"]
 ReviewFlag = Literal["failed_delivery", "out_of_attempts", "high_cod_risk"]
-AuditEntity = Literal["seller", "order"]
+AuditEntity = Literal["seller", "order", "coupon"]
 REASON_MIN = 5
 REASON_MAX = 500
 
@@ -183,5 +184,81 @@ class AuditEntry(BaseModel):
 
 class AuditPage(BaseModel):
     items: list[AuditEntry]
+    total: int
+    next_offset: int | None
+
+
+# --- Coupons (ADR 0015) ----------------------------------------------------------------------
+
+CouponKindName = Literal["percent", "fixed"]
+MAX_FIXED_PAISA = 10_000_000  # Rs 1,00,000
+
+
+class CouponIn(BaseModel):
+    """A new coupon. Cartmandu pays the discount; it applies to items, never delivery."""
+
+    code: str = Field(
+        min_length=4,
+        max_length=20,
+        description="Letters, digits and hyphens; stored in upper case",
+    )
+    kind: CouponKindName
+    value: int = Field(gt=0, description="Whole percent (1 to 100), or paisa for fixed")
+    max_discount_paisa: int | None = Field(default=None, gt=0, le=MAX_FIXED_PAISA)
+    min_order_paisa: int = Field(default=0, ge=0, le=100_000_000)
+    valid_from: AwareDatetime | None = Field(default=None, description="Defaults to now")
+    valid_to: AwareDatetime | None = None
+    max_uses: int | None = Field(default=None, gt=0, le=1_000_000)
+    once_per_shopper: bool = True
+    first_order_only: bool = False
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        code = checkout_service.normalise_code(value)
+        if not checkout_service.COUPON_CODE_PATTERN.match(code):
+            raise ValueError("use 4 to 20 letters, digits or hyphens, starting and ending with one")
+        return code
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        if self.kind == "percent" and self.value > 100:
+            raise ValueError("a percent coupon is 1 to 100 percent")
+        if self.kind == "fixed" and self.value > MAX_FIXED_PAISA:
+            raise ValueError("a fixed coupon is at most Rs 1,00,000")
+        if self.kind == "fixed" and self.max_discount_paisa is not None:
+            raise ValueError("only percent coupons take a maximum discount")
+        if self.valid_from and self.valid_to and self.valid_to <= self.valid_from:
+            raise ValueError("the end must be after the start")
+        return self
+
+
+class CouponChanges(BaseModel):
+    """Only the fields sent change. Send valid_to or max_uses as null to remove the limit."""
+
+    active: bool | None = None
+    valid_to: AwareDatetime | None = None
+    max_uses: int | None = Field(default=None, gt=0, le=1_000_000)
+
+
+class CouponOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    kind: CouponKindName
+    value: int
+    max_discount_paisa: int | None
+    min_order_paisa: int
+    valid_from: datetime
+    valid_to: datetime | None
+    max_uses: int | None
+    once_per_shopper: bool
+    first_order_only: bool
+    active: bool
+    uses: int = Field(description="Checkouts that used it, not counting ones cancelled unpaid")
+    created_at: datetime
+
+
+class CouponPage(BaseModel):
+    items: list[CouponOut]
     total: int
     next_offset: int | None

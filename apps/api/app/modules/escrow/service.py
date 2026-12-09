@@ -40,6 +40,7 @@ __all__ = [
     "Actor",
     "ActorRole",
     "Checkout",
+    "CouponUses",
     "Facts",
     "GuardFailedError",
     "IllegalTransitionError",
@@ -60,11 +61,14 @@ __all__ = [
     "TopItem",
     "TransitionForbiddenError",
     "balances",
+    "coupon_use_counts",
+    "coupon_uses",
     "create_checkout",
     "find_checkout",
     "get_checkout",
     "get_order",
     "has_completed_purchase",
+    "has_prior_order",
     "invariant_violations",
     "ledger_entries",
     "list_orders",
@@ -158,6 +162,7 @@ class NewOrder:
     risk_level: RiskLevel | None = None
     risk_fallback: bool = False
     deposit_paisa: int = 0
+    discount_paisa: int = 0  # this order's share of the coupon, paid by Cartmandu (ADR 0015)
 
 
 @dataclass(frozen=True)
@@ -168,6 +173,8 @@ class NewCheckout:
     address: dict[str, Any]
     payment_method: PaymentMethod
     orders: list[NewOrder] = field(default_factory=list)
+    coupon_id: uuid.UUID | None = None
+    coupon_code: str | None = None
 
 
 def find_checkout(session: Session, idempotency_key: str) -> Checkout | None:
@@ -187,6 +194,7 @@ def create_checkout(
     """
     subtotal = sum(o.subtotal_paisa for o in new.orders)
     delivery = sum(o.delivery_fee_paisa for o in new.orders)
+    discount = sum(o.discount_paisa for o in new.orders)
     checkout = Checkout(
         buyer_id=new.buyer_id,
         guest_token_hash=new.guest_token_hash,
@@ -195,8 +203,10 @@ def create_checkout(
         payment_method=new.payment_method,
         subtotal_paisa=subtotal,
         delivery_fee_paisa=delivery,
-        discount_paisa=0,
-        total_paisa=subtotal + delivery,
+        discount_paisa=discount,
+        total_paisa=subtotal + delivery - discount,
+        coupon_id=new.coupon_id,
+        coupon_code=new.coupon_code,
     )
     session.add(checkout)
     session.flush()
@@ -212,8 +222,8 @@ def create_checkout(
             payment_method=new.payment_method,
             subtotal_paisa=spec.subtotal_paisa,
             delivery_fee_paisa=spec.delivery_fee_paisa,
-            discount_paisa=0,
-            total_paisa=spec.subtotal_paisa + spec.delivery_fee_paisa,
+            discount_paisa=spec.discount_paisa,
+            total_paisa=spec.subtotal_paisa + spec.delivery_fee_paisa - spec.discount_paisa,
             deposit_paisa=spec.deposit_paisa,
             risk_level=spec.risk_level,
             risk_fallback=spec.risk_fallback,
@@ -394,6 +404,14 @@ def _cash_still_out(order: Order) -> bool:
     return not order.payment_method.prepaid and order.completed_at is None
 
 
+def _promotion_due(session: Session, order: Order) -> int:
+    """The coupon share Cartmandu still owes this order's payout (ADR 0015): once, on release."""
+    if order.discount_paisa == 0:
+        return 0
+    funded = -repository.balances(session, order.id)[A.PROMOTION]
+    return max(0, order.discount_paisa - funded)
+
+
 def _postings(
     session: Session, order: Order, rule: machine.Transition, held: int
 ) -> list[tuple[str, str, list[Leg]]]:
@@ -413,30 +431,40 @@ def _postings(
                 )
             ]
         case "T13" if order.payment_method.prepaid:
-            return [("release", "escrow_released", ledger.release({A.ESCROW: held}, bps))]
+            sources = {A.ESCROW: held, A.PROMOTION: _promotion_due(session, order)}
+            return [("release", "escrow_released", ledger.release(sources, bps))]
         case "T13" | "T25" if rule.id == "T13" or _cash_still_out(order):
             # T25 on a COD order disputed at the door: the cash is recorded as T13 would have.
             cash = order.total_paisa - held
+            sources = {
+                A.COD_COLLECTED: cash,
+                A.ESCROW: held,
+                A.PROMOTION: _promotion_due(session, order),
+            }
             return [
                 ("cash", "cod_collected", ledger.move(A.BUYER, A.COD_COLLECTED, cash)),
-                (
-                    "release",
-                    "escrow_released",
-                    ledger.release({A.COD_COLLECTED: cash, A.ESCROW: held}, bps),
-                ),
+                ("release", "escrow_released", ledger.release(sources, bps)),
             ]
         case "T8" | "T10b" | "T17":
             return [("refund", "refund", ledger.move(A.ESCROW, A.BUYER, held))]
         case "T24" if held > 0:
             return [("refund", "refund", ledger.move(A.ESCROW, A.BUYER, held))]
         case "T21" | "T24":
+            # Seller and platform give back what they were paid. The buyer gets what they paid;
+            # the coupon's share goes back to the promotion account, not to the buyer.
             paid = repository.balances(session, order.id)
-            legs = ledger.move(A.SELLER, A.BUYER, paid[A.SELLER]) + ledger.move(
-                A.PLATFORM, A.BUYER, paid[A.PLATFORM]
-            )
-            return [("refund", "refund_after_completion", legs)]
+            funded = -paid[A.PROMOTION]
+            back = paid[A.SELLER] + paid[A.PLATFORM]
+            legs = [
+                Leg(A.SELLER, Direction.DEBIT, paid[A.SELLER]),
+                Leg(A.PLATFORM, Direction.DEBIT, paid[A.PLATFORM]),
+                Leg(A.BUYER, Direction.CREDIT, back - funded),
+                Leg(A.PROMOTION, Direction.CREDIT, funded),
+            ]
+            return [("refund", "refund_after_completion", [g for g in legs if g.amount_paisa > 0])]
         case "T25":
-            return [("release", "escrow_released", ledger.release({A.ESCROW: held}, bps))]
+            sources = {A.ESCROW: held, A.PROMOTION: _promotion_due(session, order)}
+            return [("release", "escrow_released", ledger.release(sources, bps))]
         case _:
             return []
 
@@ -561,6 +589,12 @@ def invariant_violations(session: Session, order_id: uuid.UUID) -> list[str]:
         problems.append("cash on delivery was collected but not paid out")
     if bal[A.BUYER] > 0:
         problems.append("the buyer got back more than they paid")
+    if bal[A.PROMOTION] > 0:
+        problems.append("promotion is positive")
+    if -bal[A.PROMOTION] > order.discount_paisa:
+        problems.append("promotion paid more than the order's discount")
+    if order.status is S.COMPLETED and -bal[A.PROMOTION] != order.discount_paisa:
+        problems.append("a completed order's discount was not paid by promotion")
     return problems
 
 
@@ -725,6 +759,30 @@ def held_by_order(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid
 def commission_paisa(amount_paisa: int) -> int:
     """The platform's commission on a release of this amount."""
     return ledger.commission(amount_paisa, get_settings().platform_commission_bps)
+
+
+@dataclass(frozen=True)
+class CouponUses:
+    total: int  # checkouts using the coupon that were not cancelled outright
+    by_shopper: int  # of those, by this account or to this phone number
+
+
+def coupon_uses(
+    session: Session, coupon_id: uuid.UUID, *, buyer_id: uuid.UUID | None, phone: str
+) -> CouponUses:
+    """How often a coupon was used. A checkout whose every order was cancelled (payment failed
+    or timed out) does not count, so the shopper can use the code again (ADR 0015)."""
+    total, mine = repository.coupon_uses(session, coupon_id, buyer_id=buyer_id, phone=phone)
+    return CouponUses(total=total, by_shopper=mine)
+
+
+def coupon_use_counts(session: Session, coupon_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    return repository.coupon_use_counts(session, coupon_ids)
+
+
+def has_prior_order(session: Session, *, buyer_id: uuid.UUID | None, phone: str) -> bool:
+    """Whether this account or phone number already has an order that was not cancelled."""
+    return repository.has_prior_order(session, buyer_id=buyer_id, phone=phone)
 
 
 def has_completed_purchase(

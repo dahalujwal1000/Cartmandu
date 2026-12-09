@@ -423,7 +423,8 @@
       "priceChanged": "Prices or delivery fees changed since you reviewed. Check the new total and place the order again.",
       "paymentUnavailable": "That payment method is not available right now. Choose another.",
       "stock": "Someone bought the last one. Go back to your cart to update it.",
-      "depositMethod": "This order needs a deposit. Choose eSewa or Khalti to pay it."
+      "depositMethod": "This order needs a deposit. Choose eSewa or Khalti to pay it.",
+      "couponGone": "This coupon can no longer be used on this order. Review your order again."
     },
     "placing": "Placing your order…",
     "codNote": "You pay in cash when the order arrives.",
@@ -441,6 +442,24 @@
       "pay": "You pay now",
       "prepaidPay": "Cartmandu holds the money. The seller does not get it yet.",
       "prepaidCode": "Give the code once the parcel is in your hands. Only then is the seller paid."
+    },
+    "coupon": {
+      "label": "Coupon code",
+      "apply": "Apply",
+      "checking": "Checking…",
+      "remove": "Remove",
+      "applied": "{{code}} applied. You save {{amount}}.",
+      "row": "Coupon {{code}}",
+      "failed": "The code could not be checked. Try again.",
+      "reasons": {
+        "not_found": "That code does not exist or is no longer offered.",
+        "not_started": "That code is not valid yet.",
+        "expired": "That code has expired.",
+        "min_order": "This code needs items worth at least {{amount}}.",
+        "used_up": "That code has been used up.",
+        "already_used": "You have already used this code.",
+        "first_order_only": "This code is for a first order only."
+      }
     }
   },
   "orders": {
@@ -533,7 +552,8 @@
       "refunded_at_gateway": "refunded by the payment service",
       "not_found_at_gateway": "payment not found",
       "no_gateway_reference": "payment could not be checked"
-    }
+    },
+    "couponDiscount": "Coupon discount"
   },
   "rider": {
     "nav": "Deliveries",
@@ -865,7 +885,8 @@
       "sellers": "Sellers",
       "disputes": "Disputes",
       "flagged": "Orders to review",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "coupons": "Coupons"
     },
     "overview": {
       "title": "Admin",
@@ -1001,7 +1022,8 @@
       "filters": {
         "all": "All",
         "seller": "Sellers",
-        "order": "Orders"
+        "order": "Orders",
+        "coupon": "Coupons"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1013,10 +1035,73 @@
         "dispute_refunded": "Refunded the buyer of order {{label}}",
         "dispute_released": "Released order {{label}} to the seller",
         "order_refunded": "Closed failed delivery {{label}} with a refund",
-        "order_cancelled": "Cancelled failed delivery {{label}}"
+        "order_cancelled": "Cancelled failed delivery {{label}}",
+        "coupon_created": "Created coupon {{label}}",
+        "coupon_updated": "Changed coupon {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason"
+    },
+    "coupons": {
+      "title": "Coupons",
+      "intro": "Codes shoppers type at checkout. Cartmandu pays every discount: sellers are still paid the full price.",
+      "new": "New coupon",
+      "empty": "No coupons yet.",
+      "paidBy": "The discount applies to items, not delivery, and comes out of Cartmandu's promotion budget.",
+      "code": "Code",
+      "codeHint": "4 to 20 letters, digits or hyphens, such as DASHAIN10.",
+      "kind": "Discount",
+      "kinds": {
+        "percent": "Percent off",
+        "fixed": "Fixed amount (Rs)"
+      },
+      "percent": "Percent off (1 to 100)",
+      "amount": "Amount off (Rs)",
+      "cap": "Maximum discount (Rs)",
+      "optional": "Optional",
+      "minOrderLabel": "Minimum items total (Rs)",
+      "maxUses": "Total uses allowed",
+      "starts": "Starts",
+      "startsHint": "Leave empty to start now.",
+      "ends": "Ends",
+      "oncePerShopperLabel": "One use per shopper (account or phone number)",
+      "firstOrderOnlyLabel": "First order only",
+      "create": "Create coupon",
+      "percentOff": "{{percent}}% off items",
+      "percentCapped": "{{percent}}% off items, up to {{cap}}",
+      "fixedOff": "{{amount}} off items",
+      "minOrder": "Items worth {{amount}} or more",
+      "oncePerShopper": "Once per shopper",
+      "firstOrderOnly": "First order only",
+      "window": "{{from}} to {{to}}",
+      "from": "From {{from}}",
+      "usesOf_one": "{{uses}} of {{max}} used",
+      "usesOf_other": "{{uses}} of {{max}} used",
+      "uses_one": "Used once",
+      "uses_other": "Used {{uses}} times",
+      "status": {
+        "active": "Active",
+        "off": "Switched off",
+        "scheduled": "Scheduled",
+        "expired": "Expired",
+        "usedUp": "Used up"
+      },
+      "switchOff": "Switch off",
+      "switchOn": "Switch on",
+      "switchOffNamed": "Switch off {{code}}",
+      "switchOnNamed": "Switch on {{code}}",
+      "validation": {
+        "code": "Use 4 to 20 letters, digits or hyphens, starting and ending with a letter or digit.",
+        "percent": "Enter a whole number from 1 to 100.",
+        "fixed": "Enter an amount from Rs 1 to Rs 1,00,000.",
+        "amount": "Enter an amount in rupees, such as 500.",
+        "uses": "Enter a whole number, 1 or more."
+      },
+      "errors": {
+        "taken": "A coupon with this code already exists.",
+        "window": "The end must be after the start.",
+        "notFound": "That coupon is no longer here."
+      }
     }
   },
   "footer": {

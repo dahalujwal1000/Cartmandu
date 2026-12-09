@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, Date, and_, case, cast, func, or_, select
+from sqlalchemy import ColumnElement, Date, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.escrow.models import (
@@ -127,7 +127,8 @@ def seller_sales_by_day(
     """(local day, orders, gross paisa) for sales completed since `since`."""
     day = cast(func.timezone(tz, Order.completed_at), Date)
     rows = session.execute(
-        select(day, func.count(), func.sum(Order.total_paisa))
+        # Gross before any coupon: Cartmandu pays the discount, not the seller (ADR 0015).
+        select(day, func.count(), func.sum(Order.subtotal_paisa + Order.delivery_fee_paisa))
         .where(Order.seller_id == seller_id, _counts_as_sale(), Order.completed_at >= since)
         .group_by(day)
     ).all()
@@ -284,5 +285,49 @@ def has_completed_item(
             OrderItem.offer_id.in_(offer_ids),
         )
         .limit(1)
+    )
+    return found is not None
+
+
+def _live_checkout() -> ColumnElement[bool]:
+    """The checkout has an order that was not cancelled before payment."""
+    return exists(
+        select(Order.id).where(
+            Order.checkout_id == Checkout.id, Order.status != OrderStatus.CANCELLED
+        )
+    )
+
+
+def _shopper(buyer_id: uuid.UUID | None, phone: str) -> ColumnElement[bool]:
+    by_phone = Checkout.address_snapshot["phone"].astext == phone
+    return or_(Checkout.buyer_id == buyer_id, by_phone) if buyer_id else by_phone
+
+
+def coupon_uses(
+    session: Session, coupon_id: uuid.UUID, *, buyer_id: uuid.UUID | None, phone: str
+) -> tuple[int, int]:
+    mine = case((_shopper(buyer_id, phone), 1), else_=0)
+    total, by_shopper = session.execute(
+        select(func.count(), func.coalesce(func.sum(mine), 0)).where(
+            Checkout.coupon_id == coupon_id, _live_checkout()
+        )
+    ).one()
+    return int(total), int(by_shopper)
+
+
+def coupon_use_counts(session: Session, coupon_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not coupon_ids:
+        return {}
+    rows = session.execute(
+        select(Checkout.coupon_id, func.count())
+        .where(Checkout.coupon_id.in_(coupon_ids), _live_checkout())
+        .group_by(Checkout.coupon_id)
+    ).all()
+    return {cid: int(n) for cid, n in rows if cid is not None}
+
+
+def has_prior_order(session: Session, *, buyer_id: uuid.UUID | None, phone: str) -> bool:
+    found = session.scalar(
+        select(Checkout.id).where(_shopper(buyer_id, phone), _live_checkout()).limit(1)
     )
     return found is not None

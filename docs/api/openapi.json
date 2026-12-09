@@ -2416,7 +2416,8 @@
                 {
                   "enum": [
                     "seller",
-                    "order"
+                    "order",
+                    "coupon"
                   ],
                   "type": "string"
                 },
@@ -2447,6 +2448,143 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/coupons": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Coupons, newest first, with their uses",
+        "operationId": "list_coupons_api_v1_admin_coupons_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create a coupon (Cartmandu pays the discount)",
+        "operationId": "create_coupon_api_v1_admin_coupons_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/coupons/{coupon_id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Switch a coupon off or on, or change its end date or use limit",
+        "operationId": "update_coupon_api_v1_admin_coupons__coupon_id__patch",
+        "parameters": [
+          {
+            "name": "coupon_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Coupon Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponOut"
                 }
               }
             }
@@ -3630,6 +3768,11 @@
             "type": "integer",
             "title": "Delivery Fee Paisa"
           },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa",
+            "default": 0
+          },
           "total_paisa": {
             "type": "integer",
             "title": "Total Paisa"
@@ -3640,6 +3783,16 @@
             },
             "type": "array",
             "title": "Payment Options"
+          },
+          "coupon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CouponResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3684,6 +3837,346 @@
           "params"
         ],
         "title": "ConfirmRequest"
+      },
+      "CouponChanges": {
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          }
+        },
+        "type": "object",
+        "title": "CouponChanges",
+        "description": "Only the fields sent change. Send valid_to or max_uses as null to remove the limit."
+      },
+      "CouponIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 4,
+            "title": "Code",
+            "description": "Letters, digits and hyphens; stored in upper case"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Value",
+            "description": "Whole percent (1 to 100), or paisa for fixed"
+          },
+          "max_discount_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount Paisa"
+          },
+          "min_order_paisa": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Min Order Paisa",
+            "default": 0
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From",
+            "description": "Defaults to now"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          },
+          "once_per_shopper": {
+            "type": "boolean",
+            "title": "Once Per Shopper",
+            "default": true
+          },
+          "first_order_only": {
+            "type": "boolean",
+            "title": "First Order Only",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "kind",
+          "value"
+        ],
+        "title": "CouponIn",
+        "description": "A new coupon. Cartmandu pays the discount; it applies to items, never delivery."
+      },
+      "CouponOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "max_discount_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount Paisa"
+          },
+          "min_order_paisa": {
+            "type": "integer",
+            "title": "Min Order Paisa"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          },
+          "once_per_shopper": {
+            "type": "boolean",
+            "title": "Once Per Shopper"
+          },
+          "first_order_only": {
+            "type": "boolean",
+            "title": "First Order Only"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses",
+            "description": "Checkouts that used it, not counting ones cancelled unpaid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "value",
+          "max_discount_paisa",
+          "min_order_paisa",
+          "valid_from",
+          "valid_to",
+          "max_uses",
+          "once_per_shopper",
+          "first_order_only",
+          "active",
+          "uses",
+          "created_at"
+        ],
+        "title": "CouponOut"
+      },
+      "CouponPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CouponOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "CouponPage"
+      },
+      "CouponResult": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_found",
+                  "not_started",
+                  "expired",
+                  "min_order",
+                  "used_up",
+                  "already_used",
+                  "first_order_only"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa",
+            "default": 0
+          },
+          "min_order_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Order Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "applied"
+        ],
+        "title": "CouponResult",
+        "description": "What happened to the code the buyer typed. Totals include the discount only if applied."
       },
       "DashboardOrders": {
         "properties": {
@@ -5818,6 +6311,19 @@
               }
             ]
           },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code",
+            "description": "As typed"
+          },
           "payment_method": {
             "type": "string",
             "enum": [
@@ -6307,6 +6813,19 @@
                 "type": "null"
               }
             ]
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code",
+            "description": "As typed"
           }
         },
         "type": "object",
@@ -7307,7 +7826,8 @@
           },
           "total_paisa": {
             "type": "integer",
-            "title": "Total Paisa"
+            "title": "Total Paisa",
+            "description": "Items plus delivery: what the seller is paid on. A coupon is Cartmandu's cost"
           },
           "deliver_to_district": {
             "type": "string",
@@ -7547,6 +8067,11 @@
           "cod_available": {
             "type": "boolean",
             "title": "Cod Available"
+          },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa",
+            "default": 0
           }
         },
         "type": "object",

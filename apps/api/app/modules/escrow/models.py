@@ -79,6 +79,9 @@ class LedgerAccount(enum.StrEnum):
     SELLER = "seller"
     PLATFORM = "platform"
     COD_COLLECTED = "cod_collected"
+    # Cartmandu's coupon budget (ADR 0015): debited when a discounted order is paid out, so the
+    # seller still gets the full price. Its balance is never positive.
+    PROMOTION = "promotion"
 
 
 class Direction(enum.StrEnum):
@@ -119,6 +122,10 @@ class Checkout(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     delivery_fee_paisa: Mapped[int] = mapped_column(BigInteger)
     discount_paisa: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     total_paisa: Mapped[int] = mapped_column(BigInteger)
+    coupon_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("coupons.id", ondelete="RESTRICT"), index=True
+    )
+    coupon_code: Mapped[str | None] = mapped_column(String(20))
 
     orders: Mapped[list["Order"]] = relationship(
         back_populates="checkout", lazy="selectin", order_by="Order.seq"

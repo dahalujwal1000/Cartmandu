@@ -13,6 +13,7 @@ import { goToPayment, usePlaceOrder } from "../orders/api";
 import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
+import { CouponBox } from "./CouponBox";
 import { QualityHints } from "./QualityHints";
 import { SignInLink } from "../auth/login/LoginDialog";
 
@@ -26,6 +27,10 @@ export function CheckoutPage() {
   const addresses = useAddresses(isBuyer);
   const saveAddress = useSaveAddress();
   const quote = useQuote();
+  // Re-prices the same address with a coupon code, so the review stays on screen meanwhile.
+  const couponQuote = useQuote();
+  const resetCoupon = couponQuote.reset;
+  useEffect(() => resetCoupon(), [quote.submittedAt, resetCoupon]);
   const [choice, setChoice] = useState<string>("");
   const [saveNew, setSaveNew] = useState(true);
 
@@ -53,6 +58,10 @@ export function CheckoutPage() {
 
   const mode = isBuyer ? choice || NEW : NEW;
   const error = quote.error ?? saveAddress.error;
+  // A code that did not apply leaves the plain quote in charge: it is never sent with the order.
+  const withCoupon = couponQuote.data?.coupon?.applied ? couponQuote : null;
+  const shown = withCoupon?.data ?? quote.data;
+  const shownTarget = withCoupon?.variables ?? quote.variables;
 
   function quoteTyped(address: AddressInput) {
     if (isBuyer && saveNew) {
@@ -75,7 +84,7 @@ export function CheckoutPage() {
       <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
         {t("checkout.title")}
       </h1>
-      <PhoneSummary cart={cart.data} quote={quote.data} />
+      <PhoneSummary cart={cart.data} quote={shown} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">
@@ -185,16 +194,32 @@ export function CheckoutPage() {
             )}
           </section>
 
-          {quote.data && quote.variables && (
+          {shown && shownTarget && (
             <Review
               key={quote.submittedAt}
-              quote={quote.data}
-              target={quote.variables}
-              onRequote={() => quote.variables && quote.mutate(quote.variables)}
+              quote={shown}
+              target={shownTarget}
+              onRequote={() =>
+                withCoupon?.variables
+                  ? couponQuote.mutate(withCoupon.variables)
+                  : quote.variables && quote.mutate(quote.variables)
+              }
+              coupon={
+                <CouponBox
+                  key={couponQuote.data?.coupon?.applied ? "applied" : "entry"}
+                  result={couponQuote.data?.coupon ?? undefined}
+                  busy={couponQuote.isPending}
+                  failed={couponQuote.isError}
+                  onApply={(code) =>
+                    quote.variables && couponQuote.mutate({ ...quote.variables, coupon_code: code })
+                  }
+                  onRemove={() => couponQuote.reset()}
+                />
+              }
             />
           )}
         </div>
-        <OrderAside cart={cart.data} quote={quote.data} />
+        <OrderAside cart={cart.data} quote={shown} />
       </div>
     </div>
   );
@@ -298,6 +323,7 @@ function SummaryTotals({ cart, quote }: { cart: Cart; quote: CheckoutQuote | und
             <dt>{t("cart.delivery")}</dt>
             <dd>{formatNpr(quote.delivery_fee_paisa, lang)}</dd>
           </div>
+          <DiscountRow quote={quote} />
           <div className="flex justify-between text-base font-semibold">
             <dt>{t("cart.total")}</dt>
             <dd>{formatNpr(quote.total_paisa, lang)}</dd>
@@ -305,6 +331,17 @@ function SummaryTotals({ cart, quote }: { cart: Cart; quote: CheckoutQuote | und
         </>
       )}
     </dl>
+  );
+}
+
+function DiscountRow({ quote }: { quote: CheckoutQuote }) {
+  const { t, i18n } = useTranslation();
+  if (!quote.discount_paisa || !quote.coupon?.applied) return null;
+  return (
+    <div className="flex justify-between text-juniper-800">
+      <dt>{t("checkout.coupon.row", { code: quote.coupon.code })}</dt>
+      <dd>−{formatNpr(quote.discount_paisa, i18n.language)}</dd>
+    </div>
   );
 }
 
@@ -383,22 +420,24 @@ const REASON_KEYS = {
   deposit_unavailable: "checkout.payment.depositUnavailable",
 } as const;
 
-type QuoteTarget = Pick<PlaceOrderRequest, "address_id" | "address">;
+type QuoteTarget = Pick<PlaceOrderRequest, "address_id" | "address" | "coupon_code">;
 
 function Review({
   quote,
   target,
   onRequote,
+  coupon,
 }: {
   quote: CheckoutQuote;
   target: QuoteTarget;
   onRequote: () => void;
+  coupon: React.ReactNode;
 }) {
   const navigate = useNavigate();
   const place = usePlaceOrder();
-  // One key per priced quote (Review remounts for each quote): a double click or a network
-  // retry places the order once.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // One key per priced quote (a new address remounts Review; a coupon changes the quote): a
+  // double click or a network retry places the order once.
+  const idempotencyKey = useMemo(() => (quote ? crypto.randomUUID() : ""), [quote]);
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const firstAvailable = quote.payment_options.find((o) => o.available)?.method;
@@ -531,6 +570,8 @@ function Review({
         )}
       </fieldset>
 
+      {coupon}
+
       <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money">
         <div className="flex justify-between">
           <dt>{t("cart.subtotal")}</dt>
@@ -540,6 +581,7 @@ function Review({
           <dt>{t("cart.delivery")}</dt>
           <dd>{formatNpr(quote.delivery_fee_paisa, lang)}</dd>
         </div>
+        <DiscountRow quote={quote} />
         <div className="flex items-baseline justify-between pt-1 text-lg font-semibold">
           <dt>{t("cart.total")}</dt>
           <dd className="font-display text-2xl">{formatNpr(quote.total_paisa, lang)}</dd>
@@ -557,7 +599,9 @@ function Review({
             className="space-y-2 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800"
           >
             <p>{t(cartErrorKey(place.error))}</p>
-            {cartErrorKey(place.error) === "checkout.errors.priceChanged" && (
+            {["checkout.errors.priceChanged", "checkout.errors.couponGone"].includes(
+              cartErrorKey(place.error),
+            ) && (
               <button
                 type="button"
                 onClick={onRequote}

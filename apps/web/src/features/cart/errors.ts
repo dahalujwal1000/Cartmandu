@@ -13,6 +13,7 @@ const KNOWN_CODES: Record<string, string> = {
   address_limit: "checkout.errors.addressLimit",
   validation_error: "checkout.errors.validation",
   price_changed: "checkout.errors.priceChanged",
+  coupon_not_applicable: "checkout.errors.couponGone",
   deposit_method_required: "checkout.errors.depositMethod",
   payment_method_unavailable: "checkout.errors.paymentUnavailable",
   order_not_found: "orders.errors.notFound",

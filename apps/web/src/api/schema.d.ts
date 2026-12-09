@@ -895,6 +895,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/coupons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Coupons, newest first, with their uses */
+    get: operations["list_coupons_api_v1_admin_coupons_get"];
+    put?: never;
+    /** Create a coupon (Cartmandu pays the discount) */
+    post: operations["create_coupon_api_v1_admin_coupons_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/coupons/{coupon_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Switch a coupon off or on, or change its end date or use limit */
+    patch: operations["update_coupon_api_v1_admin_coupons__coupon_id__patch"];
+    trace?: never;
+  };
   "/api/v1/products/{slug}/reviews": {
     parameters: {
       query?: never;
@@ -1272,10 +1307,16 @@ export interface components {
       subtotal_paisa: number;
       /** Delivery Fee Paisa */
       delivery_fee_paisa: number;
+      /**
+       * Discount Paisa
+       * @default 0
+       */
+      discount_paisa: number;
       /** Total Paisa */
       total_paisa: number;
       /** Payment Options */
       payment_options: components["schemas"]["PaymentOption"][];
+      coupon?: components["schemas"]["CouponResult"] | null;
     };
     /** CloseOrder */
     CloseOrder: {
@@ -1288,6 +1329,149 @@ export interface components {
       params: {
         [key: string]: string;
       };
+    };
+    /**
+     * CouponChanges
+     * @description Only the fields sent change. Send valid_to or max_uses as null to remove the limit.
+     */
+    CouponChanges: {
+      /** Active */
+      active?: boolean | null;
+      /** Valid To */
+      valid_to?: string | null;
+      /** Max Uses */
+      max_uses?: number | null;
+    };
+    /**
+     * CouponIn
+     * @description A new coupon. Cartmandu pays the discount; it applies to items, never delivery.
+     */
+    CouponIn: {
+      /**
+       * Code
+       * @description Letters, digits and hyphens; stored in upper case
+       */
+      code: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "percent" | "fixed";
+      /**
+       * Value
+       * @description Whole percent (1 to 100), or paisa for fixed
+       */
+      value: number;
+      /** Max Discount Paisa */
+      max_discount_paisa?: number | null;
+      /**
+       * Min Order Paisa
+       * @default 0
+       */
+      min_order_paisa: number;
+      /**
+       * Valid From
+       * @description Defaults to now
+       */
+      valid_from?: string | null;
+      /** Valid To */
+      valid_to?: string | null;
+      /** Max Uses */
+      max_uses?: number | null;
+      /**
+       * Once Per Shopper
+       * @default true
+       */
+      once_per_shopper: boolean;
+      /**
+       * First Order Only
+       * @default false
+       */
+      first_order_only: boolean;
+    };
+    /** CouponOut */
+    CouponOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Code */
+      code: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "percent" | "fixed";
+      /** Value */
+      value: number;
+      /** Max Discount Paisa */
+      max_discount_paisa: number | null;
+      /** Min Order Paisa */
+      min_order_paisa: number;
+      /**
+       * Valid From
+       * Format: date-time
+       */
+      valid_from: string;
+      /** Valid To */
+      valid_to: string | null;
+      /** Max Uses */
+      max_uses: number | null;
+      /** Once Per Shopper */
+      once_per_shopper: boolean;
+      /** First Order Only */
+      first_order_only: boolean;
+      /** Active */
+      active: boolean;
+      /**
+       * Uses
+       * @description Checkouts that used it, not counting ones cancelled unpaid
+       */
+      uses: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** CouponPage */
+    CouponPage: {
+      /** Items */
+      items: components["schemas"]["CouponOut"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /**
+     * CouponResult
+     * @description What happened to the code the buyer typed. Totals include the discount only if applied.
+     */
+    CouponResult: {
+      /** Code */
+      code: string;
+      /** Applied */
+      applied: boolean;
+      /** Reason */
+      reason?:
+        | (
+            | "not_found"
+            | "not_started"
+            | "expired"
+            | "min_order"
+            | "used_up"
+            | "already_used"
+            | "first_order_only"
+          )
+        | null;
+      /**
+       * Discount Paisa
+       * @default 0
+       */
+      discount_paisa: number;
+      /** Min Order Paisa */
+      min_order_paisa?: number | null;
     };
     /** DashboardOrders */
     DashboardOrders: {
@@ -2179,6 +2363,11 @@ export interface components {
       address_id?: string | null;
       address?: components["schemas"]["AddressInput"] | null;
       /**
+       * Coupon Code
+       * @description As typed
+       */
+      coupon_code?: string | null;
+      /**
        * Payment Method
        * @enum {string}
        */
@@ -2356,6 +2545,11 @@ export interface components {
       /** Address Id */
       address_id?: string | null;
       address?: components["schemas"]["AddressInput"] | null;
+      /**
+       * Coupon Code
+       * @description As typed
+       */
+      coupon_code?: string | null;
     };
     /** RatingSummary */
     RatingSummary: {
@@ -2756,7 +2950,10 @@ export interface components {
       status: string;
       /** Payment Method */
       payment_method: string;
-      /** Total Paisa */
+      /**
+       * Total Paisa
+       * @description Items plus delivery: what the seller is paid on. A coupon is Cartmandu's cost
+       */
       total_paisa: number;
       /** Deliver To District */
       deliver_to_district: string;
@@ -2857,6 +3054,11 @@ export interface components {
       latest_date: string;
       /** Cod Available */
       cod_available: boolean;
+      /**
+       * Discount Paisa
+       * @default 0
+       */
+      discount_paisa: number;
     };
     /** SuggestProduct */
     SuggestProduct: {
@@ -4625,7 +4827,7 @@ export interface operations {
   audit_log_api_v1_admin_audit_log_get: {
     parameters: {
       query?: {
-        entity_type?: ("seller" | "order") | null;
+        entity_type?: ("seller" | "order" | "coupon") | null;
         offset?: number;
       };
       header?: never;
@@ -4641,6 +4843,105 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AuditPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_coupons_api_v1_admin_coupons_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_coupon_api_v1_admin_coupons_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CouponIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_coupon_api_v1_admin_coupons__coupon_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        coupon_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CouponChanges"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponOut"];
         };
       };
       /** @description Validation Error */

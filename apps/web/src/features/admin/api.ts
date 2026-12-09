@@ -3,6 +3,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   api,
   type AuditEntity,
+  type CouponChanges,
+  type CouponIn,
   type SellerDecision,
   type VerificationStatus,
 } from "../../api/client";
@@ -122,5 +124,39 @@ export function useAuditLog(entity: AuditEntity | null) {
         }),
       ),
     getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+export function useCoupons() {
+  return useInfiniteQuery({
+    queryKey: [...adminKey, "coupons"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/admin/coupons", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+export function useCreateCoupon() {
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (body: CouponIn) => withSession(() => api.POST("/api/v1/admin/coupons", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateCoupon() {
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (vars: { id: string; body: CouponChanges }) =>
+      withSession(() =>
+        api.PATCH("/api/v1/admin/coupons/{coupon_id}", {
+          params: { path: { coupon_id: vars.id } },
+          body: vars.body,
+        }),
+      ),
+    onSuccess: refresh,
   });
 }

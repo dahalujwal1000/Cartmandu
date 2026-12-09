@@ -26,7 +26,7 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R16 | OTP-verified delivery, failed-delivery reasons | 3 | `delivery`, `escrow`, `sellers` (ship) | `features/rider`, `features/seller` | `tests/integration/test_delivery.py` (assignment, code limits, expiry, re-issue, failures, isolation), `src/tests/rider.test.tsx` | Done (ADR 0008) |
 | R17 | Refunds, returns, disputes | 3 | `disputes`, `escrow`, `payments` | `features/orders`, `features/admin` | `tests/integration/test_payments.py` (refunds), `tests/integration/test_disputes.py` | In progress: refunds for cancelled and late-paid orders done (ADR 0009); returns and disputes Planned |
 | R18 | Verified-purchase reviews | 3 | `reviews` | `features/reviews` | `tests/integration/test_reviews.py`, `src/tests/reviews.test.tsx` | Done (no photos yet, ADR 0014) |
-| R19 | Coupons | 3 | `checkout` (coupons) | `features/checkout` | `tests/unit/test_coupons.py` | Planned |
+| R19 | Coupons | 3 | `checkout` (coupons), `escrow` (promotion account) | `features/checkout`, `features/admin` | `tests/integration/test_coupons.py`, `tests/unit/test_coupon_math.py`, `src/tests/coupons.test.tsx` | Done (ADR 0015) |
 | R20 | Seller panel: products, stock, CSV upload, orders, sales, payouts | 3 | `sellers` (with `catalog` and `escrow` read services) | `features/seller` | `tests/integration/test_sellers.py`, `tests/unit/test_csv_import.py`, `src/tests/seller.test.tsx` | Done (ADR 0010) |
 | R21 | Admin: seller verification, flagged orders, audit log | 3 | `admin` | `features/admin` | `tests/integration/test_admin.py`, `src/tests/admin.test.tsx` | Done (ADR 0011) |
 | R22 | Notifications (console / email stub) | 3 | `notifications` | n/a | `tests/unit/test_notifications.py` | Planned |

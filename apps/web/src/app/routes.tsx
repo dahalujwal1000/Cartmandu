@@ -7,6 +7,7 @@ import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { AdminLayout } from "../features/admin/AdminLayout";
 import { AdminOverviewPage } from "../features/admin/AdminOverviewPage";
 import { AuditLogPage } from "../features/admin/AuditLogPage";
+import { CouponsPage } from "../features/admin/CouponsPage";
 import { DisputesPage } from "../features/admin/DisputesPage";
 import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
 import { SellersPage } from "../features/admin/SellersPage";
@@ -106,6 +107,7 @@ export const routes: RouteObject[] = [
           { path: "sellers", element: <SellersPage /> },
           { path: "disputes", element: <DisputesPage /> },
           { path: "flagged", element: <FlaggedOrdersPage /> },
+          { path: "coupons", element: <CouponsPage /> },
           { path: "audit", element: <AuditLogPage /> },
         ],
       },
