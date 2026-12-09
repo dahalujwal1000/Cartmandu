@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -37,6 +37,11 @@ class ReviewOut(BaseModel):
     helpful_count: int
     created_at: datetime
     edited_at: datetime | None
+    status: Literal["published", "held", "hidden"] = Field(
+        default="published",
+        description="Lists show published reviews only; the author also sees held (being "
+        "checked by an admin) and hidden (removed by an admin)",
+    )
 
 
 class RatingSummary(BaseModel):

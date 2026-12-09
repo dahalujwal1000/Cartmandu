@@ -7,7 +7,7 @@ import { formatNpr } from "../../lib/money";
 import { useAuditLog } from "./api";
 import { adminErrorKey } from "./errors";
 
-const FILTERS: (AuditEntity | null)[] = [null, "seller", "order", "coupon"];
+const FILTERS: (AuditEntity | null)[] = [null, "seller", "order", "review", "coupon"];
 
 /** Every admin decision, newest first. Rows cannot be edited or deleted (database trigger). */
 export function AuditLogPage() {

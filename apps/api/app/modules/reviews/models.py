@@ -8,13 +8,17 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
+    Index,
     SmallInteger,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -22,7 +26,9 @@ from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 class ReviewStatus(enum.StrEnum):
     PUBLISHED = "published"
-    # Kept for moderation and the Phase 4 fake-review detector; hidden reviews are not listed.
+    # The fake-review detector flagged it: not listed until an admin decides (ADR 0019).
+    HELD = "held"
+    # Removed by an admin; not listed.
     HIDDEN = "hidden"
 
 
@@ -32,6 +38,13 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("product_id", "buyer_id"),  # one review per buyer per product
         CheckConstraint("rating BETWEEN 1 AND 5", name="rating_range"),
         CheckConstraint("helpful_count >= 0", name="helpful_not_negative"),
+        CheckConstraint(
+            "fraud_score IS NULL OR (fraud_score >= 0 AND fraud_score <= 1)",
+            name="fraud_score_range",
+        ),
+        Index(
+            "ix_reviews_unchecked", "created_at", postgresql_where=text("fraud_checked_at IS NULL")
+        ),
     )
 
     product_id: Mapped[uuid.UUID] = mapped_column(
@@ -48,6 +61,19 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     helpful_count: Mapped[int] = mapped_column(default=0, server_default="0")
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The seller and delivery time of the completed order that made this a verified purchase.
+    seller_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # What the fake-review detector said; null until checked (AGENTS.md 9.5: checked after
+    # publishing, never blocking).
+    fraud_score: Mapped[float | None] = mapped_column(Float)
+    fraud_flags: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    fraud_model: Mapped[str | None] = mapped_column(String(80))
+    fraud_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fraud_attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ReviewVote(UUIDPrimaryKeyMixin, Base):

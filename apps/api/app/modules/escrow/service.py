@@ -71,6 +71,7 @@ __all__ = [
     "has_completed_purchase",
     "has_prior_order",
     "invariant_violations",
+    "latest_completed_purchase",
     "ledger_entries",
     "list_orders",
     "lock_order",
@@ -80,6 +81,7 @@ __all__ = [
     "seller_status_counts",
     "seller_top_items",
     "transition",
+    "units_ordered",
 ]
 
 S = OrderStatus
@@ -812,6 +814,13 @@ def delivery_history(
 ) -> tuple[int, int]:
     """This account's or phone number's earlier orders: (completed, ever failed delivery)."""
     return repository.delivery_history(session, buyer_id=buyer_id, phone=phone)
+
+
+def latest_completed_purchase(
+    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
+) -> tuple[uuid.UUID, datetime | None] | None:
+    """(seller, completed at) of the buyer's latest completed order with one of these offers."""
+    return repository.latest_completed_item(session, buyer_id, offer_ids)
 
 
 def has_completed_purchase(

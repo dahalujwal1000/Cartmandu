@@ -231,6 +231,7 @@ class TestAccess:
             "pending_sellers": 1,
             "disputes": 1,
             "flagged_orders": 1,
+            "held_reviews": 0,
         }
 
 

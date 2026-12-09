@@ -393,6 +393,11 @@ function ReviewAction({
           size="sm"
           label={t("reviews.ratedOf5", { count: review.rating })}
         />
+        {review.status !== "published" && (
+          <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-pretty text-stone-800">
+            {t(review.status === "held" ? "reviews.heldNote" : "reviews.hiddenNote")}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" className="btn-secondary" onClick={() => setEditing(true)}>
             {t("reviews.edit")}

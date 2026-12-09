@@ -113,6 +113,32 @@ export function useCloseFailedDelivery() {
   });
 }
 
+export function useHeldReviews() {
+  return useInfiniteQuery({
+    queryKey: [...adminKey, "reviews"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/admin/reviews", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+export function useDecideReview() {
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (vars: { id: string; decision: "publish" | "remove"; reason: string }) =>
+      withSession(() =>
+        api.POST("/api/v1/admin/reviews/{review_id}/decision", {
+          params: { path: { review_id: vars.id } },
+          body: { decision: vars.decision, reason: vars.reason || null },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
 export function useAuditLog(entity: AuditEntity | null) {
   return useInfiniteQuery({
     queryKey: [...adminKey, "audit", entity],

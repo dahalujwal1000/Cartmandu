@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import ColumnElement, CursorResult, delete, func, select, update
 from sqlalchemy.orm import Session
@@ -95,3 +96,69 @@ def remove_vote(session: Session, review_id: uuid.UUID, user_id: uuid.UUID) -> b
             .execution_options(synchronize_session="fetch")
         )
     return bool(gone)
+
+
+def unchecked(session: Session, limit: int) -> Sequence[Review]:
+    """Reviews waiting for the fake-review detector, oldest first. SKIP LOCKED lets two API
+    workers check at the same time without taking the same review."""
+    return session.scalars(
+        select(Review)
+        .where(Review.fraud_checked_at.is_(None), Review.status != ReviewStatus.HIDDEN)
+        .order_by(Review.created_at, Review.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    ).all()
+
+
+def buyer_history(
+    session: Session, buyer_id: uuid.UUID, before: datetime, exclude: uuid.UUID
+) -> list[tuple[datetime, uuid.UUID | None]]:
+    """(posted at, seller) of the buyer's earlier reviews."""
+    rows = session.execute(
+        select(Review.created_at, Review.seller_id).where(
+            Review.buyer_id == buyer_id, Review.created_at < before, Review.id != exclude
+        )
+    ).all()
+    return [(at, seller) for at, seller in rows]
+
+
+def ratings_before(
+    session: Session, product_id: uuid.UUID, before: datetime, exclude: uuid.UUID
+) -> tuple[float | None, int]:
+    """Average and count of the product's published ratings posted before `before`."""
+    mean, count = session.execute(
+        select(func.avg(Review.rating), func.count()).where(
+            published(product_id), Review.created_at < before, Review.id != exclude
+        )
+    ).one()
+    return (float(mean) if mean is not None else None), int(count)
+
+
+def seller_texts(
+    session: Session, seller_id: uuid.UUID, before: datetime, exclude: uuid.UUID, limit: int
+) -> list[str]:
+    """Newest earlier reviews of this seller's products, any status, as the detector reads them."""
+    rows = session.execute(
+        select(Review.title, Review.body)
+        .where(Review.seller_id == seller_id, Review.created_at < before, Review.id != exclude)
+        .order_by(Review.created_at.desc())
+        .limit(limit)
+    ).all()
+    return [detector_text(title, body) for title, body in rows]
+
+
+def detector_text(title: str | None, body: str) -> str:
+    return f"{title}. {body}" if title else body
+
+
+def held(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Review], int]:
+    where = Review.status == ReviewStatus.HELD
+    total = session.scalar(select(func.count()).select_from(Review).where(where)) or 0
+    items = session.scalars(
+        select(Review)
+        .where(where)
+        .order_by(Review.created_at, Review.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return items, total

@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: train e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: check-reviews train e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -40,6 +40,9 @@ abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its phot
 expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry refunds; the API also does this every minute
 	$(COMPOSE) exec -T api python -m app.jobs.payment_sweep
 
+check-reviews: ## Check new and edited reviews with the fake-review detector now; the API also does this every 30 s
+	$(COMPOSE) exec -T api python -m app.jobs.review_check
+
 otp: ## Show the latest development codes and links (delivery codes, sign-in codes, password resets)
 	$(COMPOSE) logs api 2>&1 | grep -E "delivery code for order|sign-in code for|password reset link for" | tail -5
 
@@ -49,6 +52,7 @@ notifications: ## Show the latest order notifications the email/SMS stub "sent"
 train: ## Train the ML models into services/ml/artifacts (then: podman compose restart ml)
 	cd $(ML_DIR) && uv run python -m training.cod_risk.train
 	cd $(ML_DIR) && uv run python -m training.recommender.train
+	cd $(ML_DIR) && uv run python -m training.review_fraud.train
 
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh

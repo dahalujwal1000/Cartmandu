@@ -22,6 +22,9 @@ from app.modules.admin.schemas import (
     DisputePage,
     DisputeResolution,
     FlaggedPage,
+    HeldReviewPage,
+    ReviewDecisionIn,
+    ReviewDecisionResult,
     SellerDecision,
     SellerDecisionResult,
     SellerPage,
@@ -177,4 +180,35 @@ def update_coupon(
 ) -> CouponOut:
     return service.update_coupon(
         session, admin.id, coupon_id, body, request_id=request.state.request_id
+    )
+
+
+@router.get(
+    "/reviews",
+    dependencies=LIMITED,
+    summary="Reviews the fake-review detector held, longest waiting first",
+)
+def list_held_reviews(admin: Admin, session: DbSession, offset: Offset = 0) -> HeldReviewPage:
+    return service.list_held_reviews(session, offset=offset)
+
+
+@router.post(
+    "/reviews/{review_id}/decision",
+    dependencies=LIMITED,
+    summary="Publish a held review or remove it from the shop",
+)
+def decide_review(
+    review_id: uuid.UUID,
+    body: ReviewDecisionIn,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+) -> ReviewDecisionResult:
+    return service.decide_review(
+        session,
+        admin.id,
+        review_id,
+        body.decision,
+        reason=body.reason,
+        request_id=request.state.request_id,
     )

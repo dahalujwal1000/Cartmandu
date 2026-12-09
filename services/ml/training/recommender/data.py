@@ -32,6 +32,7 @@ class CatalogueItem:
     tags: tuple[str, ...]
     description: str
     price_npr: float
+    seller: str = ""  # the first listed offer's seller, such as "S003"
 
     @property
     def group(self) -> str:
@@ -45,6 +46,13 @@ def _tags(raw: object) -> tuple[str, ...]:
         parsed = ast.literal_eval(raw)  # the catalogue stores lists as Python literals
         return tuple(str(t) for t in parsed)
     return ()
+
+
+def _first_seller(raw: object) -> str:
+    offers = ast.literal_eval(raw) if isinstance(raw, str) and raw.startswith("[") else raw
+    if isinstance(offers, list) and offers and isinstance(offers[0], dict):
+        return str(offers[0].get("seller_id", ""))
+    return ""
 
 
 def _text(raw: object) -> str:
@@ -66,6 +74,7 @@ def load_catalogue(directory: Path = CATALOGUE) -> list[CatalogueItem]:
                     tags=_tags(p.get("search_tags")),
                     description=_text(p.get("description")),
                     price_npr=float(p["price_npr"]),
+                    seller=_first_seller(p.get("offers")),
                 )
             )
     if len({i.slug for i in items}) != len(items):

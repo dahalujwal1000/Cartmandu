@@ -887,16 +887,18 @@
       "disputes": "Disputes",
       "flagged": "Orders to review",
       "audit": "Audit log",
-      "coupons": "Coupons"
+      "coupons": "Coupons",
+      "reviews": "Reviews"
     },
     "overview": {
       "title": "Admin",
       "needsYou": "Waiting for a decision",
-      "allClear": "Nothing is waiting. New disputes, failed deliveries and seller applications appear here.",
+      "allClear": "Nothing is waiting. New disputes, failed deliveries, held reviews and seller applications appear here.",
       "disputes": "Orders in dispute",
       "flagged": "Orders to review",
       "sellers": "Sellers waiting for verification",
-      "note": "Every decision you make is saved in the audit log with your name and reason."
+      "note": "Every decision you make is saved in the audit log with your name and reason.",
+      "reviews": "Reviews held by the fake-review check"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1025,7 +1027,8 @@
         "all": "All",
         "seller": "Sellers",
         "order": "Orders",
-        "coupon": "Coupons"
+        "coupon": "Coupons",
+        "review": "Reviews"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1039,7 +1042,9 @@
         "order_refunded": "Closed failed delivery {{label}} with a refund",
         "order_cancelled": "Cancelled failed delivery {{label}}",
         "coupon_created": "Created coupon {{label}}",
-        "coupon_updated": "Changed coupon {{label}}"
+        "coupon_updated": "Changed coupon {{label}}",
+        "review_publish": "Published a held review of {{label}}",
+        "review_remove": "Removed a review of {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason"
@@ -1103,6 +1108,27 @@
         "taken": "A coupon with this code already exists.",
         "window": "The end must be after the start.",
         "notFound": "That coupon is no longer here."
+      }
+    },
+    "reviews": {
+      "title": "Held reviews",
+      "intro": "The fake-review check holds reviews that look like part of a paid or coordinated campaign. A held review is not shown to shoppers until you decide. The check is a model trained on synthetic data and it makes mistakes: read the review before you remove it.",
+      "empty": "No reviews are waiting.",
+      "by": "By {{name}}, {{at}}",
+      "why": "Why it was held",
+      "noFlags": "No single reason stood out; the review as a whole looked unusual.",
+      "caution": "These are signs, not proof. A genuine buyer can be new, quick or enthusiastic.",
+      "publish": "Publish",
+      "remove": "Remove",
+      "removeBody": "The review will no longer be shown to shoppers. Its author still sees it, marked as removed.",
+      "reason": "Why remove it?",
+      "reasonHint": "Kept in the audit log, for example: same wording as five other reviews posted the same hour.",
+      "confirmRemove": "Remove review",
+      "published": "Published the review of {{product}}.",
+      "removed": "Removed the review of {{product}}.",
+      "errors": {
+        "notHeld": "Someone already decided on this review. The list has been refreshed.",
+        "notFound": "This review was deleted by its author."
       }
     }
   },
@@ -1211,7 +1237,9 @@
       "notFound": "That review is no longer here.",
       "validation": "Some details are not valid. Check the form and try again.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "heldNote": "Our automatic check has held this review for a person to look at. It is not shown to other shoppers until then.",
+    "hiddenNote": "An admin removed this review, so other shoppers do not see it. Editing it sends it to be checked again."
   },
   "notifications": {
     "title": "Notifications",
@@ -1279,5 +1307,14 @@
       "popular": "Popular on Cartmandu",
       "new_arrival": "New on Cartmandu"
     }
+  },
+  "reviewFlags": {
+    "new_account": "Account made shortly before the review",
+    "burst_posting": "Several reviews from this account within a day",
+    "rating_far_from_average": "Rating far from this product's average",
+    "duplicate_text": "Very like another review of this seller's products",
+    "right_after_delivery": "Written very soon after delivery",
+    "one_seller_reviewer": "Reviews almost only this seller",
+    "wording_like_fakes": "Wording like known fake reviews"
   }
 }

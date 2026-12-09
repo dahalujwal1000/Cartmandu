@@ -4,6 +4,7 @@ completed order may review it, once; anyone may read published reviews."""
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.catalog import service as catalog_service
 from app.modules.escrow import service as escrow_service
 from app.modules.reviews import repository
+from app.modules.reviews.fraud import ReviewFlagCode as ReviewFlagCode
 from app.modules.reviews.models import Review, ReviewStatus
 from app.modules.reviews.schemas import (
     HelpfulOut,
@@ -73,6 +75,7 @@ def _out(review: Review, names: dict[uuid.UUID, str]) -> ReviewOut:
         helpful_count=review.helpful_count,
         created_at=review.created_at,
         edited_at=review.edited_at,
+        status=review.status.value,
     )
 
 
@@ -128,14 +131,18 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
     product = catalog_service.product_ref(session, slug)
     if repository.by_buyer(session, product.id, viewer.id) is not None:
         raise AlreadyReviewedError()
-    if not escrow_service.has_completed_purchase(session, viewer.id, product.offer_ids):
+    purchase = escrow_service.latest_completed_purchase(session, viewer.id, product.offer_ids)
+    if purchase is None:
         raise NotPurchasedError()
+    seller_id, delivered_at = purchase
     review = Review(
         product_id=product.id,
         buyer_id=viewer.id,
         rating=data.rating,
         title=data.title or None,
         body=data.body,
+        seller_id=seller_id,
+        delivered_at=delivered_at,
     )
     session.add(review)
     try:
@@ -168,6 +175,9 @@ def update_review(
         review.body = fields["body"]
     if fields:
         review.edited_at = datetime.now(UTC)
+        # Changed words are checked again (ADR 0019); an earlier admin decision no longer applies.
+        review.fraud_checked_at = None
+        review.moderated_at = None
     session.commit()
     return _out(review, users_service.full_names(session, [viewer.id]))
 
@@ -201,3 +211,68 @@ def unmark_helpful(session: Session, review_id: uuid.UUID, viewer: Viewer) -> He
     session.commit()
     session.refresh(review)
     return HelpfulOut(helpful_count=review.helpful_count, voted=False)
+
+
+# --- Moderation (ADR 0019) -----------------------------------------------------------------
+
+
+class NotHeldError(ConflictError):
+    code = "review_not_held"
+    title = "This review is no longer waiting for a decision"
+
+
+@dataclass(frozen=True)
+class HeldReview:
+    id: uuid.UUID
+    product_slug: str
+    product_name: str
+    author_name: str
+    rating: int
+    title: str | None
+    body: str
+    fraud_score: float | None
+    flags: tuple[str, ...]
+    created_at: datetime
+    edited_at: datetime | None
+
+
+def held_count(session: Session) -> int:
+    return repository.held(session, limit=0, offset=0)[1]
+
+
+def held_reviews(session: Session, *, limit: int, offset: int) -> tuple[list[HeldReview], int]:
+    """Reviews the detector held, longest waiting first."""
+    rows, total = repository.held(session, limit=limit, offset=offset)
+    names = users_service.full_names(session, [r.buyer_id for r in rows])
+    products = catalog_service.product_names(session, [r.product_id for r in rows])
+    return [
+        HeldReview(
+            id=r.id,
+            product_slug=products.get(r.product_id, ("", ""))[0],
+            product_name=products.get(r.product_id, ("", ""))[1],
+            author_name=short_name(names.get(r.buyer_id)),
+            rating=r.rating,
+            title=r.title,
+            body=r.body,
+            fraud_score=r.fraud_score,
+            flags=tuple(r.fraud_flags or ()),
+            created_at=r.created_at,
+            edited_at=r.edited_at,
+        )
+        for r in rows
+    ], total
+
+
+def moderate(
+    session: Session, review_id: uuid.UUID, decision: Literal["publish", "remove"], *, now: datetime
+) -> Review:
+    """An admin's decision on a held review: publish it, or remove it from the shop. The caller
+    records it in the audit log and commits."""
+    review = repository.get(session, review_id, lock=True)
+    if review is None:
+        raise ReviewNotFoundError()
+    if review.status is not ReviewStatus.HELD:
+        raise NotHeldError()
+    review.status = ReviewStatus.PUBLISHED if decision == "publish" else ReviewStatus.HIDDEN
+    review.moderated_at = now
+    return review

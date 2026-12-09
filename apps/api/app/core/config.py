@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     ml_service_url: str = "http://localhost:8001"
     ml_timeout_ms: int = 500  # COD risk (AGENTS.md 9.5)
     ml_recommend_timeout_ms: int = 300
+    ml_review_timeout_ms: int = 2000  # checked in the background, so it may take longer
+    # Seconds between fake-review checks in the API (0: off; `make check-reviews` runs it once).
+    review_check_seconds: int = 30
     cors_origins: str = "http://localhost:5173"
     web_base_url: str = "http://localhost:5173"  # where gateways send the buyer back
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.

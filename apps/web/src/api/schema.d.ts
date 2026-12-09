@@ -930,6 +930,40 @@ export interface paths {
     patch: operations["update_coupon_api_v1_admin_coupons__coupon_id__patch"];
     trace?: never;
   };
+  "/api/v1/admin/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reviews the fake-review detector held, longest waiting first */
+    get: operations["list_held_reviews_api_v1_admin_reviews_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/reviews/{review_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a held review or remove it from the shop */
+    post: operations["decide_review_api_v1_admin_reviews__review_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{slug}/reviews": {
     parameters: {
       query?: never;
@@ -1237,6 +1271,11 @@ export interface components {
       disputes: number;
       /** Flagged Orders */
       flagged_orders: number;
+      /**
+       * Held Reviews
+       * @default 0
+       */
+      held_reviews: number;
     };
     /** AuditEntry */
     AuditEntry: {
@@ -1905,6 +1944,57 @@ export interface components {
       version: string;
       /** Environment */
       environment: string;
+    };
+    /** HeldReviewOut */
+    HeldReviewOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Product Name */
+      product_name: string;
+      /** Author Name */
+      author_name: string;
+      /** Rating */
+      rating: number;
+      /** Title */
+      title: string | null;
+      /** Body */
+      body: string;
+      /**
+       * Fraud Score
+       * @description The detector's score, 0 to 1
+       */
+      fraud_score: number | null;
+      /** Flags */
+      flags: (
+        | "new_account"
+        | "burst_posting"
+        | "rating_far_from_average"
+        | "duplicate_text"
+        | "right_after_delivery"
+        | "one_seller_reviewer"
+        | "wording_like_fakes"
+      )[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Edited At */
+      edited_at: string | null;
+    };
+    /** HeldReviewPage */
+    HeldReviewPage: {
+      /** Items */
+      items: components["schemas"]["HeldReviewOut"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** HelpfulOut */
     HelpfulOut: {
@@ -2840,6 +2930,32 @@ export interface components {
       /** Body */
       body?: string | null;
     };
+    /** ReviewDecisionIn */
+    ReviewDecisionIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "publish" | "remove";
+      /**
+       * Reason
+       * @description Required to remove a review
+       */
+      reason?: string | null;
+    };
+    /** ReviewDecisionResult */
+    ReviewDecisionResult: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "published" | "hidden";
+    };
     /** ReviewIn */
     ReviewIn: {
       /** Rating */
@@ -2881,6 +2997,13 @@ export interface components {
       created_at: string;
       /** Edited At */
       edited_at: string | null;
+      /**
+       * Status
+       * @description Lists show published reviews only; the author also sees held (being checked by an admin) and hidden (removed by an admin)
+       * @default published
+       * @enum {string}
+       */
+      status: "published" | "held" | "hidden";
     };
     /** ReviewPage */
     ReviewPage: {
@@ -5046,7 +5169,7 @@ export interface operations {
   audit_log_api_v1_admin_audit_log_get: {
     parameters: {
       query?: {
-        entity_type?: ("seller" | "order" | "coupon") | null;
+        entity_type?: ("seller" | "order" | "coupon" | "review") | null;
         offset?: number;
       };
       header?: never;
@@ -5161,6 +5284,72 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CouponOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_held_reviews_api_v1_admin_reviews_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HeldReviewPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_review_api_v1_admin_reviews__review_id__decision_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewDecisionResult"];
         };
       };
       /** @description Validation Error */

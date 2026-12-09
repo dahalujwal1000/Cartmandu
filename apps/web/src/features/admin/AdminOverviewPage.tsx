@@ -18,6 +18,11 @@ export function AdminOverviewPage() {
           count: overview.data.flagged_orders,
         },
         {
+          to: "/admin/reviews",
+          label: "admin.overview.reviews",
+          count: overview.data.held_reviews,
+        },
+        {
           to: "/admin/sellers",
           label: "admin.overview.sellers",
           count: overview.data.pending_sellers,

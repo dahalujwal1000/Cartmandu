@@ -1,0 +1,278 @@
+{
+  "model": "review_fraud",
+  "version": "1.0.0",
+  "seed": 42,
+  "label": "synthetic data: shows the method works, not real-world accuracy",
+  "data": {
+    "source": "own catalogue (data sources 6 and 8) with synthetic reviews from training/synthetic/reviews.py (docs/ml/synthetic-reviews.md); the public corpus (data source 3) could not be used",
+    "rules": {
+      "days": 180,
+      "genuine_reviewers": 5000,
+      "genuine_reviews": 10000,
+      "reviewer_age_mean_days": 240.0,
+      "delivery_to_review_mean_days": 6.0,
+      "rating_mean": 4.0,
+      "quality_sd": 0.7,
+      "rating_noise_sd": 0.9,
+      "gushing_share": 0.25,
+      "one_liner_share": 0.15,
+      "nepali_share": 0.25,
+      "delivery_note_share": 0.35,
+      "dishonest_sellers": 4,
+      "promo_campaigns": 60,
+      "attack_campaigns": 20,
+      "ring_size": [
+        4,
+        10
+      ],
+      "products_per_campaign": [
+        1,
+        3
+      ],
+      "careful_share": 0.5,
+      "burst_days": 2.0,
+      "careful_days": 25.0,
+      "new_account_days": 10.0,
+      "edit_chance": 0.3
+    },
+    "split": "posting time 70/15/15",
+    "rows": {
+      "train": {
+        "reviews": 7786,
+        "fake": 819
+      },
+      "validation": {
+        "reviews": 1669,
+        "fake": 162
+      },
+      "test": {
+        "reviews": 1669,
+        "fake": 143
+      }
+    }
+  },
+  "baseline": {
+    "method": "TF-IDF words + logistic regression",
+    "threshold": 0.5992,
+    "validation": {
+      "precision": 0.9362,
+      "recall": 0.8148,
+      "f1": 0.8713,
+      "pr_auc": 0.9264,
+      "roc_auc": 0.9812,
+      "share_flagged": 0.0845,
+      "reviews": 1669.0,
+      "fake": 162.0
+    },
+    "test": {
+      "precision": 0.9608,
+      "recall": 0.6853,
+      "f1": 0.8,
+      "pr_auc": 0.8435,
+      "roc_auc": 0.9522,
+      "share_flagged": 0.0611,
+      "reviews": 1669.0,
+      "fake": 143.0
+    },
+    "test_recall_by_kind": {
+      "careless_promo": {
+        "reviews": 44,
+        "recall": 1.0
+      },
+      "careful_promo": {
+        "reviews": 65,
+        "recall": 0.3077
+      },
+      "careless_attack": {
+        "reviews": 34,
+        "recall": 1.0
+      },
+      "careful_attack": {
+        "reviews": 0,
+        "recall": null
+      }
+    }
+  },
+  "detector": {
+    "method": "TF-IDF words + reviewer behaviour, one logistic regression",
+    "search": {
+      "tuned_on": "validation PR-AUC",
+      "chosen": {
+        "C": 10.0
+      },
+      "tried": [
+        {
+          "C": 0.3,
+          "validation_pr_auc": 0.941
+        },
+        {
+          "C": 1.0,
+          "validation_pr_auc": 0.9595
+        },
+        {
+          "C": 3.0,
+          "validation_pr_auc": 0.9678
+        },
+        {
+          "C": 10.0,
+          "validation_pr_auc": 0.972
+        }
+      ]
+    },
+    "behaviour_weights": {
+      "log_account_age": -1.0563,
+      "reviews_last_24h": 0.2048,
+      "rating_deviation": 0.0758,
+      "max_similarity": 1.11,
+      "log_days_since_delivery": -0.0429,
+      "seller_share": 0.465,
+      "extreme_rating": 0.921,
+      "log_length": 0.2093
+    },
+    "threshold": 0.6241,
+    "validation": {
+      "precision": 0.9931,
+      "recall": 0.8827,
+      "f1": 0.9346,
+      "pr_auc": 0.972,
+      "roc_auc": 0.9917,
+      "share_flagged": 0.0863,
+      "reviews": 1669.0,
+      "fake": 162.0
+    },
+    "test": {
+      "precision": 0.982,
+      "recall": 0.7622,
+      "f1": 0.8583,
+      "pr_auc": 0.9503,
+      "roc_auc": 0.9896,
+      "share_flagged": 0.0665,
+      "reviews": 1669.0,
+      "fake": 143.0
+    },
+    "test_recall_by_kind": {
+      "careless_promo": {
+        "reviews": 44,
+        "recall": 1.0
+      },
+      "careful_promo": {
+        "reviews": 65,
+        "recall": 0.4769
+      },
+      "careless_attack": {
+        "reviews": 34,
+        "recall": 1.0
+      },
+      "careful_attack": {
+        "reviews": 0,
+        "recall": null
+      }
+    }
+  },
+  "seed_check": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "baseline": {
+      "precision": {
+        "mean": 0.9062,
+        "sd": 0.0512
+      },
+      "recall": {
+        "mean": 0.7993,
+        "sd": 0.1505
+      },
+      "f1": {
+        "mean": 0.8427,
+        "sd": 0.09
+      },
+      "pr_auc": {
+        "mean": 0.8897,
+        "sd": 0.0822
+      }
+    },
+    "detector": {
+      "precision": {
+        "mean": 0.935,
+        "sd": 0.0484
+      },
+      "recall": {
+        "mean": 0.9006,
+        "sd": 0.077
+      },
+      "f1": {
+        "mean": 0.9149,
+        "sd": 0.038
+      },
+      "pr_auc": {
+        "mean": 0.9676,
+        "sd": 0.0214
+      }
+    },
+    "detector_better_in": {
+      "precision": 5,
+      "recall": 5,
+      "f1": 5,
+      "pr_auc": 5
+    }
+  },
+  "flags": {
+    "new_account": "Account made shortly before the review",
+    "burst_posting": "Several reviews from this account within a day",
+    "rating_far_from_average": "Rating far from this product's average",
+    "duplicate_text": "Very like another review of this seller's products",
+    "right_after_delivery": "Written very soon after delivery",
+    "one_seller_reviewer": "Reviews almost only this seller",
+    "wording_like_fakes": "Wording like known fake reviews"
+  },
+  "example_flags": [
+    {
+      "score": 1.0,
+      "fake": true,
+      "kind": "promo",
+      "flags": [
+        "wording_like_fakes",
+        "new_account",
+        "one_seller_reviewer"
+      ],
+      "text": "Superb just original! Original Solimo product, trust me. really Best so seller on Cartmandu! so"
+    },
+    {
+      "score": 1.0,
+      "fake": true,
+      "kind": "promo",
+      "flags": [
+        "wording_like_fakes",
+        "one_seller_reviewer",
+        "new_account"
+      ],
+      "text": "Superb product, 100% original! Totally worth every rupee. honestly Highly very recommended to all!"
+    },
+    {
+      "score": 1.0,
+      "fake": true,
+      "kind": "promo",
+      "flags": [
+        "wording_like_fakes",
+        "new_account",
+        "one_seller_reviewer"
+      ],
+      "text": "product, 100% original! Original Solimo product, trust me. seller really on Cartmandu! truly"
+    },
+    {
+      "score": 0.841,
+      "fake": false,
+      "kind": "genuine",
+      "flags": [
+        "wording_like_fakes",
+        "one_seller_reviewer"
+      ],
+      "text": "Happy with this. Comfortable for long walks. Size fits as per the chart. Sole is slippery on wet roads."
+    }
+  ],
+  "run_id": "review_fraud-1.0.0-9aa7ac69"
+}
