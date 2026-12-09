@@ -185,7 +185,8 @@ describe("placing an order", () => {
 
     expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
     expect(screen.getByText("Pay in cash when it arrives.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Order CM-001001-1" })).toHaveAttribute(
+    // The list loads after the page appears.
+    expect(await screen.findByRole("link", { name: "Order CM-001001-1" })).toHaveAttribute(
       "href",
       "/orders/ord1",
     );

@@ -1,12 +1,15 @@
+import math
+
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
-from app.core.errors import NotAuthenticatedError
+from app.core.errors import NotAuthenticatedError, TooManyRequestsError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth import google
 from app.modules.auth import service as auth_service
 from app.modules.auth.cookies import (
+    ACCESS_COOKIE,
     CSRF_COOKIE,
     REFRESH_COOKIE,
     clear_session_cookies,
@@ -28,7 +31,11 @@ from app.modules.users.schemas import GoogleSignInResponse, PhoneSignInResponse,
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-login_limiter = RateLimiter("login", limit=10, window_seconds=60)
+# Per client address, a flood guard: behind a proxy many people can share one address (ADR 0021).
+login_limiter = RateLimiter("login", limit=30, window_seconds=60)
+# Per account, the guard against guessing a password: wrong passwords for one email, from any
+# address. While it is full, even the right password waits, so guessing gains nothing.
+account_limiter = RateLimiter("login-account", limit=10, window_seconds=900)
 register_limiter = RateLimiter("register", limit=5, window_seconds=600)
 refresh_limiter = RateLimiter("refresh", limit=30, window_seconds=60)
 # Per client address; the service also limits codes per number and tries per code (ADR 0013).
@@ -57,9 +64,17 @@ def register(payload: RegisterRequest, response: Response, session: DbSession) -
 )
 def login(payload: LoginRequest, response: Response, session: DbSession) -> UserResponse:
     settings = get_settings()
-    user, tokens = auth_service.authenticate(
-        session, str(payload.email), payload.password, settings, remember=payload.remember
-    )
+    account = f"{account_limiter.name}:{str(payload.email).strip().lower()}"
+    wait = account_limiter.retry_after(account)
+    if wait is not None:
+        raise TooManyRequestsError(retry_after_seconds=max(1, math.ceil(wait)))
+    try:
+        user, tokens = auth_service.authenticate(
+            session, str(payload.email), payload.password, settings, remember=payload.remember
+        )
+    except auth_service.InvalidCredentialsError:
+        account_limiter.hit(account)
+        raise
     set_session_cookies(response, tokens, settings)
     return UserResponse.model_validate(user)
 
@@ -155,13 +170,20 @@ def refresh(request: Request, response: Response, session: DbSession) -> UserRes
 @router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Clear session cookies",
+    summary="Sign out: end this session and clear its cookies",
 )
-def logout(request: Request, response: Response) -> None:
+def logout(request: Request, response: Response, session: DbSession) -> None:
     # Only enforce CSRF when there is a session to protect; a stale tab can always sign out.
     if request.cookies.get(CSRF_COOKIE):
         verify_csrf(request)
-    clear_session_cookies(response, get_settings())
+    settings = get_settings()
+    # Ends the session itself: copies of the cookies stop working too (ADR 0021).
+    auth_service.sign_out(
+        session,
+        [request.cookies.get(ACCESS_COOKIE), request.cookies.get(REFRESH_COOKIE)],
+        settings,
+    )
+    clear_session_cookies(response, settings)
 
 
 @router.get("/me", summary="The signed-in user")

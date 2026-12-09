@@ -8,10 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
 from app import __version__
-from app.core.config import get_settings
+from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import register_middleware
+from app.core.middleware import RequestGuard, register_middleware
 from app.jobs import forecast_batch, payment_sweep, review_check
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
@@ -61,9 +61,20 @@ def iter_api_routes() -> Iterator[tuple[str, str, APIRoute]]:
                     yield method, f"{API_PREFIX}{route.path}", route
 
 
+class InsecureConfigError(RuntimeError):
+    pass
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging()
+    if settings.app_env != "test" and insecure_jwt_secret(settings.jwt_secret):
+        # With a known secret anyone can sign a session for any account (ADR 0021).
+        raise InsecureConfigError(
+            "JWT_SECRET is empty, the public default or shorter than 32 characters. "
+            "Run `make env` (new setup) or `make rotate-secrets`, or set a long random value."
+        )
+    production = settings.app_env == "production"
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -86,10 +97,12 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         title="Cartmandu API",
         version=__version__,
-        openapi_url=f"{API_PREFIX}/openapi.json",
-        docs_url="/api/docs",
+        # The schema and its explorer help development; production does not publish them.
+        openapi_url=None if production else f"{API_PREFIX}/openapi.json",
+        docs_url=None if production else "/api/docs",
         redoc_url=None,
     )
+    app.add_middleware(RequestGuard)  # first added = innermost (see register_middleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

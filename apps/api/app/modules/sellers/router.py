@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from app.core.deps import DbSession
 from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.sellers import csv_import, service
 from app.modules.sellers.schemas import (
     ImportReport,
@@ -28,7 +28,7 @@ router = APIRouter(prefix="/seller", tags=["seller"])
 Seller = Annotated[User, Depends(require_roles(UserRole.SELLER))]
 seller_limiter = RateLimiter("seller", limit=60, window_seconds=60)
 import_limiter = RateLimiter("seller-import", limit=10, window_seconds=60)
-LIMITED = [Depends(seller_limiter.dependency())]
+LIMITED = [Depends(limit_per_user(seller_limiter))]
 CSV_TYPES = ("text/csv", "text/plain", "application/csv", "application/vnd.ms-excel")
 
 
@@ -120,7 +120,7 @@ def update_offer(
 
 @router.post(
     "/products/import",
-    dependencies=[Depends(import_limiter.dependency())],
+    dependencies=[Depends(limit_per_user(import_limiter))],
     summary="Check (dry_run=true) or apply a listings CSV",
     description="The body is the CSV itself (`text/csv`, UTF-8, at most 1 MB and 1,000 rows). "
     "Nothing is saved unless `dry_run=false` and the whole file is free of problems.",

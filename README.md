@@ -13,7 +13,7 @@ features compared against honest baselines.
 Requirements: Docker with Compose (or Podman with a compose provider), `make`.
 
 ```bash
-make up          # creates .env from .env.example, starts db, api, ml, web
+make up          # creates .env with random secrets (make env), starts db, api, ml, web
 make migrate     # create the database tables
 make seed        # load the demo catalogue: 695 products, 15 sellers, offers, price history
 ```
@@ -26,8 +26,12 @@ show a placeholder.
 | --- | --- |
 | Web | http://localhost:5173 |
 | API health | http://localhost:8000/api/v1/health |
-| API docs | http://localhost:8000/api/docs |
+| API docs (not in production) | http://localhost:8000/api/docs |
 | ML health | http://localhost:8001/health |
+
+Every port is published on this machine only (127.0.0.1). To open the shop from a phone on the same
+network, set `WEB_BIND=0.0.0.0` in `.env`; the database, API and ML service stay local. To replace
+the JWT secret and database password, run `make rotate-secrets` (signs everyone out). See ADR 0021.
 
 Without Docker, `make` falls back to `podman compose` (install a provider with `uv tool install podman-compose`). SELinux hosts are supported via `:z` mounts.
 
@@ -40,6 +44,10 @@ make setup                                             # install deps and pre-co
 (cd apps/api && uv run uvicorn app.main:app --reload)  # terminal 1: API on :8000
 (cd apps/web && npm run dev)                           # terminal 2: web on :5173, proxies /api
 ```
+
+The API refuses to start with a missing or weak JWT secret. Before terminal 1, export `DATABASE_URL`
+for your PostgreSQL and a random `JWT_SECRET`:
+`export JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"`.
 
 ## Common tasks
 

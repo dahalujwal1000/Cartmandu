@@ -42,3 +42,16 @@ def test_reset_clears_history() -> None:
     limiter.reset()
 
     assert limiter.hit("a") is None
+
+
+def test_retry_after_looks_without_counting() -> None:
+    now = [0.0]
+    limiter = RateLimiter("peek", limit=2, window_seconds=10, clock=lambda: now[0])
+    assert limiter.retry_after("k") is None
+    limiter.hit("k")
+    assert limiter.retry_after("k") is None
+    limiter.hit("k")
+    assert limiter.retry_after("k") == 10
+    assert limiter.retry_after("k") == 10  # looking twice records nothing
+    now[0] = 10.5
+    assert limiter.retry_after("k") is None

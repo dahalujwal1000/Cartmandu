@@ -41,6 +41,7 @@ def _token(**overrides: object) -> str:
         "role": "buyer",
         "token_version": 0,
         "token_type": "access",
+        "session_id": uuid.uuid4(),
         "secret": SECRET,
         "lifetime": timedelta(minutes=5),
     }
@@ -105,3 +106,26 @@ def test_unsigned_token_is_rejected() -> None:
 )
 def test_tokens_match(a: str | None, b: str | None, expected: bool) -> None:
     assert tokens_match(a, b) is expected
+
+
+def test_tokens_carry_their_session_and_old_ones_without_it_are_refused() -> None:
+    sid = uuid.uuid4()
+    assert (
+        decode_token(_token(session_id=sid), secret=SECRET, expected_type="access").session_id
+        == sid
+    )
+    now = datetime.now(UTC)
+    legacy = jwt.encode(
+        {
+            "sub": str(uuid.uuid4()),
+            "role": "buyer",
+            "ver": 0,
+            "typ": "access",
+            "iat": now,
+            "exp": now + timedelta(minutes=5),
+        },
+        SECRET,
+        algorithm="HS256",
+    )
+    with pytest.raises(InvalidTokenError):
+        decode_token(legacy, secret=SECRET, expected_type="access")

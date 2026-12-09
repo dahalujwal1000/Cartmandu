@@ -93,6 +93,16 @@ All results are on synthetic or public data: they show the method works, not rea
 
 Tests after the demand forecaster: 900 API (forecasts module 100%, overall 97%), 106 ML, 176 web, e2e buy flow.
 
+## Phase 5: Testing and hardening (weeks 11 to 12)
+
+| Deliverable | Status | Notes |
+| --- | --- | --- |
+| Security review against section 10; dependency audit | Done 2026-12-09 | Attacked a throwaway copy of the stack: SQL injection (744 requests, 19 payload types), role checks on all 76 routes as every role, IDOR, races on stock and coupons, sessions, payments, uploads. Those held. Twelve problems found and fixed (ADR 0021): every port now on 127.0.0.1 and random secrets from `make env` (the database had been open to the LAN with the default password, and the default JWT secret let anyone sign sessions); a guard that refuses NUL bytes (400) and bodies over 2 MB (413); sessions that end at sign-out; rate limits per user on signed-in routes and per account on sign-in; weak passwords refused; security headers, content security policy for the built web app, HSTS and no docs in production; request ids in logs. Registration still reveals a taken email (accepted, ADR 0003 and 0021). `npm audit` 0 vulnerabilities after upgrading react-router-dom 7, zod 4, i18next 27 and vitest 5; `pip-audit` clean for the API and ML service |
+| Coverage floors; flaky tests fixed | In progress | API 97% (escrow 99%, payments 94%, orders 100%). Fixed a timing race in the background review-check test, and two web tests that checked the page before React Router 7 finished navigating |
+| Performance check, usability walkthrough, cold start, bug triage | Not started | |
+
+Tests after the security fixes: 951 API (coverage 97%), 107 ML, 177 web, e2e buy flow.
+
 ## Open decisions for the owner
 
 1. ~~Final project name~~ Decided 2026-12-06: **Cartmandu** (UI, docs and API titles renamed).

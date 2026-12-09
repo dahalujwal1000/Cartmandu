@@ -10,6 +10,6 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: commerce_test
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"  # this machine only
     tmpfs:
       - /var/lib/postgresql/data

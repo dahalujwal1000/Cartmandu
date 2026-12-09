@@ -1,6 +1,6 @@
-"""Short-lived secrets for signing in: SMS codes and password reset links (ADR 0013).
+"""Signing in: SMS codes and password reset links (ADR 0013), and signed-in sessions (ADR 0021).
 
-Only hashes are stored, never the code or link itself.
+Only hashes are stored for codes and links, never the code or link itself.
 """
 
 import uuid
@@ -34,4 +34,18 @@ class PasswordReset(UUIDPrimaryKeyMixin, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuthSession(UUIDPrimaryKeyMixin, Base):
+    """One signed-in browser. Its id is in both of its tokens and checked on every request, so
+    signing out ends the session at once instead of when the tokens expire (ADR 0021)."""
+
+    __tablename__ = "auth_sessions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

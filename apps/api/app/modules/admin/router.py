@@ -31,13 +31,13 @@ from app.modules.admin.schemas import (
     SellerPage,
     VerificationStatus,
 )
-from app.modules.auth.dependencies import require_roles
+from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.users.service import SellerVerificationStatus, User, UserRole
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 Admin = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
 admin_limiter = RateLimiter("admin", limit=60, window_seconds=60)
-LIMITED = [Depends(admin_limiter.dependency())]
+LIMITED = [Depends(limit_per_user(admin_limiter))]
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
 

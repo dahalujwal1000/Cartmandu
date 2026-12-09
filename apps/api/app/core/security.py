@@ -45,6 +45,7 @@ class TokenClaims:
     role: str
     token_version: int
     token_type: TokenType
+    session_id: uuid.UUID  # the AuthSession the token belongs to (ADR 0021)
     remember: bool = True  # "Keep me logged in": False means browser-session cookies only
 
 
@@ -54,6 +55,7 @@ def create_token(
     role: str,
     token_version: int,
     token_type: TokenType,
+    session_id: uuid.UUID,
     secret: str,
     lifetime: timedelta,
     now: datetime | None = None,
@@ -65,6 +67,7 @@ def create_token(
         "role": role,
         "ver": token_version,
         "typ": token_type,
+        "sid": str(session_id),
         "iat": issued_at,
         "exp": issued_at + lifetime,
         "jti": secrets.token_hex(8),
@@ -79,9 +82,10 @@ def decode_token(token: str, *, secret: str, expected_type: TokenType) -> TokenC
             token,
             secret,
             algorithms=[JWT_ALGORITHM],
-            options={"require": ["sub", "exp", "iat", "typ", "ver", "role"]},
+            options={"require": ["sub", "exp", "iat", "typ", "ver", "role", "sid"]},
         )
         user_id = uuid.UUID(str(payload["sub"]))
+        session_id = uuid.UUID(str(payload["sid"]))
     except (jwt.PyJWTError, ValueError) as exc:
         raise InvalidTokenError(str(exc)) from exc
 
@@ -94,6 +98,7 @@ def decode_token(token: str, *, secret: str, expected_type: TokenType) -> TokenC
         role=payload["role"],
         token_version=payload["ver"],
         token_type=expected_type,
+        session_id=session_id,
         remember=payload.get("rem", True) is not False,
     )
 

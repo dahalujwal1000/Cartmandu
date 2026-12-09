@@ -107,15 +107,19 @@ describe("sign in page", () => {
     mockApi({ "POST /api/v1/auth/login": () => json(BUYER) });
     const user = userEvent.setup();
 
-    renderApp("/login?next=//evil.example/steal");
+    const { router } = renderApp("/login?next=//evil.example/steal");
     await user.click(await screen.findByRole("radio", { name: "Email" }));
     await user.type(screen.getByLabelText("Email address"), "sita@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    // Home page, not the other site.
+    // Home page, not the other site. React Router 7 navigates in a transition, so wait for it.
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(router.state.location.search).toBe("");
     expect(await screen.findByRole("link", { name: "Sita Buyer" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Sign in to Cartmandu" })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Sign in to Cartmandu" })).toBeNull(),
+    );
   });
 });
 
@@ -193,6 +197,19 @@ describe("register", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
+  });
+
+  it("explains how to pick a stronger password", async () => {
+    mockApi({ "POST /api/v1/auth/register": () => problem(400, "weak_password") });
+    const user = userEvent.setup();
+
+    renderApp("/register");
+    await user.type(screen.getByLabelText("Full name"), "Sita Buyer");
+    await user.type(screen.getByLabelText("Email"), "sita@example.com");
+    await user.type(screen.getByLabelText("Password"), "Password123!");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("too easy to guess");
   });
 });
 

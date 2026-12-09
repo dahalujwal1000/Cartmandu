@@ -1,4 +1,7 @@
 # Local development stack: `make up`. See AGENTS.md sections 3 and 14.
+# Every port is published on 127.0.0.1 only, so other machines on the network cannot reach the
+# database, the API or the ML service (ADR 0021). To try the shop on a phone over Wi-Fi, set
+# WEB_BIND=0.0.0.0 in .env: that exposes only the web app, which reaches the API itself.
 # Bind mounts use `:z` so they work on SELinux hosts (Fedora, RHEL); Docker ignores it elsewhere.
 name: trusted-commerce-nepal
 
@@ -10,7 +13,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
       POSTGRES_DB: ${POSTGRES_DB:-commerce}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -28,11 +31,11 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./apps/api/app:/app/app:z
       - ./apps/api/migrations:/app/migrations:z
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-server-header", "--no-proxy-headers"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
@@ -44,11 +47,11 @@ services:
       context: ./services/ml
       dockerfile: ../../infra/docker/ml.Dockerfile
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     volumes:
       - ./services/ml/app:/app/app:z
       - ./services/ml/artifacts:/app/artifacts:ro,z
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--no-server-header"]
 
   web:
     build:
@@ -59,7 +62,7 @@ services:
     depends_on:
       - api
     ports:
-      - "5173:5173"
+      - "${WEB_BIND:-127.0.0.1}:5173:5173"
     volumes:
       - ./apps/web/src:/app/src:z
       - ./apps/web/index.html:/app/index.html:z
