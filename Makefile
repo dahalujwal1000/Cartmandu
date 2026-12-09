@@ -46,6 +46,9 @@ otp: ## Show the latest development codes and links (delivery codes, sign-in cod
 notifications: ## Show the latest order notifications the email/SMS stub "sent"
 	$(COMPOSE) logs api 2>&1 | grep -E "notification .* for order" | tail -10
 
+e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
+	./scripts/e2e.sh
+
 test-db: ## Start the throwaway PostgreSQL used by integration tests (port 5433)
 	$(COMPOSE) -f docker-compose.test.yml up -d
 	@for i in $$(seq 1 30); do $(COMPOSE) -f docker-compose.test.yml exec -T db-test pg_isready -U app -d commerce_test >/dev/null 2>&1 && exit 0; sleep 1; done; echo "test db did not start"; exit 1

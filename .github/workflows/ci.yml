@@ -82,6 +82,54 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    # The release gate (AGENTS.md 11): the buy flow through real browsers against a fresh,
+    # seeded stack. Same script as `make e2e`.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: commerce_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app -d commerce_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql+psycopg://app:app@localhost:5432/commerce_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            tests/e2e/package-lock.json
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm ci && npm run typecheck && npx playwright install --with-deps chromium
+        working-directory: tests/e2e
+      - run: ./scripts/e2e.sh
+      - name: Keep the trace, screenshots and logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            tests/e2e/test-results/
+            tests/e2e/playwright-report/
+            tests/e2e/.artifacts/
+          retention-days: 7
+
   openapi-contract:
     runs-on: ubuntu-latest
     steps:

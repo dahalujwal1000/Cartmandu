@@ -68,7 +68,7 @@ Started early, 2026-12-07. Built in slices, each with tests and docs.
 | 6. Reviews, coupons, notifications | Done (API and web) | Reviews (verified purchase, helpful votes; photos need a storage decision), ADR 0014. Coupons paid by Cartmandu through a promotion ledger account, ADR 0015. Order notifications: in-app bell and list, email/SMS stub to the log (`make notifications`), ADR 0016 |
 | Extra: sign-in popup, mobile number + SMS code, keep me signed in, password reset | Done (API and web) | Design in docs/design/login; codes and links in the dev log. ADR 0013 |
 | Extra: sign in with Google | Done (API and web) | Shoppers and sellers; riders and admins keep passwords. Needs `GOOGLE_CLIENT_ID`. ADR 0012 |
-| 7. End-to-end buy flow in CI | Planned | Playwright |
+| 7. End-to-end buy flow in CI | Done | `tests/e2e/buy-flow.spec.ts`: a guest searches "juta", checks out with cash on delivery, the seller ships, a rider confirms with the code from the API log, escrow releases. Three browsers, phone viewport, fresh migrated and seeded database (`scripts/e2e.sh`, `make e2e`, CI job `e2e`). Runs in about 5 seconds; passed 5 times in a row locally |
 
 Tests after slice 2: 503 API (coverage 98%; delivery service 96%, escrow 100%) and 73 web.
 

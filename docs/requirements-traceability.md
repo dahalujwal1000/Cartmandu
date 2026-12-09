@@ -37,6 +37,6 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R27 | ML fallbacks when the ML service is down | 4 | `ml_client` | n/a | `tests/integration/test_ml_fallbacks.py` | Planned |
 | R28 | Mobile-first UI, English and Nepali strings | 1 to 6 | n/a | `i18n/` | `src/tests/i18n.test.ts` | Done (scaffold) |
 | R29 | Docker Compose one-command start | 1 | n/a | n/a | Manual check: `make up` + health endpoints (2026-12-06, pass) | Done |
-| R30 | End-to-end buy flow: search, cart, checkout, OTP, escrow release | 3 | all | all | `tests/e2e/` (Playwright) | Planned |
+| R30 | End-to-end buy flow: search, cart, checkout, OTP, escrow release | 3 | all | all | `tests/e2e/buy-flow.spec.ts` (Playwright, `make e2e`, CI job `e2e`) | Done |
 
 Every Core requirement in AGENTS.md section 4 appears above with a module and a test location.
