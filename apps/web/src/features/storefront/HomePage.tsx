@@ -4,8 +4,11 @@ import { Link } from "react-router-dom";
 
 import { MoneyThread } from "../../components/MoneyThread";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useCurrentUser } from "../auth/api";
 import { categoryName, useCategories } from "../catalog/api";
 import { ProductGrid } from "../catalog/ProductGrid";
+import { useShopperRecommendations } from "../recommendations/api";
+import { RecommendationRow } from "../recommendations/RecommendationRow";
 import { SearchBox } from "../search/SearchBox";
 
 /** Shown as an example only: real codes reach the buyer when the rider arrives. */
@@ -170,6 +173,8 @@ export function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-12 px-4 pt-8 pb-14 sm:space-y-14 sm:pt-12">
+        <PickedForYou />
+
         <section aria-labelledby="new-heading" className="space-y-4">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="new-heading" className="text-2xl font-semibold text-stone-900">
@@ -222,6 +227,19 @@ export function HomePage() {
 type Tone = "shell" | "paper";
 
 /** The three promises: on the indigo shell under the hero, or on paper on phones. */
+/** Shown once a shopper has bought, carted or viewed something: until then the list would only
+ * repeat New arrivals. Sellers, riders and admins do not shop, so they are not asked. */
+function PickedForYou() {
+  const { t } = useTranslation();
+  const me = useCurrentUser();
+  const shops = me.isSuccess && (!me.data || me.data.role === "buyer");
+  const picks = useShopperRecommendations(shops);
+  const items = picks.data?.items ?? [];
+  const personal = items.some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
+  if (!personal) return null;
+  return <RecommendationRow id="picks-heading" title={t("recommend.forYou")} items={items} />;
+}
+
 function Promises({ tone, className = "" }: { tone: Tone; className?: string }) {
   const { t } = useTranslation();
   return (

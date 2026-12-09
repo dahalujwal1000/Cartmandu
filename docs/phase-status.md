@@ -85,11 +85,11 @@ All results are on synthetic or public data: they show the method works, not rea
 | Model | Status | Notes |
 | --- | --- | --- |
 | COD risk scorer (R24) | Done (synthetic data) | Random forest against logistic regression on 30,000 synthetic COD orders (rules in `docs/ml/synthetic-cod-orders.md`), split by time. Test: ROC-AUC 0.855 against 0.843, PR-AUC 0.627 against 0.578; at the cut-offs both ask about 16% of COD buyers for a deposit, about 64% of whom fail. Over five more generated datasets the forest's PR-AUC is better every time (0.625 ± 0.021 against 0.559 ± 0.037); cut-off metrics are close. Thresholds learned on validation; reasons from feature contributions. `POST /v1/cod-risk`; the API uses it at quote and order time with a 500 ms medium fallback (R27), keeps score, reasons and model version on the order, shows reasons to the buyer when a deposit is asked and to admins on flagged orders. Model card `docs/ml/cod-risk.md`, ADR 0017, `make train` |
-| Hybrid recommender (R23) | Planned | |
+| Hybrid recommender (R23) | Done (synthetic data) | Item-based collaborative filtering mixed with TF-IDF (`alpha` 0.8, tuned on validation) over the real 695-product catalogue and 4,000 synthetic shoppers (rules in `docs/ml/synthetic-shoppers.md`), split by time. Test @10: precision 0.083, recall 0.379, NDCG 0.260, against 0.074 / 0.337 / 0.238 for popularity in the shopper's subcategories and 0.012 / 0.037 / 0.023 for plain popularity; better than the subcategory baseline on all five extra datasets. Ties behaviour alone on ranking but can suggest new products; star RMSE no better than the bias baseline (0.754). `POST /v1/recommend`; the API serves product-page and home-page lists with a 300 ms popularity fallback (R27); reasons ("Often chosen with X", "Similar to X") in English and Nepali. Model card `docs/ml/recommender.md`, ADR 0018 |
 | Fake-review detector (R25) | Planned | |
 | Demand forecaster (R26) | Planned | |
 
-Tests after the COD risk scorer: 846 API (checkout risk 100%), 36 ML, 161 web, e2e buy flow.
+Tests after the recommender: 865 API (recommendations 99%, checkout risk 100%), 64 ML, 168 web, e2e buy flow.
 
 ## Open decisions for the owner
 

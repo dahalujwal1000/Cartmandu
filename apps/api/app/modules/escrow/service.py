@@ -665,6 +665,10 @@ class SellerPosting:
         return self.net_paisa + self.commission_paisa
 
 
+def units_ordered(session: Session, since: datetime, limit: int = 200) -> dict[str, int]:
+    return dict(repository.units_ordered(session, since, limit))
+
+
 def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:
     counts = repository.seller_status_counts(session, seller_id)
     return {status: counts.get(status, 0) for status in OrderStatus}

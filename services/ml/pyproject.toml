@@ -10,6 +10,7 @@ dependencies = [
     "numpy>=2.1",
     "scikit-learn>=1.6",
     "joblib>=1.4",
+    "scipy>=1.13",
 ]
 
 [dependency-groups]
@@ -46,5 +47,5 @@ plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 # No type information published for these.
-module = ["joblib", "sklearn.*"]
+module = ["joblib", "sklearn.*", "scipy.*"]
 ignore_missing_imports = true

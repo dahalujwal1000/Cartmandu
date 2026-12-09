@@ -48,6 +48,7 @@ notifications: ## Show the latest order notifications the email/SMS stub "sent"
 
 train: ## Train the ML models into services/ml/artifacts (then: podman compose restart ml)
 	cd $(ML_DIR) && uv run python -m training.cod_risk.train
+	cd $(ML_DIR) && uv run python -m training.recommender.train
 
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh

@@ -3074,6 +3074,124 @@
           }
         }
       }
+    },
+    "/api/v1/products/{slug}/recommendations": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Products that go with or are like this one (popular products if the model is off)",
+        "operationId": "for_product_api_v1_products__slug__recommendations_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Products for this shopper, from their orders, cart and recently viewed products",
+        "operationId": "for_shopper_api_v1_recommendations_get",
+        "parameters": [
+          {
+            "name": "seen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "maxItems": 20,
+              "description": "Recently viewed product slugs, newest first",
+              "default": [],
+              "title": "Seen"
+            },
+            "description": "Recently viewed product slugs, newest first"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3560,6 +3678,36 @@
           "next_offset"
         ],
         "title": "AuditPage"
+      },
+      "BecauseProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name_en",
+          "name_ne"
+        ],
+        "title": "BecauseProduct"
       },
       "CancelRequest": {
         "properties": {
@@ -7158,6 +7306,76 @@
           "database"
         ],
         "title": "ReadinessResponse"
+      },
+      "Recommendation": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "chosen_together",
+              "similar",
+              "more_in_category",
+              "popular",
+              "new_arrival"
+            ],
+            "title": "Reason"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BecauseProduct"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product behind an chosen_together or similar reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "reason"
+        ],
+        "title": "Recommendation"
+      },
+      "RecommendationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "description": "True when the recommender could not answer in time and the list is the popularity fallback"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version",
+            "description": "Set when the recommender answered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "fallback",
+          "model_version"
+        ],
+        "title": "RecommendationList"
       },
       "RefundResponse": {
         "properties": {

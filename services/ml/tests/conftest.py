@@ -25,3 +25,17 @@ def trained(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
 def artifacts(trained: dict[str, Any]) -> Path:
     root: Path = trained["root"]
     return root / "artifacts"
+
+
+@pytest.fixture(scope="session")
+def recommender(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    """A small recommender over the real catalogue, in its own folder."""
+    from training.recommender import train as rec_train
+    from training.recommender.data import load as rec_load
+    from training.synthetic.shoppers import ShopperRules
+
+    root = tmp_path_factory.mktemp("ml-rec")
+    (root / "artifacts").mkdir()
+    data = rec_load(ShopperRules(shoppers=800))
+    out = rec_train.run(data, root, (0.0, 0.5, 1.0), (5.0,), (1, 2))
+    return {**out, "root": root, "dataset": data}

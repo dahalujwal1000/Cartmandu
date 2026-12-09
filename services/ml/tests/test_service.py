@@ -116,3 +116,53 @@ def test_registry_skips_broken_or_orphaned_metadata(
     registry = Registry(tmp_path).load()
     assert registry.get("cod_risk") is None
     assert "broken.json" in caplog.text
+
+
+# --- recommender -------------------------------------------------------------------------------
+
+PHONE = "samsung-galaxy-a15-6gb-128gb"
+
+
+def test_recommend_needs_a_model(tmp_path: Path) -> None:
+    response = client(tmp_path).post("/v1/recommend", json={"touches": [], "k": 5})
+    assert response.status_code == 503
+    assert response.json() == {"detail": "model_not_loaded"}
+
+
+def test_recommend_ranks_with_reasons(recommender: dict[str, Any]) -> None:
+    c = client(recommender["root"] / "artifacts")
+    [info] = c.get("/v1/models").json()["models"]
+    assert info["name"] == "recommender"
+    touches = [{"slug": PHONE, "kind": "purchase"}, {"slug": "never-heard-of-it", "kind": "view"}]
+    body = c.post("/v1/recommend", json={"touches": touches, "k": 8}).json()
+    assert body["model_version"] == info["version"]
+    assert len(body["items"]) == 8
+    assert all(i["because"] == PHONE for i in body["items"])  # the only product it knows
+    assert {i["reason"] for i in body["items"]} <= {"chosen_together", "similar"}
+    scores = [i["score"] for i in body["items"]]
+    assert scores == sorted(scores, reverse=True)
+    assert PHONE not in {i["slug"] for i in body["items"]}
+
+    first = body["items"][0]["slug"]
+    again = c.post("/v1/recommend", json={"touches": touches, "k": 8, "exclude": [first]}).json()
+    assert first not in {i["slug"] for i in again["items"]}
+
+
+def test_recommend_with_nothing_known_returns_nothing(recommender: dict[str, Any]) -> None:
+    c = client(recommender["root"] / "artifacts")
+    body = c.post("/v1/recommend", json={"touches": [{"slug": "new-product", "kind": "view"}]})
+    assert body.json()["items"] == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"touches": [], "k": 0},
+        {"touches": [], "k": 51},
+        {"touches": [{"slug": PHONE, "kind": "liked"}]},
+        {"touches": [{"slug": PHONE, "kind": "view"}] * 101},
+    ],
+)
+def test_recommend_rejects_bad_requests(recommender: dict[str, Any], payload: Any) -> None:
+    c = client(recommender["root"] / "artifacts")
+    assert c.post("/v1/recommend", json=payload).status_code == 422

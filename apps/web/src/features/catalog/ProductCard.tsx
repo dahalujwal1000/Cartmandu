@@ -6,8 +6,9 @@ import { discountPercent, formatNpr } from "../../lib/money";
 import { categoryName } from "./api";
 import { ProductImage } from "./ProductImage";
 
-/** The photo leads; the card has no box of its own, only the image's rounded frame. */
-export function ProductCard({ product }: { product: ProductSummary }) {
+/** The photo leads; the card has no box of its own, only the image's rounded frame.
+ * `note` is a short line under the details, such as why the product is recommended. */
+export function ProductCard({ product, note }: { product: ProductSummary; note?: string }) {
   const { t, i18n } = useTranslation();
   const price = product.best_price_paisa;
   const off = price != null ? discountPercent(price, product.mrp_paisa) : null;
@@ -60,6 +61,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
               : t("catalog.outOfStock")}
             {product.cod_available && product.in_stock && ` · ${t("catalog.cod")}`}
           </p>
+          {note && <p className="mt-1 text-[0.8rem] font-medium text-brand-700">{note}</p>}
         </div>
       </div>
     </li>

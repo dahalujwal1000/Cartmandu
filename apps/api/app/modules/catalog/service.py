@@ -148,27 +148,33 @@ def list_products(
     if match == "all" and not rows and offset == 0 and len(query.tokens) > 1:
         # Nothing matched every word: show products matching some of them, and say so.
         rows, match = fetch(match_all=False), "any"
-    items = [
-        ProductSummary(
-            id=row.product.id,
-            slug=row.product.slug,
-            name_en=row.product.name_en,
-            name_ne=row.product.name_ne,
-            brand=row.product.brand,
-            category=CategoryRef.model_validate(row.product.category),
-            best_price_paisa=row.best_price_paisa,
-            mrp_paisa=row.product.mrp_paisa,
-            offer_count=row.offer_count,
-            in_stock=row.total_stock > 0,
-            cod_available=row.cod_available,
-            image=_first_image(row.product.images),
-        )
-        for row in rows[:limit]
-    ]
+    items = [_summary(row) for row in rows[:limit]]
     next_cursor = (
         encode_cursor(offset + limit, any_match=match == "any") if len(rows) > limit else None
     )
     return ProductPage(items=items, next_cursor=next_cursor, match=match)
+
+
+def _summary(row: repository.ProductRow) -> ProductSummary:
+    return ProductSummary(
+        id=row.product.id,
+        slug=row.product.slug,
+        name_en=row.product.name_en,
+        name_ne=row.product.name_ne,
+        brand=row.product.brand,
+        category=CategoryRef.model_validate(row.product.category),
+        best_price_paisa=row.best_price_paisa,
+        mrp_paisa=row.product.mrp_paisa,
+        offer_count=row.offer_count,
+        in_stock=row.total_stock > 0,
+        cod_available=row.cod_available,
+        image=_first_image(row.product.images),
+    )
+
+
+def summaries_by_slugs(session: Session, slugs: Sequence[str]) -> dict[str, ProductSummary]:
+    """Product cards for the live products among `slugs` (deleted or unknown ones are left out)."""
+    return {row.product.slug: _summary(row) for row in repository.products_by_slugs(session, slugs)}
 
 
 def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:

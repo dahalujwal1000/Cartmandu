@@ -1264,5 +1264,20 @@
       "incomplete_address": "Address is missing details",
       "late_night_order": "Placed late at night"
     }
+  },
+  "recommend": {
+    "alsoLike": "You may also like",
+    "forYou": "Picked for you",
+    "short": {
+      "chosen_together": "Often chosen together",
+      "similar": "Similar item"
+    },
+    "reasons": {
+      "chosen_together": "Often chosen with {{name}}",
+      "similar": "Similar to {{name}}",
+      "more_in_category": "More in {{category}}",
+      "popular": "Popular on Cartmandu",
+      "new_arrival": "New on Cartmandu"
+    }
   }
 }

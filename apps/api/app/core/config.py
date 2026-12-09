@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     refresh_token_days: int = 7
     ml_service_url: str = "http://localhost:8001"
-    ml_timeout_ms: int = 500
+    ml_timeout_ms: int = 500  # COD risk (AGENTS.md 9.5)
+    ml_recommend_timeout_ms: int = 300
     cors_origins: str = "http://localhost:5173"
     web_base_url: str = "http://localhost:5173"  # where gateways send the buyer back
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.
