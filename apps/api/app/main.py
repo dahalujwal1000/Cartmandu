@@ -20,6 +20,7 @@ from app.modules.catalog.router import router as catalog_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.delivery.router import router as rider_router
 from app.modules.health.router import router as health_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.reviews.router import router as reviews_router
@@ -43,6 +44,7 @@ API_ROUTERS: list[APIRouter] = [
     seller_router,
     admin_router,
     reviews_router,
+    notifications_router,
 ]
 
 

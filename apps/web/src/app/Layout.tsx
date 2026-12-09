@@ -7,6 +7,7 @@ import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
 import { LoginDialogProvider } from "../features/auth/login/LoginDialog";
 import { CartLink } from "../features/cart/CartLink";
+import { NotificationBell } from "../features/notifications/NotificationBell";
 import { SearchBox } from "../features/search/SearchBox";
 import { Footer } from "./Footer";
 
@@ -54,6 +55,7 @@ export function Layout() {
             <div className="flex items-center sm:gap-1.5">
               <LanguageSwitcher />
               {/* Wait for the role: riders and sellers have no cart to ask for. */}
+              <NotificationBell />
               {!user.isPending && !working && <CartLink />}
               <AccountMenu />
             </div>

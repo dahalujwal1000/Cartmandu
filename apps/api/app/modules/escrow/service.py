@@ -34,6 +34,7 @@ from app.modules.escrow.models import (
     PaymentMethod,
     RiskLevel,
 )
+from app.modules.notifications import service as notifications_service
 
 __all__ = [
     "SYSTEM",
@@ -312,6 +313,17 @@ def transition(
     if rule.id in RESTOCK_ON:
         catalog_service.release_stock(session, {i.offer_id: i.quantity for i in order.items})
     _record(session, order, rule.id, source, actor, reason, request_id, idempotency_key)
+    notifications_service.order_changed(
+        session,
+        notifications_service.OrderChange(
+            transition=rule.id,
+            order_id=order.id,
+            number=order.number,
+            buyer_id=order.buyer_id,
+            seller_id=order.seller_id,
+            actor_id=actor.user_id,
+        ),
+    )
     session.flush()
     if commit:
         session.commit()

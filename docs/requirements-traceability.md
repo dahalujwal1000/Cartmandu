@@ -29,7 +29,7 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R19 | Coupons | 3 | `checkout` (coupons), `escrow` (promotion account) | `features/checkout`, `features/admin` | `tests/integration/test_coupons.py`, `tests/unit/test_coupon_math.py`, `src/tests/coupons.test.tsx` | Done (ADR 0015) |
 | R20 | Seller panel: products, stock, CSV upload, orders, sales, payouts | 3 | `sellers` (with `catalog` and `escrow` read services) | `features/seller` | `tests/integration/test_sellers.py`, `tests/unit/test_csv_import.py`, `src/tests/seller.test.tsx` | Done (ADR 0010) |
 | R21 | Admin: seller verification, flagged orders, audit log | 3 | `admin` | `features/admin` | `tests/integration/test_admin.py`, `src/tests/admin.test.tsx` | Done (ADR 0011) |
-| R22 | Notifications (console / email stub) | 3 | `notifications` | n/a | `tests/unit/test_notifications.py` | Planned |
+| R22 | Notifications (console / email stub) | 3 | `notifications` | `features/notifications` | `tests/integration/test_notifications.py`, `src/tests/notifications.test.tsx` | Done (ADR 0016) |
 | R23 | Hybrid recommender vs popularity baseline | 4 | ML `recommender`, API `ml_client` | `features/storefront` | `services/ml/tests/test_recommender.py`, report in `services/ml/reports/recommender/` | Planned |
 | R24 | COD risk scorer vs logistic regression, with reasons | 4 | ML `cod_risk`, API `ml_client` | `features/admin` | `services/ml/tests/test_cod_risk.py` | Planned |
 | R25 | Fake-review detector, F1 on held-out set | 4 | ML `review_fraud` | `features/admin` | `services/ml/tests/test_review_fraud.py` | Planned |
@@ -37,6 +37,6 @@ Status key: **Done** (code and tests merged), **Planned** (module and test locat
 | R27 | ML fallbacks when the ML service is down | 4 | `ml_client` | n/a | `tests/integration/test_ml_fallbacks.py` | Planned |
 | R28 | Mobile-first UI, English and Nepali strings | 1 to 6 | n/a | `i18n/` | `src/tests/i18n.test.ts` | Done (scaffold) |
 | R29 | Docker Compose one-command start | 1 | n/a | n/a | Manual check: `make up` + health endpoints (2026-12-06, pass) | Done |
-| R30 | End-to-end buy flow: search, cart, checkout, OTP, escrow release | 3 | all | all | `tests/e2e/` (Playwright) | Planned |
+| R30 | End-to-end buy flow: search, cart, checkout, OTP, escrow release | 3 | all | all | `tests/e2e/buy-flow.spec.ts` (Playwright, `make e2e`, CI job `e2e`) | Done |
 
 Every Core requirement in AGENTS.md section 4 appears above with a module and a test location.

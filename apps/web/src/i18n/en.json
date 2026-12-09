@@ -1210,5 +1210,43 @@
       "validation": "Some details are not valid. Check the form and try again.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Updates about your orders. We also send each one by email or SMS (in this demo they go to the server log).",
+    "empty": "Nothing yet. Order updates will appear here.",
+    "markAll": "Mark all as read",
+    "more": "Show older",
+    "unread": "Unread:",
+    "bell_one": "Notifications, {{count}} unread",
+    "bell_other": "Notifications, {{count}} unread",
+    "bell_zero": "Notifications",
+    "fallback": "Order {{number}} was updated.",
+    "kinds": {
+      "buyer": {
+        "order_confirmed": "Order {{number}} is confirmed. The seller is preparing it.",
+        "payment_received": "We received your payment for order {{number}}. It is held safely until delivery.",
+        "payment_expired": "Order {{number}} was cancelled because the payment was not completed.",
+        "order_cancelled": "Order {{number}} was cancelled.",
+        "order_shipped": "Order {{number}} is on its way. Keep your delivery code ready.",
+        "delivery_failed": "The rider could not deliver order {{number}}. The seller will try again or refund you.",
+        "order_delivered": "Order {{number}} was delivered. Thank you for shopping with Cartmandu.",
+        "order_disputed": "Order {{number}} is under review by our team.",
+        "return_contested": "The seller disputed your return for order {{number}}. Our team will decide.",
+        "return_rejected": "The seller did not accept the return for order {{number}}.",
+        "order_refunded": "Order {{number}} was refunded.",
+        "dispute_released": "Our team closed the review of order {{number}} and paid the seller."
+      },
+      "seller": {
+        "new_order": "New order {{number}} to ship.",
+        "order_cancelled": "Order {{number}} was cancelled. Do not ship it.",
+        "delivery_failed": "Delivery of order {{number}} failed. Ship it again or close it.",
+        "order_delivered": "Order {{number}} was delivered. The payment is released to you.",
+        "order_disputed": "Order {{number}} is in dispute. Our team will review it.",
+        "return_requested": "The buyer asked to return order {{number}}.",
+        "order_refunded": "Order {{number}} was refunded to the buyer.",
+        "dispute_released": "Our team closed the dispute on order {{number}} in your favour."
+      }
+    }
   }
 }
