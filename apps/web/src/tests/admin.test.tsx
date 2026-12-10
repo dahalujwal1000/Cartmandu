@@ -484,3 +484,70 @@ describe("model metrics", () => {
     expect(await screen.findByText(/ML service could not be reached/)).toBeVisible();
   });
 });
+
+const RETURN_CASE = {
+  ...CASE,
+  status: "RETURN_REQUESTED",
+  cash_at_door_paisa: 0,
+  why: "damaged",
+  issue: {
+    kind: "return",
+    reason: "wrong_item",
+    details: "Sent a blue one",
+    created_at: "2026-12-09T05:00:00Z",
+  },
+  refund_to_buyer_paisa: 210000,
+};
+
+describe("returns", () => {
+  it("decides a return the seller left waiting", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/returns": () =>
+        json({ items: [RETURN_CASE], total: 1, next_offset: null }),
+      "POST /api/v1/admin/returns/o1/decide": () =>
+        json({
+          order_id: "o1",
+          number: "CM-001042-1",
+          status: "REFUNDED",
+          action: "return_refunded",
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/returns");
+    expect(await screen.findByText("Sent a blue one")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: /Refund Rs\. 2,100 to the buyer/ }));
+    await user.click(screen.getByRole("button", { name: "Save decision" }));
+
+    expect(await screen.findByText(/CM-001042-1: Rs\. 2,100 refunded/)).toBeVisible();
+    const post = requests.find((r) => r.url.endsWith("/decide"))!;
+    expect(await post.json()).toEqual({ outcome: "refund", reason: null });
+  });
+
+  it("needs a reason to reject", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/returns": () =>
+        json({ items: [RETURN_CASE], total: 1, next_offset: null }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/admin/returns");
+    await user.click(await screen.findByRole("radio", { name: "Reject the return" }));
+    await user.click(screen.getByRole("button", { name: "Save decision" }));
+
+    expect(requests.some((r) => r.url.endsWith("/decide"))).toBe(false);
+  });
+
+  it("shows how many returns wait on the overview", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/overview": () => json({ ...OVERVIEW, returns_waiting: 3 }),
+    });
+
+    renderApp("/admin");
+    const card = await screen.findByRole("link", { name: /Returns waiting/ });
+    expect(card).toHaveTextContent("3");
+  });
+});

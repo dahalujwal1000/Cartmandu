@@ -10,6 +10,7 @@ import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { AddressSummary } from "../checkout/AddressSummary";
+import { AfterDelivery } from "./AfterDelivery";
 import { useCancelOrder, useOrder } from "./api";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
@@ -178,6 +179,8 @@ function OrderView({ order }: { order: OrderDetail }) {
             </ul>
           </section>
 
+          <AfterDelivery order={order} />
+
           <section aria-labelledby="history-heading" className="space-y-2">
             <h2 id="history-heading" className="text-lg font-semibold">
               {t("orders.history")}
@@ -249,6 +252,7 @@ function OrderView({ order }: { order: OrderDetail }) {
 
 /** System reasons are codes; show them in words. A person's own reason is shown as written. */
 function reasonText(reason: string, by: string, t: TFunction): string {
+  if (by === "buyer") return t(`orders.after.reason.${reason}`, { defaultValue: reason });
   return by === "system" ? t(`orders.reasons.${reason}`, { defaultValue: reason }) : reason;
 }
 
@@ -265,9 +269,15 @@ function ClosedNote({ order }: { order: OrderDetail }) {
   } else {
     text = t(order.status === "REFUNDED" ? "orders.refundNote" : "orders.cancelledNote");
   }
+  const cash = order.cash_refund_paisa ?? 0;
   return (
     <p role="status" className="surface p-4 text-pretty text-stone-800 sm:px-6">
       {text}
+      {cash > 0 && (
+        <span className="mt-1 block">
+          {t("orders.after.cashBack", { amount: formatNpr(cash, i18n.language) })}
+        </span>
+      )}
     </p>
   );
 }

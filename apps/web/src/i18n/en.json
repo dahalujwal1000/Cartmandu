@@ -555,7 +555,32 @@
       "not_found_at_gateway": "payment not found",
       "no_gateway_reference": "payment could not be checked"
     },
-    "couponDiscount": "Coupon discount"
+    "couponDiscount": "Coupon discount",
+    "after": {
+      "title": "After delivery",
+      "returnButton": "Return this order",
+      "reportButton": "Report a problem",
+      "until": "You can return or report a problem until {{date}}.",
+      "reasonLabel": "What went wrong?",
+      "reason": {
+        "damaged": "It arrived damaged",
+        "wrong_item": "Wrong item",
+        "not_as_described": "Not as described",
+        "missing_items": "Items missing",
+        "other": "Something else"
+      },
+      "reasonNeeded": "Choose what went wrong.",
+      "detailsLabel": "Tell the seller more",
+      "detailsNeeded": "Describe the problem in a few words.",
+      "sendReturn": "Request return",
+      "sendReport": "Send to Cartmandu",
+      "returnSent": "Return requested. The seller will arrange collection and decide once the item is back.",
+      "reportSent": "Sent to Cartmandu. We will look at it and reply here.",
+      "cashBack": "{{amount}} is returned in cash when the item is collected.",
+      "windowClosed": "The return window for this order has closed.",
+      "alreadySent": "You have already sent this for this order.",
+      "notNow": "This order cannot be returned right now."
+    }
   },
   "rider": {
     "nav": "Deliveries",
@@ -636,7 +661,8 @@
       "orders": "Orders",
       "products": "Products",
       "payouts": "Payouts",
-      "restock": "Restock"
+      "restock": "Restock",
+      "returns": "Returns"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -896,6 +922,22 @@
       "stale": "This forecast is from an earlier run: the latest run could not reach the forecaster. No restock alert until it does.",
       "noForecast": "No forecast yet: showing last week's sales.",
       "note": "Forecasts follow each listing's own sales pattern, so they cannot see a sale or festival rush coming that has not shown up in your sales yet. The model was tested on synthetic shop data and a real online shop's sales: it shows the method works, not how accurate it will be for you."
+    },
+    "returns": {
+      "title": "Returns",
+      "intro": "Buyers can ask to return an order for 7 days after delivery. Arrange collection with the buyer, then refund once the item is back with you. If you disagree, reject with a reason or send it to Cartmandu to decide.",
+      "none": "No return requests right now.",
+      "requested": "Requested {{date}}",
+      "refund": "Item received, refund",
+      "reject": "Reject",
+      "escalate": "Send to Cartmandu",
+      "refundConfirm": "Refund {{amount}} to the buyer? Do this only when the item is back with you.",
+      "noteLabel": "Reason (the buyer sees this)",
+      "confirm": {
+        "refund": "Yes, refund",
+        "reject": "Reject return",
+        "escalate": "Send to Cartmandu"
+      }
     }
   },
   "admin": {
@@ -915,7 +957,8 @@
       "audit": "Audit log",
       "coupons": "Coupons",
       "reviews": "Reviews",
-      "models": "Models"
+      "models": "Models",
+      "returns": "Returns"
     },
     "overview": {
       "title": "Admin",
@@ -925,7 +968,8 @@
       "flagged": "Orders to review",
       "sellers": "Sellers waiting for verification",
       "note": "Every decision you make is saved in the audit log with your name and reason.",
-      "reviews": "Reviews held by the fake-review check"
+      "reviews": "Reviews held by the fake-review check",
+      "returns": "Returns waiting"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1195,6 +1239,20 @@
         "mae": "Mean absolute error (units a day)",
         "rmse": "Root mean squared error"
       }
+    },
+    "returns": {
+      "title": "Returns",
+      "intro": "Return requests the seller has not decided yet, longest waiting first. Refund once the item is back with the seller, or reject with a reason the buyer will see.",
+      "empty": "No returns are waiting.",
+      "decide": "Decision",
+      "refund": "Refund {{amount}} to the buyer",
+      "reject": "Reject the return",
+      "reason": "Reason",
+      "reasonHint": "Needed to reject. The buyer and seller see it.",
+      "chooseOutcome": "Choose refund or reject.",
+      "confirm": "Save decision",
+      "refunded": "Order {{number}}: {{amount}} refunded to the buyer.",
+      "rejected": "Order {{number}}: return rejected."
     }
   },
   "footer": {

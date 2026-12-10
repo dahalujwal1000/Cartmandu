@@ -251,12 +251,17 @@ def orders_by_ids(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid
 # --- Admin panel queues (read only; ADR 0011) -----------------------------------------------
 
 
-def _queue(statuses: Sequence[OrderStatus], risky: Sequence[OrderStatus]) -> ColumnElement[bool]:
-    """Orders in `statuses`, plus high-risk orders in `risky`."""
+def _queue(
+    statuses: Sequence[OrderStatus],
+    risky: Sequence[OrderStatus],
+    seller_id: uuid.UUID | None = None,
+) -> ColumnElement[bool]:
+    """Orders in `statuses`, plus high-risk orders in `risky`; optionally one seller's only."""
     conditions: list[ColumnElement[bool]] = [Order.status.in_(statuses)]
     if risky:
         conditions.append(and_(Order.risk_level == RiskLevel.HIGH, Order.status.in_(risky)))
-    return or_(*conditions)
+    where = or_(*conditions)
+    return and_(where, Order.seller_id == seller_id) if seller_id is not None else where
 
 
 def admin_queue(
@@ -264,11 +269,12 @@ def admin_queue(
     *,
     statuses: Sequence[OrderStatus],
     risky: Sequence[OrderStatus] = (),
+    seller_id: uuid.UUID | None = None,
     limit: int,
     offset: int,
 ) -> tuple[Sequence[Order], int]:
-    """Orders waiting for an admin, longest waiting first (updated_at moves with the status)."""
-    where = _queue(statuses, risky)
+    """Orders waiting for a decision, longest waiting first (updated_at moves with the status)."""
+    where = _queue(statuses, risky, seller_id)
     total = session.scalar(select(func.count()).select_from(Order).where(where)) or 0
     rows = session.scalars(
         select(Order).where(where).order_by(Order.updated_at, Order.id).limit(limit).offset(offset)

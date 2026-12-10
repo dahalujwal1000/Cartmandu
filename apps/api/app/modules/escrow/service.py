@@ -761,6 +761,7 @@ def seller_postings(
 # --- Admin panel queues (read only; ADR 0011) -----------------------------------------------
 
 DISPUTE_STATUSES = (S.DISPUTED,)
+RETURN_STATUSES = (S.RETURN_REQUESTED,)
 REVIEW_STATUSES = (S.FAILED_DELIVERY,)
 # High-risk orders still on their way: shown to the admin, who may watch or cancel them.
 RISKY_STATUSES = (S.PAYMENT_PENDING, S.COD_PENDING, S.SHIPPED, S.DELIVERED_AWAITING_OTP)
@@ -768,6 +769,19 @@ RISKY_STATUSES = (S.PAYMENT_PENDING, S.COD_PENDING, S.SHIPPED, S.DELIVERED_AWAIT
 
 def disputed_orders(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Order], int]:
     return repository.admin_queue(session, statuses=DISPUTE_STATUSES, limit=limit, offset=offset)
+
+
+def return_requests(
+    session: Session, *, seller_id: uuid.UUID | None = None, limit: int, offset: int
+) -> tuple[Sequence[Order], int]:
+    """Returns waiting for a decision, longest waiting first (ADR 0022)."""
+    return repository.admin_queue(
+        session, statuses=RETURN_STATUSES, seller_id=seller_id, limit=limit, offset=offset
+    )
+
+
+def open_return_count(session: Session) -> int:
+    return repository.admin_queue_count(session, statuses=RETURN_STATUSES)
 
 
 def orders_to_review(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Order], int]:

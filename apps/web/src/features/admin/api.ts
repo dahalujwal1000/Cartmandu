@@ -193,3 +193,35 @@ export function useUpdateCoupon() {
     onSuccess: refresh,
   });
 }
+
+export function useAdminReturns() {
+  return useInfiniteQuery({
+    queryKey: [...adminKey, "returns"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/admin/returns", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+/** A return the seller has not decided: refund or reject (ADR 0022). One key per form. */
+export function useDecideReturnAsAdmin() {
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (vars: {
+      orderId: string;
+      key: string;
+      outcome: "refund" | "reject";
+      reason: string | null;
+    }) =>
+      withSession(() =>
+        api.POST("/api/v1/admin/returns/{order_id}/decide", {
+          params: { path: { order_id: vars.orderId }, header: { "Idempotency-Key": vars.key } },
+          body: { outcome: vars.outcome, reason: vars.reason },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}

@@ -9,7 +9,7 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import CurrentShopper
 from app.modules.orders import service
-from app.modules.orders.schemas import CancelRequest, OrderDetail, OrderList
+from app.modules.orders.schemas import CancelRequest, IssueRequest, OrderDetail, OrderList
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 orders_limiter = RateLimiter("orders", limit=60, window_seconds=60)
@@ -50,5 +50,51 @@ def cancel_order(
         order_id,
         idempotency_key=idempotency_key,
         reason=payload.reason if payload else None,
+        request_id=request.state.request_id,
+    )
+
+
+@router.post(
+    "/{order_id}/return",
+    dependencies=LIMITED,
+    summary="Ask to return a delivered order (within the return window)",
+)
+def request_return(
+    order_id: uuid.UUID,
+    payload: IssueRequest,
+    shopper: CurrentShopper,
+    session: DbSession,
+    request: Request,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
+) -> OrderDetail:
+    return service.request_return(
+        session,
+        shopper,
+        order_id,
+        payload,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )
+
+
+@router.post(
+    "/{order_id}/problem",
+    dependencies=LIMITED,
+    summary="Report a problem with a delivered order: Cartmandu decides",
+)
+def report_problem(
+    order_id: uuid.UUID,
+    payload: IssueRequest,
+    shopper: CurrentShopper,
+    session: DbSession,
+    request: Request,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
+) -> OrderDetail:
+    return service.report_problem(
+        session,
+        shopper,
+        order_id,
+        payload,
+        idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )

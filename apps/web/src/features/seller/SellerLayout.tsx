@@ -8,6 +8,7 @@ import { useSellerDashboard } from "./api";
 const TABS = [
   { to: "/seller", label: "seller.tabs.overview", end: true },
   { to: "/seller/orders", label: "seller.tabs.orders", end: false },
+  { to: "/seller/returns", label: "seller.tabs.returns", end: false },
   { to: "/seller/products", label: "seller.tabs.products", end: false },
   { to: "/seller/restock", label: "seller.tabs.restock", end: false },
   { to: "/seller/payouts", label: "seller.tabs.payouts", end: false },

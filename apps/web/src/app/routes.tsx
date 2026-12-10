@@ -10,6 +10,7 @@ import { AuditLogPage } from "../features/admin/AuditLogPage";
 import { CouponsPage } from "../features/admin/CouponsPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { DisputesPage } from "../features/admin/DisputesPage";
+import { ReturnsPage } from "../features/admin/ReturnsPage";
 import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
 import { HeldReviewsPage } from "../features/admin/HeldReviewsPage";
 import { ModelsPage } from "../features/admin/ModelsPage";
@@ -31,6 +32,7 @@ import { RestockPage } from "../features/seller/RestockPage";
 import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
 import { SellerLayout } from "../features/seller/SellerLayout";
 import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
+import { SellerReturnsPage } from "../features/seller/SellerReturnsPage";
 import { SellerProductsPage } from "../features/seller/SellerProductsPage";
 import { OrdersPage } from "../features/orders/OrdersPage";
 import { HomePage } from "../features/storefront/HomePage";
@@ -100,6 +102,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <SellerDashboardPage /> },
           { path: "orders", element: <SellerOrdersPage /> },
+          { path: "returns", element: <SellerReturnsPage /> },
           { path: "products", element: <SellerProductsPage /> },
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },
@@ -119,6 +122,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <AdminOverviewPage /> },
           { path: "sellers", element: <SellersPage /> },
           { path: "disputes", element: <DisputesPage /> },
+          { path: "returns", element: <ReturnsPage /> },
           { path: "flagged", element: <FlaggedOrdersPage /> },
           { path: "reviews", element: <HeldReviewsPage /> },
           { path: "coupons", element: <CouponsPage /> },

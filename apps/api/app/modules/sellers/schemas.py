@@ -14,7 +14,7 @@ from app.modules.catalog.service import (
     MAX_PRICE_PAISA,
     MAX_STOCK,
 )
-from app.modules.orders.schemas import OrderItemResponse
+from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ReturnOutcome
 
 
 class SellerOrder(BaseModel):
@@ -34,6 +34,24 @@ class SellerOrder(BaseModel):
 
 class SellerOrderList(BaseModel):
     items: list[SellerOrder]
+
+
+class SellerReturn(SellerOrder):
+    requested_at: datetime
+    issue: IssueResponse | None
+
+
+class SellerReturnList(BaseModel):
+    items: list[SellerReturn]
+
+
+class ReturnDecision(BaseModel):
+    decision: ReturnOutcome
+    note: str | None = Field(
+        default=None,
+        max_length=300,
+        description="Required to reject or escalate: the buyer sees it",
+    )
 
 
 # --- Listings --------------------------------------------------------------------------------

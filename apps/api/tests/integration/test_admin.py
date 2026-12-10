@@ -233,6 +233,7 @@ class TestAccess:
             "disputes": 1,
             "flagged_orders": 1,
             "held_reviews": 0,
+            "returns_waiting": 0,
         }
 
 

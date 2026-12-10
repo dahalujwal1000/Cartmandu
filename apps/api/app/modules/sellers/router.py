@@ -16,11 +16,13 @@ from app.modules.sellers.schemas import (
     ListingPage,
     NewListingRequest,
     OfferUpdate,
+    ReturnDecision,
     SellerDashboard,
     SellerListing,
     SellerOrder,
     SellerOrderList,
     SellerPayouts,
+    SellerReturnList,
 )
 from app.modules.users.service import User, UserRole
 
@@ -81,6 +83,34 @@ def ship(
         session,
         seller.id,
         order_id,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )
+
+
+@router.get("/returns", dependencies=LIMITED, summary="Return requests on my orders, oldest first")
+def list_returns(seller: Seller, session: DbSession) -> SellerReturnList:
+    return service.list_returns(session, seller.id)
+
+
+@router.post(
+    "/returns/{order_id}/decision",
+    dependencies=LIMITED,
+    summary="Refund once the item is back, reject (with a note) or send to Cartmandu",
+)
+def decide_return(
+    order_id: uuid.UUID,
+    body: ReturnDecision,
+    seller: Seller,
+    session: DbSession,
+    request: Request,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
+) -> SellerOrder:
+    return service.decide_return(
+        session,
+        seller.id,
+        order_id,
+        body,
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )

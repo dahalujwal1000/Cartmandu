@@ -500,6 +500,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask to return a delivered order (within the return window) */
+    post: operations["request_return_api_v1_orders__order_id__return_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/problem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report a problem with a delivered order: Cartmandu decides */
+    post: operations["report_problem_api_v1_orders__order_id__problem_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/payments/{payment_id}/confirm": {
     parameters: {
       query?: never;
@@ -647,6 +681,40 @@ export interface paths {
     put?: never;
     /** Hand the parcel to a rider (assigned automatically) */
     post: operations["ship_api_v1_seller_orders__order_id__ship_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/returns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Return requests on my orders, oldest first */
+    get: operations["list_returns_api_v1_seller_returns_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/returns/{order_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund once the item is back, reject (with a note) or send to Cartmandu */
+    post: operations["decide_return_api_v1_seller_returns__order_id__decision_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -804,6 +872,40 @@ export interface paths {
     put?: never;
     /** Verify or reject a seller (rejecting hides their listings) */
     post: operations["decide_seller_api_v1_admin_sellers__seller_id__verification_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/returns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Returns sellers have not decided, oldest first */
+    get: operations["list_returns_api_v1_admin_returns_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/returns/{order_id}/decide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund a return or reject it (with a reason) */
+    post: operations["decide_return_api_v1_admin_returns__order_id__decide_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1310,6 +1412,11 @@ export interface components {
        * @default 0
        */
       held_reviews: number;
+      /**
+       * Returns Waiting
+       * @default 0
+       */
+      returns_waiting: number;
     };
     /** AuditEntry */
     AuditEntry: {
@@ -2107,6 +2214,37 @@ export interface components {
        */
       ignored?: string[];
     };
+    /**
+     * IssueKind
+     * @enum {string}
+     */
+    IssueKind: "return" | "problem";
+    /**
+     * IssueReason
+     * @enum {string}
+     */
+    IssueReason: "damaged" | "wrong_item" | "not_as_described" | "missing_items" | "other";
+    /** IssueRequest */
+    IssueRequest: {
+      reason: components["schemas"]["IssueReason"];
+      /**
+       * Details
+       * @default
+       */
+      details: string;
+    };
+    /** IssueResponse */
+    IssueResponse: {
+      kind: components["schemas"]["IssueKind"];
+      reason: components["schemas"]["IssueReason"];
+      /** Details */
+      details: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** ListingCounts */
     ListingCounts: {
       /** All */
@@ -2453,6 +2591,29 @@ export interface components {
       can_cancel: boolean;
       /** @description Money going back through eSewa or Khalti, if any */
       refund?: components["schemas"]["RefundResponse"] | null;
+      /**
+       * Can Return
+       * @default false
+       */
+      can_return: boolean;
+      /**
+       * Can Report
+       * @default false
+       */
+      can_report: boolean;
+      /**
+       * Return Until
+       * @description Last moment to return or report a problem; null outside it
+       */
+      return_until?: string | null;
+      /** Issues */
+      issues?: components["schemas"]["IssueResponse"][];
+      /**
+       * Cash Refund Paisa
+       * @description Cash-on-delivery money handed back in cash when the item is collected
+       * @default 0
+       */
+      cash_refund_paisa: number;
     };
     /** OrderEventResponse */
     OrderEventResponse: {
@@ -3062,6 +3223,100 @@ export interface components {
       /** Model Version */
       model_version: string | null;
     };
+    /** ReturnCase */
+    ReturnCase: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deposit Paisa */
+      deposit_paisa: number;
+      /**
+       * Held Paisa
+       * @description Money Cartmandu holds for this order now
+       */
+      held_paisa: number;
+      /**
+       * Cash At Door Paisa
+       * @description Cash the rider was to collect, not yet recorded (COD orders not completed)
+       */
+      cash_at_door_paisa: number;
+      /** Seller Name */
+      seller_name: string;
+      /** Buyer Name */
+      buyer_name: string;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /**
+       * Since
+       * Format: date-time
+       * @description When the order entered its current status
+       */
+      since: string;
+      /**
+       * Why
+       * @description The reason recorded with that change
+       */
+      why: string | null;
+      delivery: components["schemas"]["DeliveryInfo"] | null;
+      issue: components["schemas"]["IssueResponse"] | null;
+      /**
+       * Refund To Buyer Paisa
+       * @description What a refund gives back to the buyer
+       */
+      refund_to_buyer_paisa: number;
+    };
+    /** ReturnDecision */
+    ReturnDecision: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "refund" | "reject" | "escalate";
+      /**
+       * Note
+       * @description Required to reject or escalate: the buyer sees it
+       */
+      note?: string | null;
+    };
+    /** ReturnPage */
+    ReturnPage: {
+      /** Items */
+      items: components["schemas"]["ReturnCase"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
+    /** ReturnResolution */
+    ReturnResolution: {
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "refund" | "reject";
+      /**
+       * Reason
+       * @description Required to reject: the buyer sees it
+       */
+      reason?: string | null;
+    };
     /** ReviewChanges */
     ReviewChanges: {
       /** Rating */
@@ -3495,6 +3750,49 @@ export interface components {
       /** Business Name */
       business_name: string;
       verification_status: components["schemas"]["SellerVerificationStatus"];
+    };
+    /** SellerReturn */
+    SellerReturn: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /**
+       * Total Paisa
+       * @description Items plus delivery: what the seller is paid on. A coupon is Cartmandu's cost
+       */
+      total_paisa: number;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Can Ship */
+      can_ship: boolean;
+      /** Delivery Attempts */
+      delivery_attempts: number;
+      /**
+       * Requested At
+       * Format: date-time
+       */
+      requested_at: string;
+      issue: components["schemas"]["IssueResponse"] | null;
+    };
+    /** SellerReturnList */
+    SellerReturnList: {
+      /** Items */
+      items: components["schemas"]["SellerReturn"][];
     };
     /**
      * SellerVerificationStatus
@@ -4603,6 +4901,80 @@ export interface operations {
       };
     };
   };
+  request_return_api_v1_orders__order_id__return_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IssueRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_problem_api_v1_orders__order_id__problem_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IssueRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   confirm_payment_api_v1_payments__payment_id__confirm_post: {
     parameters: {
       query?: never;
@@ -4860,6 +5232,63 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_returns_api_v1_seller_returns_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerReturnList"];
+        };
+      };
+    };
+  };
+  decide_return_api_v1_seller_returns__order_id__decision_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReturnDecision"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -5164,6 +5593,74 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerDecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_returns_api_v1_admin_returns_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReturnPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_return_api_v1_admin_returns__order_id__decide_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReturnResolution"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DecisionResult"];
         };
       };
       /** @description Validation Error */

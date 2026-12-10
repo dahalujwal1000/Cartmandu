@@ -2,11 +2,15 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.escrow.service import ActorRole, OrderStatus, PaymentMethod
+from app.modules.orders.models import IssueKind, IssueReason
+
+# What a seller or admin does with a return request (ADR 0022).
+ReturnOutcome = Literal["refund", "reject", "escalate"]
 
 
 class OrderItemResponse(BaseModel):
@@ -53,6 +57,25 @@ class RefundResponse(BaseModel):
     method: str = Field(description="esewa or khalti")
 
 
+class IssueResponse(BaseModel):
+    kind: IssueKind
+    reason: IssueReason
+    details: str
+    created_at: datetime
+
+
+class IssueRequest(BaseModel):
+    reason: IssueReason
+    details: str = Field(default="", max_length=1000)
+
+    @model_validator(mode="after")
+    def _other_needs_details(self) -> "IssueRequest":
+        self.details = self.details.strip()
+        if self.reason is IssueReason.OTHER and len(self.details) < 10:
+            raise ValueError("Describe the problem in a few words.")
+        return self
+
+
 class OrderDetail(OrderSummary):
     items: list[OrderItemResponse]
     subtotal_paisa: int
@@ -67,6 +90,16 @@ class OrderDetail(OrderSummary):
     can_cancel: bool
     refund: RefundResponse | None = Field(
         default=None, description="Money going back through eSewa or Khalti, if any"
+    )
+    can_return: bool = False
+    can_report: bool = False
+    return_until: datetime | None = Field(
+        default=None, description="Last moment to return or report a problem; null outside it"
+    )
+    issues: list[IssueResponse] = Field(default_factory=list)
+    cash_refund_paisa: int = Field(
+        default=0,
+        description="Cash-on-delivery money handed back in cash when the item is collected",
     )
 
 
