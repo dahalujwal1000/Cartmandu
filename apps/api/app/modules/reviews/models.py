@@ -3,6 +3,7 @@
 import enum
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -74,6 +75,8 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     fraud_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fraud_attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Up to 3 photos the buyer uploaded (ADR 0023); shown and held together with the review.
+    photos: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
 
 
 class ReviewVote(UUIDPrimaryKeyMixin, Base):

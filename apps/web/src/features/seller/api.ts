@@ -186,3 +186,18 @@ export function useDecideReturn(orderId: string) {
     },
   });
 }
+
+/** Replace the photos of a product this seller added (ADR 0023). */
+export function useSetPhotos(offerId: string) {
+  const refresh = useRefreshListings();
+  return useMutation({
+    mutationFn: (photoIds: string[]) =>
+      withSession(() =>
+        api.PUT("/api/v1/seller/offers/{offer_id}/photos", {
+          params: { path: { offer_id: offerId } },
+          body: { photo_ids: photoIds },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}

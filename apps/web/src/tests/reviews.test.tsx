@@ -95,6 +95,28 @@ describe("product reviews", () => {
     expect(within(reviews).getByText("Bought this? Sign in to write a review.")).toBeVisible();
   });
 
+  it("shows a buyer's photos with their review", async () => {
+    const photo = {
+      url: "/api/v1/media/m1/1200.webp",
+      thumb: "/api/v1/media/m1/640.webp",
+      alt: "Buyer's photo",
+      source: "upload",
+      media_id: "m1",
+    };
+    mockApi({
+      ...BASE,
+      "GET /api/v1/products/kettle-1/reviews": () =>
+        json({ ...PAGE, items: [review("r1", 5, { photos: [photo] })] }),
+    });
+
+    renderApp("/products/kettle-1");
+    const img = await within(
+      await screen.findByRole("region", { name: "Customer reviews" }),
+    ).findByRole("img", { name: "Buyer's photo 1" });
+    expect(img).toHaveAttribute("src", photo.thumb);
+    expect(img.closest("a")).toHaveAttribute("href", photo.url);
+  });
+
   it("says when there are none, without a rating line", async () => {
     mockApi({ ...BASE, "GET /api/v1/products/kettle-1/reviews": () => json(EMPTY) });
 
@@ -164,6 +186,7 @@ describe("product reviews", () => {
       rating: 4,
       title: "Good kettle",
       body: "Boils fast and the lid shuts well.",
+      photo_ids: [],
     });
   });
 

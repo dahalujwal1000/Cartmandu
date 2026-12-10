@@ -41,6 +41,7 @@ class ImageResponse(BaseModel):
     credit_name: str | None = None
     credit_url: str | None = None
     source: str | None = None
+    media_id: uuid.UUID | None = Field(default=None, description="Set on uploaded photos")
 
 
 class ProductSummary(BaseModel):

@@ -52,6 +52,7 @@ echo "Starting the API on :$API_PORT (log: $API_LOG)"
 # flow never depends on whether a trained model is around. The scorer has its own tests.
 # A fresh random JWT secret per run: the API refuses to start with a weak one (ADR 0021).
 JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" \
+MEDIA_ROOT="$OUT/media" \
 APP_ENV=development DATABASE_URL="$DB_URL" WEB_URL="http://localhost:$WEB_PORT" ML_SERVICE_URL= \
   WEB_BASE_URL="http://localhost:$WEB_PORT" CORS_ORIGINS="http://localhost:$WEB_PORT" \
   uv run uvicorn app.main:app --port "$API_PORT" --no-server-header --no-proxy-headers \

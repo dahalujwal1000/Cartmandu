@@ -756,6 +756,23 @@ export interface paths {
     patch: operations["update_offer_api_v1_seller_offers__offer_id__patch"];
     trace?: never;
   };
+  "/api/v1/seller/offers/{offer_id}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace the photos of a product I added (order, remove, main photo first) */
+    put: operations["set_photos_api_v1_seller_offers__offer_id__photos_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/products/import": {
     parameters: {
       query?: never;
@@ -1265,6 +1282,43 @@ export interface paths {
     };
     /** My listings with forecast demand and restock suggestions, most urgent first */
     get: operations["restock_api_v1_seller_restock_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload a photo for a listing or a review
+     * @description The body is the photo itself (`image/jpeg`, `image/png` or `image/webp`, at most 5 MB). It is stored as WebP at 320, 640 and 1200 px with all metadata removed. Attach it within 24 hours by sending its id with the listing or review, or it is deleted.
+     */
+    post: operations["upload_api_v1_media_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/media/{media_id}/{width}.webp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A stored photo */
+    get: operations["photo_api_v1_media__media_id___width__webp_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2158,6 +2212,11 @@ export interface components {
       credit_url?: string | null;
       /** Source */
       source?: string | null;
+      /**
+       * Media Id
+       * @description Set on uploaded photos
+       */
+      media_id?: string | null;
     };
     /** ImportProblem */
     ImportProblem: {
@@ -2317,6 +2376,33 @@ export interface components {
        */
       remember: boolean;
     };
+    /** MediaOut */
+    MediaOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Url
+       * @description 1200 px wide WebP (or the original width, if smaller)
+       */
+      url: string;
+      /**
+       * Thumb
+       * @description 640 px wide WebP
+       */
+      thumb: string;
+      /** Width */
+      width: number;
+      /** Height */
+      height: number;
+    };
+    /**
+     * MediaPurpose
+     * @enum {string}
+     */
+    MediaPurpose: "product" | "review";
     /** ModelMetrics */
     ModelMetrics: {
       /** Name */
@@ -2417,6 +2503,11 @@ export interface components {
        * @default 4
        */
       delivery_days_max: number;
+      /**
+       * Photo Ids
+       * @description Uploaded with POST /media?purpose=product; the first is the main photo
+       */
+      photo_ids?: string[];
     };
     /** NotificationOut */
     NotificationOut: {
@@ -2869,6 +2960,14 @@ export interface components {
        * @description True when this sign-in created the account
        */
       is_new: boolean;
+    };
+    /** PhotosRequest */
+    PhotosRequest: {
+      /**
+       * Photo Ids
+       * @description In display order; the first is the main photo
+       */
+      photo_ids: string[];
     };
     /** PlaceOrderRequest */
     PlaceOrderRequest: {
@@ -3325,6 +3424,11 @@ export interface components {
       title?: string | null;
       /** Body */
       body?: string | null;
+      /**
+       * Photo Ids
+       * @description Replaces the photos when sent
+       */
+      photo_ids?: string[] | null;
     };
     /** ReviewDecisionIn */
     ReviewDecisionIn: {
@@ -3360,6 +3464,11 @@ export interface components {
       title?: string | null;
       /** Body */
       body: string;
+      /**
+       * Photo Ids
+       * @description Uploaded with POST /media?purpose=review
+       */
+      photo_ids?: string[];
     };
     /** ReviewOut */
     ReviewOut: {
@@ -3386,6 +3495,8 @@ export interface components {
       verified_purchase: boolean;
       /** Helpful Count */
       helpful_count: number;
+      /** Photos */
+      photos?: components["schemas"]["ImageResponse"][];
       /**
        * Created At
        * Format: date-time
@@ -3670,6 +3781,14 @@ export interface components {
        * Format: date-time
        */
       updated_at: string;
+      /** Photos */
+      photos?: components["schemas"]["ImageResponse"][];
+      /**
+       * Can Edit Photos
+       * @description This seller added the product, so they may change its photos
+       * @default false
+       */
+      can_edit_photos: boolean;
     };
     /** SellerOrder */
     SellerOrder: {
@@ -5412,6 +5531,41 @@ export interface operations {
       };
     };
   };
+  set_photos_api_v1_seller_offers__offer_id__photos_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PhotosRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   import_products_api_v1_seller_products_import_post: {
     parameters: {
       query?: {
@@ -6436,6 +6590,75 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["RestockPage"];
+        };
+      };
+    };
+  };
+  upload_api_v1_media_post: {
+    parameters: {
+      query: {
+        purpose: components["schemas"]["MediaPurpose"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "image/webp": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  photo_api_v1_media__media_id___width__webp_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        media_id: string;
+        width: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

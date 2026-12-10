@@ -35,6 +35,8 @@ services:
     volumes:
       - ./apps/api/app:/app/app:z
       - ./apps/api/migrations:/app/migrations:z
+      # Uploaded photos (ADR 0023); kept across restarts, removed only by `down -v`.
+      - media-data:/data/media
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-server-header", "--no-proxy-headers"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
@@ -71,3 +73,4 @@ services:
 
 volumes:
   db-data:
+  media-data:

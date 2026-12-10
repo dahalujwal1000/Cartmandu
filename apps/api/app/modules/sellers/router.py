@@ -16,6 +16,7 @@ from app.modules.sellers.schemas import (
     ListingPage,
     NewListingRequest,
     OfferUpdate,
+    PhotosRequest,
     ReturnDecision,
     SellerDashboard,
     SellerListing,
@@ -146,6 +147,17 @@ def update_offer(
     offer_id: uuid.UUID, seller: Seller, session: DbSession, body: OfferUpdate
 ) -> SellerListing:
     return service.update_listing(session, seller.id, offer_id, body)
+
+
+@router.put(
+    "/offers/{offer_id}/photos",
+    dependencies=LIMITED,
+    summary="Replace the photos of a product I added (order, remove, main photo first)",
+)
+def set_photos(
+    offer_id: uuid.UUID, seller: Seller, session: DbSession, body: PhotosRequest
+) -> SellerListing:
+    return service.set_photos(session, seller.id, offer_id, body)
 
 
 @router.post(

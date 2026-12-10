@@ -2102,6 +2102,59 @@
         }
       }
     },
+    "/api/v1/seller/offers/{offer_id}/photos": {
+      "put": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Replace the photos of a product I added (order, remove, main photo first)",
+        "operationId": "set_photos_api_v1_seller_offers__offer_id__photos_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotosRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/products/import": {
       "post": {
         "tags": [
@@ -3649,6 +3702,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RestockPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Upload a photo for a listing or a review",
+        "description": "The body is the photo itself (`image/jpeg`, `image/png` or `image/webp`, at most 5 MB). It is stored as WebP at 320, 640 and 1200 px with all metadata removed. Attach it within 24 hours by sending its id with the listing or review, or it is deleted.",
+        "operationId": "upload_api_v1_media_post",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaPurpose"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{media_id}/{width}.webp": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "A stored photo",
+        "operationId": "photo_api_v1_media__media_id___width__webp_get",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          },
+          {
+            "name": "width",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Width"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5873,6 +6039,19 @@
               }
             ],
             "title": "Source"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id",
+            "description": "Set on uploaded photos"
           }
         },
         "type": "object",
@@ -6247,6 +6426,50 @@
         ],
         "title": "LoginRequest"
       },
+      "MediaOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "1200 px wide WebP (or the original width, if smaller)"
+          },
+          "thumb": {
+            "type": "string",
+            "title": "Thumb",
+            "description": "640 px wide WebP"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "thumb",
+          "width",
+          "height"
+        ],
+        "title": "MediaOut"
+      },
+      "MediaPurpose": {
+        "type": "string",
+        "enum": [
+          "product",
+          "review"
+        ],
+        "title": "MediaPurpose"
+      },
       "ModelMetrics": {
         "properties": {
           "name": {
@@ -6483,6 +6706,16 @@
             "minimum": 0.0,
             "title": "Delivery Days Max",
             "default": 4
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Photo Ids",
+            "description": "Uploaded with POST /media?purpose=product; the first is the main photo"
           }
         },
         "type": "object",
@@ -7494,6 +7727,25 @@
           "is_new"
         ],
         "title": "PhoneSignInResponse"
+      },
+      "PhotosRequest": {
+        "properties": {
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Photo Ids",
+            "description": "In display order; the first is the main photo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo_ids"
+        ],
+        "title": "PhotosRequest"
       },
       "PlaceOrderRequest": {
         "properties": {
@@ -8697,6 +8949,24 @@
               }
             ],
             "title": "Body"
+          },
+          "photo_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 3,
+                "description": "Uploaded with POST /media?purpose=review"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Ids",
+            "description": "Replaces the photos when sent"
           }
         },
         "type": "object",
@@ -8780,6 +9050,16 @@
             "maxLength": 2000,
             "minLength": 10,
             "title": "Body"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Photo Ids",
+            "description": "Uploaded with POST /media?purpose=review"
           }
         },
         "type": "object",
@@ -8828,6 +9108,13 @@
           "helpful_count": {
             "type": "integer",
             "title": "Helpful Count"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ImageResponse"
+            },
+            "type": "array",
+            "title": "Photos"
           },
           "created_at": {
             "type": "string",
@@ -9517,6 +9804,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ImageResponse"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "can_edit_photos": {
+            "type": "boolean",
+            "title": "Can Edit Photos",
+            "description": "This seller added the product, so they may change its photos",
+            "default": false
           }
         },
         "type": "object",
