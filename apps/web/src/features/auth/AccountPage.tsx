@@ -9,6 +9,7 @@ import {
 } from "../account/AccountSettings";
 import { AddressBook } from "../checkout/AddressBook";
 import { useCurrentUser, useLogout } from "./api";
+import { TwoFactorSection } from "../account/TwoFactorSection";
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -63,6 +64,7 @@ export function AccountPage() {
       )}
       {user.role === "buyer" && <AddressBook />}
       <PasswordSection />
+      {user.role === "admin" && <TwoFactorSection />}
       {(user.role === "buyer" || user.role === "seller") && <NotificationsSection />}
       <PrivacySection user={user} />
     </div>

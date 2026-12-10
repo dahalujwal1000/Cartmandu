@@ -20,6 +20,7 @@ import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
+import { UsersPage } from "../features/admin/UsersPage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
 import {
@@ -156,6 +157,7 @@ export const routes: RouteObject[] = [
           { path: "flagged", element: <FlaggedOrdersPage /> },
           { path: "reviews", element: <HeldReviewsPage /> },
           { path: "coupons", element: <CouponsPage /> },
+          { path: "users", element: <UsersPage /> },
           { path: "audit", element: <AuditLogPage /> },
           { path: "models", element: <ModelsPage /> },
         ],

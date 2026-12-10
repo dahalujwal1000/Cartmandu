@@ -345,3 +345,25 @@ class ModelMetrics(BaseModel):
 class ModelsOverview(BaseModel):
     available: bool = Field(description="False when the ML service could not be reached")
     models: list[ModelMetrics]
+
+
+class AdminUserOut(BaseModel):
+    id: uuid.UUID
+    email: str | None
+    phone: str | None
+    full_name: str
+    role: str
+    is_active: bool
+    created_at: datetime
+    business_name: str | None = None
+    two_factor: bool = Field(description="Admins: whether two-step sign-in is on")
+
+
+class AdminUserPage(BaseModel):
+    items: list[AdminUserOut]
+    total: int
+    next_offset: int | None
+
+
+class UserStatusIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)

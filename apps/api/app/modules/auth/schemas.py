@@ -38,6 +38,34 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     remember: Remember = True
+    code: str | None = Field(
+        default=None,
+        max_length=20,
+        description="Admins with two-step sign-in: the 6-digit app code or a recovery code",
+    )
+
+
+class TwoFactorStatus(BaseModel):
+    enabled: bool
+    recovery_codes_left: int
+
+
+class TwoFactorSetupOut(BaseModel):
+    secret: str = Field(description="Base32; type it into the authenticator app")
+    otpauth_uri: str = Field(description="otpauth:// link that adds the account in one step")
+
+
+class TwoFactorCode(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorDisable(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class RecoveryCodesOut(BaseModel):
+    codes: list[str] = Field(description="Shown once; each works one time")
 
 
 class GoogleSignInRequest(BaseModel):

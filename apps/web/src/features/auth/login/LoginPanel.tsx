@@ -378,6 +378,10 @@ function EmailSignIn({
   const [remember, setRemember] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  // Admins with two-step sign-in (M10a): the API asks for the app code after the password.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -387,12 +391,25 @@ function EmailSignIn({
     setEmailError(badEmail ? "auth.panel.emailError" : null);
     setPasswordError(password ? null : "auth.panel.passwordRequired");
     if (badEmail || !password) return;
+    if (needsCode && code.trim().length < 6) {
+      setCodeError("auth.twoFactor.codeRequired");
+      return;
+    }
     login.mutate(
-      { email: address, password, remember },
+      { email: address, password, remember, ...(needsCode ? { code: code.trim() } : {}) },
       {
         onSuccess: onSignedIn,
-        // One message under the password, whatever was wrong (no account enumeration).
-        onError: (error) => setPasswordError(authErrorKey(error)),
+        onError: (error) => {
+          const problem = error instanceof ApiError ? error.problem.code : null;
+          if (problem === "two_factor_required") {
+            setNeedsCode(true);
+          } else if (problem === "two_factor_invalid") {
+            setCodeError("auth.twoFactor.wrongCode");
+          } else {
+            // One message under the password, whatever was wrong (no account enumeration).
+            setPasswordError(authErrorKey(error));
+          }
+        },
       },
     );
   }
@@ -439,6 +456,22 @@ function EmailSignIn({
         />
         {t("auth.panel.remember")}
       </label>
+      {needsCode && (
+        <div className="space-y-1.5">
+          <TextField
+            label={t("auth.twoFactor.codeLabel")}
+            autoComplete="one-time-code"
+            autoFocus
+            value={code}
+            onChange={(value) => {
+              setCode(value);
+              setCodeError(null);
+            }}
+            error={codeError ? t(codeError) : null}
+          />
+          <p className="text-sm text-stone-600">{t("auth.twoFactor.codeHint")}</p>
+        </div>
+      )}
       <SubmitButton busy={login.isPending} busyLabel={t("auth.panel.loggingIn")}>
         {t("auth.panel.login")}
       </SubmitButton>

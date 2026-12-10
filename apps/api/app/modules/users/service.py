@@ -425,3 +425,23 @@ def set_vat_registered(user: User, registered: bool) -> None:
     """Seeding only (M8): whether the synthetic seller is VAT-registered."""
     if user.seller_profile is not None:
         user.seller_profile.vat_registered = registered
+
+
+# --- Admin user management (M10a) ------------------------------------------------------------
+
+
+def search_users(
+    session: Session, *, q: str | None, role: UserRole | None, limit: int, offset: int
+) -> tuple[list[User], int]:
+    return repository.search(session, q=q, role=role, limit=limit, offset=offset)
+
+
+def count_active_admins(session: Session) -> int:
+    return repository.count_active_admins(session)
+
+
+def set_active(user: User, active: bool) -> None:
+    """Deactivating also bumps token_version, so every token already issued stops working."""
+    user.is_active = active
+    if not active:
+        user.token_version += 1
