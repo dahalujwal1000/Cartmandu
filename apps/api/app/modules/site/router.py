@@ -1,0 +1,39 @@
+"""Figures the help and policy pages quote (M5), so the pages never disagree with the code."""
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from app.core.config import get_settings
+from app.modules.checkout import service as checkout_service
+
+router = APIRouter(prefix="/site", tags=["site"])
+
+
+class DeliveryZone(BaseModel):
+    zone: str
+    extra_days_min: int
+    extra_days_max: int
+    surcharge_paisa: int
+    cod_allowed: bool
+
+
+class Policies(BaseModel):
+    return_window_days: int
+    payment_timeout_minutes: int
+    cod_deposit_percent: float = Field(description="Of the order, for high-risk COD orders")
+    cod_deposit_min_paisa: int
+    platform_commission_percent: float
+    delivery_zones: list[DeliveryZone]
+
+
+@router.get("/policies", summary="Return window, payment timeout, deposit and delivery rules")
+def policies() -> Policies:
+    s = get_settings()
+    return Policies(
+        return_window_days=s.return_window_days,
+        payment_timeout_minutes=s.payment_timeout_minutes,
+        cod_deposit_percent=s.cod_deposit_bps / 100,
+        cod_deposit_min_paisa=s.cod_deposit_min_paisa,
+        platform_commission_percent=s.platform_commission_bps / 100,
+        delivery_zones=[DeliveryZone(**z) for z in checkout_service.delivery_zones()],
+    )

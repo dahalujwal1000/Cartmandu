@@ -1,0 +1,216 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+
+import { api, toApiError } from "../../api/client";
+import { formatNpr, formatNumber } from "../../lib/money";
+
+function usePolicies() {
+  return useQuery({
+    queryKey: ["site", "policies"],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/api/v1/site/policies");
+      if (!data) throw toApiError(undefined, response.status);
+      return data;
+    },
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+type Policies = NonNullable<ReturnType<typeof usePolicies>["data"]>;
+
+/** A plain text page; every number comes from the API's settings (M5). */
+function Page({
+  name,
+  children,
+}: {
+  name: "help" | "terms" | "privacy" | "returns" | "contact";
+  children: (p: Policies, lang: string) => React.ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const policies = usePolicies();
+  return (
+    <article className="mx-auto max-w-[70ch] space-y-5">
+      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+        {t(`site.${name}.title`)}
+      </h1>
+      <p className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800">
+        {t("site.studentProject")}
+      </p>
+      {policies.isPending ? (
+        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
+          <p className="sr-only">{t("common.loading")}</p>
+        </div>
+      ) : policies.isError ? (
+        <p role="alert" className="text-red-700">
+          {t("site.unavailable")}
+        </p>
+      ) : (
+        <div className="space-y-4 text-pretty text-stone-800 [&_h2]:pt-2 [&_h2]:font-sans [&_h2]:text-lg [&_h2]:font-semibold">
+          {children(policies.data, i18n.language)}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Para({ k, values = {} }: { k: string; values?: Record<string, unknown> }) {
+  const { t } = useTranslation();
+  return <p>{t(k, values)}</p>;
+}
+
+export function HelpPage() {
+  const { t } = useTranslation();
+  return (
+    <Page name="help">
+      {(p) => (
+        <>
+          <h2>{t("site.help.buyingTitle")}</h2>
+          <Para k="site.help.buying" />
+          <h2>{t("site.help.codTitle")}</h2>
+          <Para k="site.help.cod" />
+          <h2>{t("site.help.paymentTitle")}</h2>
+          <Para k="site.help.payment" values={{ minutes: p.payment_timeout_minutes }} />
+          <h2>{t("site.help.returnsTitle")}</h2>
+          <p>
+            {t("site.help.returns", { days: p.return_window_days })}{" "}
+            <Link to="/returns-policy" className="underline">
+              {t("site.returns.title")}
+            </Link>
+          </p>
+          <h2>{t("site.help.deliveryTitle")}</h2>
+          <Para k="site.help.delivery" />
+          <DeliveryTable p={p} />
+        </>
+      )}
+    </Page>
+  );
+}
+
+function DeliveryTable({ p }: { p: Policies }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  return (
+    <table className="w-full text-left text-sm">
+      <thead>
+        <tr className="border-b border-stone-200">
+          <th className="py-2 pr-3 font-semibold">{t("site.zone.name")}</th>
+          <th className="py-2 pr-3 font-semibold">{t("site.zone.days")}</th>
+          <th className="py-2 pr-3 font-semibold">{t("site.zone.fee")}</th>
+          <th className="py-2 font-semibold">{t("site.zone.cod")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {p.delivery_zones.map((z) => (
+          <tr key={z.zone} className="border-b border-stone-100">
+            <td className="py-2 pr-3">{t(`site.zone.${z.zone}`)}</td>
+            <td className="py-2 pr-3">
+              {z.extra_days_max === 0
+                ? t("site.zone.none")
+                : z.extra_days_min === z.extra_days_max
+                  ? t("site.zone.plusDays", { count: z.extra_days_max })
+                  : t("site.zone.plusRange", {
+                      min: formatNumber(z.extra_days_min, lang),
+                      max: formatNumber(z.extra_days_max, lang),
+                    })}
+            </td>
+            <td className="py-2 pr-3">
+              {z.surcharge_paisa === 0
+                ? t("site.zone.none")
+                : `+ ${formatNpr(z.surcharge_paisa, lang)}`}
+            </td>
+            <td className="py-2">{z.cod_allowed ? t("site.zone.yes") : t("site.zone.no")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function ReturnsPolicyPage() {
+  const { t } = useTranslation();
+  return (
+    <Page name="returns">
+      {(p, lang) => (
+        <>
+          <Para k="site.returns.window" values={{ days: p.return_window_days }} />
+          <h2>{t("site.returns.reasonsTitle")}</h2>
+          <Para k="site.returns.reasons" />
+          <h2>{t("site.returns.howTitle")}</h2>
+          <Para k="site.returns.how" />
+          <h2>{t("site.returns.moneyTitle")}</h2>
+          <Para k="site.returns.money" />
+          <h2>{t("site.returns.problemTitle")}</h2>
+          <Para k="site.returns.problem" values={{ days: p.return_window_days }} />
+          <p className="text-sm text-stone-600">
+            {t("site.returns.deposit", {
+              percent: formatNumber(p.cod_deposit_percent, lang),
+              min: formatNpr(p.cod_deposit_min_paisa, lang),
+            })}
+          </p>
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function TermsPage() {
+  const { t } = useTranslation();
+  return (
+    <Page name="terms">
+      {(p, lang) => (
+        <>
+          <Para k="site.terms.intro" />
+          <h2>{t("site.terms.escrowTitle")}</h2>
+          <Para k="site.terms.escrow" />
+          <h2>{t("site.terms.sellersTitle")}</h2>
+          <Para
+            k="site.terms.sellers"
+            values={{ percent: formatNumber(p.platform_commission_percent, lang) }}
+          />
+          <h2>{t("site.terms.reviewsTitle")}</h2>
+          <Para k="site.terms.reviews" />
+          <h2>{t("site.terms.moneyTitle")}</h2>
+          <Para k="site.terms.money" />
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function PrivacyPage() {
+  const { t } = useTranslation();
+  return (
+    <Page name="privacy">
+      {() => (
+        <>
+          <Para k="site.privacy.what" />
+          <h2>{t("site.privacy.whoTitle")}</h2>
+          <Para k="site.privacy.who" />
+          <h2>{t("site.privacy.rightsTitle")}</h2>
+          <p>
+            {t("site.privacy.rights")}{" "}
+            <Link to="/account" className="underline">
+              {t("account.title")}
+            </Link>
+          </p>
+          <h2>{t("site.privacy.cookiesTitle")}</h2>
+          <Para k="site.privacy.cookies" />
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function ContactPage() {
+  return (
+    <Page name="contact">
+      {() => (
+        <>
+          <Para k="site.contact.body" />
+          <Para k="site.contact.orders" />
+        </>
+      )}
+    </Page>
+  );
+}

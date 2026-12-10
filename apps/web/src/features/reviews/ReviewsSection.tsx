@@ -319,6 +319,16 @@ function ReviewItem({
         {review.edited_at && <span>{t("reviews.edited")}</span>}
       </p>
       <p className="text-pretty whitespace-pre-line text-stone-800">{review.body}</p>
+      {review.seller_reply && (
+        <div className="ml-3 border-l-2 border-brass-300 pl-3">
+          <p className="text-sm font-semibold text-stone-900">
+            {t("reviews.replyFrom", { shop: review.seller_reply.shop_name })}
+          </p>
+          <p className="text-sm text-pretty whitespace-pre-line text-stone-700">
+            {review.seller_reply.body}
+          </p>
+        </div>
+      )}
       {(review.photos ?? []).length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {(review.photos ?? []).map((photo, index) => (

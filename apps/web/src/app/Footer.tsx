@@ -73,7 +73,7 @@ export function Footer({ working }: { working: boolean }) {
 
           <nav
             aria-label={t("footer.label")}
-            className="grid grid-cols-2 gap-x-6 sm:grid-cols-[auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-2 lg:gap-x-6"
+            className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[auto_auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-3 lg:gap-x-6"
           >
             <LinkColumn title={t("footer.shop")}>
               <FooterLink to="/products">{t("catalog.allProducts")}</FooterLink>
@@ -97,6 +97,13 @@ export function Footer({ working }: { working: boolean }) {
                   <FooterLink to="/register?as=seller">{t("footer.sell")}</FooterLink>
                 </>
               )}
+            </LinkColumn>
+            <LinkColumn title={t("footer.helpLinks")}>
+              <FooterLink to="/help">{t("site.help.title")}</FooterLink>
+              <FooterLink to="/returns-policy">{t("site.returns.title")}</FooterLink>
+              <FooterLink to="/terms">{t("site.terms.title")}</FooterLink>
+              <FooterLink to="/privacy">{t("site.privacy.title")}</FooterLink>
+              <FooterLink to="/contact">{t("site.contact.title")}</FooterLink>
             </LinkColumn>
           </nav>
         </div>

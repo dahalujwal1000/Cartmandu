@@ -10,6 +10,8 @@ from app.core.deps import DbSession
 from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.reviews import service as reviews_service
+from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
 from app.modules.sellers import csv_import, service
 from app.modules.sellers.schemas import (
     ImportReport,
@@ -209,3 +211,19 @@ def payouts(
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> SellerPayouts:
     return service.payouts(session, seller.id, offset=offset)
+
+
+@router.get("/reviews", dependencies=LIMITED, summary="Reviews of what I sold, newest first")
+def list_reviews(
+    seller: Seller, session: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0
+) -> SellerReviewPage:
+    return reviews_service.seller_reviews(session, seller.id, offset=offset)
+
+
+@router.put(
+    "/reviews/{review_id}/reply",
+    dependencies=LIMITED,
+    summary="Write or edit my public reply to a review of my sale",
+)
+def reply(review_id: uuid.UUID, seller: Seller, session: DbSession, body: ReplyIn) -> ReviewOut:
+    return reviews_service.reply(session, seller.id, review_id, body.body)

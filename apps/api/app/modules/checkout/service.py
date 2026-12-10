@@ -746,3 +746,17 @@ def list_coupons(session: Session, *, offset: int, limit: int) -> tuple[list[Cou
     rows, total = repository.list_coupons(session, offset=offset, limit=limit)
     uses = escrow_service.coupon_use_counts(session, [c.id for c in rows])
     return [CouponView(c, uses.get(c.id, 0)) for c in rows], total
+
+
+def delivery_zones() -> list[dict[str, object]]:
+    """The delivery zone rules (ADR 0005) for the help pages."""
+    return [
+        {
+            "zone": zone.value,
+            "extra_days_min": rule.extra_days_min,
+            "extra_days_max": rule.extra_days_max,
+            "surcharge_paisa": rule.surcharge_paisa,
+            "cod_allowed": rule.cod_allowed,
+        }
+        for zone, rule in locations.ZONE_RULES.items()
+    ]

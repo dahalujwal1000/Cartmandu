@@ -17,6 +17,7 @@ export interface ProductFilters {
   maxPrice?: number; // paisa
   minRating?: number;
   brands?: string[];
+  seller?: string; // a shop slug
 }
 
 export const PAGE_SIZE = 24;
@@ -49,6 +50,7 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE) {
             max_price: filters.maxPrice,
             min_rating: filters.minRating,
             brand: filters.brands?.length ? filters.brands : undefined,
+            seller: filters.seller,
             cursor: (pageParam as string | null) ?? undefined,
             limit,
           },

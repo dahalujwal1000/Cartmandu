@@ -32,6 +32,9 @@ def list_products(
     brand: Annotated[
         list[str] | None, Query(max_length=10, description="Any of these brands (repeat)")
     ] = None,
+    seller: Annotated[
+        str | None, Query(max_length=90, description="A shop slug: only its products")
+    ] = None,
     sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
@@ -44,6 +47,7 @@ def list_products(
         max_price=max_price,
         min_rating=min_rating,
         brands=[b[:80] for b in brand or []],
+        seller=seller,
         sort=sort,
         cursor=cursor,
         limit=limit,

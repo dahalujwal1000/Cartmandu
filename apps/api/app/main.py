@@ -30,6 +30,8 @@ from app.modules.recommendations.router import router as recommendations_router
 from app.modules.reviews.router import router as reviews_router
 from app.modules.search.router import router as search_router
 from app.modules.sellers.router import router as seller_router
+from app.modules.shops.router import router as shops_router
+from app.modules.site.router import router as site_router
 
 API_PREFIX = "/api/v1"
 
@@ -47,6 +49,8 @@ API_ROUTERS: list[APIRouter] = [
     payments_router,
     rider_router,
     seller_router,
+    shops_router,
+    site_router,
     admin_router,
     reviews_router,
     notifications_router,

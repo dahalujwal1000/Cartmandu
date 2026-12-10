@@ -35,6 +35,8 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/products/{slug}"),
     ("GET", "/api/v1/products/{slug}/reviews"),  # published reviews are public
     ("GET", "/api/v1/media/{media_id}/{width}.webp"),  # photos on public pages (ADR 0023)
+    ("GET", "/api/v1/shops/{slug}"),  # public shop pages (M5)
+    ("GET", "/api/v1/site/policies"),  # figures quoted by the help and policy pages (M5)
     ("GET", "/api/v1/products/{slug}/recommendations"),  # from the product alone, no shopper
     ("GET", "/api/v1/search/suggest"),
     # Address form data and delivery estimates are shown on public product pages.

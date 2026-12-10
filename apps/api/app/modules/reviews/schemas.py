@@ -54,6 +54,28 @@ class ReviewOut(BaseModel):
         description="Lists show published reviews only; the author also sees held (being "
         "checked by an admin) and hidden (removed by an admin)",
     )
+    seller_reply: "SellerReplyOut | None" = None
+
+
+class SellerReplyOut(BaseModel):
+    body: str
+    replied_at: datetime
+    shop_name: str
+
+
+class ReplyIn(BaseModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)]
+
+
+class SellerReviewOut(ReviewOut):
+    product_slug: str
+    product_name: str
+
+
+class SellerReviewPage(BaseModel):
+    items: list[SellerReviewOut]
+    total: int
+    next_offset: int | None
 
 
 class RatingSummary(BaseModel):

@@ -19,6 +19,14 @@ import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
+import { ShopPage } from "../features/shops/ShopPage";
+import {
+  ContactPage,
+  HelpPage,
+  PrivacyPage,
+  ReturnsPolicyPage,
+  TermsPage,
+} from "../features/site/PolicyPages";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { MockPayPage } from "../features/payments/MockPayPage";
 import { PaymentReturnPage } from "../features/payments/PaymentReturnPage";
@@ -32,6 +40,7 @@ import { RestockPage } from "../features/seller/RestockPage";
 import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
 import { SellerLayout } from "../features/seller/SellerLayout";
 import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
+import { SellerReviewsPage } from "../features/seller/SellerReviewsPage";
 import { SellerReturnsPage } from "../features/seller/SellerReturnsPage";
 import { SellerProductsPage } from "../features/seller/SellerProductsPage";
 import { OrdersPage } from "../features/orders/OrdersPage";
@@ -46,6 +55,12 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/products", element: <ProductListPage /> },
       { path: "/products/:slug", element: <ProductPage /> },
+      { path: "/shops/:slug", element: <ShopPage /> },
+      { path: "/help", element: <HelpPage /> },
+      { path: "/returns-policy", element: <ReturnsPolicyPage /> },
+      { path: "/terms", element: <TermsPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/contact", element: <ContactPage /> },
       { path: "/cart", element: <CartPage /> },
       // Open to guests (guest checkout); signed-in non-buyers see an explanation.
       { path: "/checkout", element: <CheckoutPage /> },
@@ -103,6 +118,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <SellerDashboardPage /> },
           { path: "orders", element: <SellerOrdersPage /> },
           { path: "returns", element: <SellerReturnsPage /> },
+          { path: "reviews", element: <SellerReviewsPage /> },
           { path: "products", element: <SellerProductsPage /> },
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },

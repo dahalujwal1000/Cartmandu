@@ -168,3 +168,27 @@ def all_by_buyer(session: Session, buyer_id: uuid.UUID) -> Sequence[Review]:
     return session.scalars(
         select(Review).where(Review.buyer_id == buyer_id).order_by(Review.created_at)
     ).all()
+
+
+def seller_totals(session: Session, seller_id: uuid.UUID) -> tuple[int, int]:
+    count, total = session.execute(
+        select(func.count(), func.coalesce(func.sum(Review.rating), 0)).where(
+            Review.seller_id == seller_id, Review.status == ReviewStatus.PUBLISHED
+        )
+    ).one()
+    return int(count), int(total)
+
+
+def for_seller(
+    session: Session, seller_id: uuid.UUID, *, limit: int, offset: int
+) -> tuple[Sequence[Review], int]:
+    where = (Review.seller_id == seller_id) & (Review.status == ReviewStatus.PUBLISHED)
+    total = session.scalar(select(func.count()).select_from(Review).where(where)) or 0
+    rows = session.scalars(
+        select(Review)
+        .where(where)
+        .order_by(Review.created_at.desc(), Review.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return rows, int(total)

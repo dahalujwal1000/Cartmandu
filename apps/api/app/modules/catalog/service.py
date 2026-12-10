@@ -113,10 +113,17 @@ def list_products(
     max_price: int | None = None,
     min_rating: int | None = None,
     brands: Sequence[str] = (),
+    seller_id: uuid.UUID | None = None,
+    seller: str | None = None,
     sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: int = 24,
 ) -> ProductPage:
+    if seller is not None:
+        shop = users_service.seller_by_slug(session, seller)
+        if shop is None:
+            raise ShopNotFoundError()
+        seller_id = shop.user_id
     query = search_service.parse_query(q)
     if query.is_empty and sort is ProductSort.RELEVANCE:
         sort = ProductSort.NEWEST
@@ -139,6 +146,7 @@ def list_products(
             max_price=max_price,
             min_rating=min_rating,
             brands=tuple(b.strip() for b in brands if b.strip()),
+            seller_id=seller_id,
         )
 
     def fetch(match_all: bool) -> list[repository.ProductRow]:
@@ -274,6 +282,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
             seller_id=offer.seller_id,
             seller_name=seller.business_name if seller else "Unknown seller",
             seller_verified=seller.verified if seller else False,
+            seller_slug=seller.slug if seller else "",
             price_paisa=offer.price_paisa,
             delivery_fee_paisa=offer.delivery_fee_paisa,
             landed_price_paisa=offer.landed_price_paisa,
@@ -621,6 +630,11 @@ MAX_DELIVERY_DAYS = 30
 LISTING_PAGE_SIZE = 25
 SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$")
 ListingView = Literal["all", "low_stock", "hidden"]
+
+
+class ShopNotFoundError(NotFoundError):
+    code = "shop_not_found"
+    title = "Shop not found"
 
 
 class OfferNotFoundError(NotFoundError):

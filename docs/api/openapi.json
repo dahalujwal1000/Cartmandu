@@ -758,6 +758,25 @@
             "description": "Any of these brands (repeat)"
           },
           {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A shop slug: only its products",
+              "title": "Seller"
+            },
+            "description": "A shop slug: only its products"
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -2526,6 +2545,167 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/reviews": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Reviews of what I sold, newest first",
+        "operationId": "list_reviews_api_v1_seller_reviews_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReviewPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/reviews/{review_id}/reply": {
+      "put": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Write or edit my public reply to a review of my sale",
+        "operationId": "reply_api_v1_seller_reviews__review_id__reply_put",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shops/{slug}": {
+      "get": {
+        "tags": [
+          "shops"
+        ],
+        "summary": "A seller's public shop page (listings: GET /products?seller=)",
+        "operationId": "get_shop_api_v1_shops__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/site/policies": {
+      "get": {
+        "tags": [
+          "site"
+        ],
+        "summary": "Return window, payment timeout, deposit and delivery rules",
+        "operationId": "policies_api_v1_site_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policies"
                 }
               }
             }
@@ -5572,6 +5752,39 @@
         ],
         "title": "DeliveryInfo"
       },
+      "DeliveryZone": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "extra_days_min": {
+            "type": "integer",
+            "title": "Extra Days Min"
+          },
+          "extra_days_max": {
+            "type": "integer",
+            "title": "Extra Days Max"
+          },
+          "surcharge_paisa": {
+            "type": "integer",
+            "title": "Surcharge Paisa"
+          },
+          "cod_allowed": {
+            "type": "boolean",
+            "title": "Cod Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "extra_days_min",
+          "extra_days_max",
+          "surcharge_paisa",
+          "cod_allowed"
+        ],
+        "title": "DeliveryZone"
+      },
       "DisputeCase": {
         "properties": {
           "id": {
@@ -7271,6 +7484,12 @@
             "format": "uuid",
             "title": "Seller Id"
           },
+          "seller_slug": {
+            "type": "string",
+            "title": "Seller Slug",
+            "description": "The seller's shop page, /shops/{slug}",
+            "default": ""
+          },
           "seller_name": {
             "type": "string",
             "title": "Seller Name"
@@ -8327,6 +8546,48 @@
         ],
         "title": "PlacedOrder"
       },
+      "Policies": {
+        "properties": {
+          "return_window_days": {
+            "type": "integer",
+            "title": "Return Window Days"
+          },
+          "payment_timeout_minutes": {
+            "type": "integer",
+            "title": "Payment Timeout Minutes"
+          },
+          "cod_deposit_percent": {
+            "type": "number",
+            "title": "Cod Deposit Percent",
+            "description": "Of the order, for high-risk COD orders"
+          },
+          "cod_deposit_min_paisa": {
+            "type": "integer",
+            "title": "Cod Deposit Min Paisa"
+          },
+          "platform_commission_percent": {
+            "type": "number",
+            "title": "Platform Commission Percent"
+          },
+          "delivery_zones": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryZone"
+            },
+            "type": "array",
+            "title": "Delivery Zones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "return_window_days",
+          "payment_timeout_minutes",
+          "cod_deposit_percent",
+          "cod_deposit_min_paisa",
+          "platform_commission_percent",
+          "delivery_zones"
+        ],
+        "title": "Policies"
+      },
       "PricePoint": {
         "properties": {
           "day": {
@@ -8991,6 +9252,21 @@
         ],
         "title": "RegisterRequest"
       },
+      "ReplyIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "ReplyIn"
+      },
       "RestockItem": {
         "properties": {
           "offer_id": {
@@ -9618,6 +9894,16 @@
             "title": "Status",
             "description": "Lists show published reviews only; the author also sees held (being checked by an admin) and hidden (removed by an admin)",
             "default": "published"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SellerReplyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10516,6 +10802,30 @@
         ],
         "title": "SellerProfileResponse"
       },
+      "SellerReplyOut": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "replied_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Replied At"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body",
+          "replied_at",
+          "shop_name"
+        ],
+        "title": "SellerReplyOut"
+      },
       "SellerReturn": {
         "properties": {
           "id": {
@@ -10613,6 +10923,148 @@
         ],
         "title": "SellerReturnList"
       },
+      "SellerReviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "description": "First name and initial, e.g. \"Maya G.\""
+          },
+          "verified_purchase": {
+            "type": "boolean",
+            "title": "Verified Purchase",
+            "default": true
+          },
+          "helpful_count": {
+            "type": "integer",
+            "title": "Helpful Count"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ImageResponse"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "held",
+              "hidden"
+            ],
+            "title": "Status",
+            "description": "Lists show published reviews only; the author also sees held (being checked by an admin) and hidden (removed by an admin)",
+            "default": "published"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SellerReplyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "title",
+          "body",
+          "author_name",
+          "helpful_count",
+          "created_at",
+          "edited_at",
+          "product_slug",
+          "product_name"
+        ],
+        "title": "SellerReviewOut"
+      },
+      "SellerReviewPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "SellerReviewPage"
+      },
       "SellerVerificationStatus": {
         "type": "string",
         "enum": [
@@ -10705,6 +11157,120 @@
           "cod_available"
         ],
         "title": "ShipmentQuote"
+      },
+      "ShopRate": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "0 to 1"
+          },
+          "out_of": {
+            "type": "integer",
+            "title": "Out Of",
+            "description": "Orders it is computed from"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "out_of"
+        ],
+        "title": "ShopRate"
+      },
+      "ShopResponse": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "member_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Since"
+          },
+          "ships_from_district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ships From District"
+          },
+          "rating_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Average"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count"
+          },
+          "orders_completed": {
+            "type": "integer",
+            "title": "Orders Completed"
+          },
+          "cancellation_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopRate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last 90 days, cancelled by the seller or after failed deliveries; null under 10 orders, so small numbers are not shown as rates"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopRate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last 90 days, delivered by the promised date; null under 10 deliveries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "verified",
+          "member_since",
+          "ships_from_district",
+          "rating_average",
+          "rating_count",
+          "orders_completed",
+          "cancellation_rate",
+          "on_time_rate"
+        ],
+        "title": "ShopResponse"
       },
       "SuggestProduct": {
         "properties": {
