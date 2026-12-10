@@ -483,3 +483,42 @@ def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
         .execution_options(synchronize_session="fetch")
     )
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+def products_by_ids(session: Session, product_ids: Sequence[uuid.UUID]) -> list[ProductRow]:
+    if not product_ids:
+        return []
+    query, _ = _product_rows()
+    rows = session.execute(query.where(Product.id.in_(list(product_ids)))).all()
+    return [ProductRow(*row) for row in rows]
+
+
+def lowest_landed_at(
+    session: Session, product_ids: Sequence[uuid.UUID], moment: datetime
+) -> dict[uuid.UUID, int]:
+    """Per product, the lowest landed price its offers had at `moment` (from price history;
+    today's delivery fee is used, history records the item price only)."""
+    if not product_ids:
+        return {}
+    in_force = (
+        select(
+            PriceHistory.offer_id,
+            PriceHistory.price_paisa,
+            func.row_number()
+            .over(partition_by=PriceHistory.offer_id, order_by=PriceHistory.recorded_at.desc())
+            .label("n"),
+        )
+        .where(PriceHistory.recorded_at <= moment)
+        .subquery()
+    )
+    rows = session.execute(
+        select(
+            ProductVariant.product_id,
+            func.min(in_force.c.price_paisa + Offer.delivery_fee_paisa),
+        )
+        .join(Offer, Offer.variant_id == ProductVariant.id)
+        .join(in_force, in_force.c.offer_id == Offer.id)
+        .where(in_force.c.n == 1, ProductVariant.product_id.in_(list(product_ids)))
+        .group_by(ProductVariant.product_id)
+    ).all()
+    return {product_id: int(price) for product_id, price in rows}

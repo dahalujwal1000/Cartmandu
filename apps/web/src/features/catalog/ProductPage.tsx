@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
+import { SaveButton } from "../wishlist/SaveButton";
 import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
 import { discountPercent, formatNpr } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
@@ -114,9 +115,12 @@ export function ProductPage() {
         <div className="space-y-6">
           <div className="space-y-2">
             {product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
-            <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
-              {product.name_en}
-            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
+                {product.name_en}
+              </h1>
+              <SaveButton slug={product.slug} name={product.name_en} className="mt-1 shrink-0" />
+            </div>
             <RatingLine slug={product.slug} />
             {(product.is_local_product || product.lowest_in_30_days) && (
               // One quiet line of facts instead of a pile of badges.

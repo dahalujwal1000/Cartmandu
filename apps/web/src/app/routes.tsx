@@ -20,6 +20,7 @@ import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { ShopPage } from "../features/shops/ShopPage";
+import { WishlistPage } from "../features/wishlist/WishlistPage";
 import {
   ContactPage,
   HelpPage,
@@ -71,6 +72,14 @@ export const routes: RouteObject[] = [
       // Buyers see their orders; guests see orders placed from this browser.
       { path: "/orders", element: <OrdersPage /> },
       { path: "/orders/:orderId", element: <OrderPage /> },
+      {
+        path: "/wishlist",
+        element: (
+          <RequireRole roles={["buyer"]}>
+            <WishlistPage />
+          </RequireRole>
+        ),
+      },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },

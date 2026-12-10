@@ -221,6 +221,46 @@ def summaries_by_slugs(session: Session, slugs: Sequence[str]) -> dict[str, Prod
     return {row.product.slug: _summary(row) for row in repository.products_by_slugs(session, slugs)}
 
 
+def summaries_by_ids(
+    session: Session, product_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, ProductSummary]:
+    """Product cards for the live products among `product_ids` (wishlist, M6)."""
+    return {
+        row.product.id: _summary(row) for row in repository.products_by_ids(session, product_ids)
+    }
+
+
+@dataclass(frozen=True)
+class PriceWatch:
+    """What the wishlist alert job compares (M6)."""
+
+    product_id: uuid.UUID
+    slug: str
+    name: str
+    best_landed_paisa: int | None
+    in_stock: bool
+    landed_week_ago_paisa: int | None  # lowest landed price 7 days ago; None if no history
+
+
+def price_watch(
+    session: Session, product_ids: Sequence[uuid.UUID], *, now: datetime
+) -> dict[uuid.UUID, PriceWatch]:
+    """Live products only: a deleted product is missing from the result."""
+    rows = repository.products_by_ids(session, product_ids)
+    week_ago = repository.lowest_landed_at(session, product_ids, now - timedelta(days=7))
+    return {
+        row.product.id: PriceWatch(
+            product_id=row.product.id,
+            slug=row.product.slug,
+            name=row.product.name_en,
+            best_landed_paisa=row.best_price_paisa,
+            in_stock=row.total_stock > 0,
+            landed_week_ago_paisa=week_ago.get(row.product.id),
+        )
+        for row in rows
+    }
+
+
 def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     """Autosuggest: up to 3 matching categories and `limit` best-matching products."""
     query = search_service.parse_query(q)

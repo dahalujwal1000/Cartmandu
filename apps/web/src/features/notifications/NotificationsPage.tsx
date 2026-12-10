@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { NotificationOut } from "../../api/client";
+import { formatNpr } from "../../lib/money";
 import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
 import { useMarkRead, useNotifications } from "./api";
@@ -68,6 +69,7 @@ export function NotificationsPage() {
 }
 
 function target(item: NotificationOut): string | null {
+  if (item.product_slug) return `/products/${item.product_slug}`;
   if (!item.order_id) return null;
   return item.audience === "seller" ? "/seller/orders" : `/orders/${item.order_id}`;
 }
@@ -78,6 +80,8 @@ function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) =>
   const to = target(item);
   const text = t(`notifications.kinds.${item.kind}`, {
     number: item.order_number ?? "",
+    name: item.product_name ?? "",
+    price: item.price_paisa != null ? formatNpr(item.price_paisa, i18n.language) : "",
     defaultValue: t("notifications.fallback", { number: item.order_number ?? "" }),
   });
   const time = formatDateTime(item.created_at, i18n.language);

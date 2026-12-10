@@ -27,6 +27,7 @@ from app.modules.reviews import service as reviews_service
 from app.modules.users import service as users_service
 from app.modules.users.schemas import UserResponse
 from app.modules.users.service import User, UserRole
+from app.modules.wishlist import service as wishlist_service
 
 
 class ConfirmWordError(DomainError):
@@ -122,6 +123,7 @@ def export(session: Session, user: User) -> AccountExport:
         notifications=[
             n.model_dump(mode="json") for n in notifications_service.export_for(session, user.id)
         ],
+        wishlist=wishlist_service.export_for(session, user.id),
     )
 
 
@@ -146,6 +148,7 @@ def delete_account(session: Session, user: User, body: DeleteAccount) -> None:
 def _erase(session: Session, user_id: uuid.UUID, user: User) -> None:
     checkout_service.delete_all_addresses(session, user_id)
     notifications_service.delete_for_user(session, user_id)
+    wishlist_service.delete_for_user(session, user_id)
     escrow_service.scrub_buyer_addresses(session, user_id, users_service.DELETED_NAME)
     auth_service.end_all_sessions(session, user_id)
     users_service.anonymise(user, datetime.now(UTC))
