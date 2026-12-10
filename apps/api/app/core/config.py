@@ -85,6 +85,17 @@ class Settings(BaseSettings):
     # How often the API checks unpaid payments past the timeout (T6) and retries refunds.
     # 0 turns the background sweep off (`make expire-payments` still runs it once).
     payment_sweep_seconds: int = 60
+    # Background jobs (M13, ADR 0031): the API runs them in threads unless this is false; then
+    # the worker container (`python -m app.jobs.worker`) runs them instead.
+    run_jobs: bool = True
+    # "json" writes one JSON object per log line (production); "text" is easier to read locally.
+    log_format: Literal["text", "json"] = "text"
+    # Email (M13): "log" only logs that a message would go out; "smtp" sends it to SMTP_HOST,
+    # which in development is Mailpit (http://localhost:8025), so nothing reaches a real inbox.
+    email_sender: Literal["log", "smtp"] = "log"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_from: str = "Cartmandu <no-reply@cartmandu.test>"
 
     @property
     def khalti_key_configured(self) -> bool:

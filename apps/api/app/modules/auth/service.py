@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.email import send_email
 from app.core.errors import DomainError, NotAuthenticatedError, TooManyRequestsError
 from app.core.security import (
     InvalidTokenError,
@@ -337,6 +338,13 @@ class SmsSender:
             log.info("password reset link for %s: %s", email, link)
         else:  # pragma: no cover
             log.info("password reset link sent")
+        send_email(  # with EMAIL_SENDER=smtp, also to Mailpit (M13)
+            email,
+            "Reset your Cartmandu password",
+            "Someone asked to reset the password for this Cartmandu account.\n\n"
+            f"Choose a new password here (the link works once, for a short time):\n{link}\n\n"
+            "If it was not you, ignore this email: your password stays the same.\n",
+        )
 
 
 def _mask(phone: str) -> str:

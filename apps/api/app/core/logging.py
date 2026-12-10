@@ -5,7 +5,9 @@ development delivery code, AGENTS.md 8.4) would be dropped. Every line carries t
 request it belongs to (the X-Request-ID header, ADR 0021), or "-" for background jobs.
 """
 
+import json
 import logging
+from datetime import UTC, datetime
 
 _MARKER = "_cartmandu_handler"
 FORMAT = "%(asctime)s %(levelname)s %(name)s [%(request_id)s]: %(message)s"
@@ -20,12 +22,29 @@ class RequestIdFilter(logging.Filter):
         return True
 
 
-def configure_logging() -> None:
+class JsonFormatter(logging.Formatter):
+    """One JSON object per line (M13): easy to search with `jq`, and the request id is a field.
+    There is no external error service, so nothing leaves the server (privacy)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        line = {
+            "time": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
+            "level": record.levelname,
+            "logger": record.name,
+            "request_id": getattr(record, "request_id", "-"),
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            line["exception"] = self.formatException(record.exc_info)
+        return json.dumps(line, ensure_ascii=False)
+
+
+def configure_logging(json_lines: bool = False) -> None:
     logger = logging.getLogger("app")
     if any(getattr(h, _MARKER, False) for h in logger.handlers):
         return  # already configured (create_app runs more than once in tests)
     handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter(FORMAT))
+    handler.setFormatter(JsonFormatter() if json_lines else logging.Formatter(FORMAT))
     handler.addFilter(RequestIdFilter())
     setattr(handler, _MARKER, True)
     logger.addHandler(handler)

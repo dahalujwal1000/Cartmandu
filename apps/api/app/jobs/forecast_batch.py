@@ -6,7 +6,6 @@ that off).
 """
 
 import logging
-import threading
 from dataclasses import asdict
 from datetime import UTC, datetime
 
@@ -20,26 +19,6 @@ FIRST_RUN_SECONDS = 60.0
 def run_once() -> service.BatchReport:
     with get_sessionmaker()() as session:
         return service.run_batch(session, now=datetime.now(UTC))
-
-
-def start_background(
-    interval_hours: float, first_run_seconds: float = FIRST_RUN_SECONDS
-) -> threading.Event:
-    """Run after `first_run_seconds`, then every `interval_hours`, in a daemon thread; set the
-    returned event to stop."""
-    stop = threading.Event()
-
-    def loop() -> None:
-        wait = first_run_seconds
-        while not stop.wait(wait):
-            wait = interval_hours * 3600
-            try:
-                log.info("forecast batch: %s", asdict(run_once()))
-            except Exception:  # keep going after a bad run (database restart, etc.)
-                log.exception("forecast batch failed")
-
-    threading.Thread(target=loop, name="forecast-batch", daemon=True).start()
-    return stop
 
 
 if __name__ == "__main__":

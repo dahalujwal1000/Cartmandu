@@ -27,9 +27,16 @@ services:
       context: ./apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
     env_file: .env
+    environment:
+      # Emails go to Mailpit (http://localhost:8025), which keeps them and delivers none (M13).
+      EMAIL_SENDER: ${EMAIL_SENDER:-smtp}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -43,6 +50,13 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # Development mail catcher (M13, ADR 0031): every email the API sends lands in its inbox at
+  # http://localhost:8025; nothing reaches a real mailbox.
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
 
   ml:
     build:

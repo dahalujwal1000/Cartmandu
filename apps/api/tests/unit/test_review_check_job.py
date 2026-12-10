@@ -1,4 +1,5 @@
-"""The background job around the fake-review check (ADR 0019): it keeps going after a bad round."""
+"""The fake-review job (ADR 0019) and the shared job loop (ADR 0031): it keeps going after a bad
+round."""
 
 import logging
 import threading
@@ -8,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from app.jobs import review_check
+from app.jobs import review_check, worker
 from app.modules.reviews import fraud
 
 
@@ -39,16 +40,17 @@ def test_the_background_loop_survives_a_failed_round(
         if len(rounds) == 1:
             raise RuntimeError("database restarting")
         if len(rounds) == 3:
-            # The loop logs a round's report before it starts the next round, so by the third
-            # call the second round's line is written (checking right after the second call
-            # raced the logging thread).
-            done.set()
+            done.set()  # the second round's line is logged before the third round starts
         return fraud.CheckReport(checked=1, held=1)
 
-    monkeypatch.setattr(review_check, "run_once", run_once)
-    with caplog.at_level(logging.INFO, logger="app.jobs.review_check"):
-        stop = review_check.start_background(0)
+    # No database here: run the round without the advisory lock (tested in integration).
+    monkeypatch.setattr(worker, "run_locked", lambda job: bool(job.run_once()) or True)
+    job = worker.Job("review-check", run_once, every_seconds=0)
+    stop = threading.Event()
+    with caplog.at_level(logging.INFO, logger="app.jobs.worker"):
+        thread = threading.Thread(target=worker._loop, args=(job, stop), daemon=True)
+        thread.start()
         assert done.wait(5)
         stop.set()
-    assert "review check failed" in caplog.text
-    assert "'held': 1" in caplog.text
+    assert "review-check failed" in caplog.text
+    assert len(rounds) >= 3

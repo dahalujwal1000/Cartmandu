@@ -321,3 +321,14 @@ describe("product reviews", () => {
     );
   });
 });
+
+describe("photo sizes (M13)", () => {
+  it("offers all three widths for uploaded photos only", async () => {
+    const { mediaSrcSet } = await import("../features/catalog/ProductImage");
+    expect(mediaSrcSet("/api/v1/media/m1/640.webp")).toBe(
+      "/api/v1/media/m1/320.webp 320w, /api/v1/media/m1/640.webp 640w, /api/v1/media/m1/1200.webp 1200w",
+    );
+    expect(mediaSrcSet("/catalogue/abo/abc.webp")).toBeUndefined();
+    expect(mediaSrcSet("https://images.unsplash.com/photo-1?w=800")).toBeUndefined();
+  });
+});
