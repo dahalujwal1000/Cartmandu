@@ -6,6 +6,7 @@ import type { Category, ProductSort } from "../../api/client";
 import { categoryName, type ProductFilters, useCategories, useProducts } from "./api";
 import { formatNumber } from "../../lib/money";
 import { ProductGrid } from "./ProductGrid";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 const SORTS: ProductSort[] = ["relevance", "newest", "rating", "price_asc", "price_desc", "name"];
 
@@ -90,6 +91,7 @@ export function ProductListPage() {
     ? categoryName(selected.current, i18n.language)
     : t("catalog.allProducts");
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
+  usePageTitle(q || selected ? title : undefined);
   const chip = (active: boolean) =>
     `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-[0.95rem] ${
       active

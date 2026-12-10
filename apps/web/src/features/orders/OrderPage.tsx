@@ -13,6 +13,7 @@ import { AddressSummary } from "../checkout/AddressSummary";
 import { AfterDelivery } from "./AfterDelivery";
 import { useCancelOrder, useOrder } from "./api";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
 
@@ -33,6 +34,7 @@ export function OrderPage() {
   const { t } = useTranslation();
   const { orderId = "" } = useParams();
   const order = useOrder(orderId);
+  usePageTitle(order.data ? t("orders.number", { number: order.data.number }) : undefined);
 
   if (order.isPending) {
     return (

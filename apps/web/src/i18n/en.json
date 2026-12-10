@@ -1705,5 +1705,10 @@
     "nothingToCollect": "Nothing to collect: already paid",
     "receiptLink": "Receipt (print or PDF)",
     "slipLink": "Packing slip"
+  },
+  "share": {
+    "label": "Share {{name}}",
+    "copied": "Link copied",
+    "copyPrompt": "Copy this link:"
   }
 }

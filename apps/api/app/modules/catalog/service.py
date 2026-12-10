@@ -314,6 +314,12 @@ def product_ref(session: Session, slug: str) -> ProductRef:
     )
 
 
+def sitemap(session: Session) -> tuple[list[tuple[str, datetime]], list[str]]:
+    """(product slug, last change) for products on sale, and every category slug (M9)."""
+    categories = [c.slug for c in repository.list_categories(session)]
+    return repository.sitemap_products(session), categories
+
+
 def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUID]:
     """Live products the seller has an offer on sale for (their questions tab, M7)."""
     return repository.product_ids_sold_by(session, seller_id)

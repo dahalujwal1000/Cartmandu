@@ -7,6 +7,7 @@ import { formatDay } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductGrid } from "../catalog/ProductGrid";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 function useShop(slug: string) {
   return useQuery({
@@ -35,6 +36,7 @@ export function ShopPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const shop = useShop(slug);
+  usePageTitle(shop.data?.name);
 
   if (shop.isPending) {
     return (

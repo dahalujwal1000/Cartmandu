@@ -48,6 +48,12 @@ export default defineConfig({
         target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000",
         changeOrigin: true,
       },
+      // Crawler files come from the API, which knows the site's address (M9).
+      "^/(sitemap\\.xml|robots\\.txt)$": {
+        target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:8000",
+        changeOrigin: true,
+        rewrite: (path) => `/api/v1${path}`,
+      },
     },
   },
   preview: {

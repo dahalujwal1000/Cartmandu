@@ -38,6 +38,9 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/shops/{slug}"),  # public shop pages (M5)
     ("GET", "/api/v1/site/policies"),  # figures quoted by the help and policy pages (M5)
     ("GET", "/api/v1/products/{slug}/questions"),  # product questions and answers (M7)
+    ("GET", "/api/v1/share/products/{slug}"),  # link previews (M9)
+    ("GET", "/api/v1/sitemap.xml"),  # for search engines (M9)
+    ("GET", "/api/v1/robots.txt"),
     ("GET", "/api/v1/products/{slug}/recommendations"),  # from the product alone, no shopper
     ("GET", "/api/v1/search/suggest"),
     # Address form data and delivery estimates are shown on public product pages.
