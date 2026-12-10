@@ -201,6 +201,28 @@
       "doneTitle": "Password changed",
       "doneBody": "Sign in with your new password.",
       "newLink": "Ask for a new link"
+    },
+    "twoFactor": {
+      "title": "Two-step sign-in",
+      "intro": "Admin accounts can settle disputes and move money between escrow and sellers, so a password alone is not enough. Add an authenticator app (Google Authenticator, Aegis, 1Password); sign-in will then ask for its 6-digit code.",
+      "off": "Two-step sign-in is off.",
+      "start": "Set it up",
+      "step1": "Add Cartmandu to your authenticator app:",
+      "openApp": "open in the app",
+      "step2": "Or type this key in by hand:",
+      "step3": "Enter the 6-digit code the app shows.",
+      "codeLabel": "Code from the app (or a recovery code)",
+      "codeHint": "Lost your phone? Use one of your recovery codes instead.",
+      "codeRequired": "Enter the code from your authenticator app.",
+      "wrongCode": "That code is not right. Codes change every 30 seconds.",
+      "confirm": "Turn on",
+      "codesTitle": "Your recovery codes",
+      "codesNote": "Each works once if you lose your phone. Save them somewhere safe now: they are not shown again.",
+      "on_one": "Two-step sign-in is on. {{count}} recovery code left.",
+      "on_other": "Two-step sign-in is on. {{count}} recovery codes left.",
+      "newCodes": "New recovery codes",
+      "turnOff": "Turn off",
+      "wrongPassword": "That is not your current password."
     }
   },
   "account": {
@@ -1047,7 +1069,8 @@
       "coupons": "Coupons",
       "reviews": "Reviews",
       "models": "Models",
-      "returns": "Returns"
+      "returns": "Returns",
+      "users": "Users"
     },
     "overview": {
       "title": "Admin",
@@ -1342,6 +1365,29 @@
       "confirm": "Save decision",
       "refunded": "Order {{number}}: {{amount}} refunded to the buyer.",
       "rejected": "Order {{number}}: return rejected."
+    },
+    "users": {
+      "title": "Users",
+      "intro": "Every account. Deactivating signs the person out everywhere and stops them signing in; it needs a reason, kept in the audit log. Nothing is deleted.",
+      "search": "Name, email or phone",
+      "role": "Role",
+      "allRoles": "All roles",
+      "find": "Find",
+      "count_one": "{{count}} account",
+      "count_other": "{{count}} accounts",
+      "joined": "joined {{date}}",
+      "twoFactorOn": "two-step sign-in on",
+      "twoFactorOff": "no two-step sign-in",
+      "inactive": "Deactivated",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "more": "More accounts",
+      "deactivateReason": "Why deactivate {{name}}? The reason goes in the audit log.",
+      "reactivateReason": "Why reactivate {{name}}? The reason goes in the audit log.",
+      "errors": {
+        "cannot_deactivate_self": "You cannot deactivate your own account.",
+        "last_admin": "The last active admin cannot be deactivated."
+      }
     }
   },
   "footer": {

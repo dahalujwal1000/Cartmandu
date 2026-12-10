@@ -10,11 +10,13 @@ from typing import Any, Literal
 from sqlalchemy.orm import Session
 
 from app.core import ml
-from app.core.errors import ConflictError, DomainError
+from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.admin import repository
 from app.modules.admin.models import AuditLog
 from app.modules.admin.schemas import (
     AdminOverview,
+    AdminUserOut,
+    AdminUserPage,
     AuditEntry,
     AuditPage,
     CaseOrder,
@@ -42,6 +44,7 @@ from app.modules.admin.schemas import (
     SellerDecisionResult,
     SellerPage,
 )
+from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
@@ -730,3 +733,88 @@ def hide_qa(
         request_id=request_id,
     )
     session.commit()
+
+
+# --- Users (M10a) ------------------------------------------------------------------------------
+
+USER_PAGE = 25
+
+
+class CannotDeactivateSelfError(DomainError):
+    status_code = 409
+    code = "cannot_deactivate_self"
+    title = "You cannot deactivate your own account"
+
+
+class LastAdminError(DomainError):
+    status_code = 409
+    code = "last_admin"
+    title = "The last active admin cannot be deactivated"
+
+
+class UserNotFoundError(NotFoundError):
+    code = "user_not_found"
+    title = "User not found"
+
+
+def _user_out(session: Session, user: users_service.User) -> AdminUserOut:
+    is_admin = user.role is users_service.UserRole.ADMIN
+    return AdminUserOut(
+        id=user.id,
+        email=user.email,
+        phone=user.phone,
+        full_name=user.full_name,
+        role=user.role.value,
+        is_active=user.is_active,
+        created_at=user.created_at,
+        business_name=user.seller_profile.business_name if user.seller_profile else None,
+        two_factor=is_admin and auth_service.two_factor_enabled(session, user.id),
+    )
+
+
+def list_users(
+    session: Session, *, q: str | None, role: users_service.UserRole | None, offset: int
+) -> AdminUserPage:
+    rows, total = users_service.search_users(
+        session, q=(q or "").strip() or None, role=role, limit=USER_PAGE, offset=offset
+    )
+    nxt = offset + USER_PAGE if offset + USER_PAGE < total else None
+    return AdminUserPage(items=[_user_out(session, u) for u in rows], total=total, next_offset=nxt)
+
+
+def set_user_active(
+    session: Session,
+    admin_id: uuid.UUID,
+    user_id: uuid.UUID,
+    active: bool,
+    *,
+    reason: str,
+    request_id: str | None = None,
+) -> AdminUserOut:
+    user = users_service.get_by_id(session, user_id)
+    if user is None or user.is_guest or user.deleted_at is not None:
+        raise UserNotFoundError()
+    if not active:
+        if user.id == admin_id:
+            raise CannotDeactivateSelfError()
+        if (
+            user.role is users_service.UserRole.ADMIN
+            and user.is_active
+            and users_service.count_active_admins(session) <= 1
+        ):
+            raise LastAdminError()
+    if user.is_active != active:
+        users_service.set_active(user, active)
+        if not active:
+            auth_service.end_all_sessions(session, user.id)
+        _record(
+            session,
+            admin_id,
+            "user_reactivate" if active else "user_deactivate",
+            "user",
+            user.id,
+            {"reason": reason, "role": user.role.value, "email": user.email},
+            request_id=request_id,
+        )
+    session.commit()
+    return _user_out(session, user)

@@ -11,6 +11,8 @@ from app.core.rate_limit import RateLimiter
 from app.modules.admin import service
 from app.modules.admin.schemas import (
     AdminOverview,
+    AdminUserOut,
+    AdminUserPage,
     AuditEntity,
     AuditPage,
     CloseOrder,
@@ -31,6 +33,7 @@ from app.modules.admin.schemas import (
     SellerDecision,
     SellerDecisionResult,
     SellerPage,
+    UserStatusIn,
     VerificationStatus,
 )
 from app.modules.auth.dependencies import limit_per_user, require_roles
@@ -293,4 +296,43 @@ def hide_answer(
         answer_id,
         reason=body.reason,
         request_id=request.state.request_id,
+    )
+
+
+@router.get(
+    "/users", dependencies=LIMITED, summary="Accounts, newest first; search and role filter"
+)
+def list_users(
+    admin: Admin,
+    session: DbSession,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    role: UserRole | None = None,
+    offset: Offset = 0,
+) -> AdminUserPage:
+    return service.list_users(session, q=q, role=role, offset=offset)
+
+
+@router.post(
+    "/users/{user_id}/deactivate",
+    dependencies=LIMITED,
+    summary="Deactivate an account: signs it out everywhere (audited; a reason is required)",
+)
+def deactivate_user(
+    user_id: uuid.UUID, body: UserStatusIn, admin: Admin, session: DbSession, request: Request
+) -> AdminUserOut:
+    return service.set_user_active(
+        session, admin.id, user_id, False, reason=body.reason, request_id=request.state.request_id
+    )
+
+
+@router.post(
+    "/users/{user_id}/reactivate",
+    dependencies=LIMITED,
+    summary="Reactivate an account (audited; a reason is required)",
+)
+def reactivate_user(
+    user_id: uuid.UUID, body: UserStatusIn, admin: Admin, session: DbSession, request: Request
+) -> AdminUserOut:
+    return service.set_user_active(
+        session, admin.id, user_id, True, reason=body.reason, request_id=request.state.request_id
     )

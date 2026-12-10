@@ -23,8 +23,15 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
+from app.modules.auth import totp
 from app.modules.auth.google import GoogleIdentity
-from app.modules.auth.models import AuthSession, LoginCode, PasswordReset
+from app.modules.auth.models import (
+    AuthSession,
+    LoginCode,
+    PasswordReset,
+    RecoveryCode,
+    TwoFactor,
+)
 from app.modules.auth.passwords import weakness
 from app.modules.auth.schemas import GoogleSignInRequest, RegisterRequest
 from app.modules.users import service as users_service
@@ -90,7 +97,13 @@ def register(
 
 
 def authenticate(
-    session: Session, email: str, password: str, settings: Settings, *, remember: bool = True
+    session: Session,
+    email: str,
+    password: str,
+    settings: Settings,
+    *,
+    remember: bool = True,
+    code: str | None = None,
 ) -> tuple[User, SessionTokens]:
     user = users_service.find_by_email(session, email)
     # verify_password always runs (against a dummy hash if needed) to keep timing uniform.
@@ -99,6 +112,7 @@ def authenticate(
         raise InvalidCredentialsError()
 
     assert user.password_hash is not None  # noqa: S101 - verify_password returned True
+    _check_second_factor(session, user, code)  # admins with an authenticator app (M10a)
     if password_needs_rehash(user.password_hash):
         users_service.update_password_hash(user, hash_password(password))
         session.commit()
@@ -422,7 +436,8 @@ def verify_login_code(
             raise NameRequiredError()
         user = users_service.create_phone_user(session, phone=phone, full_name=full_name)
         created = True
-    if users_service.get_active_user(session, user.id) is None:
+    # Admins sign in with a password and their second factor only (M10a), never by SMS.
+    if users_service.get_active_user(session, user.id) is None or user.role is UserRole.ADMIN:
         session.rollback()
         raise AccountUnavailableError()
     login_code.used_at = now
@@ -561,3 +576,144 @@ def end_all_sessions(session: Session, user_id: uuid.UUID) -> None:
         .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
         .values(revoked_at=_now())
     )
+
+
+# --- Two-factor sign-in for admins (M10a, ADR 0030) -------------------------------------------
+
+RECOVERY_CODES = 10
+
+
+class TwoFactorRequiredError(DomainError):
+    status_code = 401
+    code = "two_factor_required"
+    title = "Enter the code from your authenticator app"
+
+
+class TwoFactorInvalidError(DomainError):
+    status_code = 401
+    code = "two_factor_invalid"
+    title = "That code is not right"
+
+
+class TwoFactorNotAllowedError(DomainError):
+    status_code = 403
+    code = "two_factor_admins_only"
+    title = "Two-step sign-in is for admin accounts"
+
+
+class TwoFactorStateError(DomainError):
+    status_code = 409
+    code = "two_factor_state"
+    title = "Two-step sign-in is not in that state"
+
+
+@dataclass(frozen=True)
+class TwoFactorSetup:
+    secret: str
+    otpauth_uri: str
+
+
+def _two_factor(session: Session, user_id: uuid.UUID, *, lock: bool = False) -> TwoFactor | None:
+    query = select(TwoFactor).where(TwoFactor.user_id == user_id)
+    return session.scalar(query.with_for_update() if lock else query)
+
+
+def two_factor_enabled(session: Session, user_id: uuid.UUID) -> bool:
+    row = _two_factor(session, user_id)
+    return bool(row and row.enabled_at and row.secret)
+
+
+def recovery_codes_left(session: Session, user_id: uuid.UUID) -> int:
+    return int(
+        session.scalar(
+            select(func.count())
+            .select_from(RecoveryCode)
+            .where(RecoveryCode.user_id == user_id, RecoveryCode.used_at.is_(None))
+        )
+        or 0
+    )
+
+
+def start_two_factor(session: Session, user: User) -> TwoFactorSetup:
+    """A new secret to add to the app. Nothing changes at sign-in until it is confirmed."""
+    if user.role is not UserRole.ADMIN:
+        raise TwoFactorNotAllowedError()
+    if two_factor_enabled(session, user.id):
+        raise TwoFactorStateError()
+    row = _two_factor(session, user.id, lock=True) or TwoFactor(user_id=user.id)
+    row.pending_secret = totp.new_secret()
+    session.add(row)
+    session.commit()
+    return TwoFactorSetup(
+        secret=row.pending_secret,
+        otpauth_uri=totp.otpauth_uri(row.pending_secret, user.email or ""),
+    )
+
+
+def _new_recovery_codes(session: Session, user_id: uuid.UUID) -> list[str]:
+    session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
+    codes = [f"{secrets.token_hex(4)}-{secrets.token_hex(4)}" for _ in range(RECOVERY_CODES)]
+    session.add_all(RecoveryCode(user_id=user_id, code_hash=hash_password(c)) for c in codes)
+    return codes
+
+
+def enable_two_factor(session: Session, user: User, code: str) -> list[str]:
+    """Confirm the app works with one code; returns the recovery codes, shown only now."""
+    row = _two_factor(session, user.id, lock=True)
+    if row is None or row.pending_secret is None:
+        raise TwoFactorStateError()
+    step = totp.verify(row.pending_secret, code, _now().timestamp(), last_step=None)
+    if step is None:
+        raise TwoFactorInvalidError()
+    row.secret, row.pending_secret = row.pending_secret, None
+    row.enabled_at, row.last_step = _now(), step
+    codes = _new_recovery_codes(session, user.id)
+    session.commit()
+    return codes
+
+
+def _check_second_factor(session: Session, user: User, code: str | None) -> None:
+    """For a user with 2FA on: an authenticator code, or an unused recovery code."""
+    row = _two_factor(session, user.id, lock=True)
+    if row is None or row.secret is None or row.enabled_at is None:
+        return
+    if not code:
+        session.rollback()
+        raise TwoFactorRequiredError()
+    step = totp.verify(row.secret, code, _now().timestamp(), last_step=row.last_step)
+    if step is not None:
+        row.last_step = step
+        session.commit()
+        return
+    candidate = code.strip().lower()
+    if len(candidate) == 17 and candidate[8] == "-":
+        for saved in session.scalars(
+            select(RecoveryCode).where(
+                RecoveryCode.user_id == user.id, RecoveryCode.used_at.is_(None)
+            )
+        ):
+            if verify_password(candidate, saved.code_hash):
+                saved.used_at = _now()
+                session.commit()
+                return
+    session.rollback()
+    raise TwoFactorInvalidError()
+
+
+def disable_two_factor(session: Session, user: User, password: str, code: str) -> None:
+    check_current_password(user, password)
+    if not two_factor_enabled(session, user.id):
+        raise TwoFactorStateError()
+    _check_second_factor(session, user, code)
+    session.execute(delete(TwoFactor).where(TwoFactor.user_id == user.id))
+    session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
+    session.commit()
+
+
+def regenerate_recovery_codes(session: Session, user: User, code: str) -> list[str]:
+    if not two_factor_enabled(session, user.id):
+        raise TwoFactorStateError()
+    _check_second_factor(session, user, code)
+    codes = _new_recovery_codes(session, user.id)
+    session.commit()
+    return codes

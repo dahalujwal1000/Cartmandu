@@ -225,3 +225,43 @@ export function useDecideReturnAsAdmin() {
     onSuccess: refresh,
   });
 }
+
+export function useAdminUsers(q: string, role: string) {
+  return useInfiniteQuery({
+    queryKey: [...adminKey, "users", q, role],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/admin/users", {
+          params: {
+            query: {
+              offset: pageParam,
+              q: q || undefined,
+              role: (role || undefined) as "buyer" | "seller" | "rider" | "admin" | undefined,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+/** Deactivate or reactivate an account; a reason is required and audited (M10a). */
+export function useSetUserActive() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, active, reason }: { id: string; active: boolean; reason: string }) =>
+      withSession(() =>
+        active
+          ? api.POST("/api/v1/admin/users/{user_id}/reactivate", {
+              params: { path: { user_id: id } },
+              body: { reason },
+            })
+          : api.POST("/api/v1/admin/users/{user_id}/deactivate", {
+              params: { path: { user_id: id } },
+              body: { reason },
+            }),
+      ),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: [...adminKey, "users"] }),
+  });
+}

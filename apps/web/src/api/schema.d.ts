@@ -226,6 +226,91 @@ export interface paths {
     patch: operations["update_me_api_v1_auth_me_patch"];
     trace?: never;
   };
+  "/api/v1/auth/2fa": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether my two-step sign-in is on */
+    get: operations["two_factor_status_api_v1_auth_2fa_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/2fa/setup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start two-step sign-in: a secret to add to an authenticator app */
+    post: operations["two_factor_setup_api_v1_auth_2fa_setup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/2fa/enable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm with one code; returns 10 single-use recovery codes, shown once */
+    post: operations["two_factor_enable_api_v1_auth_2fa_enable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/2fa/recovery-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Replace my recovery codes (needs a current code) */
+    post: operations["two_factor_recovery_codes_api_v1_auth_2fa_recovery_codes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/2fa/disable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn two-step sign-in off (needs my password and a code) */
+    post: operations["two_factor_disable_api_v1_auth_2fa_disable_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/password/change": {
     parameters: {
       query?: never;
@@ -1445,6 +1530,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Accounts, newest first; search and role filter */
+    get: operations["list_users_api_v1_admin_users_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Deactivate an account: signs it out everywhere (audited; a reason is required) */
+    post: operations["deactivate_user_api_v1_admin_users__user_id__deactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/reactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reactivate an account (audited; a reason is required) */
+    post: operations["reactivate_user_api_v1_admin_users__user_id__reactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{slug}/reviews": {
     parameters: {
       query?: never;
@@ -1855,6 +1991,45 @@ export interface components {
        * @default 0
        */
       returns_waiting: number;
+    };
+    /** AdminUserOut */
+    AdminUserOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string | null;
+      /** Phone */
+      phone: string | null;
+      /** Full Name */
+      full_name: string;
+      /** Role */
+      role: string;
+      /** Is Active */
+      is_active: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Business Name */
+      business_name?: string | null;
+      /**
+       * Two Factor
+       * @description Admins: whether two-step sign-in is on
+       */
+      two_factor: boolean;
+    };
+    /** AdminUserPage */
+    AdminUserPage: {
+      /** Items */
+      items: components["schemas"]["AdminUserOut"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** AnswerIn */
     AnswerIn: {
@@ -2827,6 +3002,11 @@ export interface components {
        * @default true
        */
       remember: boolean;
+      /**
+       * Code
+       * @description Admins with two-step sign-in: the 6-digit app code or a recovery code
+       */
+      code?: string | null;
     };
     /** MediaOut */
     MediaOut: {
@@ -3875,6 +4055,14 @@ export interface components {
        */
       model_version: string | null;
     };
+    /** RecoveryCodesOut */
+    RecoveryCodesOut: {
+      /**
+       * Codes
+       * @description Shown once; each works one time
+       */
+      codes: string[];
+    };
     /** RefundResponse */
     RefundResponse: {
       /**
@@ -4802,6 +4990,38 @@ export interface components {
       /** Gross Paisa */
       gross_paisa: number;
     };
+    /** TwoFactorCode */
+    TwoFactorCode: {
+      /** Code */
+      code: string;
+    };
+    /** TwoFactorDisable */
+    TwoFactorDisable: {
+      /** Password */
+      password: string;
+      /** Code */
+      code: string;
+    };
+    /** TwoFactorSetupOut */
+    TwoFactorSetupOut: {
+      /**
+       * Secret
+       * @description Base32; type it into the authenticator app
+       */
+      secret: string;
+      /**
+       * Otpauth Uri
+       * @description otpauth:// link that adds the account in one step
+       */
+      otpauth_uri: string;
+    };
+    /** TwoFactorStatus */
+    TwoFactorStatus: {
+      /** Enabled */
+      enabled: boolean;
+      /** Recovery Codes Left */
+      recovery_codes_left: number;
+    };
     /** UnreadCount */
     UnreadCount: {
       /** Unread */
@@ -4835,6 +5055,11 @@ export interface components {
      * @enum {string}
      */
     UserRole: "buyer" | "seller" | "rider" | "admin";
+    /** UserStatusIn */
+    UserStatusIn: {
+      /** Reason */
+      reason: string;
+    };
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -5296,6 +5521,143 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["UserResponse"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  two_factor_status_api_v1_auth_2fa_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TwoFactorStatus"];
+        };
+      };
+    };
+  };
+  two_factor_setup_api_v1_auth_2fa_setup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TwoFactorSetupOut"];
+        };
+      };
+    };
+  };
+  two_factor_enable_api_v1_auth_2fa_enable_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecoveryCodesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  two_factor_recovery_codes_api_v1_auth_2fa_recovery_codes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecoveryCodesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  two_factor_disable_api_v1_auth_2fa_disable_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TwoFactorDisable"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -7745,6 +8107,109 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_users_api_v1_admin_users_get: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        role?: components["schemas"]["UserRole"] | null;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  deactivate_user_api_v1_admin_users__user_id__deactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UserStatusIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reactivate_user_api_v1_admin_users__user_id__reactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UserStatusIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserOut"];
+        };
       };
       /** @description Validation Error */
       422: {

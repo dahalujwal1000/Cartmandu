@@ -1,4 +1,5 @@
 import math
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
@@ -15,7 +16,12 @@ from app.modules.auth.cookies import (
     clear_session_cookies,
     set_session_cookies,
 )
-from app.modules.auth.dependencies import CurrentUser, verify_csrf
+from app.modules.auth.dependencies import (
+    CurrentUser,
+    limit_per_user,
+    require_roles,
+    verify_csrf,
+)
 from app.modules.auth.schemas import (
     GoogleConfig,
     GoogleSignInRequest,
@@ -25,9 +31,15 @@ from app.modules.auth.schemas import (
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
+    RecoveryCodesOut,
     RegisterRequest,
+    TwoFactorCode,
+    TwoFactorDisable,
+    TwoFactorSetupOut,
+    TwoFactorStatus,
 )
 from app.modules.users.schemas import GoogleSignInResponse, PhoneSignInResponse, UserResponse
+from app.modules.users.service import User, UserRole
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -70,10 +82,15 @@ def login(payload: LoginRequest, response: Response, session: DbSession) -> User
         raise TooManyRequestsError(retry_after_seconds=max(1, math.ceil(wait)))
     try:
         user, tokens = auth_service.authenticate(
-            session, str(payload.email), payload.password, settings, remember=payload.remember
+            session,
+            str(payload.email),
+            payload.password,
+            settings,
+            remember=payload.remember,
+            code=payload.code,
         )
-    except auth_service.InvalidCredentialsError:
-        account_limiter.hit(account)
+    except (auth_service.InvalidCredentialsError, auth_service.TwoFactorInvalidError):
+        account_limiter.hit(account)  # wrong codes count like wrong passwords (M10a)
         raise
     set_session_cookies(response, tokens, settings)
     return UserResponse.model_validate(user)
@@ -189,3 +206,58 @@ def logout(request: Request, response: Response, session: DbSession) -> None:
 @router.get("/me", summary="The signed-in user")
 def me(user: CurrentUser) -> UserResponse:
     return UserResponse.model_validate(user)
+
+
+# --- Two-step sign-in for admins (M10a) -------------------------------------------------------
+
+two_factor_limiter = RateLimiter("two-factor", limit=10, window_seconds=900)
+TWO_FACTOR_LIMITED = [Depends(limit_per_user(two_factor_limiter))]
+AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+
+
+@router.get("/2fa", summary="Whether my two-step sign-in is on")
+def two_factor_status(user: AdminUser, session: DbSession) -> TwoFactorStatus:
+    return TwoFactorStatus(
+        enabled=auth_service.two_factor_enabled(session, user.id),
+        recovery_codes_left=auth_service.recovery_codes_left(session, user.id),
+    )
+
+
+@router.post(
+    "/2fa/setup",
+    dependencies=TWO_FACTOR_LIMITED,
+    summary="Start two-step sign-in: a secret to add to an authenticator app",
+)
+def two_factor_setup(user: AdminUser, session: DbSession) -> TwoFactorSetupOut:
+    setup = auth_service.start_two_factor(session, user)
+    return TwoFactorSetupOut(secret=setup.secret, otpauth_uri=setup.otpauth_uri)
+
+
+@router.post(
+    "/2fa/enable",
+    dependencies=TWO_FACTOR_LIMITED,
+    summary="Confirm with one code; returns 10 single-use recovery codes, shown once",
+)
+def two_factor_enable(user: AdminUser, session: DbSession, body: TwoFactorCode) -> RecoveryCodesOut:
+    return RecoveryCodesOut(codes=auth_service.enable_two_factor(session, user, body.code))
+
+
+@router.post(
+    "/2fa/recovery-codes",
+    dependencies=TWO_FACTOR_LIMITED,
+    summary="Replace my recovery codes (needs a current code)",
+)
+def two_factor_recovery_codes(
+    user: AdminUser, session: DbSession, body: TwoFactorCode
+) -> RecoveryCodesOut:
+    return RecoveryCodesOut(codes=auth_service.regenerate_recovery_codes(session, user, body.code))
+
+
+@router.post(
+    "/2fa/disable",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=TWO_FACTOR_LIMITED,
+    summary="Turn two-step sign-in off (needs my password and a code)",
+)
+def two_factor_disable(user: AdminUser, session: DbSession, body: TwoFactorDisable) -> None:
+    auth_service.disable_two_factor(session, user, body.password, body.code)

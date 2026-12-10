@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.users.models import SellerProfile, SellerVerificationStatus, User, UserRole
@@ -105,3 +105,40 @@ def get_by_google_sub(session: Session, sub: str) -> User | None:
 
 def get_by_sign_in_phone(session: Session, phone: str) -> User | None:
     return session.scalar(select(User).where(User.sign_in_phone == phone))
+
+
+def search(
+    session: Session, *, q: str | None, role: UserRole | None, limit: int, offset: int
+) -> tuple[list[User], int]:
+    where: list[ColumnElement[bool]] = [User.is_guest.is_(False), User.deleted_at.is_(None)]
+    if role is not None:
+        where.append(User.role == role)
+    if q:
+        like = f"%{q.lower()}%"
+        where.append(
+            or_(
+                func.lower(User.email).like(like),
+                func.lower(User.full_name).like(like),
+                User.phone.like(like),
+            )
+        )
+    total = session.scalar(select(func.count()).select_from(User).where(*where)) or 0
+    rows = session.scalars(
+        select(User)
+        .where(*where)
+        .order_by(User.created_at.desc(), User.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return list(rows), int(total)
+
+
+def count_active_admins(session: Session) -> int:
+    return int(
+        session.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.role == UserRole.ADMIN, User.is_active.is_(True), User.deleted_at.is_(None))
+        )
+        or 0
+    )
