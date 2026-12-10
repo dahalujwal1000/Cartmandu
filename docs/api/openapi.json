@@ -1715,6 +1715,49 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/receipt": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "A printable receipt for a demo order (not a tax invoice)",
+        "operationId": "get_receipt_api_v1_orders__order_id__receipt_get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/{payment_id}/confirm": {
       "post": {
         "tags": [
@@ -2678,6 +2721,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerQuestionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{order_id}/slip": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "A printable packing slip: items, delivery address and cash to collect",
+        "operationId": "packing_slip_api_v1_seller_orders__order_id__slip_get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackingSlip"
                 }
               }
             }
@@ -8647,6 +8733,64 @@
         ],
         "title": "OtpStatus"
       },
+      "PackingSlip": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "ships_from_district": {
+            "type": "string",
+            "title": "Ships From District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "address": {
+            "$ref": "#/components/schemas/AddressSnapshot"
+          },
+          "cod_to_collect_paisa": {
+            "type": "integer",
+            "title": "Cod To Collect Paisa",
+            "description": "Cash the rider collects at the door: the total less any deposit; 0 when prepaid or already collected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "shop_name",
+          "ships_from_district",
+          "items",
+          "address",
+          "cod_to_collect_paisa"
+        ],
+        "title": "PackingSlip",
+        "description": "What goes in the parcel and on it (M8)."
+      },
       "PasswordChange": {
         "properties": {
           "current_password": {
@@ -9744,6 +9888,107 @@
           "database"
         ],
         "title": "ReadinessResponse"
+      },
+      "Receipt": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "payment_method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "seller_pan": {
+            "type": "string",
+            "title": "Seller Pan",
+            "description": "Synthetic PAN/VAT number"
+          },
+          "seller_vat_registered": {
+            "type": "boolean",
+            "title": "Seller Vat Registered"
+          },
+          "ships_from_district": {
+            "type": "string",
+            "title": "Ships From District"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "deliver_to": {
+            "type": "string",
+            "title": "Deliver To",
+            "description": "Municipality and district only"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "title": "Subtotal Paisa"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "vat_included_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Included Paisa",
+            "description": "VAT-registered sellers: prices include 13% VAT, this much of the total (total x 13 / 113, rounded half up); null otherwise"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "seller_name",
+          "seller_pan",
+          "seller_vat_registered",
+          "ships_from_district",
+          "buyer_name",
+          "deliver_to",
+          "items",
+          "subtotal_paisa",
+          "delivery_fee_paisa",
+          "discount_paisa",
+          "total_paisa",
+          "vat_included_paisa"
+        ],
+        "title": "Receipt",
+        "description": "A printable receipt (M8). Never a tax invoice: no claim of IRD compliance."
       },
       "Recommendation": {
         "properties": {

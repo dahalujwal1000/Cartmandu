@@ -224,6 +224,9 @@ function OrderView({ order }: { order: OrderDetail }) {
             <p className="text-sm text-stone-600">
               {t("orders.paymentMethod")}: {t(`checkout.payment.${order.payment_method}`)}
             </p>
+            <Link to={`/orders/${order.id}/receipt`} className="text-sm text-brand-700 underline">
+              {t("docs.receiptLink")}
+            </Link>
             {order.payment_method === "cod" && order.deposit_paisa > 0 && (
               <dl className="space-y-1 border-t border-stone-200 pt-2 text-sm [&_dd]:money">
                 <div className="flex justify-between">

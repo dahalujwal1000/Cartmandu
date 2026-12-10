@@ -71,6 +71,8 @@ class SellerProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # The shop's public address, /shops/{slug} (M5); made from the business name.
     slug: Mapped[str] = mapped_column(String(90), unique=True)
     pan_vat_number: Mapped[str] = mapped_column(String(9))  # synthetic values only
+    # Registered for VAT (synthetic, M8): receipts then show the 13% VAT included in the price.
+    vat_registered: Mapped[bool] = mapped_column(default=False, server_default="false")
     # District the seller dispatches from; drives the delivery estimate (ADR 0005).
     ships_from_district: Mapped[str | None] = mapped_column(String(40))
     verification_status: Mapped[SellerVerificationStatus] = mapped_column(

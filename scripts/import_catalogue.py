@@ -148,6 +148,8 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
             email=f"{s['seller_id'].lower()}.seller@example.com",
             verified=bool(s.get("verified")),
             ships_from_district=CITY_DISTRICT.get(s.get("ships_from") or s["city"]),
+            # Synthetic: every third seller is VAT-registered, so receipts show both kinds (M8).
+            vat_registered=int(s["seller_id"].lstrip("S")) % 3 == 0,
         )
         for s in sellers
     ]

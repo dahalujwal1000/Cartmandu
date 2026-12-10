@@ -19,6 +19,7 @@ from app.modules.catalog.service import (
     OfferChanges,
     UpdateOffer,
 )
+from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Order, OrderStatus
@@ -35,6 +36,7 @@ from app.modules.sellers.schemas import (
     ListingPage,
     NewListingRequest,
     OfferUpdate,
+    PackingSlip,
     PayoutEntry,
     PhotosRequest,
     ReturnDecision,
@@ -501,4 +503,27 @@ def payouts(session: Session, seller_id: uuid.UUID, *, offset: int) -> SellerPay
         ],
         total=count,
         next_offset=offset + PAYOUT_PAGE_SIZE if offset + PAYOUT_PAGE_SIZE < count else None,
+    )
+
+
+# Cash is still to be collected in these states (afterwards the rider has it, or none is due).
+_COD_UNCOLLECTED = (S.COD_PENDING, S.SHIPPED, S.FAILED_DELIVERY)
+
+
+def packing_slip(session: Session, seller_id: uuid.UUID, order_id: uuid.UUID) -> PackingSlip:
+    order = escrow_service.get_order(session, order_id)
+    if order is None or order.seller_id != seller_id:
+        raise escrow_service.OrderNotFoundError()  # never reveal other sellers' orders
+    shop = users_service.get_seller_summaries(session, [seller_id]).get(seller_id)
+    cod = order.payment_method.value == "cod" and order.status in _COD_UNCOLLECTED
+    return PackingSlip(
+        number=order.number,
+        placed_at=order.created_at,
+        status=order.status.value,
+        payment_method=order.payment_method.value,
+        shop_name=shop.business_name if shop else "",
+        ships_from_district=order.ships_from_district,
+        items=[orders_service.item_response(i) for i in order.items],
+        address=AddressSnapshot.model_validate(order.checkout.address_snapshot),
+        cod_to_collect_paisa=order.total_paisa - order.deposit_paisa if cod else 0,
     )

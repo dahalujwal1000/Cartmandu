@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import type { OrderStatus, SellerOrder } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
@@ -72,6 +73,9 @@ function OrderRow({ order }: { order: SellerOrder }) {
           <> · {t("seller.attempts", { n: formatNumber(order.delivery_attempts, lang) })}</>
         )}
       </p>
+      <Link to={`/seller/orders/${order.id}/slip`} className="text-sm text-brand-700 underline">
+        {t("docs.slipLink")}
+      </Link>
       {order.can_ship && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-100 pt-3">
           <button

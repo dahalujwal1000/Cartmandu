@@ -26,7 +26,7 @@ export function Layout() {
   return (
     <LoginDialogProvider>
       <div className="flex min-h-screen flex-col">
-        <header className="bg-brand-900 text-white">
+        <header className="bg-brand-900 text-white print:hidden">
           {/* Phones: brand and controls on one row, search full width below. */}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-2.5 sm:gap-x-4 sm:py-3">
             <div className="flex items-center gap-6">
