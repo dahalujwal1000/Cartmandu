@@ -22,6 +22,9 @@ export default defineConfig({
     // the port on 127.0.0.1 unless WEB_BIND says otherwise (docker-compose.yml).
     port: 5173,
     headers: BASE_HEADERS,
+    // In the container, file events from the bind-mounted src/ can be missed, and Vite then
+    // serves an old module until restarted. Polling there is cheap and always sees the edit.
+    watch: process.env.VITE_WATCH_POLLING ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       // The browser only talks to /api on the same origin; Vite forwards it to FastAPI.
       "/api": {
