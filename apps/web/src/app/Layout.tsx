@@ -10,6 +10,7 @@ import { CartLink } from "../features/cart/CartLink";
 import { NotificationBell } from "../features/notifications/NotificationBell";
 import { SearchBox } from "../features/search/SearchBox";
 import { Footer } from "./Footer";
+import { useRouteTitle } from "../hooks/usePageTitle";
 
 /** Riders and sellers work in Cartmandu; they do not shop in it, so their header drops the shop. */
 const WORK_ROLES = new Set(["rider", "seller", "admin"]);
@@ -20,6 +21,7 @@ export function Layout() {
   const user = useCurrentUser();
   const working = WORK_ROLES.has(user.data?.role ?? "");
   const home = pathname === "/";
+  useRouteTitle();
   // The home page carries its own large search; the header does not repeat it there.
   const showSearch = !working && !home;
 

@@ -31,6 +31,7 @@ from app.modules.recommendations.router import router as recommendations_router
 from app.modules.reviews.router import router as reviews_router
 from app.modules.search.router import router as search_router
 from app.modules.sellers.router import router as seller_router
+from app.modules.share.router import router as share_router
 from app.modules.shops.router import router as shops_router
 from app.modules.site.router import router as site_router
 from app.modules.wishlist.router import router as wishlist_router
@@ -52,6 +53,7 @@ API_ROUTERS: list[APIRouter] = [
     rider_router,
     seller_router,
     shops_router,
+    share_router,
     questions_router,
     wishlist_router,
     site_router,

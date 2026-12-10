@@ -538,3 +538,15 @@ def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUI
             .distinct()
         )
     )
+
+
+def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
+    """Live products with at least one listing on sale (hidden listings do not count)."""
+    stats = _offer_stats().subquery()
+    rows = session.execute(
+        select(Product.slug, Product.updated_at)
+        .join(stats, stats.c.product_id == Product.id)
+        .where(Product.deleted_at.is_(None), stats.c.offer_count > 0)
+        .order_by(Product.slug)
+    ).all()
+    return [(slug, updated) for slug, updated in rows]

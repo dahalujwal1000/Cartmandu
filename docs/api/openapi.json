@@ -2823,6 +2823,83 @@
         }
       }
     },
+    "/api/v1/share/products/{slug}": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "summary": "A product's link preview page (Open Graph), forwarding to the product page",
+        "operationId": "share_product_api_v1_share_products__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sitemap.xml": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "summary": "Products on sale and categories, for search engines",
+        "operationId": "sitemap_api_v1_sitemap_xml_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/robots.txt": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "summary": "Crawler rules",
+        "operationId": "robots_api_v1_robots_txt_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{slug}/questions": {
       "get": {
         "tags": [

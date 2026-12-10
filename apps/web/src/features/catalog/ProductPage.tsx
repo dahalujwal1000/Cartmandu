@@ -17,11 +17,14 @@ import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ImageCredit, ProductImage } from "./ProductImage";
+import { usePageTitle } from "../../hooks/usePageTitle";
+import { ShareButton } from "./ShareButton";
 
 export function ProductPage() {
   const { slug = "" } = useParams();
   const { t, i18n } = useTranslation();
   const query = useProduct(slug);
+  usePageTitle(query.data?.name_en);
   const [district, setDistrict] = useDeliveryDistrict();
   const offerIds = query.data?.variants.flatMap((v) => v.offers.map((o) => o.id)) ?? [];
   const estimates = useDeliveryEstimates(district, offerIds);
@@ -120,7 +123,10 @@ export function ProductPage() {
               <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
                 {product.name_en}
               </h1>
-              <SaveButton slug={product.slug} name={product.name_en} className="mt-1 shrink-0" />
+              <div className="mt-1 flex shrink-0 items-start gap-2">
+                <ShareButton slug={product.slug} name={product.name_en} />
+                <SaveButton slug={product.slug} name={product.name_en} />
+              </div>
             </div>
             <RatingLine slug={product.slug} />
             {(product.is_local_product || product.lowest_in_30_days) && (
