@@ -2,6 +2,7 @@
 completed order may review it, once; anyone may read published reviews."""
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -26,6 +27,9 @@ from app.modules.reviews.schemas import (
     ReviewOut,
     ReviewPage,
     ReviewSort,
+    SellerReplyOut,
+    SellerReviewOut,
+    SellerReviewPage,
 )
 from app.modules.users import service as users_service
 
@@ -69,8 +73,26 @@ def short_name(full_name: str | None) -> str:
     return f"{parts[0]} {parts[-1][0].upper()}." if len(parts) > 1 else parts[0]
 
 
-def _out(review: Review, names: dict[uuid.UUID, str]) -> ReviewOut:
+def _reply(review: Review, shops: dict[uuid.UUID, str]) -> SellerReplyOut | None:
+    if not review.seller_reply or review.replied_at is None or review.seller_id is None:
+        return None
+    return SellerReplyOut(
+        body=review.seller_reply,
+        replied_at=review.replied_at,
+        shop_name=shops.get(review.seller_id, "The seller"),
+    )
+
+
+def _shops(session: Session, reviews: Sequence[Review]) -> dict[uuid.UUID, str]:
+    ids = list({r.seller_id for r in reviews if r.seller_id and r.seller_reply})
+    return {k: v.business_name for k, v in users_service.get_seller_summaries(session, ids).items()}
+
+
+def _out(
+    review: Review, names: dict[uuid.UUID, str], shops: dict[uuid.UUID, str] | None = None
+) -> ReviewOut:
     return ReviewOut(
+        seller_reply=_reply(review, shops or {}),
         id=review.id,
         rating=review.rating,
         title=review.title or None,
@@ -110,9 +132,10 @@ def list_reviews(
         session, product.id, sort=sort.value, rating=rating, limit=limit, offset=offset
     )
     names = users_service.full_names(session, [r.buyer_id for r in items])
+    shops = _shops(session, items)
     return ReviewPage(
         summary=summary(session, product.id),
-        items=[_out(r, names) for r in items],
+        items=[_out(r, names, shops) for r in items],
         total=total,
         next_offset=offset + limit if offset + limit < total else None,
     )
@@ -319,3 +342,52 @@ def export_for(session: Session, buyer_id: uuid.UUID) -> list[dict[str, object]]
         }
         for r in rows
     ]
+
+
+# --- Seller replies and shop ratings (M5) ----------------------------------------------------
+
+
+class NotYourReviewError(ReviewNotFoundError):
+    pass
+
+
+def seller_rating(session: Session, seller_id: uuid.UUID) -> tuple[int, float | None]:
+    """Published reviews of purchases from this seller: count and average to one decimal."""
+    count, total = repository.seller_totals(session, seller_id)
+    return count, (round(total / count, 1) if count else None)
+
+
+def seller_reviews(
+    session: Session, seller_id: uuid.UUID, *, offset: int, limit: int = 20
+) -> SellerReviewPage:
+    rows, total = repository.for_seller(session, seller_id, limit=limit, offset=offset)
+    names = users_service.full_names(session, list({r.buyer_id for r in rows}))
+    products = catalog_service.product_names(session, list({r.product_id for r in rows}))
+    shops = _shops(session, rows)
+    items = [
+        SellerReviewOut(
+            **_out(r, names, shops).model_dump(),
+            product_slug=products.get(r.product_id, ("", ""))[0],
+            product_name=products.get(r.product_id, ("", ""))[1],
+        )
+        for r in rows
+    ]
+    return SellerReviewPage(
+        items=items, total=total, next_offset=offset + limit if offset + limit < total else None
+    )
+
+
+def reply(session: Session, seller_id: uuid.UUID, review_id: uuid.UUID, body: str) -> ReviewOut:
+    """Write or edit the seller's reply. Another seller's review is "not found"."""
+    review = repository.get(session, review_id, lock=True)
+    if (
+        review is None
+        or review.seller_id != seller_id
+        or review.status is not ReviewStatus.PUBLISHED
+    ):
+        raise NotYourReviewError()
+    review.seller_reply = body
+    review.replied_at = datetime.now(UTC)
+    session.commit()
+    names = users_service.full_names(session, [review.buyer_id])
+    return _out(review, names, _shops(session, [review]))

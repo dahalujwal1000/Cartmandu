@@ -201,3 +201,25 @@ export function useSetPhotos(offerId: string) {
     onSuccess: refresh,
   });
 }
+
+export function useSellerReviews() {
+  return useQuery({
+    queryKey: [...sellerKey, "reviews"],
+    queryFn: () => withSession(() => api.GET("/api/v1/seller/reviews")),
+  });
+}
+
+/** Write or edit the seller's public reply to a review (M5). */
+export function useReply(reviewId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      withSession(() =>
+        api.PUT("/api/v1/seller/reviews/{review_id}/reply", {
+          params: { path: { review_id: reviewId } },
+          body: { body },
+        }),
+      ),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: [...sellerKey, "reviews"] }),
+  });
+}

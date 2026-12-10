@@ -914,6 +914,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reviews of what I sold, newest first */
+    get: operations["list_reviews_api_v1_seller_reviews_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/reviews/{review_id}/reply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Write or edit my public reply to a review of my sale */
+    put: operations["reply_api_v1_seller_reviews__review_id__reply_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/shops/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A seller's public shop page (listings: GET /products?seller=) */
+    get: operations["get_shop_api_v1_shops__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/site/policies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Return window, payment timeout, deposit and delivery rules */
+    get: operations["policies_api_v1_site_policies_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/overview": {
     parameters: {
       query?: never;
@@ -1992,6 +2060,19 @@ export interface components {
       /** Code Resends */
       code_resends: number;
     };
+    /** DeliveryZone */
+    DeliveryZone: {
+      /** Zone */
+      zone: string;
+      /** Extra Days Min */
+      extra_days_min: number;
+      /** Extra Days Max */
+      extra_days_max: number;
+      /** Surcharge Paisa */
+      surcharge_paisa: number;
+      /** Cod Allowed */
+      cod_allowed: boolean;
+    };
     /** DisputeCase */
     DisputeCase: {
       /**
@@ -2716,6 +2797,12 @@ export interface components {
        * Format: uuid
        */
       seller_id: string;
+      /**
+       * Seller Slug
+       * @description The seller's shop page, /shops/{slug}
+       * @default
+       */
+      seller_slug: string;
       /** Seller Name */
       seller_name: string;
       /** Seller Verified */
@@ -3180,6 +3267,24 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
     };
+    /** Policies */
+    Policies: {
+      /** Return Window Days */
+      return_window_days: number;
+      /** Payment Timeout Minutes */
+      payment_timeout_minutes: number;
+      /**
+       * Cod Deposit Percent
+       * @description Of the order, for high-risk COD orders
+       */
+      cod_deposit_percent: number;
+      /** Cod Deposit Min Paisa */
+      cod_deposit_min_paisa: number;
+      /** Platform Commission Percent */
+      platform_commission_percent: number;
+      /** Delivery Zones */
+      delivery_zones: components["schemas"]["DeliveryZone"][];
+    };
     /** PricePoint */
     PricePoint: {
       /**
@@ -3429,6 +3534,11 @@ export interface components {
       business_name?: string | null;
       /** Pan Vat Number */
       pan_vat_number?: string | null;
+    };
+    /** ReplyIn */
+    ReplyIn: {
+      /** Body */
+      body: string;
     };
     /** RestockItem */
     RestockItem: {
@@ -3686,6 +3796,7 @@ export interface components {
        * @enum {string}
        */
       status: "published" | "held" | "hidden";
+      seller_reply?: components["schemas"]["SellerReplyOut"] | null;
     };
     /** ReviewPage */
     ReviewPage: {
@@ -4045,6 +4156,18 @@ export interface components {
       business_name: string;
       verification_status: components["schemas"]["SellerVerificationStatus"];
     };
+    /** SellerReplyOut */
+    SellerReplyOut: {
+      /** Body */
+      body: string;
+      /**
+       * Replied At
+       * Format: date-time
+       */
+      replied_at: string;
+      /** Shop Name */
+      shop_name: string;
+    };
     /** SellerReturn */
     SellerReturn: {
       /**
@@ -4087,6 +4210,62 @@ export interface components {
     SellerReturnList: {
       /** Items */
       items: components["schemas"]["SellerReturn"][];
+    };
+    /** SellerReviewOut */
+    SellerReviewOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Rating */
+      rating: number;
+      /** Title */
+      title: string | null;
+      /** Body */
+      body: string;
+      /**
+       * Author Name
+       * @description First name and initial, e.g. "Maya G."
+       */
+      author_name: string;
+      /**
+       * Verified Purchase
+       * @default true
+       */
+      verified_purchase: boolean;
+      /** Helpful Count */
+      helpful_count: number;
+      /** Photos */
+      photos?: components["schemas"]["ImageResponse"][];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Edited At */
+      edited_at: string | null;
+      /**
+       * Status
+       * @description Lists show published reviews only; the author also sees held (being checked by an admin) and hidden (removed by an admin)
+       * @default published
+       * @enum {string}
+       */
+      status: "published" | "held" | "hidden";
+      seller_reply?: components["schemas"]["SellerReplyOut"] | null;
+      /** Product Slug */
+      product_slug: string;
+      /** Product Name */
+      product_name: string;
+    };
+    /** SellerReviewPage */
+    SellerReviewPage: {
+      /** Items */
+      items: components["schemas"]["SellerReviewOut"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /**
      * SellerVerificationStatus
@@ -4135,6 +4314,42 @@ export interface components {
        * @default 0
        */
       discount_paisa: number;
+    };
+    /** ShopRate */
+    ShopRate: {
+      /**
+       * Value
+       * @description 0 to 1
+       */
+      value: number;
+      /**
+       * Out Of
+       * @description Orders it is computed from
+       */
+      out_of: number;
+    };
+    /** ShopResponse */
+    ShopResponse: {
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+      /** Verified */
+      verified: boolean;
+      /** Member Since */
+      member_since: string | null;
+      /** Ships From District */
+      ships_from_district: string | null;
+      /** Rating Average */
+      rating_average: number | null;
+      /** Rating Count */
+      rating_count: number;
+      /** Orders Completed */
+      orders_completed: number;
+      /** @description Last 90 days, cancelled by the seller or after failed deliveries; null under 10 orders, so small numbers are not shown as rates */
+      cancellation_rate: components["schemas"]["ShopRate"] | null;
+      /** @description Last 90 days, delivered by the promised date; null under 10 deliveries */
+      on_time_rate: components["schemas"]["ShopRate"] | null;
     };
     /** SuggestProduct */
     SuggestProduct: {
@@ -4822,6 +5037,8 @@ export interface operations {
         min_rating?: number | null;
         /** @description Any of these brands (repeat) */
         brand?: string[] | null;
+        /** @description A shop slug: only its products */
+        seller?: string | null;
         sort?: components["schemas"]["ProductSort"];
         cursor?: string | null;
         limit?: number;
@@ -6019,6 +6236,123 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_reviews_api_v1_seller_reviews_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerReviewPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reply_api_v1_seller_reviews__review_id__reply_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_shop_api_v1_shops__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShopResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  policies_api_v1_site_policies_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Policies"];
         };
       };
     };

@@ -3,10 +3,12 @@
 `User` and `UserRole` are re-exported here so other modules can type-annotate with them.
 """
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -67,6 +69,7 @@ class SellerSummary:
     business_name: str
     verified: bool
     ships_from_district: str | None = None
+    slug: str = ""
 
 
 def normalize_email(email: str) -> str:
@@ -116,6 +119,7 @@ def create_user(
     if seller is not None:
         user.seller_profile = SellerProfile(
             business_name=seller.business_name,
+            slug=shop_slug(session, seller.business_name),
             pan_vat_number=seller.pan_vat_number,
             ships_from_district=seller.ships_from_district,
         )
@@ -155,6 +159,7 @@ def create_google_user(
     if seller is not None:
         user.seller_profile = SellerProfile(
             business_name=seller.business_name,
+            slug=shop_slug(session, seller.business_name),
             pan_vat_number=seller.pan_vat_number,
             ships_from_district=seller.ships_from_district,
         )
@@ -241,6 +246,7 @@ def get_seller_summaries(
             business_name=profile.business_name,
             verified=profile.verification_status is SellerVerificationStatus.VERIFIED,
             ships_from_district=profile.ships_from_district,
+            slug=profile.slug,
         )
         for profile in repository.get_seller_profiles(session, user_ids)
     }
@@ -379,3 +385,33 @@ def anonymise(user: User, now: datetime) -> None:
     user.is_active = False
     user.deleted_at = now
     user.token_version += 1
+
+
+def _slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower().replace("'", "")).strip("-")[:80] or "shop"
+
+
+def shop_slug(session: Session, business_name: str) -> str:
+    """A free shop address from the business name: "Hamro Juta Pasal" -> "hamro-juta-pasal",
+    then "-2", "-3" if taken."""
+    base = _slugify(business_name)
+    taken = set(
+        session.scalars(select(SellerProfile.slug).where(SellerProfile.slug.like(f"{base}%")))
+    )
+    # Profiles added in this transaction but not flushed yet.
+    taken |= {
+        o.slug for o in session.new if isinstance(o, SellerProfile) and getattr(o, "slug", None)
+    }
+    if base not in taken:
+        return base
+    n = 2
+    while f"{base}-{n}" in taken:
+        n += 1
+    return f"{base}-{n}"
+
+
+def seller_by_slug(session: Session, slug: str) -> SellerSummary | None:
+    profile = session.scalar(select(SellerProfile).where(SellerProfile.slug == slug))
+    if profile is None or not profile.user.is_active or profile.user.deleted_at is not None:
+        return None
+    return get_seller_summaries(session, [profile.user_id]).get(profile.user_id)

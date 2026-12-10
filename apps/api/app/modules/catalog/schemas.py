@@ -105,6 +105,7 @@ class SuggestResponse(BaseModel):
 class OfferResponse(BaseModel):
     id: uuid.UUID
     seller_id: uuid.UUID
+    seller_slug: str = Field(default="", description="The seller's shop page, /shops/{slug}")
     seller_name: str
     seller_verified: bool
     price_paisa: int

@@ -68,6 +68,8 @@ class SellerProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="RESTRICT"), unique=True
     )
     business_name: Mapped[str] = mapped_column(String(160))
+    # The shop's public address, /shops/{slug} (M5); made from the business name.
+    slug: Mapped[str] = mapped_column(String(90), unique=True)
     pan_vat_number: Mapped[str] = mapped_column(String(9))  # synthetic values only
     # District the seller dispatches from; drives the delivery estimate (ADR 0005).
     ships_from_district: Mapped[str | None] = mapped_column(String(40))

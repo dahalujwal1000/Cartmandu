@@ -296,7 +296,7 @@ function BuyBox({
     <div className="surface flex flex-col gap-4 p-4 sm:p-5">
       <p className="text-sm text-stone-700">
         {t("catalog.bestOfferFrom")}{" "}
-        <span className="font-semibold text-stone-900">{offer.seller_name}</span>
+        <ShopLink offer={offer} className="font-semibold text-stone-900" />
         {offer.seller_verified && (
           <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
         )}
@@ -411,7 +411,7 @@ function OfferRow({
     <li className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
       <div className="space-y-0.5">
         <p className="font-medium">
-          {offer.seller_name}
+          <ShopLink offer={offer} />
           {offer.seller_verified && (
             <span className="ml-2 text-xs font-medium text-stone-500">
               {t("catalog.verifiedSeller")}
@@ -471,5 +471,18 @@ function OfferRow({
         {add.isError && <span className="text-red-700">{t(cartErrorKey(add.error))}</span>}
       </p>
     </li>
+  );
+}
+
+/** The seller's name, linking to their shop page when it has one (M5). */
+function ShopLink({ offer, className = "" }: { offer: Offer; className?: string }) {
+  if (!offer.seller_slug) return <span className={className}>{offer.seller_name}</span>;
+  return (
+    <Link
+      to={`/shops/${offer.seller_slug}`}
+      className={`${className} underline decoration-stone-300 underline-offset-4 hover:text-brand-800 hover:decoration-brand-600`}
+    >
+      {offer.seller_name}
+    </Link>
   );
 }

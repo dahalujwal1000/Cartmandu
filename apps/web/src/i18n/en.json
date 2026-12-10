@@ -727,7 +727,8 @@
       "products": "Products",
       "payouts": "Payouts",
       "restock": "Restock",
-      "returns": "Returns"
+      "returns": "Returns",
+      "reviews": "Reviews"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -1005,6 +1006,16 @@
         "reject": "Reject return",
         "escalate": "Send to Cartmandu"
       }
+    },
+    "reviews": {
+      "title": "Reviews",
+      "intro": "What buyers said about what you sold. You can post one public reply to each review and edit it later; keep it polite, buyers and other shoppers read it.",
+      "none": "No reviews of your sales yet.",
+      "replyLabel": "Your reply",
+      "send": "Post reply",
+      "yourReply": "Your reply",
+      "edit": "Edit reply",
+      "reply": "Reply"
     }
   },
   "admin": {
@@ -1326,7 +1337,8 @@
     "label": "More of Cartmandu",
     "shop": "Shop",
     "account": "Your account",
-    "sell": "Sell on Cartmandu"
+    "sell": "Sell on Cartmandu",
+    "helpLinks": "Help and policies"
   },
   "payment": {
     "return": {
@@ -1431,7 +1443,8 @@
     "heldNote": "Our automatic check has held this review for a person to look at. It is not shown to other shoppers until then.",
     "hiddenNote": "An admin removed this review, so other shoppers do not see it. Editing it sends it to be checked again.",
     "photosLabel": "Photos (optional)",
-    "photoAlt": "Buyer's photo {{number}}"
+    "photoAlt": "Buyer's photo {{number}}",
+    "replyFrom": "Reply from {{shop}}"
   },
   "notifications": {
     "title": "Notifications",
@@ -1525,6 +1538,94 @@
       "failed": "The photo could not be uploaded. Try again.",
       "gone": "A photo was not found. Upload it again.",
       "notYours": "Only the seller who added this product can change its photos."
+    }
+  },
+  "shops": {
+    "notFound": "This shop does not exist or is closed.",
+    "rating": "Rating",
+    "ratingValue": "{{average}} out of 5 ({{count}} reviews)",
+    "noRatings": "No reviews yet",
+    "completed": "Orders delivered",
+    "onTime": "On time, last 90 days",
+    "cancelled": "Cancelled by the shop, last 90 days",
+    "rateValue": "{{rate}} of {{count}}",
+    "tooFew": "Too few orders to tell",
+    "ratesNote": "Rates are shown from 10 orders, so a few orders never look like a pattern. Cancellations made by buyers or unpaid payments do not count against the shop.",
+    "shipsFrom": "Ships from {{district}}",
+    "memberSince": "On Cartmandu since {{date}}",
+    "products": "Products from this shop"
+  },
+  "site": {
+    "studentProject": "Cartmandu is a final-year student project. No real money changes hands, payments run in sandbox or demo mode, and the people and orders in it are synthetic.",
+    "unavailable": "This page could not load its figures. Try again in a moment.",
+    "help": {
+      "title": "Help",
+      "buyingTitle": "Buying",
+      "buying": "Search in English, Nepali or Romanized words (juta, जुत्ता). Each product can have several sellers; the product page shows the lowest landed price, delivery days and whether cash on delivery is possible for your district. You can check out as a guest.",
+      "codTitle": "Cash on delivery and the delivery code",
+      "cod": "With cash on delivery you pay the rider at your door. You get a delivery code when the rider sets out; give it only when you have the parcel. Some orders need a small deposit first.",
+      "paymentTitle": "Paying online",
+      "payment": "eSewa and Khalti run in their test environments. An order that is not paid within {{minutes}} minutes is cancelled and its stock released. Your money is held by Cartmandu and released to the seller only after delivery.",
+      "returnsTitle": "Returns and problems",
+      "returns": "You can return a delivered order or report a problem for {{days}} days.",
+      "deliveryTitle": "Delivery areas",
+      "delivery": "The seller's own delivery days and fee apply in their area. Further away adds days and a fee:"
+    },
+    "zone": {
+      "name": "Area",
+      "days": "Extra days",
+      "fee": "Extra fee",
+      "cod": "Cash on delivery",
+      "local": "Same district or Kathmandu valley",
+      "city": "Another city",
+      "hill": "Hill district",
+      "remote": "Remote district",
+      "none": "None",
+      "plusDays_one": "+{{count}} day",
+      "plusDays_other": "+{{count}} days",
+      "plusRange": "+{{min}} to {{max}} days",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "returns": {
+      "title": "Returns policy",
+      "window": "You can ask to return a delivered order for {{days}} days after delivery, from the order page.",
+      "reasonsTitle": "Reasons",
+      "reasons": "It arrived damaged, it is the wrong item, it is not as described, items are missing, or something else you describe. Change-of-mind returns are not accepted.",
+      "howTitle": "How it works",
+      "how": "The seller arranges collection with you. When the item is back with them, they refund it. If they disagree, they can reject with a reason or send it to Cartmandu, and an admin decides.",
+      "moneyTitle": "Your money",
+      "money": "Online payments and cash-on-delivery deposits go back the way they came. Cash you paid at the door is returned in cash when the item is collected.",
+      "problemTitle": "Problems",
+      "problem": "For something a return cannot fix, report a problem from the order page within {{days}} days; it goes straight to Cartmandu.",
+      "deposit": "High-risk cash-on-delivery orders need a deposit of {{percent}}% of the order (at least {{min}}), refunded with the order if it is refunded."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "By using Cartmandu you agree to these terms. Cartmandu is a marketplace: sellers sell their own products; Cartmandu holds the payment until delivery.",
+      "escrowTitle": "Escrow",
+      "escrow": "Every payment is held in escrow. It is released to the seller when the buyer confirms delivery with the delivery code, and refunded if the order is cancelled, returned or a dispute is settled for the buyer.",
+      "sellersTitle": "Sellers",
+      "sellers": "Only verified businesses can sell. Cartmandu keeps a commission of {{percent}}% of each delivered order. Sellers must describe products honestly and ship within the days they state.",
+      "reviewsTitle": "Reviews",
+      "reviews": "Only buyers who received a product can review it. Reviews that look fake are held for an admin to check.",
+      "moneyTitle": "Money",
+      "money": "This is a student project: payments run in sandbox or demo mode and no real money is taken or paid out."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "what": "We keep what is needed to deliver and support your orders: your name, email or phone, delivery addresses, orders, reviews and notifications.",
+      "whoTitle": "Who sees it",
+      "who": "Sellers and riders see your name, phone and address only on orders they handle. Reviews show your first name and initial. Admins see what they need to settle disputes and verify sellers.",
+      "rightsTitle": "Your choices",
+      "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
+      "cookiesTitle": "Cookies",
+      "cookies": "Cartmandu uses cookies only to keep you signed in, protect forms and remember a guest cart. There is no advertising or tracking."
+    },
+    "contact": {
+      "title": "Contact",
+      "body": "Cartmandu is a student project and has no support team. For a problem with an order, use \"Report a problem\" on the order page: it reaches the admins who settle disputes.",
+      "orders": "Sellers can reach Cartmandu by sending a return to Cartmandu from their Returns tab."
     }
   }
 }

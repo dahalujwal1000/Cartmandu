@@ -77,6 +77,9 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Up to 3 photos the buyer uploaded (ADR 0023); shown and held together with the review.
     photos: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # The seller's one public answer (M5), editable; only the review's seller_id may write it.
+    seller_reply: Mapped[str | None] = mapped_column(Text)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ReviewVote(UUIDPrimaryKeyMixin, Base):

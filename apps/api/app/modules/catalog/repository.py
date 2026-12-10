@@ -154,6 +154,7 @@ class ProductFilters:
     max_price: int | None = None
     min_rating: int | None = None
     brands: Sequence[str] = ()
+    seller_id: uuid.UUID | None = None  # products this seller has on sale (shop page)
 
 
 def _filtered(
@@ -174,6 +175,17 @@ def _filtered(
         # average >= min_rating, without a division: sum >= min_rating * count
         query = query.where(
             Product.rating_count > 0, Product.rating_sum >= f.min_rating * Product.rating_count
+        )
+    if f.seller_id is not None:
+        query = query.where(
+            select(Offer.id)
+            .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+            .where(
+                ProductVariant.product_id == Product.id,
+                Offer.seller_id == f.seller_id,
+                Offer.is_active.is_(True),
+            )
+            .exists()
         )
     if with_brands and f.brands:
         query = query.where(func.lower(Product.brand).in_([b.lower() for b in f.brands]))

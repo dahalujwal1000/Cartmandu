@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -888,3 +888,49 @@ def scrub_buyer_addresses(session: Session, buyer_id: uuid.UUID, name: str) -> i
             **{k: old[k] for k in ("province", "district", "municipality") if k in old},
         }
     return len(checkouts)
+
+
+# --- Shop pages (M5) -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TrackRecord:
+    completed_total: int  # all time
+    orders_90d: int  # placed in the window, not cancelled by the buyer or an unpaid payment
+    seller_cancelled_90d: int  # cancelled by the seller, an admin, or after failed deliveries
+    completed_90d: int
+    on_time_90d: int  # delivered by the promised latest date (Kathmandu time)
+
+
+def seller_track_record(session: Session, seller_id: uuid.UUID, *, now: datetime) -> TrackRecord:
+    since = now - timedelta(days=90)
+    mine = Order.seller_id == seller_id
+    completed_total = session.scalar(
+        select(func.count()).select_from(Order).where(mine, Order.status == OrderStatus.COMPLETED)
+    )
+    buyer_or_unpaid = (
+        select(OrderEvent.order_id)
+        .where(
+            OrderEvent.to_status == OrderStatus.CANCELLED,
+            or_(OrderEvent.actor_role == ActorRole.BUYER, OrderEvent.transition == "T6"),
+        )
+        .scalar_subquery()
+    )
+    window = and_(mine, Order.created_at >= since, Order.id.not_in(buyer_or_unpaid))
+    orders_90d = session.scalar(select(func.count()).select_from(Order).where(window))
+    cancelled = session.scalar(
+        select(func.count()).select_from(Order).where(window, Order.status == OrderStatus.CANCELLED)
+    )
+    done = and_(window, Order.completed_at.is_not(None))
+    completed_90d = session.scalar(select(func.count()).select_from(Order).where(done))
+    local_day = func.date(func.timezone("Asia/Kathmandu", Order.completed_at))
+    on_time = session.scalar(
+        select(func.count()).select_from(Order).where(done, local_day <= Order.latest_date)
+    )
+    return TrackRecord(
+        completed_total=int(completed_total or 0),
+        orders_90d=int(orders_90d or 0),
+        seller_cancelled_90d=int(cancelled or 0),
+        completed_90d=int(completed_90d or 0),
+        on_time_90d=int(on_time or 0),
+    )
