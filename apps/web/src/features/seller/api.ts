@@ -158,3 +158,31 @@ export function usePayouts() {
     getNextPageParam: (last) => last.next_offset ?? undefined,
   });
 }
+
+export function useSellerReturns() {
+  return useQuery({
+    queryKey: [...sellerKey, "returns"],
+    queryFn: () => withSession(() => api.GET("/api/v1/seller/returns")),
+  });
+}
+
+/** Refund once the item is back, reject (note needed) or send to Cartmandu (ADR 0022). */
+export function useDecideReturn(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { decision: "refund" | "reject" | "escalate"; note: string | null }) => {
+      const key = crypto.randomUUID();
+      return withSession(() =>
+        api.POST("/api/v1/seller/returns/{order_id}/decision", {
+          params: { path: { order_id: orderId }, header: { "Idempotency-Key": key } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...sellerKey, "returns"] });
+      void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
+      void queryClient.invalidateQueries({ queryKey: dashboardKey });
+    },
+  });
+}

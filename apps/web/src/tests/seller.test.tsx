@@ -538,3 +538,93 @@ describe("restock", () => {
     ).toHaveAttribute("href", "/seller/restock");
   });
 });
+
+const RETURN_REQUEST = {
+  id: "r1",
+  number: "CM-001050-1",
+  placed_at: "2026-12-01T05:00:00Z",
+  status: "RETURN_REQUESTED",
+  payment_method: "cod",
+  total_paisa: 210000,
+  deliver_to_district: "Lalitpur",
+  items: [
+    {
+      id: "oi1",
+      product_slug: "kettle",
+      name_en: "Electric Kettle",
+      name_ne: null,
+      image: null,
+      variant_attributes: {},
+      unit_price_paisa: 200000,
+      quantity: 1,
+      line_total_paisa: 200000,
+    },
+  ],
+  can_ship: false,
+  delivery_attempts: 1,
+  requested_at: "2026-12-09T05:00:00Z",
+  issue: {
+    kind: "return",
+    reason: "damaged",
+    details: "Cracked lid",
+    created_at: "2026-12-09T05:00:00Z",
+  },
+};
+
+describe("seller returns", () => {
+  it("lists return requests and refunds once the item is back", async () => {
+    let waiting = [RETURN_REQUEST];
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/returns": () => json({ items: waiting }),
+      "POST /api/v1/seller/returns/r1/decision": () => {
+        waiting = [];
+        return json({ ...RETURN_REQUEST, status: "REFUNDED" });
+      },
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/returns");
+    expect(await screen.findByText("Cracked lid")).toBeVisible();
+    expect(screen.getByText("It arrived damaged")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Item received, refund" }));
+    expect(screen.getByText(/Do this only when the item is back with you/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Yes, refund" }));
+
+    expect(await screen.findByText("No return requests right now.")).toBeVisible();
+    const post = requests.find((r) => r.url.endsWith("/decision"))!;
+    expect(await post.json()).toEqual({ decision: "refund", note: null });
+    expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("asks for a note before rejecting", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/returns": () => json({ items: [RETURN_REQUEST] }),
+      "POST /api/v1/seller/returns/r1/decision": () =>
+        json({ ...RETURN_REQUEST, status: "COMPLETED" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/returns");
+    await user.click(await screen.findByRole("button", { name: "Reject" }));
+    await user.click(screen.getByRole("button", { name: "Reject return" }));
+    expect(requests.some((r) => r.url.endsWith("/decision"))).toBe(false);
+
+    await user.type(screen.getByLabelText("Reason (the buyer sees this)"), "Lid was fine");
+    await user.click(screen.getByRole("button", { name: "Reject return" }));
+    await waitFor(() => expect(requests.some((r) => r.url.endsWith("/decision"))).toBe(true));
+    const post = requests.find((r) => r.url.endsWith("/decision"))!;
+    expect(await post.json()).toEqual({ decision: "reject", note: "Lid was fine" });
+  });
+
+  it("has a Returns tab in the seller panel", async () => {
+    mockApi({ ...signedIn(), "GET /api/v1/seller/returns": () => json({ items: [] }) });
+
+    renderApp("/seller/returns");
+    expect(await screen.findByRole("link", { name: "Returns" })).toHaveAttribute(
+      "href",
+      "/seller/returns",
+    );
+  });
+});

@@ -13,6 +13,11 @@ export function AdminOverviewPage() {
     ? [
         { to: "/admin/disputes", label: "admin.overview.disputes", count: overview.data.disputes },
         {
+          to: "/admin/returns",
+          label: "admin.overview.returns",
+          count: overview.data.returns_waiting ?? 0,
+        },
+        {
           to: "/admin/flagged",
           label: "admin.overview.flagged",
           count: overview.data.flagged_orders,

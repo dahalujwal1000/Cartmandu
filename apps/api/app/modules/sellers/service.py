@@ -35,12 +35,15 @@ from app.modules.sellers.schemas import (
     NewListingRequest,
     OfferUpdate,
     PayoutEntry,
+    ReturnDecision,
     SalesPoint,
     SellerDashboard,
     SellerListing,
     SellerOrder,
     SellerOrderList,
     SellerPayouts,
+    SellerReturn,
+    SellerReturnList,
     TopProduct,
 )
 from app.modules.users import service as users_service
@@ -76,6 +79,49 @@ def _view(session: Session, order: Order) -> SellerOrder:
 def list_orders(session: Session, seller_id: uuid.UUID, *, limit: int = 50) -> SellerOrderList:
     orders = escrow_service.list_orders(session, seller_id=seller_id, limit=limit)
     return SellerOrderList(items=[_view(session, o) for o in orders])
+
+
+def list_returns(session: Session, seller_id: uuid.UUID, *, limit: int = 50) -> SellerReturnList:
+    """Return requests on my orders, longest waiting first (ADR 0022)."""
+    orders, _ = escrow_service.return_requests(session, seller_id=seller_id, limit=limit, offset=0)
+    ids = [o.id for o in orders]
+    issues = orders_service.issues_for(session, ids)
+    asked = escrow_service.latest_events_into(session, ids, OrderStatus.RETURN_REQUESTED)
+    items = []
+    for order in orders:
+        returns = [i for i in issues.get(order.id, []) if i.kind.value == "return"]
+        items.append(
+            SellerReturn(
+                **_view(session, order).model_dump(),
+                requested_at=asked[order.id].created_at if order.id in asked else order.updated_at,
+                issue=orders_service.issue_response(returns[0]) if returns else None,
+            )
+        )
+    return SellerReturnList(items=items)
+
+
+def decide_return(
+    session: Session,
+    seller_id: uuid.UUID,
+    order_id: uuid.UUID,
+    body: ReturnDecision,
+    *,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> SellerOrder:
+    order = escrow_service.get_order(session, order_id)
+    if order is None or order.seller_id != seller_id:
+        raise escrow_service.OrderNotFoundError()  # never reveal other sellers' orders
+    order = orders_service.decide_return(
+        session,
+        order_id,
+        body.decision,
+        actor=Actor(ActorRole.SELLER, seller_id),
+        reason=body.note,
+        idempotency_key=f"seller-return:{order_id}:{idempotency_key}",
+        request_id=request_id,
+    )
+    return _view(session, order)
 
 
 def ship(

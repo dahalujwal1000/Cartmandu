@@ -1331,6 +1331,134 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/return": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Ask to return a delivered order (within the return window)",
+        "operationId": "request_return_api_v1_orders__order_id__return_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/problem": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Report a problem with a delivered order: Cartmandu decides",
+        "operationId": "report_problem_api_v1_orders__order_id__problem_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/{payment_id}/confirm": {
       "post": {
         "tags": [
@@ -1694,6 +1822,91 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Return requests on my orders, oldest first",
+        "operationId": "list_returns_api_v1_seller_returns_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReturnList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns/{order_id}/decision": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Refund once the item is back, reject (with a note) or send to Cartmandu",
+        "operationId": "decide_return_api_v1_seller_returns__order_id__decision_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnDecision"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2164,6 +2377,115 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerDecisionResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/returns": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Returns sellers have not decided, oldest first",
+        "operationId": "list_returns_api_v1_admin_returns_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/returns/{order_id}/decide": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Refund a return or reject it (with a reason)",
+        "operationId": "decide_return_api_v1_admin_returns__order_id__decide_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnResolution"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResult"
                 }
               }
             }
@@ -3728,6 +4050,11 @@
           "held_reviews": {
             "type": "integer",
             "title": "Held Reviews",
+            "default": 0
+          },
+          "returns_waiting": {
+            "type": "integer",
+            "title": "Returns Waiting",
             "default": 0
           }
         },
@@ -5684,6 +6011,70 @@
         ],
         "title": "ImportRow"
       },
+      "IssueKind": {
+        "type": "string",
+        "enum": [
+          "return",
+          "problem"
+        ],
+        "title": "IssueKind"
+      },
+      "IssueReason": {
+        "type": "string",
+        "enum": [
+          "damaged",
+          "wrong_item",
+          "not_as_described",
+          "missing_items",
+          "other"
+        ],
+        "title": "IssueReason"
+      },
+      "IssueRequest": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/IssueReason"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Details",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "IssueRequest"
+      },
+      "IssueResponse": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/IssueKind"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueReason"
+          },
+          "details": {
+            "type": "string",
+            "title": "Details"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason",
+          "details",
+          "created_at"
+        ],
+        "title": "IssueResponse"
+      },
       "ListingCounts": {
         "properties": {
           "all": {
@@ -6520,6 +6911,42 @@
               }
             ],
             "description": "Money going back through eSewa or Khalti, if any"
+          },
+          "can_return": {
+            "type": "boolean",
+            "title": "Can Return",
+            "default": false
+          },
+          "can_report": {
+            "type": "boolean",
+            "title": "Can Report",
+            "default": false
+          },
+          "return_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Until",
+            "description": "Last moment to return or report a problem; null outside it"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueResponse"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "cash_refund_paisa": {
+            "type": "integer",
+            "title": "Cash Refund Paisa",
+            "description": "Cash-on-delivery money handed back in cash when the item is collected",
+            "default": 0
           }
         },
         "type": "object",
@@ -8009,6 +8436,228 @@
         ],
         "title": "RestockPage"
       },
+      "ReturnCase": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "deposit_paisa": {
+            "type": "integer",
+            "title": "Deposit Paisa"
+          },
+          "held_paisa": {
+            "type": "integer",
+            "title": "Held Paisa",
+            "description": "Money Cartmandu holds for this order now"
+          },
+          "cash_at_door_paisa": {
+            "type": "integer",
+            "title": "Cash At Door Paisa",
+            "description": "Cash the rider was to collect, not yet recorded (COD orders not completed)"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "deliver_to_district": {
+            "type": "string",
+            "title": "Deliver To District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "When the order entered its current status"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "The reason recorded with that change"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refund_to_buyer_paisa": {
+            "type": "integer",
+            "title": "Refund To Buyer Paisa",
+            "description": "What a refund gives back to the buyer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "total_paisa",
+          "deposit_paisa",
+          "held_paisa",
+          "cash_at_door_paisa",
+          "seller_name",
+          "buyer_name",
+          "deliver_to_district",
+          "items",
+          "since",
+          "why",
+          "delivery",
+          "issue",
+          "refund_to_buyer_paisa"
+        ],
+        "title": "ReturnCase"
+      },
+      "ReturnDecision": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "refund",
+              "reject",
+              "escalate"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Required to reject or escalate: the buyer sees it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReturnDecision"
+      },
+      "ReturnPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnCase"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "ReturnPage"
+      },
+      "ReturnResolution": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "refund",
+              "reject"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Required to reject: the buyer sees it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "ReturnResolution"
+      },
       "ReviewChanges": {
         "properties": {
           "rating": {
@@ -9091,6 +9740,103 @@
           "verification_status"
         ],
         "title": "SellerProfileResponse"
+      },
+      "SellerReturn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa",
+            "description": "Items plus delivery: what the seller is paid on. A coupon is Cartmandu's cost"
+          },
+          "deliver_to_district": {
+            "type": "string",
+            "title": "Deliver To District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_ship": {
+            "type": "boolean",
+            "title": "Can Ship"
+          },
+          "delivery_attempts": {
+            "type": "integer",
+            "title": "Delivery Attempts"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "total_paisa",
+          "deliver_to_district",
+          "items",
+          "can_ship",
+          "delivery_attempts",
+          "requested_at",
+          "issue"
+        ],
+        "title": "SellerReturn"
+      },
+      "SellerReturnList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SellerReturn"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SellerReturnList"
       },
       "SellerVerificationStatus": {
         "type": "string",

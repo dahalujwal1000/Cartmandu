@@ -105,3 +105,31 @@ export function goToPayment(redirect: PaymentRedirect): void {
   document.body.append(form);
   form.submit();
 }
+
+export type IssueKind = "return" | "problem";
+export type IssueReason = "damaged" | "wrong_item" | "not_as_described" | "missing_items" | "other";
+
+/** Return a delivered order, or report a problem with it (ADR 0022). */
+export function useOpenIssue(orderId: string, kind: IssueKind) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { reason: IssueReason; details: string }) => {
+      // A fresh key per attempt; the server treats a repeat of one key as the same request.
+      const key = crypto.randomUUID();
+      const path =
+        kind === "return"
+          ? "/api/v1/orders/{order_id}/return"
+          : "/api/v1/orders/{order_id}/problem";
+      return withSession<OrderDetail>(() =>
+        api.POST(path, {
+          params: { path: { order_id: orderId }, header: { "Idempotency-Key": key } },
+          body,
+        }),
+      );
+    },
+    onSuccess: (order) => {
+      queryClient.setQueryData([...ordersKey, "detail", orderId], order);
+      void queryClient.invalidateQueries({ queryKey: [...ordersKey, "list"] });
+    },
+  });
+}

@@ -53,6 +53,9 @@ GUEST_ROUTES = {
     ("GET", "/api/v1/orders"),
     ("GET", "/api/v1/orders/{order_id}"),
     ("POST", "/api/v1/orders/{order_id}/cancel"),
+    # A guest returns or reports a problem from the device they ordered on (ADR 0022).
+    ("POST", "/api/v1/orders/{order_id}/return"),
+    ("POST", "/api/v1/orders/{order_id}/problem"),
     ("POST", "/api/v1/payments/{payment_id}/confirm"),
     ("GET", "/api/v1/recommendations"),
 }

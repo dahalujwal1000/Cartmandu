@@ -33,6 +33,8 @@ from app.modules.admin.schemas import (
     HeldReviewPage,
     ModelMetrics,
     ModelsOverview,
+    ReturnCase,
+    ReturnPage,
     ReviewDecisionResult,
     ReviewFlag,
     SellerApplication,
@@ -122,6 +124,7 @@ def overview(session: Session) -> AdminOverview:
         disputes=disputes,
         flagged_orders=flagged,
         held_reviews=reviews_service.held_count(session),
+        returns_waiting=escrow_service.open_return_count(session),
     )
 
 
@@ -263,6 +266,70 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
         )
         rows.append((case, order, event))
     return rows
+
+
+def list_returns(session: Session, *, offset: int = 0) -> ReturnPage:
+    """Return requests every seller still has to decide, longest waiting first (ADR 0022)."""
+    orders, total = escrow_service.return_requests(session, limit=PAGE_SIZE, offset=offset)
+    issues = orders_service.issues_for(session, [o.id for o in orders])
+    items = []
+    for case, order, _event in _cases(session, orders):
+        returns = [i for i in issues.get(order.id, []) if i.kind.value == "return"]
+        bal = escrow_service.balances(session, order.id)
+        items.append(
+            ReturnCase(
+                **case.model_dump(),
+                issue=orders_service.issue_response(returns[0]) if returns else None,
+                refund_to_buyer_paisa=bal[escrow_service.LedgerAccount.SELLER]
+                + bal[escrow_service.LedgerAccount.PLATFORM]
+                + bal[escrow_service.LedgerAccount.ESCROW],
+            )
+        )
+    return ReturnPage(items=items, total=total, next_offset=_next(offset, len(items), total))
+
+
+def decide_return(
+    session: Session,
+    admin_id: uuid.UUID,
+    order_id: uuid.UUID,
+    outcome: Literal["refund", "reject"],
+    *,
+    reason: str | None,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> DecisionResult:
+    """Refund a return (T21) or reject it (T22) when the seller has not decided."""
+    key = f"return:{order_id}:{idempotency_key}"
+    done = _decided(session, key)
+    if done is not None:
+        return done
+    order = orders_service.decide_return(
+        session,
+        order_id,
+        outcome,
+        actor=_admin(admin_id),
+        reason=reason,
+        idempotency_key=key,
+        request_id=request_id,
+        commit=False,
+    )
+    action = "return_refunded" if outcome == "refund" else "return_rejected"
+    _record(
+        session,
+        admin_id,
+        action,
+        "order",
+        order.id,
+        {"reason": reason},
+        request_id=request_id,
+        key=key,
+    )
+    session.commit()
+    session.refresh(order)
+    orders_service.send_refund(session, order)
+    return DecisionResult(
+        order_id=order.id, number=order.number, status=order.status.value, action=action
+    )
 
 
 def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:

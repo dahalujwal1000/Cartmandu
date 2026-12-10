@@ -24,6 +24,8 @@ from app.modules.admin.schemas import (
     FlaggedPage,
     HeldReviewPage,
     ModelsOverview,
+    ReturnPage,
+    ReturnResolution,
     ReviewDecisionIn,
     ReviewDecisionResult,
     SellerDecision,
@@ -76,6 +78,37 @@ def decide_seller(
         seller_id,
         body.decision,
         reason=body.reason,
+        request_id=request.state.request_id,
+    )
+
+
+@router.get(
+    "/returns", dependencies=LIMITED, summary="Returns sellers have not decided, oldest first"
+)
+def list_returns(admin: Admin, session: DbSession, offset: Offset = 0) -> ReturnPage:
+    return service.list_returns(session, offset=offset)
+
+
+@router.post(
+    "/returns/{order_id}/decide",
+    dependencies=LIMITED,
+    summary="Refund a return or reject it (with a reason)",
+)
+def decide_return(
+    order_id: uuid.UUID,
+    body: ReturnResolution,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+) -> DecisionResult:
+    return service.decide_return(
+        session,
+        admin.id,
+        order_id,
+        body.outcome,
+        reason=body.reason,
+        idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
 

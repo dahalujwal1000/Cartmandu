@@ -329,6 +329,99 @@ describe("orders", () => {
   });
 });
 
+const DELIVERED = {
+  ...DETAIL,
+  status: "COMPLETED",
+  can_cancel: false,
+  can_return: true,
+  can_report: true,
+  return_until: "2026-12-16T10:00:00Z",
+  issues: [],
+  cash_refund_paisa: 0,
+};
+
+describe("after delivery", () => {
+  it("lets the buyer return a delivered order within the window", async () => {
+    const { requests } = signedIn({
+      "GET /api/v1/orders/ord1": () => json(DELIVERED),
+      "POST /api/v1/orders/ord1/return": () =>
+        json({
+          ...DELIVERED,
+          status: "RETURN_REQUESTED",
+          can_return: false,
+          can_report: false,
+          return_until: null,
+          issues: [
+            {
+              kind: "return",
+              reason: "damaged",
+              details: "Cracked lid",
+              created_at: "2026-12-10T10:00:00Z",
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/orders/ord1");
+    expect(await screen.findByText(/You can return or report a problem until/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Return this order" }));
+    await user.click(screen.getByRole("radio", { name: "It arrived damaged" }));
+    await user.type(screen.getByLabelText("Tell the seller more"), "Cracked lid");
+    await user.click(screen.getByRole("button", { name: "Request return" }));
+
+    expect(await screen.findByText(/Return requested\./)).toBeVisible();
+    const post = requests.find((r) => r.url.endsWith("/return"))!;
+    expect(await post.json()).toEqual({ reason: "damaged", details: "Cracked lid" });
+    expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(screen.queryByRole("button", { name: "Report a problem" })).not.toBeInTheDocument();
+  });
+
+  it("hides return and report once the window has closed", async () => {
+    signedIn({
+      "GET /api/v1/orders/ord1": () =>
+        json({ ...DELIVERED, can_return: false, can_report: false, return_until: null }),
+    });
+
+    renderApp("/orders/ord1");
+    await screen.findByRole("heading", { name: /CM-001001-1/ });
+    expect(screen.queryByRole("button", { name: "Return this order" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/You can return/)).not.toBeInTheDocument();
+  });
+
+  it("asks for details when the reason is something else", async () => {
+    const { requests } = signedIn({ "GET /api/v1/orders/ord1": () => json(DELIVERED) });
+    const user = userEvent.setup();
+
+    renderApp("/orders/ord1");
+    await user.click(await screen.findByRole("button", { name: "Report a problem" }));
+    await user.click(screen.getByRole("radio", { name: "Something else" }));
+    await user.click(screen.getByRole("button", { name: "Send to Cartmandu" }));
+
+    expect(await screen.findByText("Describe the problem in a few words.")).toBeVisible();
+    expect(requests.some((r) => r.url.endsWith("/problem"))).toBe(false);
+  });
+
+  it("tells a cash-on-delivery buyer how the cash comes back", async () => {
+    signedIn({
+      "GET /api/v1/orders/ord1": () =>
+        json({
+          ...DELIVERED,
+          status: "REFUNDED",
+          can_return: false,
+          can_report: false,
+          return_until: null,
+          cash_refund_paisa: 150000,
+        }),
+    });
+
+    renderApp("/orders/ord1");
+    expect(
+      await screen.findByText(/is returned in cash when the item is collected/),
+    ).toHaveTextContent("1,500");
+  });
+});
+
 describe("high-risk cash on delivery", () => {
   it("asks for a deposit and sends the chosen gateway", async () => {
     const highRisk = {

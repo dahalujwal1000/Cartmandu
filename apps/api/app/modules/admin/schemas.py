@@ -7,7 +7,7 @@ from typing import Any, Literal, Self
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 from app.modules.checkout import service as checkout_service
-from app.modules.orders.schemas import OrderItemResponse
+from app.modules.orders.schemas import IssueResponse, OrderItemResponse
 from app.modules.reviews import service as reviews_service
 
 VerificationStatus = Literal["pending", "verified", "rejected"]
@@ -29,6 +29,7 @@ class AdminOverview(BaseModel):
     disputes: int
     flagged_orders: int
     held_reviews: int = 0
+    returns_waiting: int = 0
 
 
 # --- Sellers ---------------------------------------------------------------------------------
@@ -128,6 +129,17 @@ class DisputePage(BaseModel):
     next_offset: int | None
 
 
+class ReturnCase(CaseOrder):
+    issue: IssueResponse | None
+    refund_to_buyer_paisa: int = Field(description="What a refund gives back to the buyer")
+
+
+class ReturnPage(BaseModel):
+    items: list[ReturnCase]
+    total: int
+    next_offset: int | None
+
+
 class FlaggedOrder(CaseOrder):
     flags: list[ReviewFlag]
     risk_level: str | None
@@ -160,6 +172,13 @@ class DisputeResolution(_Reasoned):
     cash_collected: bool = Field(
         default=False,
         description="Release of a COD order disputed at the door: the rider has the cash",
+    )
+
+
+class ReturnResolution(BaseModel):
+    outcome: Literal["refund", "reject"]
+    reason: str | None = Field(
+        default=None, max_length=REASON_MAX, description="Required to reject: the buyer sees it"
     )
 
 

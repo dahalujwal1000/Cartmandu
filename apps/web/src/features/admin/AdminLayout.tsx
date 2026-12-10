@@ -18,6 +18,12 @@ export function AdminLayout() {
     },
     { to: "/admin/disputes", label: "admin.tabs.disputes", end: false, count: overview?.disputes },
     {
+      to: "/admin/returns",
+      label: "admin.tabs.returns",
+      end: false,
+      count: overview?.returns_waiting,
+    },
+    {
       to: "/admin/flagged",
       label: "admin.tabs.flagged",
       end: false,

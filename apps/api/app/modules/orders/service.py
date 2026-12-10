@@ -1,10 +1,15 @@
 """Buyer-facing order views and cancelling. State changes are delegated to escrow.service."""
 
 import uuid
+from collections import defaultdict
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
+from app.core.errors import ConflictError
 from app.modules.cart import service as cart_service
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot
@@ -16,14 +21,19 @@ from app.modules.escrow.service import (
     Order,
     OrderItem,
     OrderStatus,
+    PaymentMethod,
 )
+from app.modules.orders.models import IssueKind, OrderIssue
 from app.modules.orders.schemas import (
+    IssueRequest,
+    IssueResponse,
     OrderDetail,
     OrderEventResponse,
     OrderItemResponse,
     OrderList,
     OrderSummary,
     RefundResponse,
+    ReturnOutcome,
 )
 from app.modules.payments import service as payments_service
 from app.modules.users import service as users_service
@@ -126,6 +136,164 @@ def can_cancel(order: Order) -> bool:
     return order.status in (*_CANCEL_TARGET, S.COD_PENDING)
 
 
+# --- After delivery: returns and problem reports (ADR 0022) --------------------------------------
+
+
+class IssueExistsError(ConflictError):
+    code = "issue_exists"
+    title = "You have already sent this for this order"
+
+
+_ISSUE_TARGET = {IssueKind.RETURN: S.RETURN_REQUESTED, IssueKind.PROBLEM: S.DISPUTED}
+
+
+def request_return(
+    session: Session,
+    shopper: cart_service.Shopper,
+    order_id: uuid.UUID,
+    data: IssueRequest,
+    *,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> OrderDetail:
+    """T19: the seller arranges collection and decides once the item is back."""
+    return _open_issue(
+        session, shopper, order_id, IssueKind.RETURN, data, idempotency_key, request_id
+    )
+
+
+def report_problem(
+    session: Session,
+    shopper: cart_service.Shopper,
+    order_id: uuid.UUID,
+    data: IssueRequest,
+    *,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> OrderDetail:
+    """T20: straight to an admin dispute."""
+    return _open_issue(
+        session, shopper, order_id, IssueKind.PROBLEM, data, idempotency_key, request_id
+    )
+
+
+def _open_issue(
+    session: Session,
+    shopper: cart_service.Shopper,
+    order_id: uuid.UUID,
+    kind: IssueKind,
+    data: IssueRequest,
+    idempotency_key: str,
+    request_id: str | None,
+) -> OrderDetail:
+    order = _owned_order(session, shopper, order_id)
+    target = _ISSUE_TARGET[kind]
+    if _issue(session, order.id, kind) is not None:
+        if order.status is target:
+            return detail(session, order)  # the same request again: nothing new
+        raise IssueExistsError()
+    escrow_service.transition(
+        session,
+        order.id,
+        target,
+        actor=escrow_service.Actor(ActorRole.BUYER, order.buyer_id),
+        idempotency_key=f"buyer-{kind.value}:{idempotency_key}",
+        reason=data.reason.value,
+        request_id=request_id,
+        commit=False,
+    )
+    session.add(OrderIssue(order_id=order.id, kind=kind, reason=data.reason, details=data.details))
+    session.commit()
+    session.refresh(order)
+    return detail(session, order)
+
+
+def _issue(session: Session, order_id: uuid.UUID, kind: IssueKind) -> OrderIssue | None:
+    return session.scalar(
+        select(OrderIssue).where(OrderIssue.order_id == order_id, OrderIssue.kind == kind)
+    )
+
+
+def issues_for(
+    session: Session, order_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, list[OrderIssue]]:
+    found: dict[uuid.UUID, list[OrderIssue]] = defaultdict(list)
+    if order_ids:
+        rows = session.scalars(
+            select(OrderIssue)
+            .where(OrderIssue.order_id.in_(order_ids))
+            .order_by(OrderIssue.created_at)
+        )
+        for row in rows:
+            found[row.order_id].append(row)
+    return found
+
+
+def issue_response(issue: OrderIssue) -> IssueResponse:
+    return IssueResponse(
+        kind=issue.kind, reason=issue.reason, details=issue.details, created_at=issue.created_at
+    )
+
+
+def decide_return(
+    session: Session,
+    order_id: uuid.UUID,
+    outcome: ReturnOutcome,
+    *,
+    actor: escrow_service.Actor,
+    reason: str | None,
+    idempotency_key: str,
+    request_id: str | None = None,
+    commit: bool = True,
+) -> Order:
+    """A seller's or admin's decision on a return: refund (T21, the item is back), reject (T22)
+    or escalate to an admin dispute (T23, sellers only). With commit, also sends any refund."""
+    target, facts = {
+        "refund": (S.REFUNDED, escrow_service.Facts(item_received=True)),
+        "reject": (S.COMPLETED, None),
+        "escalate": (S.DISPUTED, None),
+    }[outcome]
+    order = escrow_service.transition(
+        session,
+        order_id,
+        target,
+        actor=actor,
+        idempotency_key=idempotency_key,
+        reason=reason,
+        facts=facts,
+        request_id=request_id,
+        commit=commit,
+    )
+    if commit:
+        session.refresh(order)
+        send_refund(session, order)
+    return order
+
+
+def send_refund(session: Session, order: Order) -> None:
+    """Send back through the gateway what escrow returned (prepaid total or COD deposit). Safe to
+    repeat: the payments service makes at most one refund per order."""
+    if order.status is S.REFUNDED:
+        payments_service.refund_order(session, order)
+
+
+def _return_until(order: Order) -> datetime | None:
+    if order.status is not S.COMPLETED or order.completed_at is None:
+        return None
+    return order.completed_at + timedelta(days=get_settings().return_window_days)
+
+
+def _cash_refund(order: Order) -> int:
+    """The part of a COD order paid at the door: handed back in cash at collection."""
+    if (
+        order.status is S.REFUNDED
+        and order.payment_method is PaymentMethod.COD
+        and order.completed_at is not None
+    ):
+        return order.total_paisa - order.deposit_paisa
+    return 0
+
+
 # --- Shaping responses -------------------------------------------------------------------------
 
 
@@ -187,7 +355,22 @@ def detail(session: Session, order: Order) -> OrderDetail:
         ],
         can_cancel=can_cancel(order),
         refund=_refund(session, order),
+        **_after_delivery(session, order),
     )
+
+
+def _after_delivery(session: Session, order: Order) -> dict[str, object]:
+    issues = issues_for(session, [order.id]).get(order.id, [])
+    kinds = {i.kind for i in issues}
+    until = _return_until(order)
+    open_window = until is not None and datetime.now(UTC) <= until
+    return {
+        "return_until": until if open_window else None,
+        "can_return": open_window and IssueKind.RETURN not in kinds,
+        "can_report": open_window and IssueKind.PROBLEM not in kinds,
+        "issues": [issue_response(i) for i in issues],
+        "cash_refund_paisa": _cash_refund(order),
+    }
 
 
 def _refund(session: Session, order: Order) -> RefundResponse | None:
