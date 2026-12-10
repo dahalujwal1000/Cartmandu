@@ -20,6 +20,7 @@ from app.modules.sellers.schemas import (
     ListingPage,
     NewListingRequest,
     OfferUpdate,
+    PackingSlip,
     PhotosRequest,
     ReturnDecision,
     SellerDashboard,
@@ -238,3 +239,12 @@ def list_questions(
     seller: Seller, session: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0
 ) -> SellerQuestionPage:
     return questions_service.for_seller(session, seller.id, offset=offset)
+
+
+@router.get(
+    "/orders/{order_id}/slip",
+    dependencies=LIMITED,
+    summary="A printable packing slip: items, delivery address and cash to collect",
+)
+def packing_slip(order_id: uuid.UUID, seller: Seller, session: DbSession) -> PackingSlip:
+    return service.packing_slip(session, seller.id, order_id)

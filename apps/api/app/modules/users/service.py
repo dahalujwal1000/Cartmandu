@@ -70,6 +70,8 @@ class SellerSummary:
     verified: bool
     ships_from_district: str | None = None
     slug: str = ""
+    pan_vat_number: str = ""  # printed on receipts (M8)
+    vat_registered: bool = False
 
 
 def normalize_email(email: str) -> str:
@@ -247,6 +249,8 @@ def get_seller_summaries(
             verified=profile.verification_status is SellerVerificationStatus.VERIFIED,
             ships_from_district=profile.ships_from_district,
             slug=profile.slug,
+            pan_vat_number=profile.pan_vat_number,
+            vat_registered=profile.vat_registered,
         )
         for profile in repository.get_seller_profiles(session, user_ids)
     }
@@ -415,3 +419,9 @@ def seller_by_slug(session: Session, slug: str) -> SellerSummary | None:
     if profile is None or not profile.user.is_active or profile.user.deleted_at is not None:
         return None
     return get_seller_summaries(session, [profile.user_id]).get(profile.user_id)
+
+
+def set_vat_registered(user: User, registered: bool) -> None:
+    """Seeding only (M8): whether the synthetic seller is VAT-registered."""
+    if user.seller_profile is not None:
+        user.seller_profile.vat_registered = registered

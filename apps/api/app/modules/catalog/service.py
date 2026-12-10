@@ -489,6 +489,7 @@ class SellerRecord:
     email: str
     verified: bool
     ships_from_district: str | None = None
+    vat_registered: bool = False
 
 
 @dataclass(frozen=True)
@@ -567,6 +568,7 @@ def import_catalogue(
             )
             result.sellers_created += 1
         users_service.set_ships_from(user, seller.ships_from_district)
+        users_service.set_vat_registered(user, seller.vat_registered)
         if seller.verified:
             users_service.mark_seller_verified(user)
         seller_ids[seller.ref] = user.id

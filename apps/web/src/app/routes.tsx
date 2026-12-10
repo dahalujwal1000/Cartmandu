@@ -19,6 +19,7 @@ import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
+import { PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
 import {
@@ -73,6 +74,7 @@ export const routes: RouteObject[] = [
       // Buyers see their orders; guests see orders placed from this browser.
       { path: "/orders", element: <OrdersPage /> },
       { path: "/orders/:orderId", element: <OrderPage /> },
+      { path: "/orders/:orderId/receipt", element: <ReceiptPage /> },
       {
         path: "/wishlist",
         element: (
@@ -130,6 +132,7 @@ export const routes: RouteObject[] = [
           { path: "returns", element: <SellerReturnsPage /> },
           { path: "reviews", element: <SellerReviewsPage /> },
           { path: "questions", element: <SellerQuestionsPage /> },
+          { path: "orders/:orderId/slip", element: <PackingSlipPage /> },
           { path: "products", element: <SellerProductsPage /> },
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },

@@ -14,6 +14,7 @@ from app.modules.catalog.service import (
     MAX_PRICE_PAISA,
     MAX_STOCK,
 )
+from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ReturnOutcome
 
 
@@ -271,3 +272,20 @@ class SellerPayouts(BaseModel):
     entries: list[PayoutEntry]
     total: int
     next_offset: int | None
+
+
+class PackingSlip(BaseModel):
+    """What goes in the parcel and on it (M8)."""
+
+    number: str
+    placed_at: datetime
+    status: str
+    payment_method: str
+    shop_name: str
+    ships_from_district: str
+    items: list[OrderItemResponse]
+    address: AddressSnapshot
+    cod_to_collect_paisa: int = Field(
+        description="Cash the rider collects at the door: the total less any deposit; 0 when "
+        "prepaid or already collected"
+    )

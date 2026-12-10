@@ -26,7 +26,7 @@ export function SellerLayout() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Phones scroll the tabs sideways rather than wrapping them onto two rows. */}
-      <nav aria-label={t("seller.panel")} className="-mx-4 overflow-x-auto px-4">
+      <nav aria-label={t("seller.panel")} className="-mx-4 overflow-x-auto px-4 print:hidden">
         <ul className="flex min-w-max gap-1 border-b border-stone-200">
           {TABS.map((tab) => (
             <li key={tab.to}>
@@ -54,7 +54,7 @@ export function SellerLayout() {
         </ul>
       </nav>
       {status && status !== "verified" && (
-        <p className="rounded-xl bg-brand-50 px-4 py-3 text-pretty text-brand-900">
+        <p className="rounded-xl bg-brand-50 px-4 py-3 text-pretty text-brand-900 print:hidden">
           {t(`seller.verification.${status}`)}
         </p>
       )}

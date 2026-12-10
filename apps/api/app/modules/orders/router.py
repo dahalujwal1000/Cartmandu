@@ -9,7 +9,13 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import CurrentShopper
 from app.modules.orders import service
-from app.modules.orders.schemas import CancelRequest, IssueRequest, OrderDetail, OrderList
+from app.modules.orders.schemas import (
+    CancelRequest,
+    IssueRequest,
+    OrderDetail,
+    OrderList,
+    Receipt,
+)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 orders_limiter = RateLimiter("orders", limit=60, window_seconds=60)
@@ -98,3 +104,12 @@ def report_problem(
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
+
+
+@router.get(
+    "/{order_id}/receipt",
+    dependencies=LIMITED,
+    summary="A printable receipt for a demo order (not a tax invoice)",
+)
+def get_receipt(order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> Receipt:
+    return service.receipt(session, shopper, order_id)

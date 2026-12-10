@@ -604,6 +604,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/receipt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A printable receipt for a demo order (not a tax invoice) */
+    get: operations["get_receipt_api_v1_orders__order_id__receipt_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/payments/{payment_id}/confirm": {
     parameters: {
       query?: never;
@@ -957,6 +974,23 @@ export interface paths {
     };
     /** Questions about what I sell, unanswered first */
     get: operations["list_questions_api_v1_seller_questions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders/{order_id}/slip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A printable packing slip: items, delivery address and cash to collect */
+    get: operations["packing_slip_api_v1_seller_orders__order_id__slip_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3227,6 +3261,35 @@ export interface components {
      * @enum {string}
      */
     OtpStatus: "issued" | "verified" | "expired" | "locked";
+    /**
+     * PackingSlip
+     * @description What goes in the parcel and on it (M8).
+     */
+    PackingSlip: {
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Shop Name */
+      shop_name: string;
+      /** Ships From District */
+      ships_from_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      address: components["schemas"]["AddressSnapshot"];
+      /**
+       * Cod To Collect Paisa
+       * @description Cash the rider collects at the door: the total less any deposit; 0 when prepaid or already collected
+       */
+      cod_to_collect_paisa: number;
+    };
     /** PasswordChange */
     PasswordChange: {
       /** Current Password */
@@ -3686,6 +3749,54 @@ export interface components {
        * @enum {string}
        */
       database: "ok" | "unavailable";
+    };
+    /**
+     * Receipt
+     * @description A printable receipt (M8). Never a tax invoice: no claim of IRD compliance.
+     */
+    Receipt: {
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      status: components["schemas"]["OrderStatus"];
+      payment_method: components["schemas"]["PaymentMethod"];
+      /** Seller Name */
+      seller_name: string;
+      /**
+       * Seller Pan
+       * @description Synthetic PAN/VAT number
+       */
+      seller_pan: string;
+      /** Seller Vat Registered */
+      seller_vat_registered: boolean;
+      /** Ships From District */
+      ships_from_district: string;
+      /** Buyer Name */
+      buyer_name: string;
+      /**
+       * Deliver To
+       * @description Municipality and district only
+       */
+      deliver_to: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Subtotal Paisa */
+      subtotal_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+      /** Discount Paisa */
+      discount_paisa: number;
+      /** Total Paisa */
+      total_paisa: number;
+      /**
+       * Vat Included Paisa
+       * @description VAT-registered sellers: prices include 13% VAT, this much of the total (total x 13 / 113, rounded half up); null otherwise
+       */
+      vat_included_paisa: number | null;
     };
     /** Recommendation */
     Recommendation: {
@@ -5943,6 +6054,37 @@ export interface operations {
       };
     };
   };
+  get_receipt_api_v1_orders__order_id__receipt_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Receipt"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   confirm_payment_api_v1_payments__payment_id__confirm_post: {
     parameters: {
       query?: never;
@@ -6605,6 +6747,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerQuestionPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  packing_slip_api_v1_seller_orders__order_id__slip_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PackingSlip"];
         };
       };
       /** @description Validation Error */

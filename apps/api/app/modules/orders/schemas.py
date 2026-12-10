@@ -110,3 +110,27 @@ class OrderList(BaseModel):
 
 class CancelRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=300)
+
+
+class Receipt(BaseModel):
+    """A printable receipt (M8). Never a tax invoice: no claim of IRD compliance."""
+
+    number: str
+    placed_at: datetime
+    status: OrderStatus
+    payment_method: PaymentMethod
+    seller_name: str
+    seller_pan: str = Field(description="Synthetic PAN/VAT number")
+    seller_vat_registered: bool
+    ships_from_district: str
+    buyer_name: str
+    deliver_to: str = Field(description="Municipality and district only")
+    items: list[OrderItemResponse]
+    subtotal_paisa: int
+    delivery_fee_paisa: int
+    discount_paisa: int
+    total_paisa: int
+    vat_included_paisa: int | None = Field(
+        description="VAT-registered sellers: prices include 13% VAT, this much of the total "
+        "(total x 13 / 113, rounded half up); null otherwise"
+    )

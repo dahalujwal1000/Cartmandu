@@ -32,6 +32,7 @@ from app.modules.orders.schemas import (
     OrderItemResponse,
     OrderList,
     OrderSummary,
+    Receipt,
     RefundResponse,
     ReturnOutcome,
 )
@@ -378,3 +379,40 @@ def _refund(session: Session, order: Order) -> RefundResponse | None:
     if state is None:
         return None
     return RefundResponse(state=state.state, amount_paisa=state.amount_paisa, method=state.method)
+
+
+# --- Receipts (M8) ---------------------------------------------------------------------------
+
+VAT_PERCENT = 13
+
+
+def vat_included(total_paisa: int) -> int:
+    """The VAT inside a VAT-inclusive price: total x 13 / 113, rounded half up to the paisa."""
+    return (2 * total_paisa * VAT_PERCENT + 100 + VAT_PERCENT) // (2 * (100 + VAT_PERCENT))
+
+
+def receipt(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> Receipt:
+    order = _owned_order(session, shopper, order_id)
+    seller = users_service.get_seller_summaries(session, [order.seller_id]).get(order.seller_id)
+    address = order.checkout.address_snapshot
+    registered = bool(seller and seller.vat_registered)
+    return Receipt(
+        number=order.number,
+        placed_at=order.created_at,
+        status=order.status,
+        payment_method=order.payment_method,
+        seller_name=seller.business_name if seller else "Unknown seller",
+        seller_pan=seller.pan_vat_number if seller else "",
+        seller_vat_registered=registered,
+        ships_from_district=order.ships_from_district,
+        buyer_name=str(address.get("recipient_name", "")),
+        deliver_to=", ".join(
+            str(address[k]) for k in ("municipality", "district") if address.get(k)
+        ),
+        items=[item_response(i) for i in order.items],
+        subtotal_paisa=order.subtotal_paisa,
+        delivery_fee_paisa=order.delivery_fee_paisa,
+        discount_paisa=order.discount_paisa,
+        total_paisa=order.total_paisa,
+        vat_included_paisa=vat_included(order.total_paisa) if registered else None,
+    )

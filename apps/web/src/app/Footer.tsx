@@ -38,7 +38,7 @@ export function Footer({ working }: { working: boolean }) {
     // The header already carries the brand, and the shopper's promise ("after you confirm
     // delivery") is not addressed to a rider or seller: only what this demo is, and the API.
     return (
-      <footer className="border-t border-stone-200 bg-stone-100 text-stone-600">
+      <footer className="border-t border-stone-200 bg-stone-100 text-stone-600 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
@@ -50,7 +50,7 @@ export function Footer({ working }: { working: boolean }) {
   }
 
   return (
-    <footer className="border-t border-stone-200 bg-stone-100 text-stone-700">
+    <footer className="border-t border-stone-200 bg-stone-100 text-stone-700 print:hidden">
       <div className="mx-auto max-w-6xl px-4 py-12">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are
