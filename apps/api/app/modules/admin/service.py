@@ -48,6 +48,7 @@ from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
 from app.modules.orders import service as orders_service
+from app.modules.questions import service as questions_service
 from app.modules.reviews import service as reviews_service
 from app.modules.users import service as users_service
 from app.modules.users.service import SellerVerificationStatus
@@ -704,3 +705,28 @@ def models_overview() -> ModelsOverview:
         log.warning("Model metrics unavailable (%s)", exc)
         return ModelsOverview(available=False, models=[])
     return ModelsOverview(available=True, models=models)
+
+
+def hide_qa(
+    session: Session,
+    admin_id: uuid.UUID,
+    kind: Literal["question", "answer"],
+    entity_id: uuid.UUID,
+    *,
+    reason: str,
+    request_id: str | None = None,
+) -> None:
+    """Hide a product question or answer (M7). It stays in the database; the audit log keeps
+    what it said and why it went."""
+    hide = questions_service.hide_question if kind == "question" else questions_service.hide_answer
+    body, slug = hide(session, entity_id)
+    _record(
+        session,
+        admin_id,
+        f"{kind}_hide",
+        kind,
+        entity_id,
+        {"reason": reason, "product": slug, "text": body[:500]},
+        request_id=request_id,
+    )
+    session.commit()

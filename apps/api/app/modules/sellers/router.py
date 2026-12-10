@@ -10,6 +10,8 @@ from app.core.deps import DbSession
 from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.questions import service as questions_service
+from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
 from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
 from app.modules.sellers import csv_import, service
@@ -227,3 +229,12 @@ def list_reviews(
 )
 def reply(review_id: uuid.UUID, seller: Seller, session: DbSession, body: ReplyIn) -> ReviewOut:
     return reviews_service.reply(session, seller.id, review_id, body.body)
+
+
+@router.get(
+    "/questions", dependencies=LIMITED, summary="Questions about what I sell, unanswered first"
+)
+def list_questions(
+    seller: Seller, session: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0
+) -> SellerQuestionPage:
+    return questions_service.for_seller(session, seller.id, offset=offset)

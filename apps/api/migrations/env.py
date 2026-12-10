@@ -19,6 +19,7 @@ from app.modules.media import models as media_models  # noqa: F401
 from app.modules.notifications import models as notifications_models  # noqa: F401
 from app.modules.orders import models as orders_models  # noqa: F401
 from app.modules.payments import models as payments_models  # noqa: F401
+from app.modules.questions import models as questions_models  # noqa: F401
 from app.modules.reviews import models as reviews_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 from app.modules.wishlist import models as wishlist_models  # noqa: F401

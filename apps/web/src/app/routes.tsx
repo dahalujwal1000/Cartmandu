@@ -41,6 +41,7 @@ import { RestockPage } from "../features/seller/RestockPage";
 import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
 import { SellerLayout } from "../features/seller/SellerLayout";
 import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
+import { SellerQuestionsPage } from "../features/seller/SellerQuestionsPage";
 import { SellerReviewsPage } from "../features/seller/SellerReviewsPage";
 import { SellerReturnsPage } from "../features/seller/SellerReturnsPage";
 import { SellerProductsPage } from "../features/seller/SellerProductsPage";
@@ -128,6 +129,7 @@ export const routes: RouteObject[] = [
           { path: "orders", element: <SellerOrdersPage /> },
           { path: "returns", element: <SellerReturnsPage /> },
           { path: "reviews", element: <SellerReviewsPage /> },
+          { path: "questions", element: <SellerQuestionsPage /> },
           { path: "products", element: <SellerProductsPage /> },
           { path: "products/new", element: <NewListingPage /> },
           { path: "products/import", element: <ImportPage /> },

@@ -47,6 +47,12 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/locations": () => json(LOCATIONS),
     "GET /api/v1/notifications/unread": () => json({ unread: 0 }),
     "GET /api/v1/recommendations": () => json({ items: [], fallback: false, model_version: null }),
+    // Any product's questions (M7): none, unless a test says otherwise.
+    ...Object.fromEntries(
+      Object.keys(routes)
+        .filter((k) => /^GET \/api\/v1\/products\/[^/]+$/.test(k))
+        .map((k) => [`${k}/questions`, () => json({ items: [], total: 0, next_offset: null })]),
+    ),
     ...routes,
   };
   const requests: Request[] = [];

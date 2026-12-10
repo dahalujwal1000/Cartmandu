@@ -522,3 +522,19 @@ def lowest_landed_at(
         .group_by(ProductVariant.product_id)
     ).all()
     return {product_id: int(price) for product_id, price in rows}
+
+
+def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUID]:
+    return list(
+        session.scalars(
+            select(ProductVariant.product_id)
+            .join(Offer, Offer.variant_id == ProductVariant.id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(
+                Offer.seller_id == seller_id,
+                Offer.is_active.is_(True),
+                Product.deleted_at.is_(None),
+            )
+            .distinct()
+        )
+    )

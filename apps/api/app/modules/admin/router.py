@@ -34,6 +34,7 @@ from app.modules.admin.schemas import (
     VerificationStatus,
 )
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.questions.schemas import HideIn
 from app.modules.users.service import SellerVerificationStatus, User, UserRole
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -255,3 +256,41 @@ def decide_review(
 )
 def models(admin: Admin) -> ModelsOverview:
     return service.models_overview()
+
+
+@router.post(
+    "/questions/{question_id}/hide",
+    status_code=204,
+    dependencies=LIMITED,
+    summary="Hide a product question (audited; a reason is required)",
+)
+def hide_question(
+    question_id: uuid.UUID, body: HideIn, admin: Admin, session: DbSession, request: Request
+) -> None:
+    service.hide_qa(
+        session,
+        admin.id,
+        "question",
+        question_id,
+        reason=body.reason,
+        request_id=request.state.request_id,
+    )
+
+
+@router.post(
+    "/answers/{answer_id}/hide",
+    status_code=204,
+    dependencies=LIMITED,
+    summary="Hide an answer to a product question (audited; a reason is required)",
+)
+def hide_answer(
+    answer_id: uuid.UUID, body: HideIn, admin: Admin, session: DbSession, request: Request
+) -> None:
+    service.hide_qa(
+        session,
+        admin.id,
+        "answer",
+        answer_id,
+        reason=body.reason,
+        request_id=request.state.request_id,
+    )
