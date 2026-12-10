@@ -1,0 +1,98 @@
+# User guide
+
+Walkthroughs for the four roles: buyer, seller, rider and admin. Every account and order in the
+demo is synthetic, and no payment moves real money. Start the stack and load the demo data first
+(`make up && make migrate && make seed`), then open http://localhost:5173.
+
+| Role | Demo account (password `cartmandu-demo`) | Lands on |
+| --- | --- | --- |
+| Buyer | `buyer@example.com`, or shop as a guest | Home |
+| Seller | `s001.seller@example.com` to `s015.seller@example.com` | My shop, Overview (`/seller`) |
+| Rider | `rider1@example.com`, `rider2@example.com` | Deliveries (`/rider`) |
+| Admin | `admin@example.com` | Admin (`/admin`) |
+
+Switch between English and Nepali with the language switcher in the header. Development messages
+show in two places: `make otp` prints delivery codes, sign-in codes and reset links, and
+http://localhost:8025 (Mailpit) shows every email.
+
+## Buyer
+
+1. **Find a product.** Type in the search box in English, Romanized Nepali or Devanagari:
+   `juta` and `जुत्ता` both find shoes. Narrow the list by category, price, rating and brand,
+   then sort it. Each card shows the rating and the lowest landed price, which is item plus
+   delivery.
+2. **Compare offers.** A product page lists every seller's offer by total landed price, with
+   stock, a delivery estimate for your area and 30 days of price history. "Lowest in 30 days"
+   marks a real low. The page also shows the shop, its ratings, reviews with photos, and
+   questions and answers. Ask a question if you have one, and use the heart to save the product.
+3. **Cart and checkout.** Add to cart and open the cart. Checkout works without an account. Give
+   a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
+   landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
+   (sandbox). Riskier cash orders may ask for a deposit. The checkout says why.
+4. **Track the order.** The order page shows a timeline, the 6-digit delivery code to give the
+   rider, and a printable receipt with VAT for VAT-registered sellers. Your money stays in escrow
+   until the rider enters that code.
+5. **After delivery.** Review the product (only verified purchases can be reviewed), or report a
+   problem. Within the return window (7 days) you can ask for a return. The seller refunds or
+   rejects it, and an admin settles a dispute.
+6. **Wishlist and alerts.** Saved products are under Wishlist. You get a notification when one
+   drops in price or comes back in stock.
+7. **Account.** Manage saved addresses, your password, which notifications you get, a copy of
+   your data (download) and account deletion.
+
+Signing in by mobile number: enter any 10-digit number starting with 9, press "Send code", then
+read the code with `make otp`. No real SMS is sent.
+
+## Seller
+
+1. **Overview and orders.** My shop opens on Overview (sales and what needs doing). Under
+   Orders, print a packing slip for each order. It shows the
+   cash to collect for cash-on-delivery orders. Mark the order shipped when it leaves.
+2. **Products and stock.** Edit prices and stock, upload product photos (checked, resized and
+   stripped of location data), or import and export a CSV in bulk.
+3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies
+   show under the review.
+4. **Returns.** Refund or reject a return request, with a reason.
+5. **Payouts and restock.** Payouts lists money released from escrow after delivery, less the
+   platform commission. Restock shows the demand forecast and flags products likely to run out
+   within the restock time.
+6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
+   track record. Rates show once you have 10 orders.
+
+New sellers register with a business name and a PAN or VAT number. An admin verifies the
+application before the shop can sell.
+
+## Rider
+
+1. Sign in. Deliveries lists the orders assigned to you, with the address, landmark and, for cash
+   orders, the amount to collect.
+2. At the door, ask the buyer for the 6-digit code and enter it. The right code completes the
+   delivery, and escrow releases the money to the seller. After 5 wrong tries the order goes to
+   an admin as a dispute.
+3. If you cannot deliver, record why (buyer not home, refused the parcel, wrong or unclear
+   address, could not reach the buyer, or other). The order becomes a
+   failed delivery for the seller and admin to follow up.
+
+## Admin
+
+1. **Overview.** Counts of what is waiting: seller applications, disputes, flagged orders, held
+   reviews and returns.
+2. **Sellers.** Approve or reject applications after checking the business name and PAN/VAT
+   number.
+3. **Disputes and returns.** Decide to refund the buyer or release the money to the seller. The
+   escrow ledger records each decision.
+4. **Orders to review and reviews.** Cash orders the risk model marked high, with its reasons.
+   Reviews the fake-review detector held back, to publish or remove. You can also hide a question
+   or an answer, with a reason.
+5. **Coupons.** Create and end coupons.
+6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an
+   account needs a reason. It signs the person out everywhere and stops them signing in, and
+   nothing is deleted, so you can reactivate it. You cannot deactivate yourself or the last
+   admin.
+7. **Audit log.** Every admin action with who, what, when and the reason.
+8. **Models.** The saved evaluation of each ML model against its baseline.
+9. **Two-step sign-in.** In Account, under "Two-step sign-in", press "Set it up". Add the account
+   to an authenticator app (Google Authenticator, Aegis, 1Password) with the link or by typing
+   the key, then enter the 6-digit code. Save the 10 recovery codes shown: each works once if
+   you lose your phone, and they are not shown again. From then on, sign-in asks for the app's
+   code after your password.

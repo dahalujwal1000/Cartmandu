@@ -1,0 +1,145 @@
+# Production-style stack (M13, ADR 0031): `make prod-up`, then open http://localhost:8080.
+# Differences from the development stack (docker-compose.yml):
+# - the web app is a static build served by nginx, which also proxies /api (one origin);
+# - the API runs without --reload, with APP_ENV=production (secure cookies, no API explorer,
+#   JSON logs) and trusts X-Forwarded-For only from nginx's fixed address;
+# - background jobs run in their own `worker` container (RUN_JOBS=false in the API);
+# - a `backup` container takes a pg_dump every night and keeps the newest 7.
+# Still no real money and no real messages: payments stay in sandbox mode and email goes to
+# Mailpit. Only nginx (8080) and the Mailpit inbox (8026) are published, on 127.0.0.1.
+name: cartmandu-prod
+
+x-api-env: &api-env
+  APP_ENV: production
+  COOKIE_SECURE: "true"
+  LOG_FORMAT: json
+  ESEWA_MODE: ${PROD_ESEWA_MODE:-sandbox}
+  KHALTI_MODE: ${PROD_KHALTI_MODE:-off}
+  CORS_ORIGINS: ${PROD_WEB_URL:-http://localhost:8080}
+  WEB_URL: ${PROD_WEB_URL:-http://localhost:8080}
+  WEB_BASE_URL: ${PROD_WEB_URL:-http://localhost:8080}
+  ML_SERVICE_URL: http://ml:8001
+  EMAIL_SENDER: smtp
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+      POSTGRES_DB: ${POSTGRES_DB:-commerce}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-commerce}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [internal]
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    env_file: .env
+    environment:
+      <<: *api-env
+      RUN_JOBS: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media-data:/data/media
+    # Migrations run before the server starts, so a fresh volume comes up ready.
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-server-header
+        --proxy-headers --forwarded-allow-ips 172.30.77.10
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+    networks: [internal]
+
+  worker:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    env_file: .env
+    environment:
+      <<: *api-env
+    depends_on:
+      api:
+        condition: service_healthy  # the API ran the migrations
+    volumes:
+      - media-data:/data/media  # the media sweep deletes unused photos
+    command: ["python", "-m", "app.jobs.worker"]
+    restart: unless-stopped
+    networks: [internal]
+
+  ml:
+    build:
+      context: ./services/ml
+      dockerfile: ../../infra/docker/ml.Dockerfile
+    restart: unless-stopped
+    networks: [internal]
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.prod.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:8080:8080"
+    restart: unless-stopped
+    networks:
+      internal:
+        ipv4_address: 172.30.77.10  # the only address the API trusts for X-Forwarded-For
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8026:8025"  # 8026, so it can run beside the development inbox
+    restart: unless-stopped
+    networks: [internal]
+
+  backup:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-app}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+      PGDATABASE: ${POSTGRES_DB:-commerce}
+      BACKUP_KEEP: "7"
+      BACKUP_AT: "02:30"
+    volumes:
+      - backups:/backups
+      - ./infra/backup:/scripts:ro,z
+    entrypoint: ["/scripts/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [internal]
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.77.0/24
+
+volumes:
+  db-data:
+  media-data:
+  backups:

@@ -15,6 +15,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.email import send_email
 from app.core.errors import NotFoundError
 from app.modules.notifications import repository
 from app.modules.notifications.models import Channel, Notification
@@ -128,6 +129,19 @@ class StubSender:
         shown = contact if get_settings().app_env in ("development", "test") else _mask(contact)
         via = "email" if channel is Channel.EMAIL_STUB else "SMS"
         log.info("notification %s for %s by %s to %s", kind, subject, via, shown)
+        if channel is Channel.EMAIL_STUB:  # with EMAIL_SENDER=smtp, also to Mailpit (M13)
+            send_email(contact, *_email_text(kind, subject))
+
+
+def _email_text(kind: str, subject: str) -> tuple[str, str]:
+    what = kind.split(".", 1)[-1].replace("_", " ")
+    link = f"{get_settings().web_url.rstrip('/')}/notifications"
+    return (
+        f"Cartmandu: {what} ({subject})",
+        f"Hello,\n\nThere is news about {subject}: {what}.\n\nSee the details in your "
+        f"notifications: {link}\n\nYou can choose which messages you get in your account "
+        "settings.\n\nCartmandu\n",
+    )
 
 
 def _mask(contact: str) -> str:

@@ -28,6 +28,11 @@ show a placeholder.
 | API health | http://localhost:8000/api/v1/health |
 | API docs (not in production) | http://localhost:8000/api/docs |
 | ML health | http://localhost:8001/health |
+| Email inbox (Mailpit: order emails, reset links; nothing is delivered) | http://localhost:8025 |
+
+For a production-style run (nginx build, background worker, nightly backups, JSON logs) use
+`make prod-up` and open http://localhost:8080. See [docs/deployment.md](docs/deployment.md) and,
+for each role, [docs/user-guide.md](docs/user-guide.md).
 
 Every port is published on this machine only (127.0.0.1). To open the shop from a phone on the same
 network, set `WEB_BIND=0.0.0.0` in `.env`; the database, API and ML service stay local. To replace

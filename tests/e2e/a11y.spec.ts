@@ -1,0 +1,61 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Accessibility (M13, ADR 0031): axe checks the pages every buyer passes through against
+ * WCAG 2.1 A and AA. A serious or critical issue fails the run; minor and moderate ones are
+ * listed in the test output so they can be fixed without blocking a release.
+ */
+
+async function check(page: Page, name: string): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const lines = results.violations.map(
+    (v) =>
+      `${v.impact ?? "?"}: ${v.id} (${v.nodes.length}) ${v.help}\n    ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(" "))
+        .join("\n    ")}`,
+  );
+  if (lines.length) console.log(`axe on ${name}:\n  ${lines.join("\n  ")}`);
+  const blocking = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(
+    blocking.map((v) => `${v.id}: ${v.help}`),
+    `axe on ${name}`,
+  ).toEqual([]);
+}
+
+test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("combobox", { name: "Search products" }),
+  ).toBeVisible();
+  await check(page, "home");
+
+  await page.goto("/products?q=juta");
+  const first = page.locator('main a[href^="/products/"]').first();
+  await expect(first).toBeVisible();
+  await first.click();
+  await expect(
+    page.getByRole("button", { name: "Add to cart" }).first(),
+  ).toBeVisible();
+  await check(page, "product");
+
+  await page.getByRole("button", { name: "Add to cart" }).first().click();
+  await expect(page.getByText("Added to your cart.")).toBeVisible();
+  await page.goto("/cart");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await check(page, "cart");
+
+  await page.goto("/checkout");
+  await expect(page.getByLabel("Recipient's name")).toBeVisible();
+  await check(page, "checkout");
+
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await check(page, "sign-in");
+});

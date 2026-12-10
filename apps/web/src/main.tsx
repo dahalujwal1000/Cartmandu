@@ -13,3 +13,11 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// Installable app and an offline shell, in the production build only (M13, public/sw.js). The
+// dev server would serve stale modules from the cache, so it never registers one.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}

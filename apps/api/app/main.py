@@ -12,7 +12,7 @@ from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuard, register_middleware
-from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check, wishlist_alerts
+from app.jobs import worker
 from app.modules.account.router import router as account_router
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
@@ -81,7 +81,7 @@ class InsecureConfigError(RuntimeError):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    configure_logging()
+    configure_logging(json_lines=settings.log_format == "json")
     if settings.app_env != "test" and insecure_jwt_secret(settings.jwt_secret):
         # With a known secret anyone can sign a session for any account (ADR 0021).
         raise InsecureConfigError(
@@ -93,22 +93,12 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Tests drive the sweep directly; everywhere else it runs in the background (T6).
-        background = settings.app_env != "test"
-        stops = []
-        if background and settings.payment_sweep_seconds > 0:
-            stops.append(payment_sweep.start_background(settings.payment_sweep_seconds))
-        if background and settings.review_check_seconds > 0:
-            # Fake-review checks run after publishing, never in the request (AGENTS.md 9.5).
-            stops.append(review_check.start_background(settings.review_check_seconds))
-        if background and settings.forecast_batch_hours > 0:
-            # Forecasts are a batch; the panel shows the last one if a run fails (AGENTS.md 9.5).
-            stops.append(forecast_batch.start_background(settings.forecast_batch_hours))
-        if background and settings.media_sweep_minutes > 0:
-            stops.append(media_sweep.start_background(settings.media_sweep_minutes * 60))
-        if background and settings.wishlist_alert_minutes > 0:
-            stops.append(wishlist_alerts.start_background(settings.wishlist_alert_minutes * 60))
+        # Production runs them in the worker container instead (RUN_JOBS=false, ADR 0031).
+        stop = (
+            worker.start_all(settings) if settings.app_env != "test" and settings.run_jobs else None
+        )
         yield
-        for stop in stops:
+        if stop is not None:
             stop.set()
 
     app = FastAPI(

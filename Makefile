@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -75,6 +75,18 @@ forecast-data: ## Download UCI Online Retail II (CC BY 4.0) and turn it into dai
 
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh
+
+prod-up: env ## Start the production-style stack (nginx build, worker, backups) on http://localhost:8080
+	$(COMPOSE) -f docker-compose.prod.yml up -d --build
+
+prod-down: ## Stop the production-style stack (volumes kept)
+	$(COMPOSE) -f docker-compose.prod.yml down
+
+backup: ## Take a database backup now in the production-style stack (kept with the nightly ones)
+	$(COMPOSE) -f docker-compose.prod.yml exec backup /scripts/backup.sh once
+
+worker: ## Run every background job in the foreground, as the worker container does (Ctrl+C stops)
+	cd $(API_DIR) && DATABASE_URL="$$(python3 ../../scripts/dev_secrets.py host-url)" uv run python -m app.jobs.worker
 
 load-test: ## Load test the key endpoints on the throwaway e2e database (run `make e2e` first)
 	./scripts/load_test_stack.sh --orders 8

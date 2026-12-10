@@ -10,6 +10,16 @@ interface Props {
 }
 
 const ABO_URL = "https://amazon-berkeley-objects.s3.amazonaws.com/index.html";
+const MEDIA_RE = /^(\/api\/v1\/media\/[^/]+\/)\d+\.webp$/;
+const MEDIA_WIDTHS = [320, 640, 1200]; // apps/api/app/modules/media/service.py WIDTHS
+
+/** Uploaded photos exist at three widths (ADR 0023): let the browser pick the smallest that
+ * fills the frame (M13). Catalogue and Unsplash photos have one size, so no srcset. */
+export function mediaSrcSet(src: string): string | undefined {
+  const match = MEDIA_RE.exec(src);
+  if (!match) return undefined;
+  return MEDIA_WIDTHS.map((w) => `${match[1]}${w}.webp ${w}w`).join(", ");
+}
 const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 
 /**
@@ -27,6 +37,12 @@ export function ProductImage({ image, size, className = "" }: Props) {
   const img = (
     <img
       src={src}
+      srcSet={mediaSrcSet(src)}
+      sizes={
+        size === "thumb"
+          ? "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+          : "(min-width: 1024px) 50vw, 100vw"
+      }
       alt={image.alt}
       loading={size === "thumb" ? "lazy" : "eager"}
       decoding="async"
