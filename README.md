@@ -6,7 +6,7 @@ released only after an OTP-verified delivery. Supports COD, eSewa and Khalti (**
 real money**), landmark-based addresses, and Nepali plus Romanized search, with four ML trust
 features compared against honest baselines.
 
-> Status: **Phase 3 (orders, escrow and panels), slices 1 to 3 done.** Phase 1 gate passed on 2026-12-06; see `docs/phase-status.md`. See `AGENTS.md` for the full plan, rules and phase gates.
+> Status: **Phases 1 to 4 done; Phase 5 hardening and the real-world feature roadmap (M1 to M10a, M13) done, waiting for the owner's usability walkthrough.** See `docs/phase-status.md`, and `AGENTS.md` for the full plan, rules and phase gates.
 
 ## Quick start
 
