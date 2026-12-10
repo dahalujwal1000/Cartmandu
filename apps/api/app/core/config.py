@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.
     platform_commission_bps: int = 500
     return_window_days: int = 7
+    # Uploaded photos (ADR 0023): a Docker volume in the stack; the sweep deletes unused ones.
+    media_root: str = "/data/media"
+    media_sweep_minutes: float = 60
     payment_timeout_minutes: int = 30
     # COD deposit for high-risk orders (ADR 0007, owner decision 2026-12-07): the larger of the
     # delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100.

@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.schemas import ImageResponse
 from app.modules.escrow import service as escrow_service
+from app.modules.media import service as media_service
 from app.modules.reviews import repository
 from app.modules.reviews.fraud import ReviewFlagCode as ReviewFlagCode
 from app.modules.reviews.models import Review, ReviewStatus
@@ -73,6 +75,7 @@ def _out(review: Review, names: dict[uuid.UUID, str]) -> ReviewOut:
         body=review.body,
         author_name=short_name(names.get(review.buyer_id)),
         helpful_count=review.helpful_count,
+        photos=[ImageResponse(**p) for p in review.photos or []],
         created_at=review.created_at,
         edited_at=review.edited_at,
         status=review.status.value,
@@ -135,6 +138,9 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
     if purchase is None:
         raise NotPurchasedError()
     seller_id, delivered_at = purchase
+    photos = media_service.attach(
+        session, viewer.id, data.photo_ids, media_service.MediaPurpose.REVIEW, alt="Buyer's photo"
+    )
     review = Review(
         product_id=product.id,
         buyer_id=viewer.id,
@@ -143,6 +149,7 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
         body=data.body,
         seller_id=seller_id,
         delivered_at=delivered_at,
+        photos=photos,
     )
     session.add(review)
     try:
@@ -173,6 +180,16 @@ def update_review(
         review.title = fields["title"] or None
     if "body" in fields and fields["body"] is not None:
         review.body = fields["body"]
+    if changes.photo_ids is not None:
+        photos = media_service.attach(
+            session,
+            viewer.id,
+            changes.photo_ids,
+            media_service.MediaPurpose.REVIEW,
+            alt="Buyer's photo",
+        )
+        media_service.release(session, review.photos or [], photos)
+        review.photos = photos
     if fields:
         review.edited_at = datetime.now(UTC)
         # Changed words are checked again (ADR 0019); an earlier admin decision no longer applies.
@@ -183,7 +200,9 @@ def update_review(
 
 
 def delete_review(session: Session, review_id: uuid.UUID, viewer: Viewer) -> None:
-    session.delete(_own(session, review_id, viewer))
+    review = _own(session, review_id, viewer)
+    media_service.release(session, review.photos or [], [])
+    session.delete(review)
     session.commit()
 
 

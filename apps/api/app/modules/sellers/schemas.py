@@ -76,6 +76,10 @@ class SellerListing(BaseModel):
     is_active: bool = Field(description="False: hidden from buyers")
     low_stock: bool = Field(description="Active with 5 or fewer left")
     updated_at: datetime
+    photos: list[ImageResponse] = Field(default_factory=list)
+    can_edit_photos: bool = Field(
+        default=False, description="This seller added the product, so they may change its photos"
+    )
 
 
 class ListingCounts(BaseModel):
@@ -95,6 +99,15 @@ def _trimmed(value: str | None) -> str | None:
     if value is None:
         return None
     return " ".join(value.split()) or None
+
+
+MAX_PRODUCT_PHOTOS = 8
+
+
+class PhotosRequest(BaseModel):
+    photo_ids: list[uuid.UUID] = Field(
+        max_length=MAX_PRODUCT_PHOTOS, description="In display order; the first is the main photo"
+    )
 
 
 class NewListingRequest(BaseModel):
@@ -117,6 +130,11 @@ class NewListingRequest(BaseModel):
     cod_available: bool = True
     delivery_days_min: int = Field(default=2, ge=0, le=MAX_DELIVERY_DAYS)
     delivery_days_max: int = Field(default=4, ge=0, le=MAX_DELIVERY_DAYS)
+    photo_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=MAX_PRODUCT_PHOTOS,
+        description="Uploaded with POST /media?purpose=product; the first is the main photo",
+    )
 
     @field_validator("name_en", "name_ne", "brand")
     @classmethod

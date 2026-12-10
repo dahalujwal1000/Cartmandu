@@ -13,6 +13,8 @@ import {
   useReviews,
   useUpdateReview,
 } from "./api";
+import type { Photo } from "../media/api";
+import { PhotoPicker } from "../media/PhotoPicker";
 
 const BODY_MIN = 10;
 const BODY_MAX = 2000;
@@ -317,6 +319,22 @@ function ReviewItem({
         {review.edited_at && <span>{t("reviews.edited")}</span>}
       </p>
       <p className="text-pretty whitespace-pre-line text-stone-800">{review.body}</p>
+      {(review.photos ?? []).length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {(review.photos ?? []).map((photo, index) => (
+            <li key={photo.media_id ?? photo.thumb}>
+              <a href={photo.url} target="_blank" rel="noreferrer">
+                <img
+                  src={photo.thumb}
+                  alt={t("reviews.photoAlt", { number: index + 1 })}
+                  loading="lazy"
+                  className="h-20 w-20 rounded-lg border border-stone-200 object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-sm text-stone-600">
         {canVote ? (
           <button
@@ -474,6 +492,11 @@ function ReviewForm({
   const [title, setTitle] = useState(existing?.title ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
   const [errors, setErrors] = useState<{ rating?: string; body?: string }>({});
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    (existing?.photos ?? []).flatMap((p) =>
+      p.media_id ? [{ id: p.media_id, thumb: p.thumb }] : [],
+    ),
+  );
   const mutation = existing ? update : create;
 
   function onSubmit(event: FormEvent) {
@@ -485,7 +508,12 @@ function ReviewForm({
     if (text.length < BODY_MIN || text.length > BODY_MAX) problems.body = "reviews.validation.body";
     setErrors(problems);
     if (Object.keys(problems).length) return;
-    const payload = { rating, title: title.trim() || null, body: text };
+    const payload = {
+      rating,
+      title: title.trim() || null,
+      body: text,
+      photo_ids: photos.map((p) => p.id),
+    };
     if (existing) update.mutate({ id: existing.id, changes: payload }, { onSuccess: onDone });
     else create.mutate(payload, { onSuccess: onDone });
   }
@@ -576,6 +604,13 @@ function ReviewForm({
           </p>
         )}
       </div>
+      <PhotoPicker
+        purpose="review"
+        max={3}
+        value={photos}
+        onChange={setPhotos}
+        label={t("reviews.photosLabel")}
+      />
       {mutation.isError && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           {t(errorKey(mutation.error))}

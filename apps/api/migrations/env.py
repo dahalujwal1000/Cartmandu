@@ -15,6 +15,7 @@ from app.modules.checkout import models as checkout_models  # noqa: F401
 from app.modules.delivery import models as delivery_models  # noqa: F401
 from app.modules.escrow import models as escrow_models  # noqa: F401
 from app.modules.forecasts import models as forecasts_models  # noqa: F401
+from app.modules.media import models as media_models  # noqa: F401
 from app.modules.notifications import models as notifications_models  # noqa: F401
 from app.modules.orders import models as orders_models  # noqa: F401
 from app.modules.payments import models as payments_models  # noqa: F401

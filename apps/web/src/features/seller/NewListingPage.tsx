@@ -7,6 +7,8 @@ import { FormField } from "../../components/FormField";
 import { useCurrentUser } from "../auth/api";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { categoryName, useCategories } from "../catalog/api";
+import type { Photo } from "../media/api";
+import { PhotoPicker } from "../media/PhotoPicker";
 import { useCreateListing } from "./api";
 import { sellerErrorKey } from "./errors";
 import { newListingSchema, type NewListingForm } from "./schemas";
@@ -35,6 +37,7 @@ export function NewListingPage() {
   const create = useCreateListing();
   const [form, setForm] = useState<NewListingForm>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors<NewListingForm>>({});
+  const [photos, setPhotos] = useState<Photo[]>([]);
   const verified = user?.seller_profile?.verification_status === "verified";
 
   function set<K extends keyof NewListingForm>(key: K, value: NewListingForm[K]) {
@@ -57,6 +60,7 @@ export function NewListingPage() {
         brand: brand || null,
         description: description || null,
         sku: sku || null,
+        photo_ids: photos.map((p) => p.id),
       },
       {
         onSuccess: (item) => navigate("/seller/products", { state: { created: item.name_en } }),
@@ -167,7 +171,13 @@ export function NewListingPage() {
             {t("seller.products.fields.cod")}
           </label>
         </fieldset>
-        <p className="text-sm text-stone-600">{t("seller.newProduct.photoNote")}</p>
+        <PhotoPicker
+          purpose="product"
+          max={8}
+          value={photos}
+          onChange={setPhotos}
+          label={t("seller.newProduct.photos")}
+        />
         {create.isError && Object.keys(errors).length === 0 && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
             {t(sellerErrorKey(create.error))}

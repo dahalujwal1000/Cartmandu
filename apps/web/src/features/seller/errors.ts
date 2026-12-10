@@ -11,6 +11,8 @@ const SELLER_CODES: Record<string, string> = {
   not_csv: "seller.errors.notCsv",
   file_too_large: "seller.errors.fileTooLarge",
   validation_error: "seller.errors.validation",
+  media_not_found: "media.errors.gone",
+  photos_not_yours: "media.errors.notYours",
 };
 
 /** Map a seller panel API error to an i18n key; shared codes fall through to the cart's. */

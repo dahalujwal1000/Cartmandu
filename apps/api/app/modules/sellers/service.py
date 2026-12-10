@@ -23,6 +23,7 @@ from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Order, OrderStatus
 from app.modules.forecasts import service as forecasts_service
+from app.modules.media import service as media_service
 from app.modules.orders import service as orders_service
 from app.modules.sellers import csv_import
 from app.modules.sellers.schemas import (
@@ -35,6 +36,7 @@ from app.modules.sellers.schemas import (
     NewListingRequest,
     OfferUpdate,
     PayoutEntry,
+    PhotosRequest,
     ReturnDecision,
     SalesPoint,
     SellerDashboard,
@@ -168,6 +170,8 @@ def listing_view(item: ListingInfo) -> SellerListing:
         is_active=item.is_active,
         low_stock=item.low_stock,
         updated_at=item.updated_at,
+        photos=list(item.photos),
+        can_edit_photos=item.own_product,
     )
 
 
@@ -212,6 +216,9 @@ def create_listing(
     session: Session, seller_id: uuid.UUID, body: NewListingRequest
 ) -> SellerListing:
     require_verified(session, seller_id)
+    images = media_service.attach(
+        session, seller_id, body.photo_ids, media_service.MediaPurpose.PRODUCT, alt=body.name_en
+    )
     item = catalog_service.create_listing(
         session,
         seller_id,
@@ -229,9 +236,23 @@ def create_listing(
             cod_available=body.cod_available,
             delivery_days_min=body.delivery_days_min,
             delivery_days_max=body.delivery_days_max,
+            images=tuple(images),
         ),
     )
     return listing_view(item)
+
+
+def set_photos(
+    session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID, body: PhotosRequest
+) -> SellerListing:
+    """Replace the photos of a product this seller added (ADR 0023)."""
+    require_verified(session, seller_id)
+    name, current = catalog_service.own_product_photos(session, seller_id, offer_id)
+    images = media_service.attach(
+        session, seller_id, body.photo_ids, media_service.MediaPurpose.PRODUCT, alt=name
+    )
+    media_service.release(session, current, images)
+    return listing_view(catalog_service.set_photos(session, seller_id, offer_id, images))
 
 
 def update_listing(

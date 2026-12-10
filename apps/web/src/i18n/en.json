@@ -765,12 +765,13 @@
         "name": "Enter a name of at least 2 characters.",
         "category": "Choose a category.",
         "sku": "Use 2 to 60 letters, digits, dots, dashes or underscores, starting with a letter or digit."
-      }
+      },
+      "photos": "Photos",
+      "savePhotos": "Save photos"
     },
     "newProduct": {
       "title": "Add a product",
       "intro": "For a product Cartmandu does not list yet. If it is already in the shop, upload a CSV with its SKU instead; the SKU is on the product page.",
-      "photoNote": "Products added here show without a photo in this demo.",
       "productDetails": "The product",
       "offerDetails": "Your price and delivery",
       "chooseCategory": "Choose a category",
@@ -779,7 +780,8 @@
       "descriptionHint": "One feature per line.",
       "submit": "Put on sale",
       "submitting": "Saving…",
-      "back": "Back to products"
+      "back": "Back to products",
+      "photos": "Photos"
     },
     "import": {
       "title": "Import or export CSV",
@@ -1362,7 +1364,9 @@
       "generic": "Something went wrong. Please try again."
     },
     "heldNote": "Our automatic check has held this review for a person to look at. It is not shown to other shoppers until then.",
-    "hiddenNote": "An admin removed this review, so other shoppers do not see it. Editing it sends it to be checked again."
+    "hiddenNote": "An admin removed this review, so other shoppers do not see it. Editing it sends it to be checked again.",
+    "photosLabel": "Photos (optional)",
+    "photoAlt": "Buyer's photo {{number}}"
   },
   "notifications": {
     "title": "Notifications",
@@ -1439,5 +1443,23 @@
     "right_after_delivery": "Written very soon after delivery",
     "one_seller_reviewer": "Reviews almost only this seller",
     "wording_like_fakes": "Wording like known fake reviews"
+  },
+  "media": {
+    "hint": "JPEG, PNG or WebP, up to 5 MB each, at most {{count}}. The first photo is the main one.",
+    "add": "Add photos",
+    "uploading": "Uploading…",
+    "main": "Main photo",
+    "makeMain": "Make photo {{number}} the main one",
+    "remove": "Remove photo {{number}}",
+    "photoAlt": "Photo {{number}}",
+    "errors": {
+      "type": "Choose a JPEG, PNG or WebP photo.",
+      "size": "That photo is larger than 5 MB.",
+      "max": "You can add at most {{count}} photos.",
+      "tooMany": "Too many uploads at once. Wait a minute and try again.",
+      "failed": "The photo could not be uploaded. Try again.",
+      "gone": "A photo was not found. Upload it again.",
+      "notYours": "Only the seller who added this product can change its photos."
+    }
   }
 }

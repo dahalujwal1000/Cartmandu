@@ -245,6 +245,7 @@ describe("seller products", () => {
       delivery_days_min: 2,
       delivery_days_max: 4,
       cod_available: true,
+      photo_ids: [],
     });
   });
 });
@@ -626,5 +627,101 @@ describe("seller returns", () => {
       "href",
       "/seller/returns",
     );
+  });
+});
+
+describe("listing photos", () => {
+  const MEDIA = {
+    id: "m1",
+    url: "/api/v1/media/m1/1200.webp",
+    thumb: "/api/v1/media/m1/640.webp",
+    width: 1200,
+    height: 900,
+  };
+
+  it("uploads a photo and sends it with the new listing", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/seller/products": () => json(PAGE),
+      "POST /api/v1/media": () => json(MEDIA, 201),
+      "POST /api/v1/seller/products": () => json({ ...KETTLE, name_en: "Lokta notebook" }, 201),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/new");
+    const file = new File([new Uint8Array([137, 80, 78, 71])], "notebook.png", {
+      type: "image/png",
+    });
+    await user.upload(await screen.findByLabelText("Add photos"), file);
+    expect(await screen.findByRole("img", { name: "Photo 1" })).toHaveAttribute("src", MEDIA.thumb);
+    expect(screen.getByText("Main photo")).toBeVisible();
+    const sent = requests.find((r) => r.url.includes("/api/v1/media"))!;
+    expect(sent.url).toContain("purpose=product");
+    expect(sent.headers.get("Content-Type")).toBe("image/png");
+
+    await user.type(screen.getByLabelText("Name in English"), "Lokta notebook");
+    await user.selectOptions(screen.getByLabelText("Category"), "Kitchen");
+    await user.type(screen.getByLabelText("Price (Rs)"), "450");
+    await user.type(screen.getByLabelText("Stock"), "12");
+    await user.click(screen.getByRole("button", { name: "Put on sale" }));
+
+    await screen.findByText("Lokta notebook is on sale now.");
+    const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/seller/products"))!;
+    expect((await post.json()).photo_ids).toEqual(["m1"]);
+  });
+
+  it("refuses a file that is not a photo before uploading it", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+    });
+    const user = userEvent.setup({ applyAccept: false });
+
+    renderApp("/seller/products/new");
+    const file = new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" });
+    await user.upload(await screen.findByLabelText("Add photos"), file);
+
+    expect(await screen.findByText("Choose a JPEG, PNG or WebP photo.")).toBeVisible();
+    expect(requests.some((r) => r.url.includes("/api/v1/media"))).toBe(false);
+  });
+
+  it("reorders and removes photos of a product the seller added", async () => {
+    const photo = (id: string) => ({
+      url: `/api/v1/media/${id}/1200.webp`,
+      thumb: `/api/v1/media/${id}/640.webp`,
+      alt: "Kettle",
+      source: "upload",
+      media_id: id,
+    });
+    const own = {
+      ...KETTLE,
+      can_edit_photos: true,
+      photos: [photo("m1"), photo("m2"), photo("m3")],
+    };
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/products": () => json({ ...PAGE, items: [own] }),
+      "PUT /api/v1/seller/offers/of1/photos": () => json(own),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products");
+    await user.click(await screen.findByRole("button", { name: /^Photos/ }));
+    await user.click(screen.getByRole("button", { name: "Make photo 3 the main one" }));
+    await user.click(screen.getByRole("button", { name: "Remove photo 3" }));
+    await user.click(screen.getByRole("button", { name: "Save photos" }));
+
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    const put = requests.find((r) => r.method === "PUT")!;
+    expect(await put.json()).toEqual({ photo_ids: ["m3", "m1"] });
+  });
+
+  it("offers no photo editing for catalogue products", async () => {
+    mockApi({ ...signedIn(), "GET /api/v1/seller/products": () => json(PAGE) });
+
+    renderApp("/seller/products");
+    await screen.findAllByRole("button", { name: /^Edit/ });
+    expect(screen.queryByRole("button", { name: /^Photos/ })).not.toBeInTheDocument();
   });
 });

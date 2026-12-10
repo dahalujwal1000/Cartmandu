@@ -18,7 +18,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /data/media && chown app:app /data/media  # uploaded photos (ADR 0023)
 USER app
 
 EXPOSE 8000

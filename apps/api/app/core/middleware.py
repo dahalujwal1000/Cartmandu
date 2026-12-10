@@ -22,6 +22,10 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 # The largest request body accepted anywhere. The biggest legitimate one is a seller's CSV
 # import, capped at 1 MB by its own check (sellers/csv_import.py).
 MAX_BODY_BYTES = 2_000_000
+# The one exception: a photo upload (ADR 0023), up to 5 MB by its own check. Photos are binary,
+# so NUL bytes are normal there; Pillow decodes and re-encodes them before anything is stored.
+UPLOAD_PATH = "/api/v1/media"
+MAX_UPLOAD_BYTES = 5_100_000
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -70,9 +74,11 @@ class RequestGuard:
             await self.app(scope, receive, send)
             return
 
+        upload = scope.get("method") == "POST" and scope.get("path") == UPLOAD_PATH
+        limit = MAX_UPLOAD_BYTES if upload else MAX_BODY_BYTES
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         declared = headers.get("content-length", "")
-        if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        if declared.isdigit() and int(declared) > limit:
             await _problem(scope, send, 413, "payload_too_large", "The request is too large")
             return
         chunks: list[bytes] = []
@@ -84,14 +90,14 @@ class RequestGuard:
                 return
             chunk = message.get("body", b"")
             size += len(chunk)
-            if size > MAX_BODY_BYTES:
+            if size > limit:
                 await _problem(scope, send, 413, "payload_too_large", "The request is too large")
                 return
             chunks.append(chunk)
             more = message.get("more_body", False)
         body = b"".join(chunks)
         # In JSON a NUL is written as the escape \u0000; anywhere else it is a raw byte.
-        if b"\x00" in body or b"\\u0000" in body:
+        if not upload and (b"\x00" in body or b"\\u0000" in body):
             await _problem(
                 scope,
                 send,

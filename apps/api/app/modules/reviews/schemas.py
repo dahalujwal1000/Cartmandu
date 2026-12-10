@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.modules.catalog.schemas import ImageResponse
+
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)]
 Rating = Annotated[int, Field(ge=1, le=5)]
@@ -15,16 +17,25 @@ class ReviewSort(StrEnum):
     HELPFUL = "helpful"
 
 
+MAX_REVIEW_PHOTOS = 3
+PhotoIds = Annotated[
+    list[UUID],
+    Field(max_length=MAX_REVIEW_PHOTOS, description="Uploaded with POST /media?purpose=review"),
+]
+
+
 class ReviewIn(BaseModel):
     rating: Rating
     title: Title | None = None
     body: Body
+    photo_ids: PhotoIds = Field(default_factory=list)
 
 
 class ReviewChanges(BaseModel):
     rating: Rating | None = None
     title: Title | None = None
     body: Body | None = None
+    photo_ids: PhotoIds | None = Field(default=None, description="Replaces the photos when sent")
 
 
 class ReviewOut(BaseModel):
@@ -35,6 +46,7 @@ class ReviewOut(BaseModel):
     author_name: str = Field(description='First name and initial, e.g. "Maya G."')
     verified_purchase: bool = True
     helpful_count: int
+    photos: list[ImageResponse] = Field(default_factory=list)
     created_at: datetime
     edited_at: datetime | None
     status: Literal["published", "held", "hidden"] = Field(

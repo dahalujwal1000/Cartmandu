@@ -72,8 +72,13 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
     mrp_paisa: Mapped[int | None] = mapped_column(BigInteger)
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
-    # [{url, thumb, alt, credit_name, credit_url, source}] - hotlinked, never stored by us.
+    # [{url, thumb, alt, credit_name, credit_url, source, media_id}]: catalogue photos are
+    # hotlinked; a seller's uploads (source "upload") are stored by us (ADR 0023).
     images: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # The seller who added the product with "New listing"; only they change its photos.
+    created_by_seller_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     category: Mapped[Category] = relationship(lazy="joined")

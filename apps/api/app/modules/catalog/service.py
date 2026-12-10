@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
 from app.modules.catalog import repository
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
 from app.modules.catalog.schemas import (
@@ -635,6 +635,8 @@ class ListingInfo:
     delivery_days_max: int
     is_active: bool
     updated_at: datetime
+    photos: tuple[ImageResponse, ...] = ()
+    own_product: bool = False  # added by this seller, so they may change its photos
 
     @property
     def low_stock(self) -> bool:
@@ -672,6 +674,7 @@ class NewListing:
     delivery_days_min: int = 2
     delivery_days_max: int = 4
     is_active: bool = True
+    images: tuple[dict[str, Any], ...] = ()  # uploads already checked (media_service.attach)
 
 
 @dataclass(frozen=True)
@@ -727,6 +730,8 @@ def _listing(offer: Offer) -> ListingInfo:
         delivery_days_max=offer.delivery_days_max,
         is_active=offer.is_active,
         updated_at=offer.updated_at,
+        photos=tuple(ImageResponse(**img) for img in product.images),
+        own_product=product.created_by_seller_id == offer.seller_id,
     )
 
 
@@ -829,6 +834,36 @@ def update_listing(
     return _listing(offer)
 
 
+class PhotosNotYoursError(PermissionDeniedError):
+    code = "photos_not_yours"
+    title = "Only the seller who added this product can change its photos"
+
+
+def own_product_photos(
+    session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID
+) -> tuple[str, list[dict[str, Any]]]:
+    """The product name and current photos, if this seller added the product (ADR 0023)."""
+    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    if offer is None or offer.variant.product.deleted_at is not None:
+        raise OfferNotFoundError()
+    product = offer.variant.product
+    if product.created_by_seller_id != seller_id:
+        raise PhotosNotYoursError()
+    return product.name_en, list(product.images)
+
+
+def set_photos(
+    session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID, images: list[dict[str, Any]]
+) -> ListingInfo:
+    """Replace the product's photos (call own_product_photos first). Commits."""
+    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    if offer is None:
+        raise OfferNotFoundError()
+    offer.variant.product.images = images
+    session.commit()
+    return _listing(offer)
+
+
 def slugify(text: str) -> str:
     """Same rule as scripts/import_catalogue.py."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower().replace("'", "")).strip("-")
@@ -867,7 +902,8 @@ def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: dateti
         description=new.description,
         mrp_paisa=new.mrp_paisa,
         attributes={"listed_by": "seller"},
-        images=[],
+        images=list(new.images),
+        created_by_seller_id=seller_id,
     )
     repository.add(session, product)
     variant = ProductVariant(product_id=product.id, sku=new.sku or _new_sku(session), attributes={})

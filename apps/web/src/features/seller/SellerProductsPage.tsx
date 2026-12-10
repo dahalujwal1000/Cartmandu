@@ -10,6 +10,7 @@ import { ProductImage } from "../catalog/ProductImage";
 import { useListings, useUpdateListing } from "./api";
 import { sellerErrorKey } from "./errors";
 import { offerEditSchema, type OfferEditForm } from "./schemas";
+import { PhotosEditor } from "./PhotosEditor";
 import { StockNote } from "./StockNote";
 
 const VIEWS: ListingView[] = ["all", "low_stock", "hidden"];
@@ -157,7 +158,7 @@ export function SellerProductsPage() {
 function ListingRow({ item }: { item: SellerListing }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"offer" | "photos" | null>(null);
   const [saved, setSaved] = useState(false);
   const days = { min: item.delivery_days_min, max: item.delivery_days_max };
 
@@ -199,11 +200,19 @@ function ListingRow({ item }: { item: SellerListing }) {
           )}
         </div>
       </div>
-      {editing ? (
+      {editing === "offer" ? (
         <ListingEditor
           item={item}
           onClose={(didSave) => {
-            setEditing(false);
+            setEditing(null);
+            setSaved(didSave);
+          }}
+        />
+      ) : editing === "photos" ? (
+        <PhotosEditor
+          item={item}
+          onClose={(didSave) => {
+            setEditing(null);
             setSaved(didSave);
           }}
         />
@@ -213,7 +222,7 @@ function ListingRow({ item }: { item: SellerListing }) {
             type="button"
             onClick={() => {
               setSaved(false);
-              setEditing(true);
+              setEditing("offer");
             }}
             className="btn-secondary"
           >
@@ -223,6 +232,22 @@ function ListingRow({ item }: { item: SellerListing }) {
               {item.name_en}
             </span>
           </button>
+          {item.can_edit_photos && (
+            <button
+              type="button"
+              onClick={() => {
+                setSaved(false);
+                setEditing("photos");
+              }}
+              className="btn-secondary"
+            >
+              {t("seller.products.photos")}
+              <span lang="en" className="sr-only">
+                {" "}
+                {item.name_en}
+              </span>
+            </button>
+          )}
           <Link
             to={`/products/${item.product_slug}`}
             className="inline-flex min-h-11 items-center text-[0.95rem] font-medium text-brand-700 underline"

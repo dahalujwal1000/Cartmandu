@@ -12,7 +12,7 @@ from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuard, register_middleware
-from app.jobs import forecast_batch, payment_sweep, review_check
+from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
@@ -21,6 +21,7 @@ from app.modules.checkout.router import router as checkout_router
 from app.modules.delivery.router import router as rider_router
 from app.modules.forecasts.router import router as forecasts_router
 from app.modules.health.router import router as health_router
+from app.modules.media.router import router as media_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
@@ -49,6 +50,7 @@ API_ROUTERS: list[APIRouter] = [
     notifications_router,
     recommendations_router,
     forecasts_router,
+    media_router,
 ]
 
 
@@ -89,6 +91,8 @@ def create_app() -> FastAPI:
         if background and settings.forecast_batch_hours > 0:
             # Forecasts are a batch; the panel shows the last one if a run fails (AGENTS.md 9.5).
             stops.append(forecast_batch.start_background(settings.forecast_batch_hours))
+        if background and settings.media_sweep_minutes > 0:
+            stops.append(media_sweep.start_background(settings.media_sweep_minutes * 60))
         yield
         for stop in stops:
             stop.set()
