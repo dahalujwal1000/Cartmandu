@@ -23,8 +23,8 @@ describe("home page", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Sellers get paid only when it reaches you.",
     );
-    // The search lives in the page on home, so the header does not repeat it.
-    expect(screen.getAllByRole("search")).toHaveLength(1);
+    // One search, in the sticky header, on every page including home.
+    expect(within(screen.getByRole("banner")).getAllByRole("search")).toHaveLength(1);
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("API online (v0.1.0)"),
     );
@@ -65,90 +65,42 @@ describe("home hero", () => {
     children: [],
   });
 
-  it("links each starting point to a real list and skips categories that do not exist", async () => {
+  it("links each category tile to a real list and skips categories that do not exist", async () => {
     mockApi({
       "GET /api/v1/categories": () =>
         json([
           category("electronic-devices", "Electronic Devices"),
-          category("home-lifestyle", "Home & Lifestyle"),
+          category("nepali-handicrafts", "Nepali Handicrafts"),
         ]),
     });
-
     renderApp("/");
-
-    const starters = within(screen.getByRole("list", { name: "Places to start" }));
-    expect(await starters.findByRole("link", { name: "Electronics" })).toHaveAttribute(
+    const tiles = await screen.findByRole("navigation", { name: "Shop by category" });
+    await waitFor(() => expect(within(tiles).getAllByRole("link")).toHaveLength(2));
+    expect(within(tiles).getByRole("link", { name: "Electronic Devices" })).toHaveAttribute(
       "href",
       "/products?category=electronic-devices",
     );
-    expect(starters.getByRole("link", { name: "Shoes" })).toHaveAttribute(
-      "href",
-      "/products?q=shoes",
-    );
-    expect(starters.getByRole("link", { name: "Home & kitchen" })).toHaveAttribute(
-      "href",
-      "/products?category=home-lifestyle",
-    );
-    // No groceries category in this catalogue, so no chip that would lead to a 404.
-    expect(starters.queryByRole("link", { name: "Groceries" })).not.toBeInTheDocument();
-    expect(starters.getByRole("link", { name: "Browse all" })).toHaveAttribute("href", "/products");
   });
 
-  it("explains the three steps and reads the example code digit by digit", () => {
+  it("shows the example order: money held, then the code read digit by digit", () => {
     mockApi();
-
     renderApp("/");
-
-    const how = screen.getByRole("complementary", { name: "How every order works" });
+    const demo = screen.getByRole("region", { name: "Example order: how your money is held" });
+    expect(within(demo).getByText(/held safely/)).toBeVisible();
     expect(
-      within(how)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual([
-      "1You orderChoose how to pay at checkout.",
-      "2The rider reaches your doorKeep your code until the parcel is in your hands.",
-      "3You give the 6-digit codeOnly then is the seller paid.",
-    ]);
-    // It shows how every order goes, so no step is announced as the current one.
-    expect(
-      within(how)
-        .getAllByRole("listitem")
-        .some((li) => li.hasAttribute("aria-current")),
-    ).toBe(false);
-    expect(
-      within(how).getByRole("img", { name: "Example delivery code: 4 8 2 0 1 7" }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("list", { name: "Why shop on Cartmandu" })).getAllByRole("listitem"),
-    ).toHaveLength(3);
+      within(demo).getByRole("img", { name: "Example delivery code: 4 8 2 0 1 7" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Start shopping" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+    expect(screen.getByRole("link", { name: "How it works" })).toHaveAttribute(
+      "href",
+      "#how-it-works",
+    );
   });
 
-  it("on phones, moves the promises below New arrivals so products come sooner", () => {
-    // A phone-width window: the 640px query does not match.
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    mockApi();
-
-    renderApp("/");
-
-    const hero = screen.getByRole("region", { name: "Sellers get paid only when it reaches you." });
-    expect(
-      within(hero).queryByRole("list", { name: "Why shop on Cartmandu" }),
-    ).not.toBeInTheDocument();
-    const promises = screen.getByRole("region", { name: "Why shop on Cartmandu" });
-    expect(within(promises).getAllByRole("listitem")).toHaveLength(3);
-    const newArrivals = screen.getByRole("heading", { level: 2, name: "New arrivals" });
-    expect(
-      newArrivals.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    vi.unstubAllGlobals();
-  });
-
-  it("searches from the hero with its labelled button", async () => {
+  it("searches from the header with its labelled button", async () => {
     mockApi({
       "GET /api/v1/products": () => json({ items: [], next_cursor: null, match: "all" }),
     });

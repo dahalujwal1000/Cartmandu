@@ -44,6 +44,7 @@ from app.modules.admin.schemas import (
     SellerDecisionResult,
     SellerPage,
 )
+from app.modules.ads import service as ads_service
 from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout import service as checkout_service
@@ -524,6 +525,10 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
             return str(row.details.get("code", ""))
         if row.entity_type == "review":
             return str(row.details.get("product", ""))
+        if row.entity_type == "user":  # M10a
+            return str(row.details.get("email") or "")
+        if row.entity_type == "ad_campaign":  # ADR 0032
+            return str(row.details.get("brand", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -818,3 +823,34 @@ def set_user_active(
         )
     session.commit()
     return _user_out(session, user)
+
+
+# --- Ads (ADR 0032) ----------------------------------------------------------------------------
+
+
+class CampaignNotFoundError(NotFoundError):
+    code = "campaign_not_found"
+    title = "Campaign not found"
+
+
+def set_ad_active(
+    session: Session,
+    admin_id: uuid.UUID,
+    campaign_id: uuid.UUID,
+    active: bool,
+    *,
+    request_id: str | None = None,
+) -> None:
+    campaign = ads_service.set_active(session, campaign_id, active)
+    if campaign is None:
+        raise CampaignNotFoundError()
+    _record(
+        session,
+        admin_id,
+        "ad_resume" if active else "ad_pause",
+        "ad_campaign",
+        campaign_id,
+        {"brand": campaign.brand, "slot": campaign.slot},
+        request_id=request_id,
+    )
+    session.commit()

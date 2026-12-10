@@ -91,7 +91,7 @@ export function AccountMenu() {
           <PersonIcon />
         </span>
         <span className="hidden max-w-[10rem] truncate font-medium sm:inline">
-          {user.full_name}
+          {t("auth.menu.hi", { name: user.full_name.split(" ")[0] })}
         </span>
       </NavLink>
       <button

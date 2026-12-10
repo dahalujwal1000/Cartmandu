@@ -39,7 +39,42 @@
       "deliveryDetail": "See the total for your district on every product.",
       "compare": "Compare sellers on one page",
       "compareDetail": "Same product, every seller, side by side."
-    }
+    },
+    "hero": {
+      "pill": "Payment held until delivery · every order",
+      "title": "Sellers get paid only when it <accent>reaches you.</accent>",
+      "sub": "Shop thousands of products from many sellers. Your money waits safely until you give the rider your 6-digit code.",
+      "start": "Start shopping",
+      "how": "How it works",
+      "ticks": {
+        "price": "Delivery price shown up front",
+        "compare": "Compare every seller",
+        "cod": "Cash on delivery"
+      }
+    },
+    "demo": {
+      "heading": "Example order: how your money is held",
+      "order": "Order {{number}}",
+      "today": "Today",
+      "product": "Waterproof trekking shoes",
+      "sold": "{{price}} · sold by Everest Sports Nepal",
+      "step1": "You ordered · {{price}} held safely",
+      "step2": "Rider is at your door",
+      "step3": "Give your code",
+      "step4": "Then the seller is paid",
+      "held": "Money held by Cartmandu",
+      "codeLabel": "Example delivery code",
+      "state": {
+        "done": "Done:",
+        "now": "Now:",
+        "next": "Next:"
+      }
+    },
+    "tilesLabel": "Shop by category",
+    "picked": "Picked for you",
+    "popular": "Popular right now",
+    "loadError": "Couldn't load products.",
+    "retry": "Retry"
   },
   "status": {
     "label": "System status",
@@ -57,7 +92,8 @@
   },
   "auth": {
     "menu": {
-      "label": "Account"
+      "label": "Account",
+      "hi": "Hi, {{name}}"
     },
     "logout": "Sign out",
     "roles": {
@@ -373,7 +409,7 @@
   },
   "search": {
     "label": "Search products",
-    "placeholder": "Search: shoes, juta, जुत्ता…",
+    "placeholder": "Search shoes, juta, जुत्ता, chiya…",
     "submit": "Search",
     "suggestions": "Suggestions",
     "inCategory": "Category",
@@ -1070,7 +1106,8 @@
       "reviews": "Reviews",
       "models": "Models",
       "returns": "Returns",
-      "users": "Users"
+      "users": "Users",
+      "ads": "Ads"
     },
     "overview": {
       "title": "Admin",
@@ -1211,7 +1248,9 @@
         "seller": "Sellers",
         "order": "Orders",
         "coupon": "Coupons",
-        "review": "Reviews"
+        "review": "Reviews",
+        "user": "Users",
+        "ad_campaign": "Ads"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1227,7 +1266,11 @@
         "coupon_created": "Created coupon {{label}}",
         "coupon_updated": "Changed coupon {{label}}",
         "review_publish": "Published a held review of {{label}}",
-        "review_remove": "Removed a review of {{label}}"
+        "review_remove": "Removed a review of {{label}}",
+        "user_deactivate": "Deactivated account {{label}}",
+        "user_reactivate": "Reactivated account {{label}}",
+        "ad_pause": "Paused ad campaign {{label}}",
+        "ad_resume": "Resumed ad campaign {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason"
@@ -1387,6 +1430,32 @@
       "errors": {
         "cannot_deactivate_self": "You cannot deactivate your own account.",
         "last_admin": "The last active admin cannot be deactivated."
+      }
+    },
+    "ads": {
+      "title": "Ads",
+      "intro": "Every campaign, with impressions, clicks and what the clicks would cost. Spend is counted, never charged: no money moves in this demo. Only the first click per visitor and day counts. Pausing is recorded in the audit log.",
+      "empty": "No campaigns yet. Run make seed to add the demo ones.",
+      "campaign": "Campaign",
+      "slot": "Slot",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "bid": "Bid per click",
+      "spend": "Spend",
+      "actions": "Actions",
+      "paid": "Paid",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "billable_one": "{{count}} billable",
+      "billable_other": "{{count}} billable",
+      "slots": {
+        "top_strip": "Top strip",
+        "home_leaderboard": "Home banner",
+        "home_grid_sponsored": "Sponsored cards",
+        "home_split_left": "Side banner",
+        "home_split_right": "Side banner (house)",
+        "home_brand_row": "Shop row"
       }
     }
   },
@@ -1681,12 +1750,24 @@
       "rightsTitle": "Your choices",
       "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
       "cookiesTitle": "Cookies",
-      "cookies": "Cartmandu uses cookies only to keep you signed in, protect forms and remember a guest cart. There is no advertising or tracking."
+      "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here."
     },
     "contact": {
       "title": "Contact",
       "body": "Cartmandu is a student project and has no support team. For a problem with an order, use \"Report a problem\" on the order page: it reaches the admins who settle disputes.",
       "orders": "Sellers can reach Cartmandu by sending a return to Cartmandu from their Returns tab."
+    },
+    "adChoices": {
+      "title": "About ads",
+      "intro": "Cartmandu shows a few ads so sellers can reach more buyers. They help pay for the shop; they never decide what you see in search.",
+      "whereTitle": "Where ads appear",
+      "where": "Only in fixed places on the home page: one banner, at most 2 of the 8 cards under \"Picked for you\", a side-by-side banner and one shop row. Never in search results, product pages, the cart, checkout or the delivery code.",
+      "labelsTitle": "How to spot them",
+      "labels": "Every paid placement says \"Ad\" or \"Sponsored\" and names the shop that paid. Cartmandu's own promotions say \"From Cartmandu\". \"Why this ad?\" tells you who paid and for which shopping area.",
+      "choiceTitle": "How an ad is chosen",
+      "choice": "Among the shops that want a place, the highest bid per click wins. A shop must be verified, sell the product and have it in stock, and each shop has a daily budget. You see the same ad at most 3 times a day.",
+      "dataTitle": "What we keep",
+      "data": "An anonymous cookie lets us count how often an ad was shown and clicked, so we can keep to the limit of 3. It holds a random number, not your name or account, and we store only a scrambled form of it. No other company's ads or trackers run on Cartmandu. This is a student project: no shop is charged real money."
     }
   },
   "wishlist": {
@@ -1756,5 +1837,31 @@
     "label": "Share {{name}}",
     "copied": "Link copied",
     "copyPrompt": "Copy this link:"
+  },
+  "ads": {
+    "label": {
+      "ad": "Ad",
+      "sponsored": "Sponsored",
+      "sponsoredBrand": "Sponsored brand",
+      "house": "From Cartmandu"
+    },
+    "why": "Why this ad?",
+    "whyTitle": "Why you see this ad",
+    "whyBody": "{{brand}} paid to show this in {{area}}. It does not change search results or the order of other products.",
+    "whyBodyNoArea": "{{brand}} paid to show this here. It does not change search results or the order of other products.",
+    "aboutAds": "How ads work on Cartmandu",
+    "close": "Close",
+    "slotLabel": "Advertisement",
+    "carousel": "rotating ads",
+    "showAd": "Show ad {{n}} of {{total}}",
+    "visitStore": "Visit store",
+    "brandRowLabel": "Sponsored: {{brand}}",
+    "promotedBy": "Promoted by {{brand}}"
+  },
+  "nav": {
+    "categories": "Categories",
+    "allCategories": "All categories",
+    "orders": "Orders",
+    "sell": "Sell on Cartmandu"
   }
 }

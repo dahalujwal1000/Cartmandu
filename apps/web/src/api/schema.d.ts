@@ -1223,6 +1223,74 @@ export interface paths {
     patch: operations["change_api_v1_wishlist__slug__patch"];
     trace?: never;
   };
+  "/api/v1/ads/home": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What fills each home page ad slot (empty slots are null) */
+    get: operations["home_ads_api_v1_ads_home_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ads/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Count an ad impression (seen for a second) or click */
+    post: operations["ad_event_api_v1_ads_events_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/ads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every campaign with impressions, clicks and spend (reported, never charged) */
+    get: operations["admin_ads_api_v1_admin_ads_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/ads/{campaign_id}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause or resume a campaign (audited) */
+    post: operations["admin_ad_toggle_api_v1_admin_ads__campaign_id___action__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/site/policies": {
     parameters: {
       query?: never;
@@ -1856,6 +1924,83 @@ export interface components {
      * @enum {string}
      */
     ActorRole: "buyer" | "seller" | "rider" | "admin" | "system";
+    /** AdCampaignStats */
+    AdCampaignStats: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Brand */
+      brand: string;
+      /** Slot */
+      slot: string;
+      /** Is House */
+      is_house: boolean;
+      /** Active */
+      active: boolean;
+      /** Bid Paisa */
+      bid_paisa: number;
+      /** Daily Budget Paisa */
+      daily_budget_paisa: number | null;
+      /** Impressions */
+      impressions: number;
+      /** Clicks */
+      clicks: number;
+      /** Billable Clicks */
+      billable_clicks: number;
+      /**
+       * Spend Paisa
+       * @description Billable clicks times the bid; reported, never charged
+       */
+      spend_paisa: number;
+    };
+    /** AdCreative */
+    AdCreative: {
+      /**
+       * Campaign Id
+       * Format: uuid
+       */
+      campaign_id: string;
+      /** Brand */
+      brand: string;
+      /** Headline */
+      headline: string;
+      /** Sub */
+      sub: string;
+      /** Cta */
+      cta: string;
+      /** Href */
+      href: string;
+      /** Image Url */
+      image_url: string | null;
+      /** Image Alt */
+      image_alt: string | null;
+      /** Bg */
+      bg: string;
+      /** Fg */
+      fg: string;
+      /**
+       * Audience
+       * @description For 'Why this ad?': the area the advertiser chose
+       */
+      audience: string;
+      /**
+       * Token
+       * @description Signed; send back with POST /ads/events
+       */
+      token: string;
+    };
+    /** AdEventIn */
+    AdEventIn: {
+      /** Token */
+      token: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "impression" | "click";
+    };
     /** AddItemRequest */
     AddItemRequest: {
       /**
@@ -2118,6 +2263,14 @@ export interface components {
       brand: string;
       /** Count */
       count: number;
+    };
+    /** BrandRow */
+    BrandRow: {
+      creative: components["schemas"]["AdCreative"];
+      /** Shop Slug */
+      shop_slug: string | null;
+      /** Products */
+      products: components["schemas"]["ProductSummary"][];
     };
     /** CancelRequest */
     CancelRequest: {
@@ -2824,6 +2977,31 @@ export interface components {
     HideIn: {
       /** Reason */
       reason: string;
+    };
+    /** HomeAds */
+    HomeAds: {
+      promo: components["schemas"]["HouseAd"] | null;
+      /** Leaderboard */
+      leaderboard: components["schemas"]["AdCreative"][];
+      /** Sponsored */
+      sponsored: components["schemas"]["SponsoredProduct"][];
+      split_paid: components["schemas"]["AdCreative"] | null;
+      split_house: components["schemas"]["HouseAd"] | null;
+      brand_row: components["schemas"]["BrandRow"] | null;
+    };
+    /**
+     * HouseAd
+     * @description Cartmandu's own promotion: labelled 'From Cartmandu', never 'Ad'.
+     */
+    HouseAd: {
+      /** Headline */
+      headline: string;
+      /** Sub */
+      sub: string;
+      /** Cta */
+      cta: string;
+      /** Href */
+      href: string;
     };
     /** ImageResponse */
     ImageResponse: {
@@ -4953,6 +5131,21 @@ export interface components {
       cancellation_rate: components["schemas"]["ShopRate"] | null;
       /** @description Last 90 days, delivered by the promised date; null under 10 deliveries */
       on_time_rate: components["schemas"]["ShopRate"] | null;
+    };
+    /** SponsoredProduct */
+    SponsoredProduct: {
+      product: components["schemas"]["ProductSummary"];
+      /** Brand */
+      brand: string;
+      /** Audience */
+      audience: string;
+      /**
+       * Campaign Id
+       * Format: uuid
+       */
+      campaign_id: string;
+      /** Token */
+      token: string;
     };
     /** SuggestProduct */
     SuggestProduct: {
@@ -7524,6 +7717,122 @@ export interface operations {
       };
     };
   };
+  home_ads_api_v1_ads_home_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        tcn_vid?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HomeAds"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ad_event_api_v1_ads_events_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        tcn_vid?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdEventIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_ads_api_v1_admin_ads_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"][];
+        };
+      };
+    };
+  };
+  admin_ad_toggle_api_v1_admin_ads__campaign_id___action__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campaign_id: string;
+        action: "pause" | "resume";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   policies_api_v1_site_policies_get: {
     parameters: {
       query?: never;
@@ -7839,7 +8148,7 @@ export interface operations {
   audit_log_api_v1_admin_audit_log_get: {
     parameters: {
       query?: {
-        entity_type?: ("seller" | "order" | "coupon" | "review") | null;
+        entity_type?: ("seller" | "order" | "coupon" | "review" | "user" | "ad_campaign") | null;
         offset?: number;
       };
       header?: never;

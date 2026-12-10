@@ -17,7 +17,7 @@ export function LanguageSwitcher() {
       type="button"
       lang={next}
       onClick={() => void i18n.changeLanguage(next)}
-      className="inline-flex h-11 items-center rounded-lg px-2.5 text-[0.95rem] font-medium text-brand-100 hover:bg-brand-800 hover:text-white"
+      className="inline-flex h-11 items-center rounded-lg border border-navy-line px-3 text-[0.95rem] font-medium text-white hover:bg-brand-800"
     >
       {/* The label is written in the target language, so it reads the same in either UI. */}
       {i18n.t(`language.${next}`, { lng: next })}

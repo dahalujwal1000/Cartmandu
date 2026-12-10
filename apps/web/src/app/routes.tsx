@@ -21,6 +21,7 @@ import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
 import { UsersPage } from "../features/admin/UsersPage";
+import { AdsPage } from "../features/admin/AdsPage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
 import {
@@ -28,6 +29,7 @@ import {
   HelpPage,
   PrivacyPage,
   ReturnsPolicyPage,
+  AdChoicesPage,
   TermsPage,
 } from "../features/site/PolicyPages";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
@@ -64,6 +66,7 @@ export const routes: RouteObject[] = [
       { path: "/returns-policy", element: <ReturnsPolicyPage /> },
       { path: "/terms", element: <TermsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/ad-choices", element: <AdChoicesPage /> },
       { path: "/contact", element: <ContactPage /> },
       { path: "/cart", element: <CartPage /> },
       // Open to guests (guest checkout); signed-in non-buyers see an explanation.
@@ -158,6 +161,7 @@ export const routes: RouteObject[] = [
           { path: "reviews", element: <HeldReviewsPage /> },
           { path: "coupons", element: <CouponsPage /> },
           { path: "users", element: <UsersPage /> },
+          { path: "ads", element: <AdsPage /> },
           { path: "audit", element: <AuditLogPage /> },
           { path: "models", element: <ModelsPage /> },
         ],

@@ -445,3 +445,10 @@ def set_active(user: User, active: bool) -> None:
     user.is_active = active
     if not active:
         user.token_version += 1
+
+
+def seller_id_by_business_name(session: Session, business_name: str) -> uuid.UUID | None:
+    """For seeding demo ads (ADR 0032): the seller account behind a business name."""
+    return session.scalar(
+        select(SellerProfile.user_id).where(SellerProfile.business_name == business_name)
+    )

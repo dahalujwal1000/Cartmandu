@@ -1,30 +1,48 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
 import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
 import { categoryName } from "./api";
+import { AdChip, WhyThisAd } from "../ads/AdParts";
+import { sendAdEvent, useAdImpression } from "../ads/api";
 import { SaveButton } from "../wishlist/SaveButton";
 import { ProductImage } from "./ProductImage";
 
+/** A paid placement (ADR 0032): labelled "Sponsored", with who paid and "Why this ad?". */
+export interface Sponsorship {
+  brand: string;
+  audience: string;
+  token: string;
+}
+
 /** The photo leads; the card has no box of its own, only the image's rounded frame.
- * `note` is a short line under the details, such as why the product is recommended. */
+ * `note` is a short line under the details, such as why the product is recommended.
+ * Sponsored cards never carry a recommendation note. */
 export function ProductCard({
   product,
   note,
   footer,
+  sponsored,
 }: {
   product: ProductSummary;
   note?: string;
   footer?: ReactNode;
+  sponsored?: Sponsorship;
 }) {
   const { t, i18n } = useTranslation();
   const price = product.best_price_paisa;
   const off = price != null ? discountPercent(price, product.mrp_paisa) : null;
+  const box = useRef<HTMLLIElement>(null);
+  useAdImpression(box, sponsored?.token);
 
   return (
-    <li className="group relative flex flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50">
+    <li
+      ref={box}
+      data-sponsored={sponsored ? "true" : undefined}
+      className="group relative flex flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50"
+    >
       <div className="overflow-hidden rounded-xl bg-stone-100">
         <ProductImage
           image={product.image}
@@ -33,19 +51,25 @@ export function ProductCard({
         />
       </div>
       {/* Above the card link's overlay, so it gets its own clicks. */}
+      {sponsored && (
+        <span className="absolute top-2 left-2 z-10">
+          <AdChip kind="sponsored" tone="sponsored" />
+        </span>
+      )}
       <SaveButton
         slug={product.slug}
         name={product.name_en}
         className="absolute top-2 right-2 z-10"
       />
       <div className="flex flex-1 flex-col pt-3">
-        <p className="text-[0.8rem] text-stone-500">
+        <p className="text-[0.8125rem] text-stone-600">
           {categoryName(product.category, i18n.language)}
         </p>
         <h3 className="mt-0.5 line-clamp-2 text-[0.95rem] leading-snug font-medium text-balance text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
             to={`/products/${product.slug}`}
+            onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >
             {product.name_en}
@@ -74,15 +98,15 @@ export function ProductCard({
         <div className="mt-auto pt-2">
           {price != null ? (
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="money text-[1.05rem] font-semibold text-stone-900">
+              <span className="money text-[1.0625rem] font-semibold text-stone-900">
                 {formatNpr(price, i18n.language)}
               </span>
               {off != null && product.mrp_paisa != null && (
                 <>
-                  <span className="text-xs text-stone-500">
+                  <span className="text-[0.8125rem] text-stone-600">
                     {t("catalog.mrp")} <s>{formatNpr(product.mrp_paisa, i18n.language)}</s>
                   </span>
-                  <span className="text-xs font-semibold text-madder-700">
+                  <span className="text-[0.8125rem] font-semibold text-madder-700">
                     {t("catalog.percentOff", { percent: off })}
                   </span>
                 </>
@@ -91,13 +115,21 @@ export function ProductCard({
           ) : (
             <p className="text-sm text-stone-500">{t("catalog.unavailable")}</p>
           )}
-          <p className="mt-0.5 text-[0.8rem] text-stone-500">
+          <p className="mt-0.5 text-[0.8125rem] text-stone-600">
             {product.in_stock
               ? t("catalog.sellers", { count: product.offer_count })
               : t("catalog.outOfStock")}
             {product.cod_available && product.in_stock && ` · ${t("catalog.cod")}`}
           </p>
-          {note && <p className="mt-1 text-[0.8rem] font-medium text-brand-700">{note}</p>}
+          {note && !sponsored && (
+            <p className="mt-1 text-[0.8125rem] font-medium text-brand-700">{note}</p>
+          )}
+          {sponsored && (
+            <p className="mt-1 text-xs text-stone-600">
+              {t("ads.promotedBy", { brand: sponsored.brand })} ·{" "}
+              <WhyThisAd brand={sponsored.brand} audience={sponsored.audience} />
+            </p>
+          )}
         </div>
         {footer && <div className="relative z-10 mt-2 flex flex-col gap-2">{footer}</div>}
       </div>

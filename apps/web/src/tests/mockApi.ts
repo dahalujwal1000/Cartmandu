@@ -29,6 +29,15 @@ export const LOCATIONS = {
   ],
 };
 
+export const NO_ADS = {
+  promo: null,
+  leaderboard: [],
+  sponsored: [],
+  split_paid: null,
+  split_house: null,
+  brand_row: null,
+};
+
 export const HEALTH = { status: "ok", version: "0.1.0", environment: "test" };
 
 /**
@@ -47,6 +56,8 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/locations": () => json(LOCATIONS),
     "GET /api/v1/notifications/unread": () => json({ unread: 0 }),
     "GET /api/v1/recommendations": () => json({ items: [], fallback: false, model_version: null }),
+    "GET /api/v1/ads/home": () => json(NO_ADS),
+    "POST /api/v1/ads/events": () => json(null, 204),
     // Any product's questions (M7): none, unless a test says otherwise.
     ...Object.fromEntries(
       Object.keys(routes)

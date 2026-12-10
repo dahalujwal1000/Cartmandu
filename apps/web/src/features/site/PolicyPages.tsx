@@ -24,7 +24,7 @@ function Page({
   name,
   children,
 }: {
-  name: "help" | "terms" | "privacy" | "returns" | "contact";
+  name: "help" | "terms" | "privacy" | "returns" | "contact" | "adChoices";
   children: (p: Policies, lang: string) => React.ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -209,6 +209,28 @@ export function ContactPage() {
         <>
           <Para k="site.contact.body" />
           <Para k="site.contact.orders" />
+        </>
+      )}
+    </Page>
+  );
+}
+
+/** How ads work here (ADR 0032): labelled, in fixed slots, never in search or checkout. */
+export function AdChoicesPage() {
+  const { t } = useTranslation();
+  return (
+    <Page name="adChoices">
+      {() => (
+        <>
+          <Para k="site.adChoices.intro" />
+          <h2>{t("site.adChoices.whereTitle")}</h2>
+          <Para k="site.adChoices.where" />
+          <h2>{t("site.adChoices.labelsTitle")}</h2>
+          <Para k="site.adChoices.labels" />
+          <h2>{t("site.adChoices.choiceTitle")}</h2>
+          <Para k="site.adChoices.choice" />
+          <h2>{t("site.adChoices.dataTitle")}</h2>
+          <Para k="site.adChoices.data" />
         </>
       )}
     </Page>

@@ -47,7 +47,7 @@ describe("sign in page", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { name: "My account" })).toBeInTheDocument();
-    expect(within(accountNav()).getByText("Sita Buyer")).toBeInTheDocument();
+    expect(within(accountNav()).getByText("Hi, Sita")).toBeInTheDocument();
     const login = requests.find((r) => r.url.endsWith("/auth/login"))!;
     expect(await login.json()).toEqual({
       email: "sita@example.com",
