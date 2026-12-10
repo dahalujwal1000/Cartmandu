@@ -139,7 +139,7 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 
 ### Tertiary
 - **Madder** (madder): discount percentages only, and only at 5% or more off MRP.
-- **Juniper** (juniper on juniper-wash): delivered, done, best price, and "Money held by Cartmandu".
+- **Juniper** (juniper on juniper-wash): delivered, done, best price, and the "Money held by Cartmandu" strip.
 
 ### Neutral
 - **Cream** (cream): the page ground and product image wells. **Cream Shade** (cream-shade): the footer and skeletons. **Cream Rule** (cream-rule): hairlines and surface borders.
@@ -183,7 +183,7 @@ Home, top to bottom: hero (headline, two calls, three trust ticks, and the examp
 Flat by default. Three soft shadows lift the elements that float over the shell, each with one job:
 - **Float** (`--shadow-float`): the hero's example order card.
 - **Tile** (`--shadow-tile`): the category tile panel where it overlaps the hero.
-- **Badge** (`--shadow-badge`): the "Money held by Cartmandu" badge and popovers.
+- **Badge** (`--shadow-badge`): popovers.
 
 **The One Elevation Rule.** An element declares depth once, as a border or a shadow, never both.
 
@@ -236,7 +236,7 @@ Six reserved slots, home page only: the promo strip above the header (Cartmandu'
 ### Money Thread (signature)
 A horizontal ordered list of 3 to 5 knots joined by a 2px line, each step labelled underneath in caption text. Reached steps are filled gold and the line fills to the current knot, which carries `aria-current="step"` and a halo. On the navy shell, unreached knots are hollow navy; on cream they are hollow cream-rule. A preview with no step reached (before placing an order) shows gold outline knots with full-strength labels. The fill animates once on arrival (`thread-fill`, 700ms, cubic-bezier(0.16, 1, 0.3, 1)); reduced-motion users get the finished state.
 
-The home page no longer uses the thread: its example order card (four numbered steps, the example code in six navy boxes, read digit by digit, and the "Money held by Cartmandu" badge from 768px) tells the same story in the hero.
+The home page no longer uses the thread: its example order card (four numbered steps, the example code in six navy boxes, read digit by digit, and a juniper "Money held by Cartmandu" strip across the card's foot, at every width) tells the same story in the hero.
 
 ### At-Door Card (signature)
 A full-width navy feature card at the top of the order page while the rider waits: Merriweather headline "Your rider is at the door", the cash due in gold, then the instruction to give the code only once the parcel is in hand. It is the largest element on the page in that state.
