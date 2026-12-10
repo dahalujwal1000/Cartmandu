@@ -521,6 +521,48 @@
             "description": "Paisa, landed price"
           },
           {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average of published reviews, at least",
+              "title": "Min Rating"
+            },
+            "description": "Average of published reviews, at least"
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any of these brands (repeat)",
+              "title": "Brand"
+            },
+            "description": "Any of these brands (repeat)"
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -4348,6 +4390,24 @@
         ],
         "title": "BecauseProduct"
       },
+      "BrandCount": {
+        "properties": {
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand",
+          "count"
+        ],
+        "title": "BrandCount"
+      },
       "CancelRequest": {
         "properties": {
           "reason": {
@@ -8116,6 +8176,14 @@
             ],
             "title": "Next Cursor"
           },
+          "brands": {
+            "items": {
+              "$ref": "#/components/schemas/BrandCount"
+            },
+            "type": "array",
+            "title": "Brands",
+            "description": "First page only: up to 20 brands in these results (before the brand filter), most products first"
+          },
           "match": {
             "type": "string",
             "enum": [
@@ -8142,7 +8210,8 @@
           "newest",
           "price_asc",
           "price_desc",
-          "name"
+          "name",
+          "rating"
         ],
         "title": "ProductSort"
       },
@@ -8230,6 +8299,23 @@
                 "type": "null"
               }
             ]
+          },
+          "rating_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Average",
+            "description": "Published reviews, one decimal; null without reviews"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count",
+            "default": 0
           }
         },
         "type": "object",

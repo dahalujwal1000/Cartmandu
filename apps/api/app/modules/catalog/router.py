@@ -26,6 +26,12 @@ def list_products(
     category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
     min_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
     max_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
+    min_rating: Annotated[
+        int | None, Query(ge=1, le=5, description="Average of published reviews, at least")
+    ] = None,
+    brand: Annotated[
+        list[str] | None, Query(max_length=10, description="Any of these brands (repeat)")
+    ] = None,
     sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
@@ -36,6 +42,8 @@ def list_products(
         category=category,
         min_price=min_price,
         max_price=max_price,
+        min_rating=min_rating,
+        brands=[b[:80] for b in brand or []],
         sort=sort,
         cursor=cursor,
         limit=limit,

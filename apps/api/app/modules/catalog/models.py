@@ -79,6 +79,9 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     created_by_seller_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Published reviews only, kept in step by the reviews module (reviews/ratings.py).
+    rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    rating_sum: Mapped[int] = mapped_column(default=0, server_default="0")
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     category: Mapped[Category] = relationship(lazy="joined")

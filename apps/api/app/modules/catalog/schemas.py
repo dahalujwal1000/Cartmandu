@@ -14,6 +14,7 @@ class ProductSort(StrEnum):
     PRICE_ASC = "price_asc"
     PRICE_DESC = "price_desc"
     NAME = "name"
+    RATING = "rating"  # highest average first, then most reviews
 
 
 class CategoryResponse(BaseModel):
@@ -61,11 +62,25 @@ class ProductSummary(BaseModel):
     in_stock: bool
     cod_available: bool
     image: ImageResponse | None
+    rating_average: float | None = Field(
+        default=None, description="Published reviews, one decimal; null without reviews"
+    )
+    rating_count: int = 0
+
+
+class BrandCount(BaseModel):
+    brand: str
+    count: int
 
 
 class ProductPage(BaseModel):
     items: list[ProductSummary]
     next_cursor: str | None
+    brands: list[BrandCount] = Field(
+        default_factory=list,
+        description="First page only: up to 20 brands in these results (before the brand "
+        "filter), most products first",
+    )
     match: Literal["all", "any", "none"] = Field(
         default="none",
         description="With a search query: 'all' words matched, or 'any' when no product matched "

@@ -14,7 +14,7 @@ from app.modules.catalog import service as catalog_service
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.escrow import service as escrow_service
 from app.modules.media import service as media_service
-from app.modules.reviews import repository
+from app.modules.reviews import ratings, repository
 from app.modules.reviews.fraud import ReviewFlagCode as ReviewFlagCode
 from app.modules.reviews.models import Review, ReviewStatus
 from app.modules.reviews.schemas import (
@@ -153,6 +153,7 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
     )
     session.add(review)
     try:
+        ratings.refresh(session, [product.id])
         session.commit()
     except IntegrityError as exc:  # the same buyer posting twice at once
         session.rollback()
@@ -195,6 +196,7 @@ def update_review(
         # Changed words are checked again (ADR 0019); an earlier admin decision no longer applies.
         review.fraud_checked_at = None
         review.moderated_at = None
+    ratings.refresh(session, [review.product_id])
     session.commit()
     return _out(review, users_service.full_names(session, [viewer.id]))
 
@@ -203,6 +205,7 @@ def delete_review(session: Session, review_id: uuid.UUID, viewer: Viewer) -> Non
     review = _own(session, review_id, viewer)
     media_service.release(session, review.photos or [], [])
     session.delete(review)
+    ratings.refresh(session, [review.product_id])
     session.commit()
 
 
@@ -294,4 +297,5 @@ def moderate(
         raise NotHeldError()
     review.status = ReviewStatus.PUBLISHED if decision == "publish" else ReviewStatus.HIDDEN
     review.moderated_at = now
+    ratings.refresh(session, [review.product_id])
     return review

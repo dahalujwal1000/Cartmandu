@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
-import { discountPercent, formatNpr } from "../../lib/money";
+import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
 import { categoryName } from "./api";
 import { ProductImage } from "./ProductImage";
 
@@ -35,6 +35,26 @@ export function ProductCard({ product, note }: { product: ProductSummary; note?:
             {product.name_en}
           </Link>
         </h3>
+        {product.rating_average != null && (product.rating_count ?? 0) > 0 && (
+          <p
+            className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600"
+            aria-label={t("catalog.ratingLabel", {
+              average: formatNumber(product.rating_average, i18n.language),
+              count: product.rating_count,
+            })}
+          >
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-brass-400" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"
+              />
+            </svg>
+            <span aria-hidden="true">
+              {formatNumber(product.rating_average, i18n.language)} (
+              {formatNumber(product.rating_count ?? 0, i18n.language)})
+            </span>
+          </p>
+        )}
         <div className="mt-auto pt-2">
           {price != null ? (
             <p className="flex flex-wrap items-baseline gap-x-2">

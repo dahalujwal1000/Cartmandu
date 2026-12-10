@@ -205,6 +205,54 @@ describe("product list", () => {
   });
 });
 
+describe("ratings and brands", () => {
+  it("shows the average rating and count on a card", async () => {
+    mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () =>
+        json({
+          items: [summary(1, { rating_average: 4.5, rating_count: 12 }), summary(2)],
+          next_cursor: null,
+        }),
+    });
+
+    renderApp("/products");
+    expect(await screen.findByLabelText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
+    const second = screen.getByRole("link", { name: "Running Shoe 2" }).closest("li")!;
+    expect(within(second).queryByLabelText(/Rated/)).not.toBeInTheDocument();
+  });
+
+  it("filters by 4 stars and up, brands, and sorts by top rated", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () =>
+        json({
+          items: [summary(1)],
+          next_cursor: null,
+          brands: [
+            { brand: "Goldstar", count: 5 },
+            { brand: "Caliber", count: 2 },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/products");
+    await user.click(await screen.findByRole("checkbox", { name: "4 stars and up" }));
+    await user.click(screen.getByText("Brand", { selector: "summary" }));
+    await user.click(screen.getByRole("checkbox", { name: /Caliber/ }));
+    await user.selectOptions(screen.getByLabelText("Sort by"), "Top rated");
+
+    await waitFor(() => {
+      const last = new URL(requests.filter((r) => r.url.includes("/api/v1/products?")).at(-1)!.url);
+      expect(last.searchParams.get("min_rating")).toBe("4");
+      expect(last.searchParams.getAll("brand")).toEqual(["Caliber"]);
+      expect(last.searchParams.get("sort")).toBe("rating");
+    });
+    expect(screen.getByRole("checkbox", { name: /Caliber/ })).toBeChecked();
+  });
+});
+
 describe("product page", () => {
   it("shows price, badge, credit and offers cheapest landed price first", async () => {
     mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
