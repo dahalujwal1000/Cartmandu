@@ -10,7 +10,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import event
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -107,11 +108,13 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
             channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
         )
         session.add(note)
+        made.append(note)
+        if message in users_service.muted_kinds(user):
+            continue  # shown in the app only: the user turned this off outside it (M4)
         contact = user.email or user.phone or ""
         session.info.setdefault(_OUTBOX, []).append(
             (note.kind, change.number, note.channel, contact)
         )
-        made.append(note)
     return made
 
 
@@ -193,3 +196,26 @@ def mark_read(session: Session, user_id: uuid.UUID, notification_id: uuid.UUID) 
 def mark_all_read(session: Session, user_id: uuid.UUID) -> None:
     repository.mark_read(session, user_id, datetime.now(UTC))
     session.commit()
+
+
+BUYER_KINDS = sorted(set(BUYER.values()))
+SELLER_KINDS = sorted(set(SELLER.values()))
+
+
+def kinds_for(role: str) -> list[str]:
+    """The messages a role can receive, for the notification settings (M4)."""
+    return SELLER_KINDS if role == "seller" else BUYER_KINDS
+
+
+def delete_for_user(session: Session, user_id: uuid.UUID) -> None:
+    """Account deletion (M4). Does not commit."""
+    session.execute(sa_delete(Notification).where(Notification.user_id == user_id))
+
+
+def export_for(session: Session, user_id: uuid.UUID) -> list[NotificationOut]:
+    rows = session.scalars(
+        select(Notification)
+        .where(Notification.user_id == user_id)
+        .order_by(Notification.created_at)
+    ).all()
+    return [_out(n) for n in rows]

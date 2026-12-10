@@ -222,6 +222,76 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
+    /** Change my name or contact number */
+    patch: operations["update_me_api_v1_auth_me_patch"];
+    trace?: never;
+  };
+  "/api/v1/auth/password/change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Change my password; signs out every other browser */
+    post: operations["change_password_api_v1_auth_password_change_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/me/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which messages also go by email or SMS */
+    get: operations["get_notifications_api_v1_auth_me_notifications_get"];
+    /** Turn email or SMS on or off */
+    put: operations["put_notifications_api_v1_auth_me_notifications_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/me/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download my data as JSON (once an hour) */
+    get: operations["export_api_v1_auth_me_export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/me/delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Delete my account: personal details are erased, orders and reviews stay anonymous */
+    post: operations["delete_me_api_v1_auth_me_delete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
     patch?: never;
     trace?: never;
   };
@@ -1331,6 +1401,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AccountExport */
+    AccountExport: {
+      /** Exported At */
+      exported_at: string;
+      /** Profile */
+      profile: {
+        [key: string]: unknown;
+      };
+      /** Addresses */
+      addresses: {
+        [key: string]: unknown;
+      }[];
+      /** Orders */
+      orders: {
+        [key: string]: unknown;
+      }[];
+      /** Reviews */
+      reviews: {
+        [key: string]: unknown;
+      }[];
+      /** Notifications */
+      notifications: {
+        [key: string]: unknown;
+      }[];
+    };
     /**
      * ActorRole
      * @enum {string}
@@ -1861,6 +1956,19 @@ export interface components {
       status: string;
       /** Action */
       action: string;
+    };
+    /** DeleteAccount */
+    DeleteAccount: {
+      /**
+       * Password
+       * @description Needed when the account has a password
+       */
+      password?: string | null;
+      /**
+       * Confirm
+       * @description Must be the word "DELETE"
+       */
+      confirm: string;
     };
     /** DeliveryEstimateResponse */
     DeliveryEstimateResponse: {
@@ -2556,6 +2664,29 @@ export interface components {
       /** Next Offset */
       next_offset: number | null;
     };
+    /** NotificationSetting */
+    NotificationSetting: {
+      /**
+       * Kind
+       * @description A message, e.g. "order_shipped"
+       */
+      kind: string;
+      /**
+       * Outside App
+       * @description Also sent by email or SMS (always shown in the app)
+       */
+      outside_app: boolean;
+    };
+    /** NotificationSettings */
+    NotificationSettings: {
+      /** Items */
+      items: components["schemas"]["NotificationSetting"][];
+    };
+    /** NotificationSettingsUpdate */
+    NotificationSettingsUpdate: {
+      /** Items */
+      items: components["schemas"]["NotificationSetting"][];
+    };
     /** OfferEstimate */
     OfferEstimate: {
       /**
@@ -2829,6 +2960,13 @@ export interface components {
      * @enum {string}
      */
     OtpStatus: "issued" | "verified" | "expired" | "locked";
+    /** PasswordChange */
+    PasswordChange: {
+      /** Current Password */
+      current_password: string;
+      /** New Password */
+      new_password: string;
+    };
     /** PasswordForgotRequest */
     PasswordForgotRequest: {
       /**
@@ -3170,6 +3308,21 @@ export interface components {
        * @default 0
        */
       rating_count: number;
+    };
+    /** ProfileUpdate */
+    ProfileUpdate: {
+      /** Full Name */
+      full_name?: string | null;
+      /**
+       * Phone
+       * @description Contact number, 98XXXXXXXX
+       */
+      phone?: string | null;
+      /**
+       * Clear Phone
+       * @default false
+       */
+      clear_phone: boolean;
     };
     /**
      * QuoteRequest
@@ -4040,6 +4193,8 @@ export interface components {
       email: string | null;
       /** Full Name */
       full_name: string;
+      /** Phone */
+      phone?: string | null;
       role: components["schemas"]["UserRole"];
       /** Is Guest */
       is_guest: boolean;
@@ -4458,6 +4613,176 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UserResponse"];
+        };
+      };
+    };
+  };
+  update_me_api_v1_auth_me_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_password_api_v1_auth_password_change_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_notifications_api_v1_auth_me_notifications_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationSettings"];
+        };
+      };
+    };
+  };
+  put_notifications_api_v1_auth_me_notifications_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationSettingsUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationSettings"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_api_v1_auth_me_export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountExport"];
+        };
+      };
+    };
+  };
+  delete_me_api_v1_auth_me_delete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeleteAccount"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

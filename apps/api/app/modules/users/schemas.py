@@ -18,6 +18,7 @@ class UserResponse(BaseModel):
     id: uuid.UUID
     email: str | None
     full_name: str
+    phone: str | None = None
     role: UserRole
     is_guest: bool
     seller_profile: SellerProfileResponse | None

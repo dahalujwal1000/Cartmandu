@@ -61,6 +61,8 @@ class Viewer:
 
 def short_name(full_name: str | None) -> str:
     """ "Maya Gurung" -> "Maya G.": enough to feel personal, not enough to find someone."""
+    if full_name == users_service.DELETED_NAME:
+        return full_name
     parts = (full_name or "").split()
     if not parts:
         return "Cartmandu shopper"
@@ -299,3 +301,21 @@ def moderate(
     review.moderated_at = now
     ratings.refresh(session, [review.product_id])
     return review
+
+
+def export_for(session: Session, buyer_id: uuid.UUID) -> list[dict[str, object]]:
+    """The buyer's own reviews, whatever their status, for the data export (M4)."""
+    rows = repository.all_by_buyer(session, buyer_id)
+    slugs = catalog_service.product_names(session, [r.product_id for r in rows])
+    return [
+        {
+            "product": slugs.get(r.product_id, ("", ""))[0],
+            "rating": r.rating,
+            "title": r.title,
+            "body": r.body,
+            "status": r.status.value,
+            "photos": [p.get("url") for p in r.photos or []],
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]

@@ -341,3 +341,41 @@ def joined_at(session: Session, user_id: uuid.UUID) -> datetime | None:
     """When the account was made (the fake-review detector weighs new accounts)."""
     user = session.get(User, user_id)
     return user.created_at if user is not None else None
+
+
+DELETED_NAME = "Deleted user"
+
+
+def update_profile(
+    user: User, *, full_name: str | None, phone: str | None, clear_phone: bool
+) -> None:
+    if full_name is not None:
+        user.full_name = full_name
+    if clear_phone:
+        user.phone = None
+    elif phone is not None:
+        user.phone = phone
+
+
+def muted_kinds(user: User) -> list[str]:
+    muted = (user.notification_prefs or {}).get("muted", [])
+    return [str(k) for k in muted] if isinstance(muted, list) else []
+
+
+def set_muted_kinds(user: User, kinds: list[str]) -> None:
+    user.notification_prefs = {**(user.notification_prefs or {}), "muted": sorted(set(kinds))}
+
+
+def anonymise(user: User, now: datetime) -> None:
+    """Delete an account but keep its id, so orders, ledger rows and reviews stay whole (M4).
+    Every way to sign in goes, and every session ends (the token version changes)."""
+    user.full_name = DELETED_NAME
+    user.email = None
+    user.phone = None
+    user.sign_in_phone = None
+    user.password_hash = None
+    user.google_sub = None
+    user.notification_prefs = {}
+    user.is_active = False
+    user.deleted_at = now
+    user.token_version += 1

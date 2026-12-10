@@ -13,6 +13,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuard, register_middleware
 from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check
+from app.modules.account.router import router as account_router
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
@@ -37,6 +38,7 @@ API_PREFIX = "/api/v1"
 API_ROUTERS: list[APIRouter] = [
     health_router,
     auth_router,
+    account_router,
     catalog_router,
     search_router,
     cart_router,
