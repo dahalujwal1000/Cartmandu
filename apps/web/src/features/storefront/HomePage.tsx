@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import type { ProductSummary, Recommendation } from "../../api/client";
+import type { OrderStatus, OrderSummary, ProductSummary, Recommendation } from "../../api/client";
 import { formatNpr } from "../../lib/money";
 import { AdLeaderboard, AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
 import { categoryName, useCategories, useProducts } from "../catalog/api";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
+import { ProductImage } from "../catalog/ProductImage";
+import { useOrders } from "../orders/api";
 import { useShopperRecommendations } from "../recommendations/api";
 import { useReason } from "../recommendations/RecommendationRow";
 
@@ -116,87 +118,226 @@ function Hero() {
             ))}
           </ul>
         </div>
-        <OrderDemoCard />
+        <HeroOrderCard />
       </div>
     </section>
+  );
+}
+
+/** Orders still on their way: the hero card follows the newest of these. */
+const ACTIVE: OrderStatus[] = [
+  "PAYMENT_PENDING",
+  "PAID_HELD",
+  "COD_PENDING",
+  "SHIPPED",
+  "DELIVERED_AWAITING_OTP",
+];
+
+/** The hero's order card: the shopper's own newest active order if there is one, otherwise a
+ * labelled example. The delivery code itself never appears for a real order: it is texted to
+ * the buyer when the rider arrives and stored only as a hash (ADR 0007). */
+function HeroOrderCard() {
+  const me = useCurrentUser();
+  const shopper = !!me.data && me.data.role === "buyer";
+  const orders = useOrders(shopper);
+  const active = shopper
+    ? orders.data?.pages[0]?.items.find((o) => ACTIVE.includes(o.status))
+    : undefined;
+  return (
+    <div id="how-it-works" className="relative w-full max-w-[420px] flex-[0_1_420px] scroll-mt-24">
+      {active ? <YourOrderCard order={active} /> : <OrderDemoCard />}
+    </div>
+  );
+}
+
+function OrderCardShell({
+  headingId,
+  heading,
+  tag,
+  tagTone,
+  aside,
+  thumb,
+  title,
+  sub,
+  footer,
+  children,
+}: {
+  headingId: string;
+  heading: string;
+  tag: string;
+  tagTone: string;
+  aside: ReactNode;
+  thumb: ReactNode;
+  title: string;
+  sub: string;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="rounded-[18px] bg-white px-6 py-[22px] text-stone-900 shadow-[var(--shadow-float)]"
+    >
+      <h2 id={headingId} className="sr-only">
+        {heading}
+      </h2>
+      <p className="flex items-center justify-between gap-3 text-[0.8125rem] text-stone-600">
+        <span className={`rounded-full px-2.5 py-0.5 font-semibold ${tagTone}`}>{tag}</span>
+        {aside}
+      </p>
+      <div className="mt-3 flex items-center gap-3 border-b border-[#eee8db] pb-4">
+        <span
+          aria-hidden="true"
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#dfeeea] text-[#0e3b3a]"
+        >
+          {thumb}
+        </span>
+        <span className="min-w-0">
+          <span className="line-clamp-2 block text-[0.95rem] font-semibold">{title}</span>
+          <span className="block text-[0.8125rem] text-stone-600">{sub}</span>
+        </span>
+      </div>
+      <ol className="mt-4 space-y-3 text-[0.875rem]">{children}</ol>
+      <div className="-mx-6 mt-5 -mb-[22px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-[18px] border-t border-juniper-100 bg-juniper-50 px-6 py-3 text-[0.875rem] font-semibold text-juniper-800">
+        {footer}
+      </div>
+    </section>
+  );
+}
+
+function Held({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </svg>
+      {children}
+    </span>
   );
 }
 
 /** A fixed example of the escrow flow (not a real order): money held until the code. */
 function OrderDemoCard() {
   const { t, i18n } = useTranslation();
+  const price = formatNpr(249_900, i18n.language);
   return (
-    <div id="how-it-works" className="relative w-full max-w-[420px] flex-[0_1_420px] scroll-mt-24">
-      <section
-        aria-labelledby="demo-heading"
-        className="rounded-[18px] bg-white px-6 py-[22px] text-stone-900 shadow-[var(--shadow-float)]"
-      >
-        <h2 id="demo-heading" className="sr-only">
-          {t("home.demo.heading")}
-        </h2>
-        <p className="flex justify-between text-[0.8125rem] text-stone-600">
-          <span className="rounded-full bg-brass-50 px-2.5 py-0.5 font-semibold text-brass-900">
-            {t("home.demo.example")}
-          </span>
-          <span>{t("home.demo.notReal")}</span>
-        </p>
-        <div className="mt-3 flex items-center gap-3 border-b border-[#eee8db] pb-4">
-          <span
-            aria-hidden="true"
-            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-lg bg-[#dfeeea] text-[#0e3b3a]"
-          >
-            <TileIcon name="sports-outdoor" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[0.95rem] font-semibold">{t("home.demo.product")}</span>
-            <span className="block text-[0.8125rem] text-stone-600">
-              {t("home.demo.sold", { price: formatNpr(249_900, i18n.language) })}
-            </span>
-          </span>
-        </div>
-        <ol className="mt-4 space-y-3 text-[0.875rem]">
-          <Step state="done">
-            {t("home.demo.step1", { price: formatNpr(249_900, i18n.language) })}
-          </Step>
-          <Step state="done">{t("home.demo.step2")}</Step>
-          <Step state="now" number={3}>
-            <span className="font-semibold">{t("home.demo.step3")}</span>
+    <OrderCardShell
+      headingId="demo-heading"
+      heading={t("home.demo.heading")}
+      tag={t("home.demo.example")}
+      tagTone="bg-brass-50 text-brass-900"
+      aside={<span>{t("home.demo.notReal")}</span>}
+      thumb={<TileIcon name="sports-outdoor" />}
+      title={t("home.demo.product")}
+      sub={t("home.demo.sold", { price })}
+      footer={<Held>{t("home.demo.held")}</Held>}
+    >
+      <Step state="done">{t("home.demo.step1", { price })}</Step>
+      <Step state="done">{t("home.demo.step2")}</Step>
+      <Step state="now" number={3}>
+        <span className="font-semibold">{t("home.demo.step3")}</span>
+        <span
+          role="img"
+          aria-label={`${t("home.demo.codeLabel")}: ${EXAMPLE_CODE.split("").join(" ")}`}
+          className="mt-2 flex gap-1.5"
+        >
+          {EXAMPLE_CODE.split("").map((d, i) => (
             <span
-              role="img"
-              aria-label={`${t("home.demo.codeLabel")}: ${EXAMPLE_CODE.split("").join(" ")}`}
-              className="mt-2 flex gap-1.5"
+              key={i}
+              aria-hidden="true"
+              className="flex h-[42px] w-9 items-center justify-center rounded-md bg-brand-900 font-display text-xl font-bold text-white"
             >
-              {EXAMPLE_CODE.split("").map((d, i) => (
-                <span
-                  key={i}
-                  aria-hidden="true"
-                  className="flex h-[42px] w-9 items-center justify-center rounded-md bg-brand-900 font-display text-xl font-bold text-white"
-                >
-                  {d}
-                </span>
-              ))}
+              {d}
             </span>
-          </Step>
-          <Step state="next">{t("home.demo.step4")}</Step>
-        </ol>
-        <p className="-mx-6 mt-5 -mb-[22px] flex items-center gap-2 rounded-b-[18px] border-t border-juniper-100 bg-juniper-50 px-6 py-3 text-[0.875rem] font-semibold text-juniper-800">
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="5" y="11" width="14" height="10" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg>
-          {t("home.demo.held")}
-        </p>
-      </section>
-    </div>
+          ))}
+        </span>
+      </Step>
+      <Step state="next">{t("home.demo.step4")}</Step>
+    </OrderCardShell>
+  );
+}
+
+/** The shopper's own order, with the same four steps as the example. */
+function YourOrderCard({ order }: { order: OrderSummary }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const price = formatNpr(order.total_paisa, lang);
+  const cod = order.payment_method === "cod";
+  const item = order.first_item;
+  const name = item ? (lang === "ne" && item.name_ne ? item.name_ne : item.name_en) : order.number;
+  const more = order.item_count - (item?.quantity ?? 0);
+  const shipped = order.status === "SHIPPED" || order.status === "DELIVERED_AWAITING_OTP";
+  const atDoor = order.status === "DELIVERED_AWAITING_OTP";
+  const unpaid = order.status === "PAYMENT_PENDING";
+  return (
+    <OrderCardShell
+      headingId="your-order-heading"
+      heading={t("home.yours.heading", { number: order.number })}
+      tag={t("home.yours.tag")}
+      tagTone="bg-brand-50 text-brand-800"
+      aside={<span className="font-medium whitespace-nowrap">{order.number}</span>}
+      thumb={
+        item?.image ? (
+          <ProductImage image={item.image} size="thumb" className="h-full w-full" />
+        ) : (
+          <TileIcon name="sports-outdoor" />
+        )
+      }
+      title={more > 0 ? t("home.yours.andMore", { name, count: more }) : name}
+      sub={t("home.yours.sold", { price, seller: order.seller_name })}
+      footer={
+        <>
+          <Held>
+            {unpaid
+              ? t("home.yours.notPaid")
+              : cod
+                ? t("home.yours.codHeld")
+                : t("home.yours.held", { price })}
+          </Held>
+          <Link to={`/orders/${order.id}`} className="inline-flex min-h-11 items-center underline">
+            {t("home.yours.track")}
+          </Link>
+        </>
+      }
+    >
+      {unpaid ? (
+        <Step state="now" number={1}>
+          <span className="font-semibold">{t("home.yours.step1Pending", { price })}</span>
+          <span className="mt-1 text-[0.8125rem] text-stone-600">
+            {t("home.yours.pendingNote")}
+          </span>
+        </Step>
+      ) : (
+        <Step state="done">
+          {cod ? t("home.yours.step1Cod", { price }) : t("home.demo.step1", { price })}
+        </Step>
+      )}
+      <Step state={shipped ? "done" : unpaid ? "next" : "now"} number={2}>
+        <span className={shipped || unpaid ? "" : "font-semibold"}>{t("home.yours.step2")}</span>
+      </Step>
+      <Step state={shipped ? "now" : "next"} number={3}>
+        <span className={shipped ? "font-semibold" : ""}>
+          {atDoor ? t("orders.atDoorTitle") : t("home.yours.step3")}
+        </span>
+        {shipped && (
+          <span className="mt-1 text-[0.8125rem] text-stone-600">
+            {atDoor ? t("orders.atDoorNote") : t("orders.codeComing")}
+            {atDoor && cod && ` ${t("orders.atDoorCash", { amount: price })}.`}
+          </span>
+        )}
+      </Step>
+      <Step state="next">{t("home.demo.step4")}</Step>
+    </OrderCardShell>
   );
 }
 
