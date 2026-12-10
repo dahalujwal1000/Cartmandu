@@ -18,6 +18,15 @@ export function recentlyViewed(): string[] {
   }
 }
 
+/** Sign-out forgets this browser's viewing history, so the next person here starts fresh. */
+export function forgetViewed(): void {
+  try {
+    window.localStorage.removeItem(VIEWED_KEY);
+  } catch {
+    // Storage blocked: there is nothing to forget.
+  }
+}
+
 export function rememberViewed(slug: string): void {
   const next = [slug, ...recentlyViewed().filter((s) => s !== slug)].slice(0, MAX_VIEWED);
   try {

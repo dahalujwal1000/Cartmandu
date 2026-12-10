@@ -135,8 +135,10 @@ function OrderDemoCard() {
           {t("home.demo.heading")}
         </h2>
         <p className="flex justify-between text-[0.8125rem] text-stone-600">
-          <span>{t("home.demo.order", { number: "CM-20418" })}</span>
-          <span>{t("home.demo.today")}</span>
+          <span className="rounded-full bg-brass-50 px-2.5 py-0.5 font-semibold text-brass-900">
+            {t("home.demo.example")}
+          </span>
+          <span>{t("home.demo.notReal")}</span>
         </p>
         <div className="mt-3 flex items-center gap-3 border-b border-[#eee8db] pb-4">
           <span

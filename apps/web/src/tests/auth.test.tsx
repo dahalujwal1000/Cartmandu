@@ -235,6 +235,51 @@ describe("session", () => {
     expect(await screen.findByRole("heading", { name: "My account" })).toBeInTheDocument();
   });
 
+  it("forgets the last person's picks and viewing history on sign out", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    window.localStorage.setItem("cartmandu.recentlyViewed", JSON.stringify(["kettle"]));
+    let signedIn = true;
+    const product = (n: number) => ({
+      id: `p${n}`,
+      slug: `product-${n}`,
+      name_en: `Product ${n}`,
+      name_ne: null,
+      brand: null,
+      category: { slug: "kitchen", name_en: "Kitchen", name_ne: null },
+      best_price_paisa: 100_000,
+      mrp_paisa: null,
+      offer_count: 1,
+      in_stock: true,
+      cod_available: true,
+      image: null,
+    });
+    const recs = (reason: string, from: number) => ({
+      items: [0, 1, 2].map((i) => ({ product: product(from + i), reason })),
+      fallback: reason === "popular",
+      model_version: null,
+    });
+    mockApi({
+      "GET /api/v1/auth/me": () => json(BUYER),
+      "POST /api/v1/auth/logout": () => {
+        signedIn = false;
+        return json(null, 204);
+      },
+      "GET /api/v1/recommendations": () =>
+        json(signedIn ? recs("similar", 1) : recs("popular", 10)),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/");
+    expect(await screen.findByRole("heading", { name: "Picked for you" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Product 1" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("heading", { name: "Popular right now" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Product 10" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Product 1" })).toBeNull();
+    expect(window.localStorage.getItem("cartmandu.recentlyViewed")).toBeNull();
+  });
+
   it("sends the CSRF cookie as a header on sign out", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     const { requests } = mockApi({

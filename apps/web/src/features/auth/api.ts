@@ -11,10 +11,26 @@ import {
   type RegisterRequest,
   type User,
 } from "../../api/client";
+import { forgetViewed } from "../recommendations/api";
 
 export const currentUserKey = ["auth", "me"] as const;
 // The cart and saved addresses belong to whoever is signed in: refetch them when that changes.
-const PER_USER_KEYS = [["cart"], ["addresses"], ["orders"], ["rider"], ["seller"]] as const;
+/** Everything cached for one person. Sign-in refetches it; sign-out drops it, so the next
+ * person on this browser never sees the last one's picks, wishlist or notifications. */
+const PER_USER_KEYS = [
+  ["cart"],
+  ["addresses"],
+  ["orders"],
+  ["rider"],
+  ["seller"],
+  ["admin"],
+  ["wishlist"],
+  ["notifications"],
+  ["account"],
+  ["recommendations", "shopper"],
+  ["ads"],
+  ["auth", "2fa"],
+] as const;
 
 /** The signed-in user, or null. Silently refreshes an expired access token once. */
 async function fetchCurrentUser(): Promise<User | null> {
@@ -155,6 +171,7 @@ export function useLogout() {
     onSettled: () => {
       queryClient.setQueryData(currentUserKey, null);
       PER_USER_KEYS.forEach((queryKey) => queryClient.removeQueries({ queryKey }));
+      forgetViewed();
     },
   });
 }
