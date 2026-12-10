@@ -1,0 +1,43 @@
+# Performance check (Phase 5)
+
+Gate (AGENTS.md Phase 5): p95 under 500 ms on the key shopper endpoints.
+
+## How it was run
+
+- `make test-db && make e2e`, then `make load-test` (`scripts/load_test_stack.sh`): one API process
+  (uvicorn, one worker, `APP_ENV=development`, no ML service) on the seeded throwaway database
+  `commerce_e2e` (695 products, 15 sellers), PostgreSQL 16 in a container with its data in memory.
+  Laptop: 12 CPU threads, 15 GB RAM, Fedora. Client and server on the same machine.
+- Catalogue reads: 400 requests, 20 at a time, spread evenly over home (categories and new
+  arrivals), a product search, a product page and search suggestions.
+- Cart, quote and place order are rate limited per address (ADR 0021: cart 60, quote 30, place 10
+  a minute), and a load test comes from one address. So 20 new guests ran one after another below
+  those limits: view the cart, add an item, quote a Kathmandu address; 8 of them placed a COD order.
+  A 429 would be counted separately and left out of the latencies; none happened.
+
+## Results (2026-12-10, after M3)
+
+| Endpoint | Requests | p50 ms | p95 ms | Max ms | 429 | Errors | Gate |
+|---|---:|---:|---:|---:|---:|---:|---|
+| home (categories) | 100 | 113 | 177 | 240 | 0 | 0 | pass |
+| home (new arrivals) | 100 | 163 | 260 | 330 | 0 | 0 | pass |
+| product list (search) | 100 | 238 | 319 | 410 | 0 | 0 | pass |
+| product page | 100 | 178 | 278 | 301 | 0 | 0 | pass |
+| search suggest | 100 | 196 | 272 | 338 | 0 | 0 | pass |
+| cart (view) | 20 | 3 | 6 | 6 | 0 | 0 | pass |
+| cart (add item) | 20 | 12 | 15 | 20 | 0 | 0 | pass |
+| checkout quote | 20 | 9 | 18 | 22 | 0 | 0 | pass |
+| place order (COD) | 8 | 29 | 67 | 72 | 0 | 0 | pass |
+
+All endpoints pass. The catalogue numbers are mostly queueing: 20 requests at a time share one
+Python worker, so each waits for the others (the cart and checkout calls, made one at a time, take
+3 to 70 ms). Production would run several workers behind nginx (M13).
+
+## Limits of this check
+
+- One machine; no network between client, API and database.
+- No ML service, so COD risk and recommendations take their fallbacks (their own timeouts are 500
+  and 300 ms, ADR 0017 and 0018).
+- Rate-limited endpoints were measured below their limits, not under contention.
+
+Re-run with `make load-test`; the script prints this table.

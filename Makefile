@@ -76,6 +76,9 @@ forecast-data: ## Download UCI Online Retail II (CC BY 4.0) and turn it into dai
 e2e: ## Run the buy-flow end-to-end test against a throwaway stack (start `make test-db` first)
 	./scripts/e2e.sh
 
+load-test: ## Load test the key endpoints on the throwaway e2e database (run `make e2e` first)
+	./scripts/load_test_stack.sh --orders 8
+
 test-db: ## Start the throwaway PostgreSQL used by integration tests (port 5433)
 	$(COMPOSE) -f docker-compose.test.yml up -d
 	@for i in $$(seq 1 30); do $(COMPOSE) -f docker-compose.test.yml exec -T db-test pg_isready -U app -d commerce_test >/dev/null 2>&1 && exit 0; sleep 1; done; echo "test db did not start"; exit 1
