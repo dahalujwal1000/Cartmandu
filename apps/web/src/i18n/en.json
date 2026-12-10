@@ -54,8 +54,6 @@
     },
     "demo": {
       "heading": "Example order: how your money is held",
-      "order": "Order {{number}}",
-      "today": "Today",
       "product": "Waterproof trekking shoes",
       "sold": "{{price}} · sold by Everest Sports Nepal",
       "step1": "You ordered · {{price}} held safely",
@@ -68,7 +66,9 @@
         "done": "Done:",
         "now": "Now:",
         "next": "Next:"
-      }
+      },
+      "example": "Example",
+      "notReal": "Not a real order"
     },
     "tilesLabel": "Shop by category",
     "picked": "Picked for you",
