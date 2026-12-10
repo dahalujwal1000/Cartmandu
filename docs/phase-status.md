@@ -103,10 +103,20 @@ Tests after the demand forecaster: 900 API (forecasts module 100%, overall 97%),
 | Usability walkthrough | Waiting for the owner | Tasks for buyers, sellers, admins and riders and a results table in `docs/usability.md`; the owner runs it with people who have not used Cartmandu |
 | Cold start | Done 2026-12-10 | Fresh clone of local main: `make env`, `uv sync` (API, ML), `npm ci`, then 993 API (1 skipped: the ABO photos are not committed), 107 ML, 194 web tests, the production web build and `make e2e` (which migrates and seeds a new database) all pass. `make up` was run on the working copy (rebuilt with Pillow) rather than the clone, because the running demo stack holds the same ports |
 | Bug triage | Ongoing | Problems found while building the roadmap features are fixed on their branches |
-| Real-world features (roadmap `docs/superpowers/plans/2026-12-09-real-world-features-roadmap.md`) | In progress | M1 returns and problem reports (ADR 0022), M2 photo uploads (ADR 0023), M3 ratings and brand filters merged into local main; not pushed until the owner has tested them |
+| Real-world features (roadmap `docs/superpowers/plans/2026-12-09-real-world-features-roadmap.md`) | Done on local main, waiting for the owner's test | M1 returns and problem reports (ADR 0022), M2 photo uploads (ADR 0023), M3 ratings and brand filters, M4 account settings (ADR 0024), M5 shop pages, seller replies and policy pages (ADR 0025), M6 wishlist and alerts (ADR 0026), M7 product Q&A (ADR 0027), M8 receipts and packing slips (ADR 0028), M9 page titles, share links and sitemap (ADR 0029), M10a admin users and two-step sign-in (ADR 0030), M13 production readiness (ADR 0031). Traceability R31 to R43. Not pushed until the owner has tested them. M10b/c, M11 and M12 are future work |
 
 Tests after the security fixes: 951 API (coverage 97%), 107 ML, 177 web, e2e buy flow.
 Tests after M3: 994 API (coverage 97%), 107 ML, 194 web, e2e buy flow.
+Tests after M13: 1075 API, 225 web, e2e buy flow and accessibility checks (ML suite unchanged since M3).
+
+## Phase 6: Report and demo (weeks 13 to 14)
+
+| Deliverable | Status | Notes |
+| --- | --- | --- |
+| `docs/deployment.md` | Done 2026-12-10 | Development and production-style stacks, jobs, logs, backups, the restore drill, release checks |
+| `docs/user-guide.md` | Done 2026-12-10 | Walkthroughs for buyer, seller, rider and admin with the demo accounts |
+| Production-style stack | Done 2026-12-10 | `make prod-up`: nginx build, worker, nightly backups, Mailpit, JSON logs (ADR 0031). Checked live: headers and CSP, secure-cookie sign-in through nginx, seeded catalogue, reset email in Mailpit |
+| Final report, demo script, slides, `v1.0.0` tag | Not started | Owner |
 
 ## Open decisions for the owner
 
