@@ -12,7 +12,7 @@ from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuard, register_middleware
-from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check
+from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check, wishlist_alerts
 from app.modules.account.router import router as account_router
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
@@ -32,6 +32,7 @@ from app.modules.search.router import router as search_router
 from app.modules.sellers.router import router as seller_router
 from app.modules.shops.router import router as shops_router
 from app.modules.site.router import router as site_router
+from app.modules.wishlist.router import router as wishlist_router
 
 API_PREFIX = "/api/v1"
 
@@ -50,6 +51,7 @@ API_ROUTERS: list[APIRouter] = [
     rider_router,
     seller_router,
     shops_router,
+    wishlist_router,
     site_router,
     admin_router,
     reviews_router,
@@ -99,6 +101,8 @@ def create_app() -> FastAPI:
             stops.append(forecast_batch.start_background(settings.forecast_batch_hours))
         if background and settings.media_sweep_minutes > 0:
             stops.append(media_sweep.start_background(settings.media_sweep_minutes * 60))
+        if background and settings.wishlist_alert_minutes > 0:
+            stops.append(wishlist_alerts.start_background(settings.wishlist_alert_minutes * 60))
         yield
         for stop in stops:
             stop.set()

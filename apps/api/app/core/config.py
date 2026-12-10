@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # Uploaded photos (ADR 0023): a Docker volume in the stack; the sweep deletes unused ones.
     media_root: str = "/data/media"
     media_sweep_minutes: float = 60
+    # Wishlist alerts (M6): how often the job runs, and the smallest price drop worth a message.
+    wishlist_alert_minutes: float = 60
+    wishlist_drop_percent: float = 5
     payment_timeout_minutes: int = 30
     # COD deposit for high-risk orders (ADR 0007, owner decision 2026-12-07): the larger of the
     # delivery fee and 10% of the order, rounded up to Rs 10, at least Rs 100.

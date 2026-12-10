@@ -965,6 +965,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/wishlist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My saved products, newest first */
+    get: operations["get_wishlist_api_v1_wishlist_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wishlist/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Save a product (saving again is a no-op) */
+    put: operations["add_api_v1_wishlist__slug__put"];
+    post?: never;
+    /** Remove a saved product */
+    delete: operations["remove_api_v1_wishlist__slug__delete"];
+    options?: never;
+    head?: never;
+    /** Turn the back-in-stock alert on or off */
+    patch: operations["change_api_v1_wishlist__slug__patch"];
+    trace?: never;
+  };
   "/api/v1/site/policies": {
     parameters: {
       query?: never;
@@ -1491,6 +1527,13 @@ export interface components {
       }[];
       /** Notifications */
       notifications: {
+        [key: string]: unknown;
+      }[];
+      /**
+       * Wishlist
+       * @default []
+       */
+      wishlist: {
         [key: string]: unknown;
       }[];
     };
@@ -2726,6 +2769,15 @@ export interface components {
       order_id: string | null;
       /** Order Number */
       order_number: string | null;
+      /**
+       * Product Slug
+       * @description Wishlist alerts (M6)
+       */
+      product_slug?: string | null;
+      /** Product Name */
+      product_name?: string | null;
+      /** Price Paisa */
+      price_paisa?: number | null;
       /**
        * Created At
        * Format: date-time
@@ -4461,6 +4513,34 @@ export interface components {
        * @default false
        */
       cash_collected: boolean;
+    };
+    /** WishlistChanges */
+    WishlistChanges: {
+      /** Wants Stock Alert */
+      wants_stock_alert: boolean;
+    };
+    /** WishlistItemOut */
+    WishlistItemOut: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Saved At
+       * Format: date-time
+       */
+      saved_at: string;
+      /** Price At Add Paisa */
+      price_at_add_paisa: number | null;
+      /** Wants Stock Alert */
+      wants_stock_alert: boolean;
+    };
+    /** WishlistOut */
+    WishlistOut: {
+      /** Items */
+      items: components["schemas"]["WishlistItemOut"][];
+      /**
+       * Limit
+       * @description Most items one shopper can save
+       */
+      limit: number;
     };
     /**
      * Zone
@@ -6324,6 +6404,123 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ShopResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_wishlist_api_v1_wishlist_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WishlistOut"];
+        };
+      };
+    };
+  };
+  add_api_v1_wishlist__slug__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WishlistOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_api_v1_wishlist__slug__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WishlistOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_api_v1_wishlist__slug__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WishlistChanges"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WishlistOut"];
         };
       };
       /** @description Validation Error */

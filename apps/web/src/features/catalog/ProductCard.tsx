@@ -1,14 +1,24 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
 import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
 import { categoryName } from "./api";
+import { SaveButton } from "../wishlist/SaveButton";
 import { ProductImage } from "./ProductImage";
 
 /** The photo leads; the card has no box of its own, only the image's rounded frame.
  * `note` is a short line under the details, such as why the product is recommended. */
-export function ProductCard({ product, note }: { product: ProductSummary; note?: string }) {
+export function ProductCard({
+  product,
+  note,
+  footer,
+}: {
+  product: ProductSummary;
+  note?: string;
+  footer?: ReactNode;
+}) {
   const { t, i18n } = useTranslation();
   const price = product.best_price_paisa;
   const off = price != null ? discountPercent(price, product.mrp_paisa) : null;
@@ -22,6 +32,12 @@ export function ProductCard({ product, note }: { product: ProductSummary; note?:
           className="aspect-square w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       </div>
+      {/* Above the card link's overlay, so it gets its own clicks. */}
+      <SaveButton
+        slug={product.slug}
+        name={product.name_en}
+        className="absolute top-2 right-2 z-10"
+      />
       <div className="flex flex-1 flex-col pt-3">
         <p className="text-[0.8rem] text-stone-500">
           {categoryName(product.category, i18n.language)}
@@ -83,6 +99,7 @@ export function ProductCard({ product, note }: { product: ProductSummary; note?:
           </p>
           {note && <p className="mt-1 text-[0.8rem] font-medium text-brand-700">{note}</p>}
         </div>
+        {footer && <div className="relative z-10 mt-2 flex flex-col gap-2">{footer}</div>}
       </div>
     </li>
   );

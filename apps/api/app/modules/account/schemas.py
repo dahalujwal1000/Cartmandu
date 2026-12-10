@@ -47,3 +47,4 @@ class AccountExport(BaseModel):
     orders: list[dict[str, Any]]
     reviews: list[dict[str, Any]]
     notifications: list[dict[str, Any]]
+    wishlist: list[dict[str, Any]] = []

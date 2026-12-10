@@ -2692,6 +2692,159 @@
         }
       }
     },
+    "/api/v1/wishlist": {
+      "get": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "My saved products, newest first",
+        "operationId": "get_wishlist_api_v1_wishlist_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wishlist/{slug}": {
+      "put": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "Save a product (saving again is a no-op)",
+        "operationId": "add_api_v1_wishlist__slug__put",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "Turn the back-in-stock alert on or off",
+        "operationId": "change_api_v1_wishlist__slug__patch",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishlistChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "Remove a saved product",
+        "operationId": "remove_api_v1_wishlist__slug__delete",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/site/policies": {
       "get": {
         "tags": [
@@ -4284,6 +4437,15 @@
             },
             "type": "array",
             "title": "Notifications"
+          },
+          "wishlist": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Wishlist",
+            "default": []
           }
         },
         "type": "object",
@@ -7320,6 +7482,40 @@
               }
             ],
             "title": "Order Number"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug",
+            "description": "Wishlist alerts (M6)"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paisa"
           },
           "created_at": {
             "type": "string",
@@ -11579,6 +11775,76 @@
           "code"
         ],
         "title": "VerifyOtpRequest"
+      },
+      "WishlistChanges": {
+        "properties": {
+          "wants_stock_alert": {
+            "type": "boolean",
+            "title": "Wants Stock Alert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wants_stock_alert"
+        ],
+        "title": "WishlistChanges"
+      },
+      "WishlistItemOut": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "price_at_add_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price At Add Paisa"
+          },
+          "wants_stock_alert": {
+            "type": "boolean",
+            "title": "Wants Stock Alert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "saved_at",
+          "price_at_add_paisa",
+          "wants_stock_alert"
+        ],
+        "title": "WishlistItemOut"
+      },
+      "WishlistOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WishlistItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Most items one shopper can save"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "limit"
+        ],
+        "title": "WishlistOut"
       },
       "Zone": {
         "type": "string",

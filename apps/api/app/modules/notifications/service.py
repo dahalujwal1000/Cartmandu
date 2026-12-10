@@ -113,7 +113,7 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
             continue  # shown in the app only: the user turned this off outside it (M4)
         contact = user.email or user.phone or ""
         session.info.setdefault(_OUTBOX, []).append(
-            (note.kind, change.number, note.channel, contact)
+            (note.kind, f"order {change.number}", note.channel, contact)
         )
     return made
 
@@ -124,10 +124,10 @@ class StubSender:
     The address is shown only in development and test; elsewhere it is masked.
     """
 
-    def send(self, kind: str, number: str, channel: Channel, contact: str) -> None:
+    def send(self, kind: str, subject: str, channel: Channel, contact: str) -> None:
         shown = contact if get_settings().app_env in ("development", "test") else _mask(contact)
         via = "email" if channel is Channel.EMAIL_STUB else "SMS"
-        log.info("notification %s for order %s by %s to %s", kind, number, via, shown)
+        log.info("notification %s for %s by %s to %s", kind, subject, via, shown)
 
 
 def _mask(contact: str) -> str:
@@ -157,9 +157,43 @@ def _drop_outbox(session: Session) -> None:
 # --- The in-app list ---------------------------------------------------------------------------
 
 
+def product_alert(
+    session: Session,
+    user_id: uuid.UUID,
+    kind: str,
+    *,
+    slug: str,
+    name: str,
+    price_paisa: int | None,
+) -> Notification | None:
+    """Queue a wishlist alert (M6). Does not commit; sent after the caller does."""
+    if kind not in PRODUCT_KINDS:
+        raise ValueError(kind)
+    user = users_service.get_by_id(session, user_id)
+    if user is None:
+        return None
+    note = Notification(
+        user_id=user_id,
+        kind=f"buyer.{kind}",
+        payload={"slug": slug, "name": name, "price_paisa": price_paisa, "audience": "buyer"},
+        channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
+    )
+    session.add(note)
+    if kind not in users_service.muted_kinds(user):
+        contact = user.email or user.phone or ""
+        session.info.setdefault(_OUTBOX, []).append(
+            (note.kind, f"product {slug}", note.channel, contact)
+        )
+    return note
+
+
 def _out(note: Notification) -> NotificationOut:
     number = note.payload.get("number")
+    price = note.payload.get("price_paisa")
     return NotificationOut(
+        product_slug=note.payload.get("slug"),
+        product_name=note.payload.get("name"),
+        price_paisa=int(price) if price is not None else None,
         id=note.id,
         kind=note.kind,
         audience="seller" if note.kind.startswith("seller.") else "buyer",
@@ -198,7 +232,9 @@ def mark_all_read(session: Session, user_id: uuid.UUID) -> None:
     session.commit()
 
 
-BUYER_KINDS = sorted(set(BUYER.values()))
+# Wishlist alerts (M6): not order changes, so not in the transition table.
+PRODUCT_KINDS = ("price_drop", "back_in_stock")
+BUYER_KINDS = sorted(set(BUYER.values()) | set(PRODUCT_KINDS))
 SELLER_KINDS = sorted(set(SELLER.values()))
 
 

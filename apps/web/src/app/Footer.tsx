@@ -86,6 +86,7 @@ export function Footer({ working }: { working: boolean }) {
             <LinkColumn title={t("footer.account")}>
               <FooterLink to="/cart">{t("cart.title")}</FooterLink>
               <FooterLink to="/orders">{t("orders.title")}</FooterLink>
+              {signedIn && <FooterLink to="/wishlist">{t("wishlist.title")}</FooterLink>}
               {signedIn ? (
                 <FooterLink to="/account">{t("account.title")}</FooterLink>
               ) : (

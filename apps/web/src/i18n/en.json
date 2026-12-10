@@ -246,7 +246,9 @@
         "order_refunded": "Order refunded",
         "dispute_released": "Dispute settled for the seller",
         "new_order": "New order",
-        "return_requested": "Return requested"
+        "return_requested": "Return requested",
+        "price_drop": "A saved product gets cheaper",
+        "back_in_stock": "A saved product is back in stock"
       }
     },
     "privacy": {
@@ -1470,7 +1472,9 @@
         "return_contested": "The seller disputed your return for order {{number}}. Our team will decide.",
         "return_rejected": "The seller did not accept the return for order {{number}}.",
         "order_refunded": "Order {{number}} was refunded.",
-        "dispute_released": "Our team closed the review of order {{number}} and paid the seller."
+        "dispute_released": "Our team closed the review of order {{number}} and paid the seller.",
+        "price_drop": "{{name}} is now {{price}}, cheaper than before.",
+        "back_in_stock": "{{name}} is back in stock."
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",
@@ -1627,5 +1631,16 @@
       "body": "Cartmandu is a student project and has no support team. For a problem with an order, use \"Report a problem\" on the order page: it reaches the admins who settle disputes.",
       "orders": "Sellers can reach Cartmandu by sending a return to Cartmandu from their Returns tab."
     }
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "intro": "Products you saved. We tell you when one gets at least 5% cheaper than when you were last told, or comes back in stock. A price raised and lowered again within a week does not count as a drop.",
+    "empty": "Nothing saved yet. Tap the heart on any product to keep it here.",
+    "save": "Save {{name}} to your wishlist",
+    "signInToSave": "Sign in to save {{name}}",
+    "stockAlert": "Tell me when it is back in stock",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}} from your wishlist",
+    "droppedFrom": "Was {{price}} when you saved it"
   }
 }
