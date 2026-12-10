@@ -212,6 +212,14 @@ def delete_address(session: Session, user_id: uuid.UUID, address_id: uuid.UUID) 
     session.commit()
 
 
+def delete_all_addresses(session: Session, user_id: uuid.UUID) -> int:
+    """Account deletion (M4). Does not commit."""
+    rows = repository.list_for_user(session, user_id)
+    for address in rows:
+        repository.delete(session, address)
+    return len(rows)
+
+
 # --- Quote -----------------------------------------------------------------------------------
 
 

@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -857,3 +858,33 @@ def has_completed_purchase(
 ) -> bool:
     """Whether the buyer received one of these offers in a completed order (verified purchase)."""
     return repository.has_completed_item(session, buyer_id, offer_ids)
+
+
+# --- Account deletion (M4) ------------------------------------------------------------------
+
+SETTLED = (OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.REFUNDED)
+
+
+def open_order_count(
+    session: Session, *, buyer_id: uuid.UUID | None = None, seller_id: uuid.UUID | None = None
+) -> int:
+    """Orders not yet completed, cancelled or refunded."""
+    query = select(func.count()).select_from(Order).where(Order.status.not_in(SETTLED))
+    if buyer_id is not None:
+        query = query.where(Order.buyer_id == buyer_id)
+    if seller_id is not None:
+        query = query.where(Order.seller_id == seller_id)
+    return int(session.scalar(query) or 0)
+
+
+def scrub_buyer_addresses(session: Session, buyer_id: uuid.UUID, name: str) -> int:
+    """Keep only the area of a deleted buyer's delivery addresses: the seller's records keep
+    where an order went, not who received it or how to reach them. Does not commit."""
+    checkouts = session.scalars(select(Checkout).where(Checkout.buyer_id == buyer_id)).all()
+    for checkout in checkouts:
+        old = checkout.address_snapshot or {}
+        checkout.address_snapshot = {
+            "recipient_name": name,
+            **{k: old[k] for k in ("province", "district", "municipality") if k in old},
+        }
+    return len(checkouts)

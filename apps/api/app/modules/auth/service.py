@@ -499,3 +499,65 @@ def reset_password(session: Session, token: str, password: str) -> None:
     users_service.set_password(user, password)
     reset.used_at = now
     session.commit()
+
+
+# --- Account settings (M4) -------------------------------------------------------------------
+
+
+class NoPasswordError(DomainError):
+    status_code = 409
+    code = "no_password"
+    title = "This account signs in with Google or a phone code, so it has no password to change"
+
+
+class WrongPasswordError(DomainError):
+    code = "wrong_password"
+    title = "That is not your current password"
+
+
+def current_session(
+    session: Session, access_token: str, settings: Settings
+) -> tuple[User, bool, uuid.UUID]:
+    """The signed-in user, their "keep me logged in" choice and this browser's session."""
+    return _resolve(session, access_token, "access", settings)
+
+
+def check_current_password(user: User, password: str | None) -> None:
+    """Accounts with a password confirm it before a sensitive change."""
+    if user.password_hash is None:
+        return
+    if not password or not verify_password(password, user.password_hash):
+        raise WrongPasswordError()
+
+
+def change_password(
+    session: Session, access_token: str, current: str, new: str, settings: Settings
+) -> tuple[User, SessionTokens]:
+    """Every other browser is signed out; this one gets new cookies on the same session."""
+    user, remember, session_id = current_session(session, access_token, settings)
+    if user.password_hash is None:
+        raise NoPasswordError()
+    if not verify_password(current, user.password_hash):
+        raise WrongPasswordError()
+    _check_password(new, email=user.email, name=user.full_name)
+    users_service.set_password(user, new)
+    session.execute(
+        update(AuthSession)
+        .where(
+            AuthSession.user_id == user.id,
+            AuthSession.id != session_id,
+            AuthSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=_now())
+    )
+    session.commit()
+    return user, issue_tokens(session, user, settings, remember=remember, session_id=session_id)
+
+
+def end_all_sessions(session: Session, user_id: uuid.UUID) -> None:
+    """Account deletion (M4). Does not commit."""
+    session.execute(
+        update(AuthSession)
+        .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=_now())
+    )

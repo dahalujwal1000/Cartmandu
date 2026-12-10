@@ -162,3 +162,9 @@ def held(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Review]
         .offset(offset)
     ).all()
     return items, total
+
+
+def all_by_buyer(session: Session, buyer_id: uuid.UUID) -> Sequence[Review]:
+    return session.scalars(
+        select(Review).where(Review.buyer_id == buyer_id).order_by(Review.created_at)
+    ).all()

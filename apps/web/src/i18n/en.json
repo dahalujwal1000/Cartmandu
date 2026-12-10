@@ -211,7 +211,68 @@
       "rejected": "Your seller verification was not approved. Contact support."
     },
     "myOrders": "My orders",
-    "myOrdersBody": "Track deliveries and cancel orders that have not shipped."
+    "myOrdersBody": "Track deliveries and cancel orders that have not shipped.",
+    "save": "Save",
+    "saved": "Saved.",
+    "profile": {
+      "title": "Profile",
+      "phone": "Contact number",
+      "phoneHint": "10 digits starting with 9. Sellers and riders see it only on your orders.",
+      "noEmail": "No email (you sign in with a phone code)"
+    },
+    "password": {
+      "title": "Password",
+      "intro": "Changing your password signs you out on every other phone and computer.",
+      "current": "Current password",
+      "new": "New password",
+      "hint": "At least 8 characters; avoid your name or email.",
+      "submit": "Change password",
+      "done": "Password changed. Other devices are signed out."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "intro": "Everything shows in your Cartmandu notifications. Choose what is also sent to your email or phone.",
+      "kinds": {
+        "order_confirmed": "Order confirmed",
+        "payment_received": "Payment received",
+        "payment_expired": "Payment not completed",
+        "order_cancelled": "Order cancelled",
+        "order_shipped": "Order on its way",
+        "delivery_failed": "Delivery failed",
+        "order_delivered": "Order delivered",
+        "order_disputed": "Order in dispute",
+        "return_contested": "Return sent to Cartmandu",
+        "return_rejected": "Return rejected",
+        "order_refunded": "Order refunded",
+        "dispute_released": "Dispute settled for the seller",
+        "new_order": "New order",
+        "return_requested": "Return requested"
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "exportIntro": "Download what Cartmandu stores about you: profile, addresses, orders, reviews and notifications, as one file. Once an hour.",
+      "export": "Download my data",
+      "deleteTitle": "Delete my account",
+      "deleteIntro": "Your name, email, phone, addresses and sign-in methods are erased and you are signed out everywhere. Orders and reviews stay for the sellers' records and the escrow ledger, shown as \"Deleted user\". This cannot be undone.",
+      "delete": "Delete my account…",
+      "password": "Password",
+      "passwordHint": "Leave empty if you sign in with Google or a phone code.",
+      "typeDelete": "Type DELETE to confirm",
+      "confirmDelete": "Delete my account for good"
+    },
+    "errors": {
+      "wrongPassword": "That is not your current password.",
+      "weakPassword": "Choose a password that is harder to guess.",
+      "noPassword": "You sign in with Google or a phone code, so there is no password to change.",
+      "confirmWord": "Type DELETE in capital letters to confirm.",
+      "ordersInProgress": "You have orders in progress. Wait until they are delivered, cancelled or refunded.",
+      "moneyHeld": "Money for your orders is still held. Wait until it is released or refunded.",
+      "staff": "Admin and rider accounts are closed by an administrator.",
+      "rateLimited": "You can download your data once an hour. Try again later.",
+      "name": "Enter a name of at least 2 characters.",
+      "phone": "Enter a 10-digit mobile number starting with 9."
+    }
   },
   "catalog": {
     "allProducts": "All products",

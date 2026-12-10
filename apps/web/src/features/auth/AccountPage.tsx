@@ -1,6 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
+import {
+  NotificationsSection,
+  PasswordSection,
+  PrivacySection,
+  ProfileSection,
+} from "../account/AccountSettings";
 import { AddressBook } from "../checkout/AddressBook";
 import { useCurrentUser, useLogout } from "./api";
 
@@ -26,20 +32,7 @@ export function AccountPage() {
           {t("auth.logout")}
         </button>
       </div>
-      <dl className="surface grid gap-4 p-5 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm text-stone-500">{t("auth.fields.fullName")}</dt>
-          <dd className="font-medium">{user.full_name}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-stone-500">{t("auth.fields.email")}</dt>
-          <dd className="font-medium break-all">{user.email}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-stone-500">{t("auth.fields.accountType")}</dt>
-          <dd className="font-medium">{t(`auth.roles.${user.role}`)}</dd>
-        </div>
-      </dl>
+      <ProfileSection user={user} />
       {user.seller_profile && (
         <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="font-semibold">{user.seller_profile.business_name}</h2>
@@ -69,6 +62,9 @@ export function AccountPage() {
         </Link>
       )}
       {user.role === "buyer" && <AddressBook />}
+      <PasswordSection />
+      {(user.role === "buyer" || user.role === "seller") && <NotificationsSection />}
+      <PrivacySection user={user} />
     </div>
   );
 }

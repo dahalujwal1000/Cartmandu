@@ -1,8 +1,10 @@
 import enum
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, false, true
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -46,6 +48,11 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # Incrementing this invalidates every token issued to the user (sign out everywhere).
     token_version: Mapped[int] = mapped_column(default=0, server_default="0")
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Message kinds the user does not want by email or SMS ("order_shipped"); the app list
+    # always shows them (M4).
+    notification_prefs: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default="{}"
+    )
 
     seller_profile: Mapped["SellerProfile | None"] = relationship(
         back_populates="user", lazy="selectin"
