@@ -248,7 +248,9 @@
         "new_order": "New order",
         "return_requested": "Return requested",
         "price_drop": "A saved product gets cheaper",
-        "back_in_stock": "A saved product is back in stock"
+        "back_in_stock": "A saved product is back in stock",
+        "question_answered": "Someone answers my question",
+        "new_question": "A shopper asks about my product"
       }
     },
     "privacy": {
@@ -730,7 +732,8 @@
       "payouts": "Payouts",
       "restock": "Restock",
       "returns": "Returns",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "questions": "Questions"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -1018,6 +1021,12 @@
       "yourReply": "Your reply",
       "edit": "Edit reply",
       "reply": "Reply"
+    },
+    "questions": {
+      "title": "Questions",
+      "intro": "Shoppers' questions about products you have on sale. Unanswered ones come first. Each seller answers a question once, and the answer shows your shop name.",
+      "none": "No questions about your products yet.",
+      "answered": "You have answered this."
     }
   },
   "admin": {
@@ -1474,7 +1483,8 @@
         "order_refunded": "Order {{number}} was refunded.",
         "dispute_released": "Our team closed the review of order {{number}} and paid the seller.",
         "price_drop": "{{name}} is now {{price}}, cheaper than before.",
-        "back_in_stock": "{{name}} is back in stock."
+        "back_in_stock": "{{name}} is back in stock.",
+        "question_answered": "Your question about {{name}} has an answer."
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",
@@ -1484,7 +1494,8 @@
         "order_disputed": "Order {{number}} is in dispute. Our team will review it.",
         "return_requested": "The buyer asked to return order {{number}}.",
         "order_refunded": "Order {{number}} was refunded to the buyer.",
-        "dispute_released": "Our team closed the dispute on order {{number}} in your favour."
+        "dispute_released": "Our team closed the dispute on order {{number}} in your favour.",
+        "new_question": "A shopper asked about {{name}}."
       }
     }
   },
@@ -1642,5 +1653,26 @@
     "remove": "Remove",
     "removeNamed": "Remove {{name}} from your wishlist",
     "droppedFrom": "Was {{price}} when you saved it"
+  },
+  "questions": {
+    "title": "Questions and answers",
+    "askLabel": "Ask about this product",
+    "askHint": "Sellers of this product and Cartmandu can answer. Do not share phone numbers or addresses.",
+    "ask": "Ask",
+    "sent": "Question posted. We will tell you when it is answered.",
+    "tooMany": "You have asked 5 questions in the last hour. Try again later.",
+    "signIn": "Sign in to ask a question",
+    "none": "No questions yet.",
+    "more": "More questions",
+    "q": "Q:",
+    "askedBy": "Asked by {{name}}, {{date}}",
+    "answeredBy": "Answered by {{name}}",
+    "noAnswer": "Not answered yet.",
+    "answer": "Answer",
+    "answerLabel": "Your answer",
+    "postAnswer": "Post answer",
+    "alreadyAnswered": "You have already answered this question.",
+    "hide": "Hide",
+    "hideReason": "Why hide this? The reason goes in the audit log."
   }
 }

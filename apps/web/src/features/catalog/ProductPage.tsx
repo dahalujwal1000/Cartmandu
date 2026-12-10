@@ -12,6 +12,7 @@ import { DistrictSelect } from "../checkout/DistrictSelect";
 import { rememberViewed, useProductRecommendations } from "../recommendations/api";
 import { RecommendationRow } from "../recommendations/RecommendationRow";
 import { RatingLine } from "../reviews/RatingLine";
+import { QuestionsSection } from "../questions/QuestionsSection";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
@@ -212,6 +213,10 @@ export function ProductPage() {
       </div>
 
       <ReviewsSection slug={product.slug} />
+      <QuestionsSection
+        slug={product.slug}
+        sellerIds={[...new Set(product.variants.flatMap((v) => v.offers.map((o) => o.seller_id)))]}
+      />
 
       <RecommendationRow
         id="also-like-heading"

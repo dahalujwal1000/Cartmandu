@@ -10,6 +10,7 @@ const TABS = [
   { to: "/seller/orders", label: "seller.tabs.orders", end: false },
   { to: "/seller/returns", label: "seller.tabs.returns", end: false },
   { to: "/seller/reviews", label: "seller.tabs.reviews", end: false },
+  { to: "/seller/questions", label: "seller.tabs.questions", end: false },
   { to: "/seller/products", label: "seller.tabs.products", end: false },
   { to: "/seller/restock", label: "seller.tabs.restock", end: false },
   { to: "/seller/payouts", label: "seller.tabs.payouts", end: false },

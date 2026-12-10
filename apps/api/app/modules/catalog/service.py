@@ -296,14 +296,27 @@ class ProductRef:
     id: uuid.UUID
     slug: str
     offer_ids: tuple[uuid.UUID, ...]  # every offer, on sale or not
+    name: str = ""
+    seller_ids: tuple[uuid.UUID, ...] = ()  # sellers with an offer on sale (questions, M7)
 
 
 def product_ref(session: Session, slug: str) -> ProductRef:
     product = repository.get_product_by_slug(session, slug)
     if product is None:
         raise ProductNotFoundError()
-    offers = tuple(o.id for v in product.variants for o in v.offers)
-    return ProductRef(id=product.id, slug=product.slug, offer_ids=offers)
+    offers = [o for v in product.variants for o in v.offers]
+    return ProductRef(
+        id=product.id,
+        slug=product.slug,
+        offer_ids=tuple(o.id for o in offers),
+        name=product.name_en,
+        seller_ids=tuple(dict.fromkeys(o.seller_id for o in offers if o.is_active)),
+    )
+
+
+def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUID]:
+    """Live products the seller has an offer on sale for (their questions tab, M7)."""
+    return repository.product_ids_sold_by(session, seller_id)
 
 
 def get_product(session: Session, slug: str, *, now: datetime | None = None) -> ProductDetail:

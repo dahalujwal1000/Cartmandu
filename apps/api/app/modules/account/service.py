@@ -23,6 +23,7 @@ from app.modules.catalog import service as catalog_service
 from app.modules.checkout import service as checkout_service
 from app.modules.escrow import service as escrow_service
 from app.modules.notifications import service as notifications_service
+from app.modules.questions import service as questions_service
 from app.modules.reviews import service as reviews_service
 from app.modules.users import service as users_service
 from app.modules.users.schemas import UserResponse
@@ -124,6 +125,7 @@ def export(session: Session, user: User) -> AccountExport:
             n.model_dump(mode="json") for n in notifications_service.export_for(session, user.id)
         ],
         wishlist=wishlist_service.export_for(session, user.id),
+        questions=questions_service.export_for(session, user.id),
     )
 
 

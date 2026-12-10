@@ -164,18 +164,19 @@ def product_alert(
     *,
     slug: str,
     name: str,
-    price_paisa: int | None,
+    price_paisa: int | None = None,
+    audience: str = "buyer",
 ) -> Notification | None:
-    """Queue a wishlist alert (M6). Does not commit; sent after the caller does."""
-    if kind not in PRODUCT_KINDS:
+    """Queue a message about a product (M6, M7). Does not commit; sent after the caller does."""
+    if kind not in PRODUCT_KINDS.get(audience, ()):
         raise ValueError(kind)
     user = users_service.get_by_id(session, user_id)
     if user is None:
         return None
     note = Notification(
         user_id=user_id,
-        kind=f"buyer.{kind}",
-        payload={"slug": slug, "name": name, "price_paisa": price_paisa, "audience": "buyer"},
+        kind=f"{audience}.{kind}",
+        payload={"slug": slug, "name": name, "price_paisa": price_paisa, "audience": audience},
         channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
     )
     session.add(note)
@@ -232,10 +233,13 @@ def mark_all_read(session: Session, user_id: uuid.UUID) -> None:
     session.commit()
 
 
-# Wishlist alerts (M6): not order changes, so not in the transition table.
-PRODUCT_KINDS = ("price_drop", "back_in_stock")
-BUYER_KINDS = sorted(set(BUYER.values()) | set(PRODUCT_KINDS))
-SELLER_KINDS = sorted(set(SELLER.values()))
+# About a product, not an order: wishlist alerts (M6) and questions (M7).
+PRODUCT_KINDS = {
+    "buyer": ("price_drop", "back_in_stock", "question_answered"),
+    "seller": ("new_question",),
+}
+BUYER_KINDS = sorted(set(BUYER.values()) | set(PRODUCT_KINDS["buyer"]))
+SELLER_KINDS = sorted(set(SELLER.values()) | set(PRODUCT_KINDS["seller"]))
 
 
 def kinds_for(role: str) -> list[str]:
