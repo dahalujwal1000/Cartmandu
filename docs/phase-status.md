@@ -99,9 +99,14 @@ Tests after the demand forecaster: 900 API (forecasts module 100%, overall 97%),
 | --- | --- | --- |
 | Security review against section 10; dependency audit | Done 2026-12-09 | Attacked a throwaway copy of the stack: SQL injection (744 requests, 19 payload types), role checks on all 76 routes as every role, IDOR, races on stock and coupons, sessions, payments, uploads. Those held. Twelve problems found and fixed (ADR 0021): every port now on 127.0.0.1 and random secrets from `make env` (the database had been open to the LAN with the default password, and the default JWT secret let anyone sign sessions); a guard that refuses NUL bytes (400) and bodies over 2 MB (413); sessions that end at sign-out; rate limits per user on signed-in routes and per account on sign-in; weak passwords refused; security headers, content security policy for the built web app, HSTS and no docs in production; request ids in logs. Registration still reveals a taken email (accepted, ADR 0003 and 0021). `npm audit` 0 vulnerabilities after upgrading react-router-dom 7, zod 4, i18next 27 and vitest 5; `pip-audit` clean for the API and ML service |
 | Coverage floors; flaky tests fixed | In progress | API 97% (escrow 99%, payments 94%, orders 100%). Fixed a timing race in the background review-check test, and two web tests that checked the page before React Router 7 finished navigating |
-| Performance check, usability walkthrough, cold start, bug triage | Not started | |
+| Performance check | Done 2026-12-10 | `make load-test`: every key endpoint (home, product list and search, product page, suggestions, cart, quote, place order) has p95 under 500 ms on one API worker; worst is product search at 319 ms with 20 requests at a time. Method, table and limits in `docs/performance.md` |
+| Usability walkthrough | Waiting for the owner | Tasks for buyers, sellers, admins and riders and a results table in `docs/usability.md`; the owner runs it with people who have not used Cartmandu |
+| Cold start | Done 2026-12-10 | Fresh clone of local main: `make env`, `uv sync` (API, ML), `npm ci`, then 993 API (1 skipped: the ABO photos are not committed), 107 ML, 194 web tests, the production web build and `make e2e` (which migrates and seeds a new database) all pass. `make up` was run on the working copy (rebuilt with Pillow) rather than the clone, because the running demo stack holds the same ports |
+| Bug triage | Ongoing | Problems found while building the roadmap features are fixed on their branches |
+| Real-world features (roadmap `docs/superpowers/plans/2026-12-09-real-world-features-roadmap.md`) | In progress | M1 returns and problem reports (ADR 0022), M2 photo uploads (ADR 0023), M3 ratings and brand filters merged into local main; not pushed until the owner has tested them |
 
 Tests after the security fixes: 951 API (coverage 97%), 107 ML, 177 web, e2e buy flow.
+Tests after M3: 994 API (coverage 97%), 107 ML, 194 web, e2e buy flow.
 
 ## Open decisions for the owner
 
