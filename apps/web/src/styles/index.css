@@ -1,62 +1,73 @@
 @import "tailwindcss";
 
 /*
- * Cartmandu's visual world: a dyed-wool indigo shell on lokta-paper ground.
- * Brass is kept for one meaning only: money that Cartmandu is protecting (and the
- * money thread that shows it). Madder marks discounts, juniper marks delivered.
- * Values are OKLCH so each family keeps one hue; every text pair used meets WCAG AA.
+ * Cartmandu's visual world (DESIGN.md, 2026-12 redesign): a navy shell on cream paper, a gold
+ * accent, Merriweather headings and Hind text. The Tailwind names (brand, brass, stone, madder,
+ * juniper) are kept so every screen follows the new palette; the values are the reference's.
+ * Every text pair used meets WCAG AA; the smallest text is 12px.
  */
 @theme {
-  --font-sans: "Mukta", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Eczar", "Mukta", ui-serif, Georgia, serif;
+  /* Hind covers Devanagari, so Nepali needs no second face. Merriweather speaks for headings. */
+  --font-sans: "Hind", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Merriweather", "Hind", ui-serif, Georgia, serif;
 
-  /* Lokta paper neutrals (replace Tailwind's stone everywhere). */
-  --color-stone-50: oklch(0.975 0.008 80);
-  --color-stone-100: oklch(0.945 0.012 78);
-  --color-stone-200: oklch(0.905 0.014 76);
-  --color-stone-300: oklch(0.84 0.016 74);
-  --color-stone-400: oklch(0.7 0.018 70);
-  --color-stone-500: oklch(0.54 0.02 65);
-  --color-stone-600: oklch(0.47 0.02 60);
-  --color-stone-700: oklch(0.39 0.02 55);
-  --color-stone-800: oklch(0.3 0.018 50);
-  --color-stone-900: oklch(0.23 0.016 50);
-  --color-stone-950: oklch(0.17 0.012 50);
+  /* Cream paper and ink (DESIGN.md 1.1). 500 and up pass 4.5:1 on cream-50. */
+  --color-stone-50: #f6f3ec;
+  --color-stone-100: #eeebe4;
+  --color-stone-200: #e2ddd0;
+  --color-stone-300: #d3cdbf;
+  --color-stone-400: #a9a597;
+  --color-stone-500: #5f5f73;
+  --color-stone-600: #55556a;
+  --color-stone-700: #45455a;
+  --color-stone-800: #2e2e3e;
+  --color-stone-900: #1c1c28;
+  --color-stone-950: #12121b;
+  --color-cream-200: #ece7db;
 
-  /* Dyed-wool indigo: the shell and every primary action. */
-  --color-brand-50: oklch(0.97 0.012 278);
-  --color-brand-100: oklch(0.93 0.03 278);
-  --color-brand-200: oklch(0.86 0.05 278);
-  --color-brand-300: oklch(0.76 0.08 278);
-  --color-brand-400: oklch(0.62 0.11 278);
-  --color-brand-600: oklch(0.47 0.13 278);
-  --color-brand-700: oklch(0.39 0.12 278);
-  --color-brand-800: oklch(0.32 0.1 278);
-  --color-brand-900: oklch(0.26 0.075 278);
-  --color-brand-950: oklch(0.21 0.06 278);
+  /* Navy: the shell (900), raised panels (800), primary actions (700). */
+  --color-brand-50: #eef0fa;
+  --color-brand-100: #d9d9ec;
+  --color-brand-200: #b8b9dc;
+  --color-brand-300: #8f91c9;
+  --color-brand-400: #6a6ba0;
+  --color-brand-600: #4044b5;
+  --color-brand-700: #2e3192;
+  --color-brand-800: #2a2b5e;
+  --color-brand-900: #1f1f4e;
+  --color-brand-950: #17173b;
+  --color-navy-line: #4a4b80;
 
-  /* Brass: protected money and the money thread, nothing else. */
-  --color-brass-50: oklch(0.975 0.025 85);
-  --color-brass-100: oklch(0.94 0.05 85);
-  --color-brass-200: oklch(0.88 0.085 82);
-  --color-brass-300: oklch(0.81 0.115 80);
-  --color-brass-400: oklch(0.75 0.13 78);
-  --color-brass-600: oklch(0.57 0.11 70);
-  --color-brass-700: oklch(0.48 0.095 65);
-  --color-brass-800: oklch(0.4 0.08 60);
-  --color-brass-900: oklch(0.32 0.06 58);
+  /* Gold: the accent (400 is gold-500 in the reference), promotions and protected money. */
+  --color-brass-50: #fdf6e9;
+  --color-brass-100: #fbe9c8;
+  --color-brass-200: #f5d59a;
+  --color-brass-300: #eebd6a;
+  --color-brass-400: #e8a947;
+  --color-brass-600: #b77d22;
+  --color-brass-700: #946112;
+  --color-brass-800: #6b4100;
+  --color-brass-900: #4f3000;
 
-  /* Madder: discounts. */
-  --color-madder-50: oklch(0.965 0.018 30);
-  --color-madder-600: oklch(0.53 0.16 30);
-  --color-madder-700: oklch(0.46 0.145 30);
+  /* Paid placements: always labelled (ADR 0032). */
+  --color-sponsored-bg: #fff3d6;
+  --color-sponsored-fg: #6b4100;
 
-  /* Juniper: delivered and done. */
-  --color-juniper-50: oklch(0.965 0.02 160);
-  --color-juniper-100: oklch(0.92 0.04 160);
-  --color-juniper-600: oklch(0.52 0.09 160);
-  --color-juniper-700: oklch(0.45 0.08 160);
-  --color-juniper-800: oklch(0.37 0.065 160);
+  /* Danger and discounts. */
+  --color-madder-50: #fdecea;
+  --color-madder-600: #c8371f;
+  --color-madder-700: #b42318;
+
+  /* Success: delivered, money held safely. */
+  --color-juniper-50: #e7f4ec;
+  --color-juniper-100: #cfe9da;
+  --color-juniper-600: #26905b;
+  --color-juniper-700: #1f7a4d;
+  --color-juniper-800: #14532d;
+
+  --shadow-float: 0 24px 48px rgb(0 0 0 / 0.28);
+  --shadow-tile: 0 10px 30px rgb(31 31 78 / 0.12);
+  --shadow-badge: 0 10px 24px rgb(0 0 0 / 0.2);
 
   --animate-thread: thread-fill 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   /* The same fill on the standing thread, one segment at a time (delays set per segment). */
@@ -117,7 +128,7 @@
     @apply bg-stone-50 text-stone-900 antialiased;
   }
 
-  /* Page and section headings speak in Eczar; everything you operate stays in Mukta. */
+  /* Page and section headings speak in Merriweather; everything you operate stays in Hind. */
   h1,
   h2 {
     font-family: var(--font-display);

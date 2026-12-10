@@ -2,348 +2,493 @@ import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { MoneyThread } from "../../components/MoneyThread";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
+import type { ProductSummary, Recommendation } from "../../api/client";
+import { formatNpr } from "../../lib/money";
+import { AdLeaderboard, AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
+import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
-import { categoryName, useCategories } from "../catalog/api";
-import { ProductGrid } from "../catalog/ProductGrid";
+import { categoryName, useCategories, useProducts } from "../catalog/api";
+import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { useShopperRecommendations } from "../recommendations/api";
-import { RecommendationRow } from "../recommendations/RecommendationRow";
-import { SearchBox } from "../search/SearchBox";
+import { useReason } from "../recommendations/RecommendationRow";
 
 /** Shown as an example only: real codes reach the buyer when the rider arrives. */
 const EXAMPLE_CODE = "482017";
+const PICKED = 8;
+const SPONSORED_AT = [0, 5]; // DESIGN.md 4: positions 1 and 6, at most 25% of the grid
+const GRID =
+  "grid gap-x-6 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))] max-sm:grid-cols-2 max-sm:gap-x-4";
 
 /**
- * Starting points under the hero search. Each opens a real list: one search, and categories
- * that exist in the catalogue (a missing category is skipped rather than linking to a 404).
- * They are suggestions, not a popularity ranking: there is no sales data to rank by.
+ * The home page (DESIGN.md, 2026-12 redesign; ADR 0032). The hero tells the trust story and
+ * never carries an ad. Paid placements sit only in reserved slots below it, each labelled,
+ * and an empty slot collapses. No product appears twice on the page.
  */
-const STARTERS: { key: string; to: string; category?: string }[] = [
-  { key: "shoes", to: "/products?q=shoes" },
-  {
-    key: "electronics",
-    to: "/products?category=electronic-devices",
-    category: "electronic-devices",
-  },
-  { key: "groceries", to: "/products?category=groceries-pets", category: "groceries-pets" },
-  { key: "home", to: "/products?category=home-lifestyle", category: "home-lifestyle" },
-];
-
 export function HomePage() {
-  const { t, i18n } = useTranslation();
-  const categories = useCategories();
-  const known = new Set(categories.data?.map((c) => c.slug));
-  const starters = STARTERS.filter((s) => !s.category || known.has(s.category));
-  // From 640px the promises close the hero; on phones they wait below New arrivals, so the
-  // products are not pushed a screen and a half down by lines the steps card already says.
-  const wide = useMediaQuery("(min-width: 640px)", true);
+  const ads = useHomeAds();
+  const sponsored = ads.data?.sponsored ?? [];
+  // The grid waits for the ads (or their failure), so cards never shuffle once shown.
+  const picked = usePicked(sponsored, ads.isPending);
+  const shown = new Set(picked.cards.map((c) => c.product.id));
+  for (const p of ads.data?.brand_row?.products ?? []) shown.add(p.id);
 
   return (
-    <div>
-      {/* The promise, the search and the three steps share the indigo shell. The indigo focus
-          ring vanishes on indigo, so focus here is brass, as on the header's logo. */}
-      <section
-        aria-labelledby="home-heading"
-        className="bg-brand-900 text-white [&_:focus-visible]:outline-brass-300"
-      >
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="grid gap-x-16 gap-y-8 pt-5 pb-8 sm:pt-12 sm:pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:pt-16 lg:pb-14">
-            <div className="min-w-0">
-              <h1
-                id="home-heading"
-                className="max-w-[15ch] text-[2.15rem] leading-[1.08] font-semibold tracking-[-0.02em] text-balance sm:text-[3.4rem] sm:leading-[1.04] lg:text-[3.6rem]"
-              >
-                {/* Brass marks the condition the seller's money waits on. */}
-                <Trans
-                  i18nKey="home.headline"
-                  components={{ accent: <span className="text-brass-300" /> }}
-                />
-              </h1>
-              <p className="mt-4 max-w-[34rem] text-[1.05rem] leading-relaxed text-pretty text-brand-100 sm:mt-5 sm:text-lg">
-                {t("home.lede")}
-              </p>
-              <div className="mt-6 max-w-[36rem]">
-                <SearchBox variant="hero" />
-              </div>
-              {/* Wraps rather than scrolls, so "Browse all" is never off screen on a phone. */}
-              <ul
-                aria-label={t("home.startersLabel")}
-                className="mt-4 flex flex-wrap items-center gap-2"
-              >
-                <li
-                  aria-hidden="true"
-                  className="hidden shrink-0 pr-1 text-sm text-brand-200 sm:block"
-                >
-                  {t("home.startersTitle")}
-                </li>
-                {starters.map((s) => (
-                  <li key={s.key} className="shrink-0">
-                    <Link
-                      to={s.to}
-                      className="inline-flex min-h-11 items-center rounded-full border border-brand-700 px-4 text-[0.95rem] whitespace-nowrap text-brand-50 hover:border-brand-400 hover:bg-white/5"
-                    >
-                      {t(`home.starters.${s.key}`)}
-                    </Link>
-                  </li>
-                ))}
-                <li className="shrink-0">
-                  <Link
-                    to="/products"
-                    className="group inline-flex min-h-11 items-center gap-1.5 px-1 text-[0.95rem] font-semibold whitespace-nowrap text-white underline decoration-brand-400 underline-offset-4 hover:decoration-white"
-                  >
-                    {t("home.browseAll")}
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 8h10m0 0-4-4m4 4-4 4" />
-                    </svg>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <aside
-              aria-labelledby="how-heading"
-              className="max-w-[36rem] overflow-hidden rounded-2xl border border-brand-800 bg-white/[0.035] lg:w-full lg:max-w-[28rem] lg:justify-self-end"
-            >
-              <div className="px-5 pt-5 pb-6 sm:px-7 sm:pt-7">
-                <h2 id="how-heading" className="text-lg font-semibold text-brass-300 sm:text-xl">
-                  {t("home.howTitle")}
-                </h2>
-                <MoneyThread
-                  orientation="vertical"
-                  example
-                  current={2}
-                  className="mt-5"
-                  steps={[
-                    {
-                      key: "order",
-                      label: t("home.steps.order"),
-                      detail: t("home.steps.orderDetail"),
-                    },
-                    {
-                      key: "door",
-                      label: t("home.steps.door"),
-                      detail: t("home.steps.doorDetail"),
-                    },
-                    {
-                      key: "code",
-                      label: t("home.steps.code"),
-                      detail: t("home.steps.codeDetail"),
-                    },
-                  ]}
-                />
-              </div>
-              {/* A band across the card's foot, not a box inside it. */}
-              <div className="border-t border-brand-800 bg-brand-950/60 px-5 py-4 sm:px-7">
-                <p className="text-[0.8rem] font-medium text-brand-200">
-                  {t("home.steps.exampleCode")}
-                </p>
-                <p
-                  role="img"
-                  aria-label={`${t("home.steps.exampleCode")}: ${EXAMPLE_CODE.split("").join(" ")}`}
-                  className="mt-2.5 flex gap-1.5"
-                >
-                  {/* Filled and borderless, so the digits read as printed, not as boxes to type in. */}
-                  {EXAMPLE_CODE.split("").map((digit, index) => (
-                    <span
-                      key={index}
-                      className="money flex h-12 max-w-11 flex-1 items-center justify-center rounded-md bg-brass-300/[0.13] font-display text-[1.5rem] font-semibold text-brass-200"
-                    >
-                      {digit}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            </aside>
-          </div>
-
-          {wide && (
-            <Promises tone="shell" className="grid-cols-3 border-t border-brand-800 pt-7 pb-14" />
-          )}
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl space-y-12 px-4 pt-8 pb-14 sm:space-y-14 sm:pt-12">
-        <PickedForYou />
-
-        <section aria-labelledby="new-heading" className="space-y-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="new-heading" className="text-2xl font-semibold text-stone-900">
-              {t("catalog.newArrivals")}
-            </h2>
-            <Link
-              to="/products"
-              className="inline-flex min-h-11 items-center text-[0.95rem] font-semibold text-brand-700 hover:underline"
-            >
-              {t("catalog.viewAll")}
-            </Link>
-          </div>
-          <ProductGrid filters={{ sort: "newest" }} limit={8} paged={false} />
-        </section>
-
-        {!wide && (
-          <section aria-labelledby="promises-heading" className="space-y-4">
-            <h2 id="promises-heading" className="text-2xl font-semibold text-stone-900">
-              {t("home.promisesLabel")}
-            </h2>
-            <Promises tone="paper" />
-          </section>
+    <div className="pb-16">
+      <Hero />
+      <div className="mx-auto max-w-[1180px] space-y-12 px-4 sm:px-6">
+        <CategoryTiles />
+        {ads.isPending ? (
+          <AdSkeleton className="h-[190px]" />
+        ) : (
+          ads.data &&
+          ads.data.leaderboard.length > 0 && <AdLeaderboard ads={ads.data.leaderboard} />
         )}
-
-        {categories.data && categories.data.length > 0 && (
-          <section aria-labelledby="categories-heading" className="space-y-4">
-            <h2 id="categories-heading" className="text-2xl font-semibold text-stone-900">
-              {t("catalog.shopByCategory")}
-            </h2>
-            {/* One scrolling row on phones; a wrapping set of names on wider screens. */}
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              {categories.data.map((cat) => (
-                <li key={cat.slug} className="shrink-0">
-                  <Link
-                    to={`/products?category=${cat.slug}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-4 text-[0.95rem] whitespace-nowrap text-stone-800 hover:border-brand-600 hover:text-brand-800"
-                  >
-                    {categoryName(cat, i18n.language)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <ProductSection
+          id="picked-heading"
+          title={picked.title}
+          pending={picked.pending}
+          error={picked.error}
+          onRetry={picked.retry}
+        >
+          {picked.cards.map((c) => (
+            <ProductCard
+              key={c.product.id}
+              product={c.product}
+              note={c.note}
+              sponsored={c.sponsored}
+            />
+          ))}
+        </ProductSection>
+        {ads.data && <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />}
+        {ads.data?.brand_row && <SponsoredBrandRow row={ads.data.brand_row} />}
+        <NewArrivals exclude={shown} />
       </div>
     </div>
   );
 }
 
-type Tone = "shell" | "paper";
+// --- Hero (no ads, ever) -----------------------------------------------------------------------
 
-/** The three promises: on the indigo shell under the hero, or on paper on phones. */
-/** Shown once a shopper has bought, carted or viewed something: until then the list would only
- * repeat New arrivals. Sellers, riders and admins do not shop, so they are not asked. */
-function PickedForYou() {
-  const { t } = useTranslation();
-  const me = useCurrentUser();
-  const shops = me.isSuccess && (!me.data || me.data.role === "buyer");
-  const picks = useShopperRecommendations(shops);
-  const items = picks.data?.items ?? [];
-  const personal = items.some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
-  if (!personal) return null;
-  return <RecommendationRow id="picks-heading" title={t("recommend.forYou")} items={items} />;
-}
-
-function Promises({ tone, className = "" }: { tone: Tone; className?: string }) {
+function Hero() {
   const { t } = useTranslation();
   return (
-    <ul aria-label={t("home.promisesLabel")} className={`grid gap-x-10 gap-y-5 ${className}`}>
-      <Pledge
-        tone={tone}
-        icon={<ShieldIcon />}
-        money
-        title={t("home.promises.held")}
-        detail={t("home.promises.heldDetail")}
-      />
-      <Pledge
-        tone={tone}
-        icon={<TruckIcon />}
-        title={t("home.promises.delivery")}
-        detail={t("home.promises.deliveryDetail")}
-      />
-      <Pledge
-        tone={tone}
-        icon={<CompareIcon />}
-        title={t("home.promises.compare")}
-        detail={t("home.promises.compareDetail")}
-      />
-    </ul>
+    <section
+      aria-labelledby="home-heading"
+      className="bg-brand-900 text-white [&_:focus-visible]:outline-brass-300"
+    >
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-12 px-4 pt-10 pb-24 sm:px-6">
+        <div className="flex min-w-0 flex-[1_1_500px] flex-col items-start gap-[18px]">
+          <p className="rounded-full border border-navy-line px-3 py-1 text-[0.8125rem] text-brand-100">
+            {t("home.hero.pill")}
+          </p>
+          <h1
+            id="home-heading"
+            className="text-[2.125rem] leading-[1.12] font-black text-balance sm:text-[3.125rem]"
+          >
+            <Trans
+              i18nKey="home.hero.title"
+              components={{ accent: <span className="text-brass-400" /> }}
+            />
+          </h1>
+          <p className="max-w-[500px] text-lg leading-normal text-pretty text-brand-100">
+            {t("home.hero.sub")}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to="/products"
+              className="inline-flex min-h-11 items-center rounded-[10px] bg-brass-400 px-[26px] py-[13px] font-semibold text-brand-900 hover:bg-brass-300"
+            >
+              {t("home.hero.start")}
+            </Link>
+            <a
+              href="#how-it-works"
+              className="inline-flex min-h-11 items-center rounded-[10px] border border-[#6a6ba0] px-[26px] py-[13px] font-semibold text-white hover:bg-white/5"
+            >
+              {t("home.hero.how")}
+            </a>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem] text-brand-100">
+            {(["price", "compare", "cod"] as const).map((k) => (
+              <li key={k} className="inline-flex items-center gap-1.5">
+                <Tick className="h-4 w-4 text-brass-400" />
+                {t(`home.hero.ticks.${k}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <OrderDemoCard />
+      </div>
+    </section>
   );
 }
 
-/** One promise. Only the money promise is drawn in brass. */
-function Pledge({
-  tone,
-  icon,
-  title,
-  detail,
-  money = false,
-}: {
-  tone: Tone;
-  icon: ReactNode;
-  title: string;
-  detail: string;
-  money?: boolean;
-}) {
-  const shell = tone === "shell";
-  const tile = shell
-    ? `bg-white/[0.06] ${money ? "text-brass-300" : "text-brand-200"}`
-    : `border border-stone-200 bg-white ${money ? "text-brass-700" : "text-brand-700"}`;
+/** A fixed example of the escrow flow (not a real order): money held until the code. */
+function OrderDemoCard() {
+  const { t, i18n } = useTranslation();
   return (
-    <li className="flex items-start gap-3.5">
-      <span
-        aria-hidden="true"
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tile}`}
+    <div id="how-it-works" className="relative w-full max-w-[420px] flex-[0_1_420px] scroll-mt-24">
+      <section
+        aria-labelledby="demo-heading"
+        className="rounded-[18px] bg-white px-6 py-[22px] text-stone-900 shadow-[var(--shadow-float)]"
       >
-        {icon}
-      </span>
-      <span className="block pt-0.5">
-        <span className={`block font-semibold ${shell ? "text-white" : "text-stone-900"}`}>
-          {title}
-        </span>
-        <span
-          className={`mt-0.5 block text-sm leading-normal text-pretty ${shell ? "text-brand-200" : "text-stone-600"}`}
+        <h2 id="demo-heading" className="sr-only">
+          {t("home.demo.heading")}
+        </h2>
+        <p className="flex justify-between text-[0.8125rem] text-stone-600">
+          <span>{t("home.demo.order", { number: "CM-20418" })}</span>
+          <span>{t("home.demo.today")}</span>
+        </p>
+        <div className="mt-3 flex items-center gap-3 border-b border-[#eee8db] pb-4">
+          <span
+            aria-hidden="true"
+            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-lg bg-[#dfeeea] text-[#0e3b3a]"
+          >
+            <TileIcon name="sports-outdoor" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[0.95rem] font-semibold">{t("home.demo.product")}</span>
+            <span className="block text-[0.8125rem] text-stone-600">
+              {t("home.demo.sold", { price: formatNpr(249_900, i18n.language) })}
+            </span>
+          </span>
+        </div>
+        <ol className="mt-4 space-y-3 text-[0.875rem]">
+          <Step state="done">
+            {t("home.demo.step1", { price: formatNpr(249_900, i18n.language) })}
+          </Step>
+          <Step state="done">{t("home.demo.step2")}</Step>
+          <Step state="now" number={3}>
+            <span className="font-semibold">{t("home.demo.step3")}</span>
+            <span
+              role="img"
+              aria-label={`${t("home.demo.codeLabel")}: ${EXAMPLE_CODE.split("").join(" ")}`}
+              className="mt-2 flex gap-1.5"
+            >
+              {EXAMPLE_CODE.split("").map((d, i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className="flex h-[42px] w-9 items-center justify-center rounded-md bg-brand-900 font-display text-xl font-bold text-white"
+                >
+                  {d}
+                </span>
+              ))}
+            </span>
+          </Step>
+          <Step state="next">{t("home.demo.step4")}</Step>
+        </ol>
+      </section>
+      <p className="absolute -bottom-[22px] -left-7 hidden items-center gap-2 rounded-xl bg-juniper-50 px-3.5 py-2.5 text-[0.875rem] font-semibold text-juniper-800 shadow-[var(--shadow-badge)] md:inline-flex">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          {detail}
-        </span>
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+        {t("home.demo.held")}
+      </p>
+    </div>
+  );
+}
+
+function Step({
+  state,
+  number,
+  children,
+}: {
+  state: "done" | "now" | "next";
+  number?: number;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const dot =
+    state === "done"
+      ? "bg-juniper-700 text-white"
+      : state === "now"
+        ? "bg-brass-400 text-brand-900 font-bold"
+        : "border-2 border-stone-300 text-stone-600";
+  return (
+    <li className={`flex gap-3 ${state === "next" ? "text-stone-600" : ""}`}>
+      <span
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${dot}`}
+      >
+        {state === "done" ? <Tick className="h-3.5 w-3.5" /> : state === "now" ? number : null}
+        <span className="sr-only">{t(`home.demo.state.${state}`)}</span>
       </span>
+      <span className="flex min-w-0 flex-col pt-0.5">{children}</span>
     </li>
   );
 }
 
-const iconProps = {
-  viewBox: "0 0 24 24",
-  className: "h-[1.375rem] w-[1.375rem]",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
+// --- Category tiles ----------------------------------------------------------------------------
+
+/** Eight starting points, overlapping the hero (DESIGN.md 3.4). Missing categories are skipped. */
+const TILES: { slug: string; tint: string; ink: string }[] = [
+  { slug: "electronic-devices", tint: "#e3e4f5", ink: "#2e3192" },
+  { slug: "womens-fashion", tint: "#f7e1e6", ink: "#8a1f3d" },
+  { slug: "groceries-pets", tint: "#e3efdc", ink: "#2f4a2a" },
+  { slug: "home-lifestyle", tint: "#f3e9da", ink: "#7a3e12" },
+  { slug: "health-beauty", tint: "#f1e4f3", ink: "#6a2a76" },
+  { slug: "sports-outdoor", tint: "#dfeeea", ink: "#0e3b3a" },
+  { slug: "books-stationery", tint: "#eeebe4", ink: "#3a3a3a" },
+  { slug: "nepali-handicrafts", tint: "#fbe7cf", ink: "#8a4a00" },
+];
+
+function CategoryTiles() {
+  const { t, i18n } = useTranslation();
+  const categories = useCategories();
+  const tiles = TILES.flatMap((tile) => {
+    const cat = categories.data?.find((c) => c.slug === tile.slug);
+    return cat ? [{ ...tile, name: categoryName(cat, i18n.language) }] : [];
+  });
+  return (
+    <nav
+      aria-label={t("home.tilesLabel")}
+      className="relative -mt-[60px] rounded-2xl bg-white p-[18px] shadow-[var(--shadow-tile)]"
+    >
+      {categories.isPending ? (
+        <div aria-busy="true" className="h-[104px] animate-pulse rounded-xl bg-stone-100">
+          <span className="sr-only">{t("common.loading")}</span>
+        </div>
+      ) : (
+        <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto [scrollbar-width:none] sm:grid sm:[grid-template-columns:repeat(auto-fit,minmax(120px,1fr))] sm:overflow-visible">
+          {tiles.map((tile) => (
+            <li key={tile.slug} className="w-[112px] shrink-0 snap-start sm:w-auto">
+              <Link
+                to={`/products?category=${tile.slug}`}
+                className="flex flex-col items-center gap-2 rounded-xl px-1.5 py-3 text-center text-[0.875rem] leading-tight font-medium text-stone-900 hover:bg-stone-50"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-[52px] w-[52px] items-center justify-center rounded-full"
+                  style={{ backgroundColor: tile.tint, color: tile.ink }}
+                >
+                  <TileIcon name={tile.slug} />
+                </span>
+                {tile.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </nav>
+  );
+}
+
+// --- Product sections --------------------------------------------------------------------------
+
+interface Card {
+  product: ProductSummary;
+  note?: string;
+  sponsored?: Sponsorship;
+}
+
+/** "Picked for you" for shoppers with history, otherwise "Popular right now"; the paid cards
+ * take positions 1 and 6 only, so organic order is never changed, only shifted. */
+function usePicked(sponsored: SponsoredProduct[], adsPending: boolean) {
+  const { t } = useTranslation();
+  const me = useCurrentUser();
+  const shopper = me.isSuccess && (!me.data || me.data.role === "buyer");
+  const recs = useShopperRecommendations(shopper, PICKED + 2);
+  const topRated = useProducts({ sort: "rating" }, PICKED + 2);
+  const reason = useReason();
+
+  const fromRecs = shopper && !recs.isError;
+  const organic: Card[] = fromRecs
+    ? (recs.data?.items ?? []).map((item: Recommendation) => ({
+        product: item.product,
+        note: reason(item),
+      }))
+    : (topRated.data?.pages[0]?.items ?? []).map((product) => ({ product }));
+  const personal =
+    fromRecs &&
+    (recs.data?.items ?? []).some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
+  // A reason worth showing is one that differs from card to card (DESIGN.md 3.5).
+  const counts = new Map<string, number>();
+  for (const c of organic) if (c.note) counts.set(c.note, (counts.get(c.note) ?? 0) + 1);
+  for (const c of organic)
+    if (!personal || (c.note && (counts.get(c.note) ?? 0) > 1)) c.note = undefined;
+
+  const paid: Card[] = sponsored.map((s) => ({
+    product: s.product,
+    sponsored: { brand: s.brand, audience: s.audience, token: s.token },
+  }));
+  const paidIds = new Set(paid.map((c) => c.product.id));
+  const cards = organic.filter((c) => !paidIds.has(c.product.id)).slice(0, PICKED - paid.length);
+  SPONSORED_AT.forEach((at, i) => {
+    const ad = paid[i];
+    if (ad) cards.splice(Math.min(at, cards.length), 0, ad);
+  });
+
+  const source = fromRecs ? recs : topRated;
+  return {
+    title: personal ? t("home.picked") : t("home.popular"),
+    cards,
+    pending: me.isPending || source.isPending || adsPending,
+    error: source.isError,
+    retry: () => void source.refetch(),
+  };
+}
+
+function NewArrivals({ exclude }: { exclude: Set<string> }) {
+  const { t } = useTranslation();
+  const query = useProducts({ sort: "newest" }, 16);
+  const items = (query.data?.pages[0]?.items ?? []).filter((p) => !exclude.has(p.id)).slice(0, 8);
+  return (
+    <ProductSection
+      id="new-heading"
+      title={t("catalog.newArrivals")}
+      viewAll="/products?sort=newest"
+      pending={query.isPending}
+      error={query.isError}
+      onRetry={() => void query.refetch()}
+    >
+      {items.map((p) => (
+        <ProductCard key={p.id} product={p} />
+      ))}
+    </ProductSection>
+  );
+}
+
+function ProductSection({
+  id,
+  title,
+  viewAll = "/products",
+  pending,
+  error,
+  onRetry,
+  children,
+}: {
+  id: string;
+  title: string;
+  viewAll?: string;
+  pending: boolean;
+  error: boolean;
+  onRetry: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby={id} className="space-y-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id={id} className="text-2xl leading-snug font-bold text-stone-900">
+          {title}
+        </h2>
+        <Link
+          to={viewAll}
+          className="inline-flex min-h-11 items-center text-[0.875rem] font-semibold text-brand-700 hover:underline"
+        >
+          {t("catalog.viewAll")}
+        </Link>
+      </div>
+      {pending ? (
+        <ul className={GRID} aria-busy="true" aria-label={t("common.loading")}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <li key={i} className="space-y-3">
+              <div className="aspect-square animate-pulse rounded-xl bg-stone-200" />
+              <div className="h-4 w-4/5 animate-pulse rounded bg-stone-200" />
+              <div className="h-4 w-2/5 animate-pulse rounded bg-stone-200" />
+            </li>
+          ))}
+        </ul>
+      ) : error ? (
+        <p role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">
+          {t("home.loadError")}
+          <button type="button" onClick={onRetry} className="btn-secondary">
+            {t("home.retry")}
+          </button>
+        </p>
+      ) : (
+        <ul className={GRID}>{children}</ul>
+      )}
+    </section>
+  );
+}
+
+// --- Icons (inline, stroke 2, currentColor) ----------------------------------------------------
+
+function Tick({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m5 12 5 5 9-10" />
+    </svg>
+  );
+}
+
+const ICONS: Record<string, ReactNode> = {
+  "electronic-devices": (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  "womens-fashion": <path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3a4 4 0 0 1-8 0z" />,
+  "groceries-pets": (
+    <>
+      <path d="m5 11 4-7m10 7-4-7" />
+      <path d="M2 11h20l-2 9H4z" />
+      <path d="M9 15v2m6-2v2" />
+    </>
+  ),
+  "home-lifestyle": (
+    <>
+      <path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" />
+      <path d="M2 10h20M9 6c0-1 1-2 1-3m4 3c0-1 1-2 1-3" />
+    </>
+  ),
+  "health-beauty": (
+    <>
+      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+      <path d="M19 16v4m-2-2h4" />
+    </>
+  ),
+  "sports-outdoor": <path d="m3 20 6-10 4 6 3-4 5 8z" />,
+  "books-stationery": (
+    <>
+      <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
+      <path d="M4 21a2 2 0 0 1 2-2h12v2" />
+    </>
+  ),
+  "nepali-handicrafts": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="8" cy="10" r="1.2" />
+      <circle cx="12" cy="7.5" r="1.2" />
+      <circle cx="16" cy="10" r="1.2" />
+      <path d="M12 21a3 3 0 0 0 0-6 2 2 0 0 1 0-4" />
+    </>
+  ),
 };
 
-function ShieldIcon() {
+function TileIcon({ name }: { name: string }) {
   return (
-    <svg {...iconProps}>
-      <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
-}
-
-function TruckIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M3 6h11v10H3z" />
-      <path d="M14 10h4l3 3v3h-7" />
-      <circle cx="7" cy="18" r="1.8" />
-      <circle cx="17" cy="18" r="1.8" />
-    </svg>
-  );
-}
-
-/** Two offers side by side: comparing sellers on one page. */
-function CompareIcon() {
-  return (
-    <svg {...iconProps}>
-      <rect x="3" y="5" width="7.5" height="14" rx="1.5" />
-      <rect x="13.5" y="5" width="7.5" height="14" rx="1.5" />
-      <path d="M5.5 9.5h2.5M16 9.5h2.5M5.5 13h2.5M16 13h2.5" />
+    <svg
+      viewBox="0 0 24 24"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONS[name]}
     </svg>
   );
 }

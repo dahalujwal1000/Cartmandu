@@ -141,11 +141,7 @@ export function SearchBox({ variant = "header" }: { variant?: "header" | "hero" 
   );
 
   return (
-    <form
-      role="search"
-      onSubmit={submit}
-      className={`relative w-full ${hero ? "" : "sm:max-w-md"}`}
-    >
+    <form role="search" onSubmit={submit} className="relative w-full">
       <label htmlFor={`${listId}-input`} className="sr-only">
         {t("search.label")}
       </label>
@@ -172,28 +168,28 @@ export function SearchBox({ variant = "header" }: { variant?: "header" | "hero" 
           </button>
         </div>
       ) : (
-        <>
-          {input(
-            "h-11 w-full rounded-full bg-white pr-12 pl-5 text-[0.95rem] shadow-[0_1px_2px_rgb(0_0_0/0.2)] focus:ring-[3px] focus:ring-brass-300",
-          )}
+        // DESIGN.md 3.2: a white bar, the icon, the field and a labelled navy button.
+        <div className="flex items-center gap-2 rounded-[10px] bg-white py-1 pr-1 pl-3 focus-within:ring-[3px] focus-within:ring-brass-400">
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5 shrink-0 text-stone-600"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          {input("h-10 min-w-0 flex-1 bg-transparent text-[0.95rem]")}
           <button
             type="submit"
-            aria-label={t("search.submit")}
-            className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 hover:text-brand-800"
+            className="h-10 shrink-0 rounded-lg bg-brand-700 px-4 text-[0.95rem] font-semibold text-white hover:bg-brand-800"
           >
-            <svg
-              viewBox="0 0 20 20"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <circle cx="9" cy="9" r="6" />
-              <path d="m14 14 4 4" strokeLinecap="round" />
-            </svg>
+            {t("search.submit")}
           </button>
-        </>
+        </div>
       )}
       <ul
         id={`${listId}-list`}

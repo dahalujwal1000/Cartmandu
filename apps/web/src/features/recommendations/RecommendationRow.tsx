@@ -8,7 +8,7 @@ const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid
 
 /** Why a product is shown, in the reader's language. On a product page every model reason
  * points at that product, so the short form leaves its name out. */
-function useReason(here?: string) {
+export function useReason(here?: string) {
   const { t, i18n } = useTranslation();
   return (item: Recommendation): string => {
     const because = item.because;

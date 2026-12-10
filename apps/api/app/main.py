@@ -15,6 +15,7 @@ from app.core.middleware import RequestGuard, register_middleware
 from app.jobs import worker
 from app.modules.account.router import router as account_router
 from app.modules.admin.router import router as admin_router
+from app.modules.ads.router import router as ads_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
@@ -56,6 +57,7 @@ API_ROUTERS: list[APIRouter] = [
     share_router,
     questions_router,
     wishlist_router,
+    ads_router,
     site_router,
     admin_router,
     reviews_router,

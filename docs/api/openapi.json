@@ -3368,6 +3368,192 @@
         }
       }
     },
+    "/api/v1/ads/home": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "What fills each home page ad slot (empty slots are null)",
+        "operationId": "home_ads_api_v1_ads_home_get",
+        "parameters": [
+          {
+            "name": "tcn_vid",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tcn Vid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAds"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ads/events": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Count an ad impression (seen for a second) or click",
+        "operationId": "ad_event_api_v1_ads_events_post",
+        "parameters": [
+          {
+            "name": "tcn_vid",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tcn Vid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdEventIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Every campaign with impressions, clicks and spend (reported, never charged)",
+        "operationId": "admin_ads_api_v1_admin_ads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdCampaignStats"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Ads Api V1 Admin Ads Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/{campaign_id}/{action}": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Pause or resume a campaign (audited)",
+        "operationId": "admin_ad_toggle_api_v1_admin_ads__campaign_id___action__post",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pause",
+                "resume"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdCampaignStats"
+                  },
+                  "title": "Response Admin Ad Toggle Api V1 Admin Ads  Campaign Id   Action  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/site/policies": {
       "get": {
         "tags": [
@@ -3886,7 +4072,9 @@
                     "seller",
                     "order",
                     "coupon",
-                    "review"
+                    "review",
+                    "user",
+                    "ad_campaign"
                   ],
                   "type": "string"
                 },
@@ -5278,6 +5466,187 @@
         ],
         "title": "ActorRole"
       },
+      "AdCampaignStats": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "is_house": {
+            "type": "boolean",
+            "title": "Is House"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "bid_paisa": {
+            "type": "integer",
+            "title": "Bid Paisa"
+          },
+          "daily_budget_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Budget Paisa"
+          },
+          "impressions": {
+            "type": "integer",
+            "title": "Impressions"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "billable_clicks": {
+            "type": "integer",
+            "title": "Billable Clicks"
+          },
+          "spend_paisa": {
+            "type": "integer",
+            "title": "Spend Paisa",
+            "description": "Billable clicks times the bid; reported, never charged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "brand",
+          "slot",
+          "is_house",
+          "active",
+          "bid_paisa",
+          "daily_budget_paisa",
+          "impressions",
+          "clicks",
+          "billable_clicks",
+          "spend_paisa"
+        ],
+        "title": "AdCampaignStats"
+      },
+      "AdCreative": {
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campaign Id"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "cta": {
+            "type": "string",
+            "title": "Cta"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "image_alt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Alt"
+          },
+          "bg": {
+            "type": "string",
+            "title": "Bg"
+          },
+          "fg": {
+            "type": "string",
+            "title": "Fg"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience",
+            "description": "For 'Why this ad?': the area the advertiser chose"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Signed; send back with POST /ads/events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "brand",
+          "headline",
+          "sub",
+          "cta",
+          "href",
+          "image_url",
+          "image_alt",
+          "bg",
+          "fg",
+          "audience",
+          "token"
+        ],
+        "title": "AdCreative"
+      },
+      "AdEventIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 10,
+            "title": "Token"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "impression",
+              "click"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "kind"
+        ],
+        "title": "AdEventIn"
+      },
       "AddItemRequest": {
         "properties": {
           "offer_id": {
@@ -5971,6 +6340,38 @@
           "count"
         ],
         "title": "BrandCount"
+      },
+      "BrandRow": {
+        "properties": {
+          "creative": {
+            "$ref": "#/components/schemas/AdCreative"
+          },
+          "shop_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Slug"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSummary"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "creative",
+          "shop_slug",
+          "products"
+        ],
+        "title": "BrandRow"
       },
       "CancelRequest": {
         "properties": {
@@ -7691,6 +8092,105 @@
           "reason"
         ],
         "title": "HideIn"
+      },
+      "HomeAds": {
+        "properties": {
+          "promo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HouseAd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leaderboard": {
+            "items": {
+              "$ref": "#/components/schemas/AdCreative"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Leaderboard"
+          },
+          "sponsored": {
+            "items": {
+              "$ref": "#/components/schemas/SponsoredProduct"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Sponsored"
+          },
+          "split_paid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdCreative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "split_house": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HouseAd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand_row": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "promo",
+          "leaderboard",
+          "sponsored",
+          "split_paid",
+          "split_house",
+          "brand_row"
+        ],
+        "title": "HomeAds"
+      },
+      "HouseAd": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "cta": {
+            "type": "string",
+            "title": "Cta"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "sub",
+          "cta",
+          "href"
+        ],
+        "title": "HouseAd",
+        "description": "Cartmandu's own promotion: labelled 'From Cartmandu', never 'Ad'."
       },
       "ImageResponse": {
         "properties": {
@@ -12817,6 +13317,39 @@
           "on_time_rate"
         ],
         "title": "ShopResponse"
+      },
+      "SponsoredProduct": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "campaign_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Campaign Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "brand",
+          "audience",
+          "campaign_id",
+          "token"
+        ],
+        "title": "SponsoredProduct"
       },
       "SuggestProduct": {
         "properties": {

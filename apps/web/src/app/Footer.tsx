@@ -38,7 +38,7 @@ export function Footer({ working }: { working: boolean }) {
     // The header already carries the brand, and the shopper's promise ("after you confirm
     // delivery") is not addressed to a rider or seller: only what this demo is, and the API.
     return (
-      <footer className="border-t border-stone-200 bg-stone-100 text-stone-600 print:hidden">
+      <footer className="border-t border-stone-200 bg-cream-200 text-stone-600 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
@@ -50,7 +50,7 @@ export function Footer({ working }: { working: boolean }) {
   }
 
   return (
-    <footer className="border-t border-stone-200 bg-stone-100 text-stone-700 print:hidden">
+    <footer className="border-t border-stone-200 bg-cream-200 text-stone-700 print:hidden">
       <div className="mx-auto max-w-6xl px-4 py-12">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are
@@ -104,6 +104,7 @@ export function Footer({ working }: { working: boolean }) {
               <FooterLink to="/returns-policy">{t("site.returns.title")}</FooterLink>
               <FooterLink to="/terms">{t("site.terms.title")}</FooterLink>
               <FooterLink to="/privacy">{t("site.privacy.title")}</FooterLink>
+              <FooterLink to="/ad-choices">{t("site.adChoices.title")}</FooterLink>
               <FooterLink to="/contact">{t("site.contact.title")}</FooterLink>
             </LinkColumn>
           </nav>
@@ -116,7 +117,7 @@ export function Footer({ working }: { working: boolean }) {
 function LinkColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      {/* A list heading: Mukta, like everything people scan (The Two Voices Rule). */}
+      {/* A list heading: Hind, like everything people scan (The Two Voices Rule). */}
       <h2 className="font-sans text-[0.95rem] font-semibold text-stone-900">{title}</h2>
       <ul className="mt-2">{children}</ul>
     </div>

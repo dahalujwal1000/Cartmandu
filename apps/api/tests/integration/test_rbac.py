@@ -41,6 +41,8 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/share/products/{slug}"),  # link previews (M9)
     ("GET", "/api/v1/sitemap.xml"),  # for search engines (M9)
     ("GET", "/api/v1/robots.txt"),
+    ("GET", "/api/v1/ads/home"),  # ADR 0032: anonymous visitor cookie only
+    ("POST", "/api/v1/ads/events"),  # signed token + visitor cookie, rate limited
     ("GET", "/api/v1/products/{slug}/recommendations"),  # from the product alone, no shopper
     ("GET", "/api/v1/search/suggest"),
     # Address form data and delivery estimates are shown on public product pages.

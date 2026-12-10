@@ -58,6 +58,7 @@ from app.modules.catalog.service import (  # noqa: E402
 from app.modules.checkout import service as checkout_service  # noqa: E402
 from app.modules.checkout.schemas import SaveAddressRequest  # noqa: E402
 from app.modules.users import service as users_service  # noqa: E402
+from app.modules.ads import service as ads_service  # noqa: E402
 
 CATALOGUE = ROOT / "data" / "catalogue"
 SEED = 42
@@ -309,12 +310,14 @@ def main() -> None:
         buyer_created = seed_demo_buyer(session, password)
         riders_created = seed_demo_riders(session, password)
         admin_created = seed_demo_admin_and_applicants(session, password)
+        ads_created = ads_service.seed_demo(session)  # demo ad campaigns (ADR 0032)
     print(
         f"Sellers created: {result.sellers_created}, categories created: "
         f"{result.categories_created}, products created: {result.products_created}, "
         f"updated: {result.products_updated}, offers created: {result.offers_created}, "
         f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}, "
-        f"demo riders created: {riders_created}, demo admin and applicants created: {admin_created}"
+        f"demo riders created: {riders_created}, demo admin and applicants created: {admin_created}, "
+        f"demo ad campaigns created: {ads_created}"
     )
 
 

@@ -40,6 +40,7 @@ const DEFAULTS: [string, string][] = [
   ["/admin/models", "admin.tabs.models"],
   ["/admin/returns", "admin.tabs.returns"],
   ["/admin/users", "admin.tabs.users"],
+  ["/admin/ads", "admin.tabs.ads"],
   ["/admin", "admin.panel"],
   ["/rider", "rider.title"],
   ["/products", "catalog.allProducts"],
@@ -56,6 +57,7 @@ const DEFAULTS: [string, string][] = [
   ["/returns-policy", "site.returns.title"],
   ["/terms", "site.terms.title"],
   ["/privacy", "site.privacy.title"],
+  ["/ad-choices", "site.adChoices.title"],
   ["/contact", "site.contact.title"],
 ];
 
