@@ -4,9 +4,20 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import ColumnElement, Select, and_, case, func, literal, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Float,
+    Select,
+    and_,
+    case,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session, joinedload
 
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
@@ -134,41 +145,87 @@ def products_by_slugs(session: Session, slugs: Sequence[str]) -> list[ProductRow
     return [ProductRow(*row) for row in rows]
 
 
+@dataclass(frozen=True)
+class ProductFilters:
+    search: Sequence[Sequence[str]] = ()
+    match_all: bool = True
+    category_ids: list[uuid.UUID] | None = None
+    min_price: int | None = None
+    max_price: int | None = None
+    min_rating: int | None = None
+    brands: Sequence[str] = ()
+
+
+def _filtered(
+    query: Select[Any], stats: Any, f: ProductFilters, *, with_brands: bool = True
+) -> tuple[Select[Any], ColumnElement[float]]:
+    relevance: ColumnElement[float] = literal(0.0)
+    if f.search:
+        matches = [_token_match(terms) for terms in f.search]
+        query = query.where(and_(*matches) if f.match_all else or_(*matches))
+        relevance = sum((_token_score(terms) for terms in f.search), start=literal(0.0))
+    if f.category_ids is not None:
+        query = query.where(Product.category_id.in_(f.category_ids))
+    if f.min_price is not None:
+        query = query.where(stats.c.best_price >= f.min_price)
+    if f.max_price is not None:
+        query = query.where(stats.c.best_price <= f.max_price)
+    if f.min_rating is not None:
+        # average >= min_rating, without a division: sum >= min_rating * count
+        query = query.where(
+            Product.rating_count > 0, Product.rating_sum >= f.min_rating * Product.rating_count
+        )
+    if with_brands and f.brands:
+        query = query.where(func.lower(Product.brand).in_([b.lower() for b in f.brands]))
+    return query, relevance
+
+
 def list_products(
     session: Session,
+    filters: ProductFilters,
     *,
-    search: Sequence[Sequence[str]] = (),
-    match_all: bool = True,
-    category_ids: list[uuid.UUID] | None,
-    min_price: int | None,
-    max_price: int | None,
     sort: ProductSort,
     offset: int,
     limit: int,
 ) -> list[ProductRow]:
     query, stats = _product_rows()
-    relevance: ColumnElement[float] = literal(0.0)
-    if search:
-        matches = [_token_match(terms) for terms in search]
-        query = query.where(and_(*matches) if match_all else or_(*matches))
-        relevance = sum((_token_score(terms) for terms in search), start=literal(0.0))
-    if category_ids is not None:
-        query = query.where(Product.category_id.in_(category_ids))
-    if min_price is not None:
-        query = query.where(stats.c.best_price >= min_price)
-    if max_price is not None:
-        query = query.where(stats.c.best_price <= max_price)
-
+    query, relevance = _filtered(query, stats, filters)
+    average = Product.rating_sum.cast(Float) / func.nullif(Product.rating_count, 0)
     order = {
         ProductSort.NEWEST: (Product.created_at.desc(), Product.external_ref.desc()),
         ProductSort.PRICE_ASC: (stats.c.best_price.asc().nulls_last(),),
         ProductSort.PRICE_DESC: (stats.c.best_price.desc().nulls_last(),),
         ProductSort.NAME: (Product.name_en.asc(),),
         ProductSort.RELEVANCE: (relevance.desc(), Product.name_en.asc()),
+        ProductSort.RATING: (average.desc().nulls_last(), Product.rating_count.desc()),
     }[sort]
     # Product.id last makes the order total, so offset pages never skip or repeat rows.
     query = query.order_by(*order, Product.id).offset(offset).limit(limit)
     return [ProductRow(*row) for row in session.execute(query).all()]
+
+
+def brand_counts(session: Session, filters: ProductFilters, *, limit: int) -> list[tuple[str, int]]:
+    """Brands among the products matching every filter but the brand one, most first."""
+    stats = _offer_stats().subquery()
+    query = cast(
+        Select[Any],
+        select(Product.brand, func.count())
+        .outerjoin(stats, stats.c.product_id == Product.id)
+        .where(Product.deleted_at.is_(None), Product.brand.is_not(None), Product.brand != ""),
+    )
+    query, _ = _filtered(query, stats, filters, with_brands=False)
+    query = query.group_by(Product.brand).order_by(func.count().desc(), Product.brand).limit(limit)
+    rows: Sequence[Any] = session.execute(query).all()
+    return [(str(row[0]), int(row[1])) for row in rows]
+
+
+def set_rating(session: Session, product_id: uuid.UUID, *, count: int, total: int) -> None:
+    session.execute(
+        update(Product)
+        .where(Product.id == product_id)
+        .values(rating_count=count, rating_sum=total)
+        .execution_options(synchronize_session="fetch")
+    )
 
 
 def get_product_by_slug(session: Session, slug: str) -> Product | None:

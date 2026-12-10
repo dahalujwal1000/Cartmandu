@@ -1523,6 +1523,13 @@ export interface components {
       /** Name Ne */
       name_ne: string | null;
     };
+    /** BrandCount */
+    BrandCount: {
+      /** Brand */
+      brand: string;
+      /** Count */
+      count: number;
+    };
     /** CancelRequest */
     CancelRequest: {
       /** Reason */
@@ -3103,6 +3110,11 @@ export interface components {
       /** Next Cursor */
       next_cursor: string | null;
       /**
+       * Brands
+       * @description First page only: up to 20 brands in these results (before the brand filter), most products first
+       */
+      brands?: components["schemas"]["BrandCount"][];
+      /**
        * Match
        * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them
        * @default none
@@ -3114,7 +3126,7 @@ export interface components {
      * ProductSort
      * @enum {string}
      */
-    ProductSort: "relevance" | "newest" | "price_asc" | "price_desc" | "name";
+    ProductSort: "relevance" | "newest" | "price_asc" | "price_desc" | "name" | "rating";
     /**
      * ProductSummary
      * @description One card in a product list.
@@ -3148,6 +3160,16 @@ export interface components {
       /** Cod Available */
       cod_available: boolean;
       image: components["schemas"]["ImageResponse"] | null;
+      /**
+       * Rating Average
+       * @description Published reviews, one decimal; null without reviews
+       */
+      rating_average?: number | null;
+      /**
+       * Rating Count
+       * @default 0
+       */
+      rating_count: number;
     };
     /**
      * QuoteRequest
@@ -4471,6 +4493,10 @@ export interface operations {
         min_price?: number | null;
         /** @description Paisa, landed price */
         max_price?: number | null;
+        /** @description Average of published reviews, at least */
+        min_rating?: number | null;
+        /** @description Any of these brands (repeat) */
+        brand?: string[] | null;
         sort?: components["schemas"]["ProductSort"];
         cursor?: string | null;
         limit?: number;

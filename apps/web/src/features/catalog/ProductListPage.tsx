@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { Category, ProductSort } from "../../api/client";
-import { categoryName, type ProductFilters, useCategories } from "./api";
+import { categoryName, type ProductFilters, useCategories, useProducts } from "./api";
+import { formatNumber } from "../../lib/money";
 import { ProductGrid } from "./ProductGrid";
 
-const SORTS: ProductSort[] = ["relevance", "newest", "price_asc", "price_desc", "name"];
+const SORTS: ProductSort[] = ["relevance", "newest", "rating", "price_asc", "price_desc", "name"];
 
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
 function rupeesParam(value: string | null): number | undefined {
@@ -40,6 +41,8 @@ export function ProductListPage() {
     sort: sortParam && sorts.includes(sortParam) ? sortParam : defaultSort,
     minPrice: rupeesParam(params.get("min")),
     maxPrice: rupeesParam(params.get("max")),
+    minRating: params.get("rating") === "4" ? 4 : undefined,
+    brands: params.getAll("brand").filter(Boolean),
   };
   const hasPrice = Boolean(params.get("min") || params.get("max"));
   // Phones open the price filter on demand; wider screens always show it.
@@ -55,6 +58,17 @@ export function ProductListPage() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    setParams(next);
+  }
+
+  function toggleBrand(brand: string) {
+    const next = new URLSearchParams(params);
+    const current = next.getAll("brand");
+    next.delete("brand");
+    const chosen = current.includes(brand)
+      ? current.filter((b) => b !== brand)
+      : [...current, brand];
+    for (const b of chosen) next.append("brand", b);
     setParams(next);
   }
 
@@ -203,8 +217,82 @@ export function ProductListPage() {
         </form>
       </div>
 
+      <RefineRow
+        filters={filters}
+        onRating={(on) => update({ rating: on ? "4" : undefined })}
+        onBrand={toggleBrand}
+      />
+
       <h2 className="sr-only">{t("catalog.results")}</h2>
       <ProductGrid filters={filters} />
+    </div>
+  );
+}
+
+/** "4 stars and up" and the brands in these results (first page of the same query, cached). */
+function RefineRow({
+  filters,
+  onRating,
+  onBrand,
+}: {
+  filters: ProductFilters;
+  onRating: (on: boolean) => void;
+  onBrand: (brand: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const products = useProducts(filters);
+  const brands = products.data?.pages[0]?.brands ?? [];
+  const chosen = filters.brands ?? [];
+  // Keep chosen brands visible even when the facet list no longer holds them.
+  const shown = [
+    ...brands,
+    ...chosen
+      .filter((b) => !brands.some((x) => x.brand === b))
+      .map((b) => ({ brand: b, count: 0 })),
+  ];
+
+  return (
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+      <label className="flex min-h-11 items-center gap-2.5">
+        <input
+          type="checkbox"
+          checked={filters.minRating === 4}
+          onChange={(e) => onRating(e.target.checked)}
+          className="h-5 w-5 accent-brand-700"
+        />
+        {t("catalog.fourUp")}
+      </label>
+      {shown.length > 0 && (
+        <details className="group" open={chosen.length > 0}>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+            {t("catalog.brand")}
+            {chosen.length > 0 && (
+              <span className="rounded-full bg-brand-800 px-2 text-xs text-white">
+                {formatNumber(chosen.length, i18n.language)}
+              </span>
+            )}
+          </summary>
+          <fieldset className="mt-1 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            <legend className="sr-only">{t("catalog.brand")}</legend>
+            {shown.map(({ brand, count }) => (
+              <label key={brand} className="flex min-h-10 items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(brand)}
+                  onChange={() => onBrand(brand)}
+                  className="h-5 w-5 accent-brand-700"
+                />
+                <span lang="en">{brand}</span>
+                {count > 0 && (
+                  <span className="text-sm text-stone-500">
+                    {formatNumber(count, i18n.language)}
+                  </span>
+                )}
+              </label>
+            ))}
+          </fieldset>
+        </details>
+      )}
     </div>
   );
 }

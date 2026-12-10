@@ -8,6 +8,7 @@ and unchecked, and the next round tries again: a review is never blocked by the 
 """
 
 import logging
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal, get_args
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core import ml
 from app.core.config import get_settings
-from app.modules.reviews import repository
+from app.modules.reviews import ratings, repository
 from app.modules.reviews.models import Review, ReviewStatus
 from app.modules.users import service as users_service
 
@@ -91,6 +92,7 @@ def _ask(payload: dict[str, object]) -> tuple[float, bool, list[str], str]:
 
 def check_pending(session: Session, *, now: datetime, limit: int = BATCH) -> CheckReport:
     report = CheckReport()
+    changed: set[uuid.UUID] = set()  # products whose published reviews changed
     for review in repository.unchecked(session, limit):
         try:
             score, flagged, flags, version = _ask(facts(session, review))
@@ -112,7 +114,10 @@ def check_pending(session: Session, *, now: datetime, limit: int = BATCH) -> Che
         if flagged and review.status is ReviewStatus.PUBLISHED:
             review.status = ReviewStatus.HELD
             report.held += 1
+            changed.add(review.product_id)
         elif not flagged and review.status is ReviewStatus.HELD and review.moderated_at is None:
             review.status = ReviewStatus.PUBLISHED  # held by an earlier check, edited since
+            changed.add(review.product_id)
+    ratings.refresh(session, changed)
     session.commit()
     return report

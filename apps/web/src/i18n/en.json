@@ -227,7 +227,8 @@
       "newest": "Newest",
       "price_asc": "Price: low to high",
       "price_desc": "Price: high to low",
-      "name": "Name (A–Z)"
+      "name": "Name (A–Z)",
+      "rating": "Top rated"
     },
     "minPrice": "Min price (Rs.)",
     "maxPrice": "Max price (Rs.)",
@@ -278,7 +279,10 @@
     "aboutItem": "About this item",
     "colour": "Colour",
     "material": "Material",
-    "sku": "SKU"
+    "sku": "SKU",
+    "fourUp": "4 stars and up",
+    "brand": "Brand",
+    "ratingLabel": "Rated {{average}} out of 5 from {{count}} reviews"
   },
   "search": {
     "label": "Search products",

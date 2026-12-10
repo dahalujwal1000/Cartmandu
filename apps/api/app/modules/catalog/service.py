@@ -21,6 +21,7 @@ from app.core.errors import ConflictError, DomainError, NotFoundError, Permissio
 from app.modules.catalog import repository
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
 from app.modules.catalog.schemas import (
+    BrandCount,
     CategoryRef,
     CategoryResponse,
     ImageResponse,
@@ -110,6 +111,8 @@ def list_products(
     category: str | None = None,
     min_price: int | None = None,
     max_price: int | None = None,
+    min_rating: int | None = None,
+    brands: Sequence[str] = (),
     sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: int = 24,
@@ -127,14 +130,21 @@ def list_products(
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
 
-    def fetch(match_all: bool) -> list[repository.ProductRow]:
-        return repository.list_products(
-            session,
+    def filters(match_all: bool) -> repository.ProductFilters:
+        return repository.ProductFilters(
             search=query.expansions,
             match_all=match_all,
             category_ids=category_ids,
             min_price=min_price,
             max_price=max_price,
+            min_rating=min_rating,
+            brands=tuple(b.strip() for b in brands if b.strip()),
+        )
+
+    def fetch(match_all: bool) -> list[repository.ProductRow]:
+        return repository.list_products(
+            session,
+            filters(match_all),
             sort=sort,
             offset=offset,
             limit=limit + 1,  # one extra row tells us whether another page exists
@@ -152,7 +162,15 @@ def list_products(
     next_cursor = (
         encode_cursor(offset + limit, any_match=match == "any") if len(rows) > limit else None
     )
-    return ProductPage(items=items, next_cursor=next_cursor, match=match)
+    facets = (
+        [
+            BrandCount(brand=b, count=n)
+            for b, n in repository.brand_counts(session, filters(match != "any"), limit=20)
+        ]
+        if offset == 0
+        else []
+    )
+    return ProductPage(items=items, next_cursor=next_cursor, match=match, brands=facets)
 
 
 def _summary(row: repository.ProductRow) -> ProductSummary:
@@ -169,7 +187,18 @@ def _summary(row: repository.ProductRow) -> ProductSummary:
         in_stock=row.total_stock > 0,
         cod_available=row.cod_available,
         image=_first_image(row.product.images),
+        rating_average=rating_average(row.product.rating_count, row.product.rating_sum),
+        rating_count=row.product.rating_count,
     )
+
+
+def rating_average(count: int, total: int) -> float | None:
+    return round(total / count, 1) if count else None
+
+
+def set_rating(session: Session, product_id: uuid.UUID, *, count: int, total: int) -> None:
+    """Called by the reviews module whenever published reviews change. Does not commit."""
+    repository.set_rating(session, product_id, count=count, total=total)
 
 
 def product_names(
