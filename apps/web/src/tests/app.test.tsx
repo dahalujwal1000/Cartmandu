@@ -100,6 +100,96 @@ describe("home hero", () => {
     );
   });
 
+  describe("hero order card", () => {
+    const BUYER = {
+      id: "00000000-0000-4000-8000-000000000001",
+      email: "sita@example.com",
+      full_name: "Sita Buyer",
+      role: "buyer",
+      is_guest: false,
+      seller_profile: null,
+    };
+    const order = (status: string, payment_method = "esewa") => ({
+      id: "11111111-1111-4111-8111-111111111111",
+      number: "CM-001006-1",
+      checkout_id: "22222222-2222-4222-8222-222222222222",
+      placed_at: "2026-12-10T08:00:00Z",
+      status,
+      payment_method,
+      seller_id: "33333333-3333-4333-8333-333333333333",
+      seller_name: "Kathmandu Gadget Hub",
+      item_count: 1,
+      total_paisa: 349_900,
+      first_item: {
+        id: "44444444-4444-4444-8444-444444444444",
+        product_slug: "earbuds",
+        name_en: "Wireless Earbuds",
+        name_ne: null,
+        image: null,
+        variant_attributes: {},
+        unit_price_paisa: 349_900,
+        quantity: 1,
+        line_total_paisa: 349_900,
+      },
+    });
+    const signedIn = (orders: unknown[]) => {
+      document.cookie = "tcn_csrf=t; path=/";
+      return mockApi({
+        "GET /api/v1/auth/me": () => json(BUYER),
+        "GET /api/v1/orders": () => json({ items: orders, next_cursor: null }),
+      });
+    };
+    afterEach(() => {
+      document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    });
+
+    it("follows the shopper's own order instead of the example, without any code", async () => {
+      signedIn([order("COMPLETED"), order("SHIPPED")]);
+      renderApp("/");
+      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
+      expect(within(card).getByText("Wireless Earbuds")).toBeVisible();
+      expect(within(card).getByText(/Rs\. 3,499 held by Cartmandu/)).toBeVisible();
+      expect(within(card).getByText(/we send a 6-digit code to your phone/)).toBeVisible();
+      expect(within(card).getByRole("link", { name: "Track order" })).toHaveAttribute(
+        "href",
+        "/orders/11111111-1111-4111-8111-111111111111",
+      );
+      expect(screen.queryByRole("img", { name: /Example delivery code/ })).toBeNull();
+      expect(screen.queryByText("Not a real order")).toBeNull();
+    });
+
+    it("tells a cash buyer the rider is at the door and what to pay", async () => {
+      signedIn([order("DELIVERED_AWAITING_OTP", "cod")]);
+      renderApp("/");
+      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
+      expect(within(card).getByText("Your rider is at the door")).toBeVisible();
+      expect(
+        within(card).getByText(/code we sent to your phone.*Pay Rs\. 3,499 in cash/),
+      ).toBeVisible();
+    });
+
+    it("says plainly when the order is not paid yet", async () => {
+      signedIn([order("PAYMENT_PENDING")]);
+      renderApp("/");
+      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
+      expect(within(card).getByText("Waiting for your payment of Rs. 3,499")).toBeVisible();
+      expect(within(card).getByText("Not paid yet · nothing is held")).toBeVisible();
+      expect(within(card).queryByText(/held by Cartmandu/)).toBeNull();
+    });
+
+    it("keeps the labelled example when no order is on its way", async () => {
+      const { requests } = signedIn([order("COMPLETED")]);
+      renderApp("/");
+      await waitFor(() =>
+        expect(requests.some((r) => new URL(r.url).pathname === "/api/v1/orders")).toBe(true),
+      );
+      expect(
+        await screen.findByRole("region", { name: "Example order: how your money is held" }),
+      ).toBeVisible();
+      expect(screen.getByText("Not a real order")).toBeVisible();
+    });
+  });
+
   it("searches from the header with its labelled button", async () => {
     mockApi({
       "GET /api/v1/products": () => json({ items: [], next_cursor: null, match: "all" }),

@@ -74,7 +74,22 @@
     "picked": "Picked for you",
     "popular": "Popular right now",
     "loadError": "Couldn't load products.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "yours": {
+      "heading": "Your order {{number}}",
+      "tag": "Your order",
+      "andMore": "{{name}} + {{count}} more",
+      "sold": "{{price}} · sold by {{seller}}",
+      "held": "{{price}} held by Cartmandu",
+      "codHeld": "Pay only when it's in your hands",
+      "track": "Track order",
+      "step1Cod": "You ordered · pay {{price}} in cash at the door",
+      "step2": "The seller sends it",
+      "step3": "Rider brings it: give your code",
+      "notPaid": "Not paid yet · nothing is held",
+      "step1Pending": "Waiting for your payment of {{price}}",
+      "pendingNote": "If the payment does not go through, the order is cancelled and nothing is charged."
+    }
   },
   "status": {
     "label": "System status",

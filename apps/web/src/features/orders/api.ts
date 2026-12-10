@@ -11,8 +11,9 @@ import { cartKey, withSession } from "../cart/api";
 
 export const ordersKey = ["orders"] as const;
 
-export function useOrders() {
+export function useOrders(enabled = true) {
   return useInfiniteQuery({
+    enabled,
     queryKey: [...ordersKey, "list"],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
