@@ -1,11 +1,11 @@
 """Request and response models for the catalogue. All money fields are integer paisa."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ProductSort(StrEnum):
@@ -102,6 +102,16 @@ class SuggestResponse(BaseModel):
     products: list[SuggestProduct]
 
 
+class OfferSale(BaseModel):
+    """The festival sale an offer is in right now (N9)."""
+
+    slug: str
+    name_en: str
+    name_ne: str | None
+    ends_at: datetime | None
+    units_left: int = Field(description="Units left at the sale price")
+
+
 class OfferResponse(BaseModel):
     id: uuid.UUID
     seller_id: uuid.UUID
@@ -115,6 +125,10 @@ class OfferResponse(BaseModel):
     cod_available: bool
     delivery_days_min: int
     delivery_days_max: int
+    sale_price_paisa: int | None = Field(
+        default=None, description="A running festival sale's price, for a line within units_left"
+    )
+    sale: OfferSale | None = None
 
 
 class VariantResponse(BaseModel):
@@ -165,3 +179,76 @@ class DealItem(BaseModel):
 class DealPage(BaseModel):
     items: list[DealItem]
     next_cursor: str | None
+
+
+# --- Festival sales (N9, ADR 0034) -------------------------------------------------------------
+
+SaleStatus = Literal["upcoming", "running", "ended"]
+SALE_NAME_MAX = 80
+SALE_MAX_DAYS = 31
+
+
+class SaleEventIn(BaseModel):
+    name_en: str = Field(min_length=2, max_length=SALE_NAME_MAX)
+    name_ne: str | None = Field(default=None, max_length=SALE_NAME_MAX)
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+
+    @field_validator("name_en", "name_ne")
+    @classmethod
+    def _tidy(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return " ".join(value.split()) or None
+
+    @model_validator(mode="after")
+    def _window(self) -> "SaleEventIn":
+        if self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be after starts_at")
+        if self.ends_at - self.starts_at > timedelta(days=SALE_MAX_DAYS):
+            raise ValueError(f"a sale runs at most {SALE_MAX_DAYS} days")
+        return self
+
+
+class SaleEventOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name_en: str
+    name_ne: str | None
+    starts_at: datetime
+    ends_at: datetime = Field(description="When it ends: earlier if an admin ended it")
+    status: SaleStatus
+
+
+class SaleItem(BaseModel):
+    product: ProductSummary
+    offer_id: uuid.UUID
+    seller_name: str
+    sale_price_paisa: int
+    regular_price_paisa: int
+    units_left: int
+
+
+class SalePageOut(BaseModel):
+    event: SaleEventOut
+    items: list[SaleItem] = Field(description="Biggest saving first")
+
+
+class SaleOfferIn(BaseModel):
+    offer_id: uuid.UUID
+    sale_price_paisa: int = Field(gt=0)
+    unit_cap: int = Field(ge=1, le=10_000)
+
+
+class SellerSaleOffer(BaseModel):
+    offer_id: uuid.UUID
+    product_name: str
+    sale_price_paisa: int
+    regular_price_paisa: int
+    unit_cap: int
+    units_sold: int
+
+
+class SellerSaleOut(BaseModel):
+    event: SaleEventOut
+    offers: list[SellerSaleOffer]

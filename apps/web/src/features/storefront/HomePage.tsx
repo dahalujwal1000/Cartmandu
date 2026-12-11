@@ -9,6 +9,7 @@ import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
 import { categoryName, useCategories, useDeals, useProducts } from "../catalog/api";
 import { DealNote } from "../catalog/DealNote";
+import { SaleBanner } from "../sales/SaleBanner";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
 import { useOrders } from "../orders/api";
@@ -39,6 +40,7 @@ export function HomePage() {
     <div className="pb-16">
       <Hero />
       <div className="mx-auto max-w-[1180px] space-y-12 px-4 sm:px-6">
+        <SaleBanner />
         <CategoryTiles />
         {ads.isPending ? (
           <AdSkeleton className="h-[190px]" />

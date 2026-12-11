@@ -500,6 +500,11 @@ def place_order(
     catalog_service.reserve_stock(
         session, {item.offer_id: item.quantity for s in q.shipments for item in s.items}
     )
+    catalog_service.claim_sale_units(  # festival sale units, under a row lock (N9)
+        session,
+        {i.offer_id: (i.quantity, i.unit_price_paisa) for s in q.shipments for i in s.items},
+        now=now,
+    )
     address = q.address.model_dump(mode="json")
     new = escrow_service.NewCheckout(
         buyer_id=buyer_id,

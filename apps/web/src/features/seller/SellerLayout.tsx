@@ -14,6 +14,7 @@ const TABS = [
   { to: "/seller/products", label: "seller.tabs.products", end: false },
   { to: "/seller/restock", label: "seller.tabs.restock", end: false },
   { to: "/seller/payouts", label: "seller.tabs.payouts", end: false },
+  { to: "/seller/sales", label: "seller.tabs.sales", end: false },
 ];
 
 /** The seller panel: one row of tabs over every seller page, and the verification notice. */

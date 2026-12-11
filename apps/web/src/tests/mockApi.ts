@@ -59,6 +59,8 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/ads/home": () => json(NO_ADS),
     // Real deals (N8): none, unless a test says otherwise.
     "GET /api/v1/deals": () => json({ items: [], next_cursor: null }),
+    // Festival sales (N9): none running, unless a test says otherwise.
+    "GET /api/v1/sales/current": () => json([]),
     "POST /api/v1/ads/events": () => json(null, 204),
     // Any product's questions (M7): none, unless a test says otherwise.
     ...Object.fromEntries(

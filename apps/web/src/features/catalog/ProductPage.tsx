@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { SaveButton } from "../wishlist/SaveButton";
 import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
-import { discountPercent, formatNpr } from "../../lib/money";
+import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
@@ -15,6 +15,7 @@ import { RatingLine } from "../reviews/RatingLine";
 import { QuestionsSection } from "../questions/QuestionsSection";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
+import { saleName } from "../sales/api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ImageCredit, ProductImage } from "./ProductImage";
 import { usePageTitle } from "../../hooks/usePageTitle";
@@ -304,7 +305,8 @@ function BuyBox({
   const add = useAddToCart();
   const [added, setAdded] = useState(false);
   const inStock = offer.stock > 0;
-  const total = estimate ? offer.price_paisa + estimate.fee_paisa : offer.landed_price_paisa;
+  const unit = offer.sale_price_paisa ?? offer.price_paisa; // a running festival sale (N9)
+  const total = unit + (estimate ? estimate.fee_paisa : offer.delivery_fee_paisa);
 
   return (
     // gap, not space-y: the live message below collapses when empty and must leave no margin.
@@ -316,6 +318,19 @@ function BuyBox({
           <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
         )}
       </p>
+      {offer.sale && offer.sale_price_paisa != null && (
+        <p className="rounded-lg bg-brass-50 px-3 py-2 text-sm text-stone-800">
+          <Link to={`/sale/${offer.sale.slug}`} className="font-semibold text-brand-800 underline">
+            {saleName(offer.sale, lang)}
+          </Link>{" "}
+          {t("sale.offerNote", {
+            price: formatNpr(offer.sale_price_paisa, lang),
+            usual: formatNpr(offer.price_paisa, lang),
+            count: offer.sale.units_left,
+            n: formatNumber(offer.sale.units_left, lang),
+          })}
+        </p>
+      )}
       <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
       <div className="flex items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:bg-white max-sm:px-4 max-sm:py-3 max-sm:shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
         <p className="min-w-0 flex-1 sm:hidden">
@@ -421,6 +436,7 @@ function OfferRow({
   const add = useAddToCart();
   const [added, setAdded] = useState(false);
   const inStock = offer.stock > 0;
+  const unit = offer.sale_price_paisa ?? offer.price_paisa; // a running festival sale (N9)
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
@@ -434,7 +450,7 @@ function OfferRow({
           )}
         </p>
         <p className="text-xs text-stone-600">
-          {formatNpr(offer.price_paisa, lang)}
+          {formatNpr(unit, lang)}
           {!estimate && (
             <>
               {" + "}
@@ -456,10 +472,7 @@ function OfferRow({
         <div className="text-right">
           {/* With a district chosen, the total uses that area's delivery fee. */}
           <p className="money font-semibold">
-            {formatNpr(
-              estimate ? offer.price_paisa + estimate.fee_paisa : offer.landed_price_paisa,
-              lang,
-            )}
+            {formatNpr(unit + (estimate ? estimate.fee_paisa : offer.delivery_fee_paisa), lang)}
           </p>
           {best && (
             <p className="text-xs font-semibold text-juniper-700">{t("catalog.bestPrice")}</p>

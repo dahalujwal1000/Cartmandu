@@ -25,6 +25,7 @@ export function usePageTitle(title: string | undefined) {
 const DEFAULTS: [string, string][] = [
   ["/seller/orders", "seller.tabs.orders"],
   ["/seller/products", "seller.tabs.products"],
+  ["/seller/sales", "seller.sales.title"],
   ["/seller/payouts", "seller.tabs.payouts"],
   ["/seller/restock", "seller.tabs.restock"],
   ["/seller/returns", "seller.tabs.returns"],
@@ -43,6 +44,7 @@ const DEFAULTS: [string, string][] = [
   ["/admin/ads", "admin.tabs.ads"],
   ["/admin/searches", "admin.tabs.searches"],
   ["/admin/rider-cash", "admin.tabs.riderCash"],
+  ["/admin/sales", "admin.sales.title"],
   ["/admin", "admin.panel"],
   ["/rider", "rider.title"],
   ["/products", "catalog.allProducts"],

@@ -20,7 +20,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session, joinedload
 
-from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
+from app.modules.catalog.models import (
+    Category,
+    Offer,
+    PriceHistory,
+    Product,
+    ProductVariant,
+    SaleEvent,
+    SaleOffer,
+)
 from app.modules.catalog.schemas import ProductSort
 
 
@@ -578,3 +586,104 @@ def deal_candidates(session: Session) -> list[tuple[uuid.UUID, uuid.UUID, uuid.U
         .where(Offer.is_active.is_(True), Offer.stock > 0, Product.deleted_at.is_(None))
     ).all()
     return [(o, p, s, int(price)) for o, p, s, price in rows]
+
+
+# --- Festival sales (N9, ADR 0034) -------------------------------------------------------------
+
+
+def _sale_running(at: datetime) -> ColumnElement[bool]:
+    return and_(
+        SaleEvent.starts_at <= at,
+        SaleEvent.ends_at > at,
+        or_(SaleEvent.ended_at.is_(None), SaleEvent.ended_at > at),
+    )
+
+
+def running_sale_offers(
+    session: Session, offer_ids: Sequence[uuid.UUID], at: datetime, *, lock: bool = False
+) -> Sequence[tuple[SaleOffer, SaleEvent]]:
+    """Sale offers on these offers whose event runs at `at`, with units left. With lock, the
+    rows are locked in id order (checkout claims units under this lock)."""
+    if not offer_ids:
+        return []
+    query = (
+        select(SaleOffer, SaleEvent)
+        .join(SaleEvent, SaleEvent.id == SaleOffer.event_id)
+        .where(
+            SaleOffer.offer_id.in_(offer_ids),
+            SaleOffer.units_sold < SaleOffer.unit_cap,
+            _sale_running(at),
+        )
+        .order_by(SaleOffer.id)
+    )
+    if lock:
+        query = query.with_for_update(of=SaleOffer).execution_options(populate_existing=True)
+    return [(so, ev) for so, ev in session.execute(query).all()]
+
+
+def sale_event(session: Session, event_id: uuid.UUID) -> SaleEvent | None:
+    return session.get(SaleEvent, event_id)
+
+
+def sale_event_by_slug(session: Session, slug: str) -> SaleEvent | None:
+    return session.scalar(select(SaleEvent).where(SaleEvent.slug == slug))
+
+
+def sale_slug_exists(session: Session, slug: str) -> bool:
+    return session.scalar(select(func.count()).where(SaleEvent.slug == slug)) != 0
+
+
+def open_sale_events(session: Session, at: datetime, limit: int = 20) -> Sequence[SaleEvent]:
+    """Events not over at `at` (running or upcoming), soonest first."""
+    return session.scalars(
+        select(SaleEvent)
+        .where(SaleEvent.ends_at > at, or_(SaleEvent.ended_at.is_(None), SaleEvent.ended_at > at))
+        .order_by(SaleEvent.starts_at, SaleEvent.id)
+        .limit(limit)
+    ).all()
+
+
+def recent_sale_events(session: Session, limit: int = 50) -> Sequence[SaleEvent]:
+    return session.scalars(
+        select(SaleEvent).order_by(SaleEvent.starts_at.desc(), SaleEvent.id).limit(limit)
+    ).all()
+
+
+def sale_offers_of(session: Session, event_id: uuid.UUID) -> Sequence[tuple[SaleOffer, Offer]]:
+    """An event's sale offers on active, in-stock offers of products not withdrawn."""
+    rows = session.execute(
+        select(SaleOffer, Offer)
+        .join(Offer, Offer.id == SaleOffer.offer_id)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(
+            SaleOffer.event_id == event_id,
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+            Product.deleted_at.is_(None),
+        )
+        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+    ).all()
+    return [(so, o) for so, o in rows]
+
+
+def seller_sale_offers(
+    session: Session, seller_id: uuid.UUID, event_ids: Sequence[uuid.UUID]
+) -> Sequence[tuple[SaleOffer, Offer]]:
+    if not event_ids:
+        return []
+    rows = session.execute(
+        select(SaleOffer, Offer)
+        .join(Offer, Offer.id == SaleOffer.offer_id)
+        .where(Offer.seller_id == seller_id, SaleOffer.event_id.in_(event_ids))
+        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+        .order_by(SaleOffer.created_at)
+    ).all()
+    return [(so, o) for so, o in rows]
+
+
+def sale_offer_exists(session: Session, event_id: uuid.UUID, offer_id: uuid.UUID) -> bool:
+    found = session.scalar(
+        select(func.count()).where(SaleOffer.event_id == event_id, SaleOffer.offer_id == offer_id)
+    )
+    return found != 0

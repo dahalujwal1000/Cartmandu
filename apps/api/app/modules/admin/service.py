@@ -47,6 +47,7 @@ from app.modules.admin.schemas import (
 from app.modules.ads import service as ads_service
 from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.schemas import SaleEventIn, SaleEventOut
 from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
@@ -536,6 +537,8 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
             return str(row.details.get("term", ""))
         if row.entity_type == "rider":  # N6
             return str(row.details.get("rider", ""))
+        if row.entity_type == "sale_event":  # N9
+            return str(row.details.get("name", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -944,3 +947,48 @@ def record_cash_handover(
         )
     session.commit()
     return handover
+
+
+# --- Festival sales (N9, ADR 0034) -------------------------------------------------------------
+
+
+def create_sale(
+    session: Session,
+    admin_id: uuid.UUID,
+    body: SaleEventIn,
+    *,
+    request_id: str | None = None,
+) -> SaleEventOut:
+    event = catalog_service.create_sale(session, admin_id, body)
+    _record(
+        session,
+        admin_id,
+        "sale_created",
+        "sale_event",
+        event.id,
+        {
+            "name": event.name_en,
+            "starts_at": event.starts_at.isoformat(),
+            "ends_at": event.ends_at.isoformat(),
+        },
+        request_id=request_id,
+    )
+    session.commit()
+    return catalog_service.sale_out(event)
+
+
+def end_sale(
+    session: Session, admin_id: uuid.UUID, event_id: uuid.UUID, *, request_id: str | None = None
+) -> SaleEventOut:
+    event = catalog_service.end_sale(session, event_id)
+    _record(
+        session,
+        admin_id,
+        "sale_ended",
+        "sale_event",
+        event.id,
+        {"name": event.name_en},
+        request_id=request_id,
+    )
+    session.commit()
+    return catalog_service.sale_out(event)

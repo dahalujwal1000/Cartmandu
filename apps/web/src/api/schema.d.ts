@@ -517,6 +517,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sales/current": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Running and upcoming festival sales, soonest first (home countdown) */
+    get: operations["current_sales_api_v1_sales_current_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sales/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One festival sale and its offers, biggest saving first */
+    get: operations["sale_page_api_v1_sales__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/sales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sales open to join, with my listings in each */
+    get: operations["seller_sales_api_v1_seller_sales_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/sales/{event_id}/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put one of my listings in a sale at my own sale price (at least 5% lower) */
+    post: operations["opt_in_api_v1_seller_sales__event_id__offers_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Festival sales, newest first */
+    get: operations["admin_sales_api_v1_admin_sales_get"];
+    put?: never;
+    /** Create a festival sale (audited) */
+    post: operations["create_sale_api_v1_admin_sales_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sales/{event_id}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End a festival sale now (audited) */
+    post: operations["end_sale_api_v1_admin_sales__event_id__end_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/cart": {
     parameters: {
       query?: never;
@@ -3762,6 +3865,31 @@ export interface components {
       delivery_days_min: number;
       /** Delivery Days Max */
       delivery_days_max: number;
+      /**
+       * Sale Price Paisa
+       * @description A running festival sale's price, for a line within units_left
+       */
+      sale_price_paisa?: number | null;
+      sale?: components["schemas"]["OfferSale"] | null;
+    };
+    /**
+     * OfferSale
+     * @description The festival sale an offer is in right now (N9).
+     */
+    OfferSale: {
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Ends At */
+      ends_at: string | null;
+      /**
+       * Units Left
+       * @description Units left at the sale price
+       */
+      units_left: number;
     };
     /**
      * OfferUpdate
@@ -4999,6 +5127,91 @@ export interface components {
       ships_from_district: string;
       otp: components["schemas"]["OtpState"] | null;
     };
+    /** SaleEventIn */
+    SaleEventIn: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne?: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+    };
+    /** SaleEventOut */
+    SaleEventOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description When it ends: earlier if an admin ended it
+       */
+      ends_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "upcoming" | "running" | "ended";
+    };
+    /** SaleItem */
+    SaleItem: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Sale Price Paisa */
+      sale_price_paisa: number;
+      /** Regular Price Paisa */
+      regular_price_paisa: number;
+      /** Units Left */
+      units_left: number;
+    };
+    /** SaleOfferIn */
+    SaleOfferIn: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Sale Price Paisa */
+      sale_price_paisa: number;
+      /** Unit Cap */
+      unit_cap: number;
+    };
+    /** SalePageOut */
+    SalePageOut: {
+      event: components["schemas"]["SaleEventOut"];
+      /**
+       * Items
+       * @description Biggest saving first
+       */
+      items: components["schemas"]["SaleItem"][];
+    };
     /** SalesPoint */
     SalesPoint: {
       /**
@@ -5453,6 +5666,30 @@ export interface components {
       total: number;
       /** Next Offset */
       next_offset: number | null;
+    };
+    /** SellerSaleOffer */
+    SellerSaleOffer: {
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Name */
+      product_name: string;
+      /** Sale Price Paisa */
+      sale_price_paisa: number;
+      /** Regular Price Paisa */
+      regular_price_paisa: number;
+      /** Unit Cap */
+      unit_cap: number;
+      /** Units Sold */
+      units_sold: number;
+    };
+    /** SellerSaleOut */
+    SellerSaleOut: {
+      event: components["schemas"]["SaleEventOut"];
+      /** Offers */
+      offers: components["schemas"]["SellerSaleOffer"][];
     };
     /**
      * SellerVerificationStatus
@@ -6693,6 +6930,196 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  current_sales_api_v1_sales_current_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"][];
+        };
+      };
+    };
+  };
+  sale_page_api_v1_sales__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalePageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  seller_sales_api_v1_seller_sales_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerSaleOut"][];
+        };
+      };
+    };
+  };
+  opt_in_api_v1_seller_sales__event_id__offers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaleOfferIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerSaleOffer"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_sales_api_v1_admin_sales_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"][];
+        };
+      };
+    };
+  };
+  create_sale_api_v1_admin_sales_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaleEventIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  end_sale_api_v1_admin_sales__event_id__end_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -8846,6 +9273,7 @@ export interface operations {
               | "ad_campaign"
               | "search_synonym"
               | "rider"
+              | "sale_event"
             )
           | null;
         offset?: number;

@@ -572,7 +572,8 @@
       "paymentUnavailable": "That payment method is not available right now. Choose another.",
       "stock": "Someone bought the last one. Go back to your cart to update it.",
       "depositMethod": "This order needs a deposit. Choose eSewa or Khalti to pay it.",
-      "couponGone": "This coupon can no longer be used on this order. Review your order again."
+      "couponGone": "This coupon can no longer be used on this order. Review your order again.",
+      "saleSoldOut": "The sale price just sold out. Check the new total and place the order again."
     },
     "placing": "Placing your order…",
     "codNote": "You pay in cash when the order arrives.",
@@ -842,7 +843,8 @@
       "restock": "Restock",
       "returns": "Returns",
       "reviews": "Reviews",
-      "questions": "Questions"
+      "questions": "Questions",
+      "sales": "Sales"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -1136,6 +1138,27 @@
       "intro": "Shoppers' questions about products you have on sale. Unanswered ones come first. Each seller answers a question once, and the answer shows your shop name.",
       "none": "No questions about your products yet.",
       "answered": "You have answered this."
+    },
+    "sales": {
+      "title": "Festival sales",
+      "intro": "Join a sale with any of your listings at your own sale price, at least 5% below today's price, for as many units as you choose. You are paid the sale price; after the units sell, the regular price applies again.",
+      "none": "No festival sales are open to join right now. Cartmandu announces Dashain, Tihar and other sales here.",
+      "joined": "{{name}} at {{price}} ({{sold}} of {{cap}} sold)",
+      "listing": "Listing",
+      "choose": "Choose a listing",
+      "option": "{{name}} ({{price}})",
+      "price": "Sale price (Rs.)",
+      "units": "Units at this price",
+      "join": "Join the sale",
+      "pickListing": "Choose a listing.",
+      "tooHigh": "Set a sale price at least 5% below {{price}} ({{max}} or less).",
+      "badUnits": "Units must be a whole number from 1 to {{max}}.",
+      "done": "{{name}} joins {{sale}} at {{price}}.",
+      "errors": {
+        "closed": "This sale is over.",
+        "tooHigh": "A sale price must be at least 5% below the current price.",
+        "already": "This listing is already in the sale."
+      }
     }
   },
   "admin": {
@@ -1160,7 +1183,8 @@
       "users": "Users",
       "ads": "Ads",
       "searches": "Searches",
-      "riderCash": "Rider cash"
+      "riderCash": "Rider cash",
+      "sales": "Sales"
     },
     "overview": {
       "title": "Admin",
@@ -1555,6 +1579,34 @@
         "notFound": "That rider no longer exists. Reload the page.",
         "reused": "This handover was already recorded with a different amount. Reload the page."
       }
+    },
+    "sales": {
+      "title": "Festival sales",
+      "intro": "Set a sale's dates here. Sellers then put their own listings in at their own sale price, at least 5% below today's price, and are paid that price. Every change is in the audit log.",
+      "empty": "No festival sales yet.",
+      "tableLabel": "Festival sales",
+      "name": "Name",
+      "starts": "Starts",
+      "ends": "Ends",
+      "status": "Status",
+      "actions": "Actions",
+      "statuses": {
+        "upcoming": "Upcoming",
+        "running": "Running",
+        "ended": "Ended"
+      },
+      "new": "New sale",
+      "nameEn": "Name (English)",
+      "nameNe": "Name (Nepali, optional)",
+      "create": "Create sale",
+      "created": "Created {{name}}.",
+      "incomplete": "Give the sale a name and both dates.",
+      "endBeforeStart": "The end must be after the start.",
+      "end": "End now",
+      "endLabel": "End {{name}} now",
+      "confirmEnd": "Yes, end it",
+      "keep": "Keep it",
+      "ended": "Ended {{name}}. Prices are back to normal."
     }
   },
   "footer": {
@@ -1981,5 +2033,22 @@
     "empty": "No real deals right now. Prices are checked against their own history every day.",
     "drop": "{{percent}}% below usual",
     "was": "{{price}} from {{seller}}, usually {{usual}}"
+  },
+  "sale": {
+    "endsIn": "Ends in",
+    "startsIn": "Starts in",
+    "left": "{{d}}d {{h}}h {{m}}m {{s}}s",
+    "leftMinutes": "{{d}}d {{h}}h {{m}}m",
+    "shop": "Shop the sale",
+    "ended": "This sale has ended.",
+    "upcomingNote": "Sale prices apply from the moment the sale starts.",
+    "empty": "No listings in this sale yet. Sellers are adding theirs.",
+    "notFound": "This sale doesn't exist or has been removed.",
+    "off": "{{percent}}% off",
+    "was": "{{price}} from {{seller}}, was {{usual}}",
+    "unitsLeft_one": "{{n}} left at this price",
+    "unitsLeft_other": "{{n}} left at this price",
+    "offerNote_one": "price {{price}}, usually {{usual}}. {{n}} left at this price.",
+    "offerNote_other": "price {{price}}, usually {{usual}}. {{n}} left at this price."
   }
 }

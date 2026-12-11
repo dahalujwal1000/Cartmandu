@@ -19,7 +19,15 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
 from app.modules.catalog import repository
-from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
+from app.modules.catalog.models import (
+    Category,
+    Offer,
+    PriceHistory,
+    Product,
+    ProductVariant,
+    SaleEvent,
+    SaleOffer,
+)
 from app.modules.catalog.schemas import (
     BrandCount,
     CategoryRef,
@@ -28,11 +36,20 @@ from app.modules.catalog.schemas import (
     DealPage,
     ImageResponse,
     OfferResponse,
+    OfferSale,
     PricePoint,
     ProductDetail,
     ProductPage,
     ProductSort,
     ProductSummary,
+    SaleEventIn,
+    SaleEventOut,
+    SaleItem,
+    SaleOfferIn,
+    SalePageOut,
+    SaleStatus,
+    SellerSaleOffer,
+    SellerSaleOut,
     SuggestProduct,
     SuggestResponse,
     VariantResponse,
@@ -335,9 +352,11 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
 
     active = [o for v in product.variants for o in v.offers if o.is_active]
     sellers = users_service.get_seller_summaries(session, list({o.seller_id for o in active}))
+    sales = _sale_prices(session, {o.id: o.price_paisa for o in active}, now)
 
     def offer_response(offer: Offer) -> OfferResponse:
         seller = sellers.get(offer.seller_id)
+        sale = sales.get(offer.id)
         return OfferResponse(
             id=offer.id,
             seller_id=offer.seller_id,
@@ -351,6 +370,18 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
             cod_available=offer.cod_available,
             delivery_days_min=offer.delivery_days_min,
             delivery_days_max=offer.delivery_days_max,
+            sale_price_paisa=sale.price_paisa if sale else None,
+            sale=(
+                OfferSale(
+                    slug=sale.event_slug,
+                    name_en=sale.event_name_en,
+                    name_ne=sale.event_name_ne,
+                    ends_at=sale.ends_at,
+                    units_left=sale.units_left,
+                )
+                if sale
+                else None
+            ),
         )
 
     variants = [
@@ -414,11 +445,23 @@ class OfferInfo:
     delivery_days_min: int
     delivery_days_max: int
     purchasable: bool  # offer active and product not withdrawn
+    sale: "SalePrice | None" = None  # a running festival sale with units left (N9)
+
+    def unit_price(self, quantity: int) -> int:
+        """The price per unit for a line of `quantity`: the sale price when the whole line fits
+        in the sale's units left, else the regular price (ADR 0034)."""
+        if self.sale is not None and quantity <= self.sale.units_left:
+            return self.sale.price_paisa
+        return self.price_paisa
 
 
-def get_offer_infos(session: Session, offer_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, OfferInfo]:
+def get_offer_infos(
+    session: Session, offer_ids: Sequence[uuid.UUID], *, now: datetime | None = None
+) -> dict[uuid.UUID, OfferInfo]:
     infos: dict[uuid.UUID, OfferInfo] = {}
-    for offer in repository.get_offers_with_products(session, list(set(offer_ids))):
+    offers = repository.get_offers_with_products(session, list(set(offer_ids)))
+    sales = _sale_prices(session, {o.id: o.price_paisa for o in offers}, now or datetime.now(UTC))
+    for offer in offers:
         product = offer.variant.product
         infos[offer.id] = OfferInfo(
             offer_id=offer.id,
@@ -435,6 +478,7 @@ def get_offer_infos(session: Session, offer_ids: Sequence[uuid.UUID]) -> dict[uu
             delivery_days_min=offer.delivery_days_min,
             delivery_days_max=offer.delivery_days_max,
             purchasable=offer.is_active and product.deleted_at is None,
+            sale=sales.get(offer.id),
         )
     return infos
 
@@ -1253,3 +1297,270 @@ def list_deals(
     ]
     more = offset + limit < len(found)
     return DealPage(items=items, next_cursor=encode_cursor(offset + limit) if more else None)
+
+
+# --- Festival sales (Nepal roadmap N9, ADR 0034) -----------------------------------------------
+
+SALE_MIN_DROP_PERCENT = 5
+
+
+@dataclass(frozen=True)
+class SalePrice:
+    sale_offer_id: uuid.UUID
+    price_paisa: int
+    units_left: int
+    event_slug: str = ""
+    event_name_en: str = ""
+    event_name_ne: str | None = None
+    ends_at: datetime | None = None
+
+
+class SaleNotFoundError(NotFoundError):
+    code = "sale_not_found"
+    title = "Sale not found"
+
+
+class SaleClosedError(ConflictError):
+    code = "sale_closed"
+    title = "This sale is over"
+
+
+class SalePriceTooHighError(DomainError):
+    status_code = 422
+    code = "sale_price_too_high"
+    title = "A sale price must be at least 5% below the current price"
+
+
+class AlreadyInSaleError(ConflictError):
+    code = "already_in_sale"
+    title = "This listing is already in the sale"
+
+
+class SaleSoldOutError(ConflictError):
+    code = "sale_sold_out"
+    title = "The sale price just sold out. Check the new total and place the order again."
+
+
+def _sale_prices(
+    session: Session, regular: Mapping[uuid.UUID, int], at: datetime
+) -> dict[uuid.UUID, SalePrice]:
+    """The lowest running sale price for each offer, only where it is below the regular price."""
+    best: dict[uuid.UUID, SalePrice] = {}
+    for so, ev in repository.running_sale_offers(session, list(regular), at):
+        if so.sale_price_paisa >= regular[so.offer_id]:
+            continue
+        current = best.get(so.offer_id)
+        if current is None or so.sale_price_paisa < current.price_paisa:
+            best[so.offer_id] = SalePrice(
+                so.id,
+                so.sale_price_paisa,
+                so.unit_cap - so.units_sold,
+                event_slug=ev.slug,
+                event_name_en=ev.name_en,
+                event_name_ne=ev.name_ne,
+                ends_at=min(ev.ends_at, ev.ended_at) if ev.ended_at else ev.ends_at,
+            )
+    return best
+
+
+def current_price(session: Session, offer_id: uuid.UUID, at: datetime | None = None) -> int:
+    """What one unit of this offer costs at `at`: a running sale's price, else the regular one."""
+    offer = session.get(Offer, offer_id)
+    if offer is None:
+        raise OfferNotFoundError()
+    sale = _sale_prices(session, {offer.id: offer.price_paisa}, at or datetime.now(UTC))
+    return sale[offer.id].price_paisa if offer.id in sale else offer.price_paisa
+
+
+def claim_sale_units(
+    session: Session,
+    lines: Mapping[uuid.UUID, tuple[int, int]],
+    *,
+    now: datetime | None = None,
+) -> None:
+    """At checkout, after reserve_stock: count the units of each line (offer -> (quantity, unit
+    price)) charged at a sale price against the sale's cap, under a row lock. A line priced at
+    a sale price that has since sold out or ended raises SaleSoldOutError, so the order is not
+    placed at a price that no longer exists."""
+    at = now or datetime.now(UTC)
+    locked = repository.running_sale_offers(session, list(lines), at, lock=True)
+    by_offer: dict[uuid.UUID, list[SaleOffer]] = defaultdict(list)
+    for so, _ in locked:
+        by_offer[so.offer_id].append(so)
+    for offer_id, (quantity, unit_price) in lines.items():
+        offer = session.get(Offer, offer_id)
+        if offer is None or unit_price == offer.price_paisa:
+            continue  # charged the regular price: nothing to claim
+        sale = next(
+            (
+                so
+                for so in sorted(by_offer[offer_id], key=lambda so: so.sale_price_paisa)
+                if so.sale_price_paisa == unit_price
+            ),
+            None,
+        )
+        if sale is None or sale.units_sold + quantity > sale.unit_cap:
+            raise SaleSoldOutError()
+        sale.units_sold += quantity
+    session.flush()
+
+
+def _sale_status(event: SaleEvent, at: datetime) -> SaleStatus:
+    end = min(event.ends_at, event.ended_at) if event.ended_at else event.ends_at
+    if at >= end:
+        return "ended"
+    return "running" if at >= event.starts_at else "upcoming"
+
+
+def _sale_out(event: SaleEvent, at: datetime) -> SaleEventOut:
+    end = min(event.ends_at, event.ended_at) if event.ended_at else event.ends_at
+    return SaleEventOut(
+        id=event.id,
+        slug=event.slug,
+        name_en=event.name_en,
+        name_ne=event.name_ne,
+        starts_at=event.starts_at,
+        ends_at=end,
+        status=_sale_status(event, at),
+    )
+
+
+def create_sale(
+    session: Session, admin_id: uuid.UUID, body: SaleEventIn, *, now: datetime | None = None
+) -> SaleEvent:
+    """Admin: a new sale event. Committed by the caller (admin service, audited)."""
+    at = now or datetime.now(UTC)
+    if body.ends_at <= at:
+        raise SaleClosedError()
+    base = slugify(body.name_en)[:120].strip("-") or "sale"
+    slug = base
+    while repository.sale_slug_exists(session, slug):
+        slug = f"{base}-{secrets.token_hex(2)}"
+    event = SaleEvent(
+        slug=slug,
+        name_en=body.name_en,
+        name_ne=body.name_ne,
+        starts_at=body.starts_at,
+        ends_at=body.ends_at,
+        created_by=admin_id,
+    )
+    session.add(event)
+    session.flush()
+    return event
+
+
+def end_sale(session: Session, event_id: uuid.UUID, *, now: datetime | None = None) -> SaleEvent:
+    """Admin: end a sale now. Ending an ended sale changes nothing."""
+    at = now or datetime.now(UTC)
+    event = repository.sale_event(session, event_id)
+    if event is None:
+        raise SaleNotFoundError()
+    if _sale_status(event, at) != "ended":
+        event.ended_at = at
+        session.flush()
+    return event
+
+
+def sale_out(event: SaleEvent, now: datetime | None = None) -> SaleEventOut:
+    return _sale_out(event, now or datetime.now(UTC))
+
+
+def list_sales_admin(session: Session) -> list[SaleEventOut]:
+    at = datetime.now(UTC)
+    return [_sale_out(e, at) for e in repository.recent_sale_events(session)]
+
+
+def current_sales(session: Session) -> list[SaleEventOut]:
+    """Running and upcoming sales, soonest first: the home countdown banner."""
+    at = datetime.now(UTC)
+    return [_sale_out(e, at) for e in repository.open_sale_events(session, at, limit=5)]
+
+
+def sale_page(session: Session, slug: str) -> SalePageOut:
+    event = repository.sale_event_by_slug(session, slug)
+    if event is None:
+        raise SaleNotFoundError()
+    at = datetime.now(UTC)
+    rows = [
+        (so, o)
+        for so, o in repository.sale_offers_of(session, event.id)
+        if so.sale_price_paisa < o.price_paisa and so.units_sold < so.unit_cap
+    ]
+    products = {
+        r.product.id: r
+        for r in repository.products_by_ids(session, list({o.variant.product_id for _, o in rows}))
+    }
+    shops = users_service.get_seller_summaries(session, list({o.seller_id for _, o in rows}))
+    items = [
+        SaleItem(
+            product=_summary(products[o.variant.product_id]),
+            offer_id=o.id,
+            seller_name=shop.business_name if (shop := shops.get(o.seller_id)) else "",
+            sale_price_paisa=so.sale_price_paisa,
+            regular_price_paisa=o.price_paisa,
+            units_left=so.unit_cap - so.units_sold,
+        )
+        for so, o in rows
+        if o.variant.product_id in products
+    ]
+    items.sort(
+        key=lambda i: (
+            -(i.regular_price_paisa - i.sale_price_paisa) * 10_000 // i.regular_price_paisa,
+            i.product.name_en,
+        )
+    )
+    return SalePageOut(event=_sale_out(event, at), items=items[:200])
+
+
+def opt_in_sale(
+    session: Session,
+    seller_id: uuid.UUID,
+    event_id: uuid.UUID,
+    body: SaleOfferIn,
+    *,
+    now: datetime | None = None,
+) -> SellerSaleOffer:
+    """Seller: put one of their own offers in a sale at their own price (D3)."""
+    at = now or datetime.now(UTC)
+    event = repository.sale_event(session, event_id)
+    if event is None:
+        raise SaleNotFoundError()
+    if _sale_status(event, at) == "ended":
+        raise SaleClosedError()
+    offer = repository.lock_seller_offer(session, seller_id, body.offer_id)
+    if offer is None or not offer.is_active or offer.variant.product.deleted_at is not None:
+        raise OfferNotFoundError()
+    if body.sale_price_paisa * 100 > offer.price_paisa * (100 - SALE_MIN_DROP_PERCENT):
+        raise SalePriceTooHighError()
+    if repository.sale_offer_exists(session, event.id, offer.id):
+        raise AlreadyInSaleError()
+    row = SaleOffer(
+        event_id=event.id,
+        offer_id=offer.id,
+        sale_price_paisa=body.sale_price_paisa,
+        unit_cap=body.unit_cap,
+    )
+    session.add(row)
+    session.commit()
+    return _seller_sale_offer(row, offer)
+
+
+def _seller_sale_offer(row: SaleOffer, offer: Offer) -> SellerSaleOffer:
+    return SellerSaleOffer(
+        offer_id=offer.id,
+        product_name=offer.variant.product.name_en,
+        sale_price_paisa=row.sale_price_paisa,
+        regular_price_paisa=offer.price_paisa,
+        unit_cap=row.unit_cap,
+        units_sold=row.units_sold,
+    )
+
+
+def seller_sales(session: Session, seller_id: uuid.UUID) -> list[SellerSaleOut]:
+    """Seller: sales open to join (running or upcoming), each with the seller's offers in it."""
+    at = datetime.now(UTC)
+    events = repository.open_sale_events(session, at)
+    mine: dict[uuid.UUID, list[SellerSaleOffer]] = defaultdict(list)
+    for so, offer in repository.seller_sale_offers(session, seller_id, [e.id for e in events]):
+        mine[so.event_id].append(_seller_sale_offer(so, offer))
+    return [SellerSaleOut(event=_sale_out(e, at), offers=mine[e.id]) for e in events]

@@ -228,7 +228,9 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
             continue
         issue = _issue(info, item.quantity)
         line_total = (
-            0 if issue in ("unavailable", "out_of_stock") else info.price_paisa * item.quantity
+            0
+            if issue in ("unavailable", "out_of_stock")
+            else info.unit_price(item.quantity) * item.quantity
         )
         lines.setdefault(info.seller_id, []).append(
             CartItemResponse(
@@ -239,7 +241,7 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
                 name_ne=info.name_ne,
                 image=info.image,
                 variant_attributes=info.variant_attributes,
-                unit_price_paisa=info.price_paisa,
+                unit_price_paisa=info.unit_price(item.quantity),
                 quantity=item.quantity,
                 line_total_paisa=line_total,
                 max_quantity=max(0, min(info.stock, MAX_QUANTITY)),
