@@ -50,3 +50,38 @@ class VerifyOtpRequest(BaseModel):
 class FailedRequest(BaseModel):
     reason: FailureReason
     note: str | None = Field(default=None, max_length=300)
+
+
+# --- Rider cash (Nepal roadmap N6) --------------------------------------------------------------
+
+
+class HandoverRequest(BaseModel):
+    amount_paisa: int = Field(gt=0, le=100_000_000, description="Cash handed over, in paisa")
+    note: str | None = Field(default=None, max_length=200)
+
+
+class HandoverResponse(BaseModel):
+    id: uuid.UUID
+    amount_paisa: int
+    note: str | None
+    at: datetime
+
+
+class RiderCash(BaseModel):
+    """The cash a rider carries: collected at the door on delivered orders, less handovers."""
+
+    collected_paisa: int
+    handed_over_paisa: int
+    cash_in_hand_paisa: int
+    over_limit: bool = Field(description="More than the cash a rider should carry (Rs. 20,000)")
+    handovers: list[HandoverResponse] = Field(description="Most recent first, at most 20")
+
+
+class RiderCashRow(BaseModel):
+    rider_id: uuid.UUID
+    name: str
+    collected_paisa: int
+    handed_over_paisa: int
+    cash_in_hand_paisa: int
+    over_limit: bool
+    last_handover_at: datetime | None

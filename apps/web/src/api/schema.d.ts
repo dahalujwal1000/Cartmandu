@@ -928,6 +928,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/rider/cash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The cash I carry: collected, handed over (N6) */
+    get: operations["my_cash_api_v1_rider_cash_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/orders": {
     parameters: {
       query?: never;
@@ -1746,6 +1763,40 @@ export interface paths {
     put?: never;
     /** Reactivate an account (audited; a reason is required) */
     post: operations["reactivate_user_api_v1_admin_users__user_id__reactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/rider-cash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cash each rider carries, most first; over Rs. 20,000 is flagged */
+    get: operations["rider_cash_api_v1_admin_rider_cash_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/rider-cash/{rider_id}/handovers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record cash a rider handed over (audited; at most the cash in hand) */
+    post: operations["record_cash_handover_api_v1_admin_rider_cash__rider_id__handovers_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3075,6 +3126,33 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** HandoverRequest */
+    HandoverRequest: {
+      /**
+       * Amount Paisa
+       * @description Cash handed over, in paisa
+       */
+      amount_paisa: number;
+      /** Note */
+      note?: string | null;
+    };
+    /** HandoverResponse */
+    HandoverResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Amount Paisa */
+      amount_paisa: number;
+      /** Note */
+      note: string | null;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
     };
     /** HealthResponse */
     HealthResponse: {
@@ -4767,6 +4845,48 @@ export interface components {
      * @enum {string}
      */
     ReviewSort: "recent" | "helpful";
+    /**
+     * RiderCash
+     * @description The cash a rider carries: collected at the door on delivered orders, less handovers.
+     */
+    RiderCash: {
+      /** Collected Paisa */
+      collected_paisa: number;
+      /** Handed Over Paisa */
+      handed_over_paisa: number;
+      /** Cash In Hand Paisa */
+      cash_in_hand_paisa: number;
+      /**
+       * Over Limit
+       * @description More than the cash a rider should carry (Rs. 20,000)
+       */
+      over_limit: boolean;
+      /**
+       * Handovers
+       * @description Most recent first, at most 20
+       */
+      handovers: components["schemas"]["HandoverResponse"][];
+    };
+    /** RiderCashRow */
+    RiderCashRow: {
+      /**
+       * Rider Id
+       * Format: uuid
+       */
+      rider_id: string;
+      /** Name */
+      name: string;
+      /** Collected Paisa */
+      collected_paisa: number;
+      /** Handed Over Paisa */
+      handed_over_paisa: number;
+      /** Cash In Hand Paisa */
+      cash_in_hand_paisa: number;
+      /** Over Limit */
+      over_limit: boolean;
+      /** Last Handover At */
+      last_handover_at: string | null;
+    };
     /** RiderItem */
     RiderItem: {
       /** Name En */
@@ -7365,6 +7485,26 @@ export interface operations {
       };
     };
   };
+  my_cash_api_v1_rider_cash_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderCash"];
+        };
+      };
+    };
+  };
   list_orders_api_v1_seller_orders_get: {
     parameters: {
       query?: never;
@@ -8598,7 +8738,16 @@ export interface operations {
     parameters: {
       query?: {
         entity_type?:
-          | ("seller" | "order" | "coupon" | "review" | "user" | "ad_campaign" | "search_synonym")
+          | (
+              | "seller"
+              | "order"
+              | "coupon"
+              | "review"
+              | "user"
+              | "ad_campaign"
+              | "search_synonym"
+              | "rider"
+            )
           | null;
         offset?: number;
       };
@@ -8969,6 +9118,63 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdminUserOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rider_cash_api_v1_admin_rider_cash_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiderCashRow"][];
+        };
+      };
+    };
+  };
+  record_cash_handover_api_v1_admin_rider_cash__rider_id__handovers_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        rider_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HandoverRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HandoverResponse"];
         };
       };
       /** @description Validation Error */

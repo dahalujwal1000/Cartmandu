@@ -37,6 +37,8 @@ from app.modules.admin.schemas import (
     VerificationStatus,
 )
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.delivery import service as delivery_service
+from app.modules.delivery.schemas import HandoverRequest, HandoverResponse, RiderCashRow
 from app.modules.questions.schemas import HideIn
 from app.modules.users.service import SellerVerificationStatus, User, UserRole
 
@@ -335,4 +337,41 @@ def reactivate_user(
 ) -> AdminUserOut:
     return service.set_user_active(
         session, admin.id, user_id, True, reason=body.reason, request_id=request.state.request_id
+    )
+
+
+# --- Rider cash (Nepal roadmap N6) --------------------------------------------------------------
+
+
+@router.get(
+    "/rider-cash",
+    dependencies=LIMITED,
+    summary="Cash each rider carries, most first; over Rs. 20,000 is flagged",
+)
+def rider_cash(admin: Admin, session: DbSession) -> list[RiderCashRow]:
+    return delivery_service.riders_cash(session)
+
+
+@router.post(
+    "/rider-cash/{rider_id}/handovers",
+    dependencies=LIMITED,
+    status_code=201,
+    summary="Record cash a rider handed over (audited; at most the cash in hand)",
+)
+def record_cash_handover(
+    rider_id: uuid.UUID,
+    body: HandoverRequest,
+    admin: Admin,
+    session: DbSession,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+) -> HandoverResponse:
+    return service.record_cash_handover(
+        session,
+        admin.id,
+        rider_id,
+        body.amount_paisa,
+        body.note,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
     )

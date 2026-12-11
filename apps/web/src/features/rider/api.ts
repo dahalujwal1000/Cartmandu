@@ -70,3 +70,13 @@ export function useReportFailed(taskId: string) {
     ),
   );
 }
+
+/** The cash this rider carries (Nepal roadmap N6). */
+export function useRiderCash() {
+  return useQuery({
+    queryKey: [...riderKey, "cash"],
+    queryFn: () => withSession(() => api.GET("/api/v1/rider/cash")),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+}

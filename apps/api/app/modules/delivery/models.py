@@ -92,3 +92,19 @@ class DeliveryOtp(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[OtpStatus] = mapped_column(
         Enum(OtpStatus, name="delivery_otp_status", values_callable=_enum_values)
     )
+
+
+class CashHandover(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Cash a rider handed to Cartmandu (Nepal roadmap N6). Operational only: the ledger already
+    settled cash-on-delivery money at delivery (ADR 0002), so no ledger entry is made here."""
+
+    __tablename__ = "cash_handovers"
+    __table_args__ = (CheckConstraint("amount_paisa > 0", name="amount_positive"),)
+
+    rider_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    amount_paisa: Mapped[int] = mapped_column(BigInteger)
+    note: Mapped[str | None] = mapped_column(String(200))
+    recorded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    idempotency_key: Mapped[str] = mapped_column(String(100), unique=True)

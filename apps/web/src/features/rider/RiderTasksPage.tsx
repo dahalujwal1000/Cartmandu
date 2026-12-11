@@ -5,6 +5,7 @@ import type { RiderTask } from "../../api/client";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { useRiderTasks } from "./api";
+import { RiderCashCard } from "./RiderCashCard";
 
 export function RiderTasksPage() {
   const { t } = useTranslation();
@@ -13,6 +14,7 @@ export function RiderTasksPage() {
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <h1 className="text-[1.85rem] leading-tight font-semibold">{t("rider.title")}</h1>
+      <RiderCashCard />
       {tasks.isPending ? (
         <div aria-busy="true" className="space-y-3">
           <div className="h-32 animate-pulse rounded-xl bg-stone-200" />
