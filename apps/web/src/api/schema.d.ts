@@ -448,6 +448,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/search-misses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Searches that found nothing, most frequent first */
+    get: operations["search_misses_api_v1_admin_search_misses_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/search-synonyms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admin synonyms */
+    get: operations["search_synonyms_api_v1_admin_search_synonyms_get"];
+    put?: never;
+    /** Make a word also find these terms (audited) */
+    post: operations["add_search_synonym_api_v1_admin_search_synonyms_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/search-synonyms/{synonym_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove an admin synonym (audited) */
+    delete: operations["remove_search_synonym_api_v1_admin_search_synonyms__synonym_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/cart": {
     parameters: {
       query?: never;
@@ -4708,6 +4760,18 @@ export interface components {
        */
       is_default: boolean;
     };
+    /** SearchMissOut */
+    SearchMissOut: {
+      /** Query */
+      query: string;
+      /** Count */
+      count: number;
+      /**
+       * Last Seen
+       * Format: date-time
+       */
+      last_seen: string;
+    };
     /** SellerApplication */
     SellerApplication: {
       /**
@@ -5219,6 +5283,30 @@ export interface components {
       categories: components["schemas"]["CategoryRef"][];
       /** Products */
       products: components["schemas"]["SuggestProduct"][];
+    };
+    /** SynonymIn */
+    SynonymIn: {
+      /** Term */
+      term: string;
+      /** Expands To */
+      expands_to: string[];
+    };
+    /** SynonymOut */
+    SynonymOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Term */
+      term: string;
+      /** Expands To */
+      expands_to: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /**
      * TaskStatus
@@ -6171,6 +6259,119 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["SuggestResponse"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_misses_api_v1_admin_search_misses_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchMissOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_synonyms_api_v1_admin_search_synonyms_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SynonymOut"][];
+        };
+      };
+    };
+  };
+  add_search_synonym_api_v1_admin_search_synonyms_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SynonymIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SynonymOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_search_synonym_api_v1_admin_search_synonyms__synonym_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        synonym_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -8232,7 +8433,9 @@ export interface operations {
   audit_log_api_v1_admin_audit_log_get: {
     parameters: {
       query?: {
-        entity_type?: ("seller" | "order" | "coupon" | "review" | "user" | "ad_campaign") | null;
+        entity_type?:
+          | ("seller" | "order" | "coupon" | "review" | "user" | "ad_campaign" | "search_synonym")
+          | null;
         offset?: number;
       };
       header?: never;

@@ -38,6 +38,7 @@ export function AdminLayout() {
     { to: "/admin/coupons", label: "admin.tabs.coupons", end: false, count: undefined },
     { to: "/admin/users", label: "admin.tabs.users", end: false, count: undefined },
     { to: "/admin/ads", label: "admin.tabs.ads", end: false, count: undefined },
+    { to: "/admin/searches", label: "admin.tabs.searches", end: false, count: undefined },
     { to: "/admin/audit", label: "admin.tabs.audit", end: false, count: undefined },
     { to: "/admin/models", label: "admin.tabs.models", end: false, count: undefined },
   ];

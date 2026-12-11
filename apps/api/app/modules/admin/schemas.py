@@ -13,7 +13,9 @@ from app.modules.reviews import service as reviews_service
 VerificationStatus = Literal["pending", "verified", "rejected"]
 DisputeOrigin = Literal["at_door", "after_completion", "return_contested", "other"]
 ReviewFlag = Literal["failed_delivery", "out_of_attempts", "high_cod_risk"]
-AuditEntity = Literal["seller", "order", "coupon", "review", "user", "ad_campaign"]
+AuditEntity = Literal[
+    "seller", "order", "coupon", "review", "user", "ad_campaign", "search_synonym"
+]
 REASON_MIN = 5
 REASON_MAX = 500
 

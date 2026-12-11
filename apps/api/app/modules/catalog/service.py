@@ -124,7 +124,7 @@ def list_products(
         if shop is None:
             raise ShopNotFoundError()
         seller_id = shop.user_id
-    query = search_service.parse_query(q)
+    query = search_service.parse_query(q, search_service.admin_synonyms(session))
     if query.is_empty and sort is ProductSort.RELEVANCE:
         sort = ProductSort.NEWEST
     category_ids: list[uuid.UUID] | None = None
@@ -263,7 +263,7 @@ def price_watch(
 
 def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     """Autosuggest: up to 3 matching categories and `limit` best-matching products."""
-    query = search_service.parse_query(q)
+    query = search_service.parse_query(q, search_service.admin_synonyms(session))
     if query.is_empty:
         return SuggestResponse(query="", categories=[], products=[])
 

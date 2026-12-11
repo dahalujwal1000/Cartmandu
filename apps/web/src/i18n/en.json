@@ -1133,7 +1133,8 @@
       "models": "Models",
       "returns": "Returns",
       "users": "Users",
-      "ads": "Ads"
+      "ads": "Ads",
+      "searches": "Searches"
     },
     "overview": {
       "title": "Admin",
@@ -1276,7 +1277,8 @@
         "coupon": "Coupons",
         "review": "Reviews",
         "user": "Users",
-        "ad_campaign": "Ads"
+        "ad_campaign": "Ads",
+        "search_synonym": "Search synonyms"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1296,7 +1298,9 @@
         "user_deactivate": "Deactivated account {{label}}",
         "user_reactivate": "Reactivated account {{label}}",
         "ad_pause": "Paused ad campaign {{label}}",
-        "ad_resume": "Resumed ad campaign {{label}}"
+        "ad_resume": "Resumed ad campaign {{label}}",
+        "synonym_added": "Added search synonym {{label}}",
+        "synonym_removed": "Removed search synonym {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason"
@@ -1483,6 +1487,23 @@
         "home_split_right": "Side banner (house)",
         "home_brand_row": "Shop row"
       }
+    },
+    "searches": {
+      "title": "Searches",
+      "intro": "What shoppers searched for and found nothing, most frequent first. Add the words a search should also find, for example joota → shoes. Searches with 7 or more digits are never stored, since they may be phone numbers.",
+      "empty": "No missed searches yet.",
+      "tableLabel": "Searches with no results",
+      "query": "Search",
+      "count": "Times",
+      "lastSeen": "Last searched",
+      "alsoFind": "Also find",
+      "alsoFindFor": "Also find, for {{term}}",
+      "placeholder": "shoes, sneakers",
+      "add": "Add synonym",
+      "synonyms": "Synonyms",
+      "noSynonyms": "No synonyms added yet.",
+      "remove": "Remove {{term}}",
+      "removeShort": "Remove"
     }
   },
   "footer": {

@@ -54,6 +54,8 @@ from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStat
 from app.modules.orders import service as orders_service
 from app.modules.questions import service as questions_service
 from app.modules.reviews import service as reviews_service
+from app.modules.search import service as search_service
+from app.modules.search.schemas import SynonymOut
 from app.modules.users import service as users_service
 from app.modules.users.service import SellerVerificationStatus
 
@@ -529,6 +531,8 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
             return str(row.details.get("email") or "")
         if row.entity_type == "ad_campaign":  # ADR 0032
             return str(row.details.get("brand", ""))
+        if row.entity_type == "search_synonym":  # N3
+            return str(row.details.get("term", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -854,3 +858,46 @@ def set_ad_active(
         request_id=request_id,
     )
     session.commit()
+
+
+# --- Search synonyms (Nepal roadmap N3) ---------------------------------------------------------
+
+
+def add_search_synonym(
+    session: Session,
+    admin_id: uuid.UUID,
+    term: str,
+    expands_to: list[str],
+    *,
+    request_id: str | None = None,
+) -> SynonymOut:
+    row = search_service.add_synonym(session, term, expands_to, admin_id)
+    _record(
+        session,
+        admin_id,
+        "synonym_added",
+        "search_synonym",
+        row.id,
+        {"term": row.term, "expands_to": row.expands_to},
+        request_id=request_id,
+    )
+    session.commit()
+    search_service.clear_synonym_cache()
+    return SynonymOut.model_validate(row)
+
+
+def remove_search_synonym(
+    session: Session, admin_id: uuid.UUID, synonym_id: uuid.UUID, *, request_id: str | None = None
+) -> None:
+    term = search_service.remove_synonym(session, synonym_id)
+    _record(
+        session,
+        admin_id,
+        "synonym_removed",
+        "search_synonym",
+        synonym_id,
+        {"term": term},
+        request_id=request_id,
+    )
+    session.commit()
+    search_service.clear_synonym_cache()
