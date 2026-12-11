@@ -638,6 +638,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/buy-again": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put a finished order's items back in the cart at today's offer */
+    post: operations["buy_again_api_v1_orders__order_id__buy_again_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}/cancel": {
     parameters: {
       query?: never;
@@ -2271,6 +2288,42 @@ export interface components {
       shop_slug: string | null;
       /** Products */
       products: components["schemas"]["ProductSummary"][];
+    };
+    /** BuyAgainLine */
+    BuyAgainLine: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Quantity */
+      quantity: number;
+    };
+    /** BuyAgainMiss */
+    BuyAgainMiss: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "out_of_stock" | "no_seller" | "removed" | "cart_full";
+    };
+    /**
+     * BuyAgainResult
+     * @description Buy again (N2): what went into the cart at today's offer, and what could not.
+     */
+    BuyAgainResult: {
+      /** Added */
+      added: components["schemas"]["BuyAgainLine"][];
+      /** Unavailable */
+      unavailable: components["schemas"]["BuyAgainMiss"][];
+      cart: components["schemas"]["CartResponse"];
     };
     /** CancelRequest */
     CancelRequest: {
@@ -6536,6 +6589,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  buy_again_api_v1_orders__order_id__buy_again_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BuyAgainResult"];
         };
       };
       /** @description Validation Error */

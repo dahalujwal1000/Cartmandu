@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { BuyAgainNotice } from "./BuyAgainNotice";
 import { Link } from "react-router-dom";
 
 import { type CartItem, type CartSellerGroup } from "../../api/client";
@@ -38,6 +39,7 @@ export function CartPage() {
     return (
       <div className="mx-auto max-w-md space-y-4 py-12 text-center">
         <h1 className="text-3xl font-semibold">{t("cart.title")}</h1>
+        <BuyAgainNotice />
         <p className="text-pretty text-stone-600">{t("cart.empty")}</p>
         <Link to="/products" className="btn-primary">
           {t("cart.browse")}
@@ -54,6 +56,7 @@ export function CartPage() {
           {t("cart.itemCount", { count: data.item_count })}
         </span>
       </h1>
+      <BuyAgainNotice />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-4">

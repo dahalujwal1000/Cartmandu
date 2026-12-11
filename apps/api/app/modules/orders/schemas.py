@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.modules.cart.schemas import CartResponse
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.escrow.service import ActorRole, OrderStatus, PaymentMethod
@@ -134,3 +135,25 @@ class Receipt(BaseModel):
         description="VAT-registered sellers: prices include 13% VAT, this much of the total "
         "(total x 13 / 113, rounded half up); null otherwise"
     )
+
+
+class BuyAgainLine(BaseModel):
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    quantity: int
+
+
+class BuyAgainMiss(BaseModel):
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    reason: Literal["out_of_stock", "no_seller", "removed", "cart_full"]
+
+
+class BuyAgainResult(BaseModel):
+    """Buy again (N2): what went into the cart at today's offer, and what could not."""
+
+    added: list[BuyAgainLine]
+    unavailable: list[BuyAgainMiss]
+    cart: CartResponse

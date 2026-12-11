@@ -722,6 +722,17 @@
       "windowClosed": "The return window for this order has closed.",
       "alreadySent": "You have already sent this for this order.",
       "notNow": "This order cannot be returned right now."
+    },
+    "buyAgain": {
+      "button": "Buy again",
+      "added_one": "Added {{count}} item from order {{number}} at today's prices.",
+      "added_other": "Added {{count}} items from order {{number}} at today's prices.",
+      "reasons": {
+        "out_of_stock": "out of stock",
+        "no_seller": "no seller has it now",
+        "removed": "no longer sold",
+        "cart_full": "your cart is full"
+      }
     }
   },
   "rider": {

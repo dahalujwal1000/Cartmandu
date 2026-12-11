@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import type { OrderSummary } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
+import { BuyAgainButton } from "./BuyAgainButton";
 import { formatNpr } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { cartErrorKey } from "../cart/errors";
@@ -129,6 +130,10 @@ function OrderRow({ order }: { order: OrderSummary }) {
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
+        {/* Above the row link's overlay, so it gets its own click. */}
+        <div className="relative z-10">
+          <BuyAgainButton order={order} />
+        </div>
       </div>
       <p className="money shrink-0 font-semibold">{formatNpr(order.total_paisa, lang)}</p>
     </li>

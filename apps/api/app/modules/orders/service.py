@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import ConflictError
 from app.modules.cart import service as cart_service
+from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.escrow import service as escrow_service
@@ -25,6 +26,9 @@ from app.modules.escrow.service import (
 )
 from app.modules.orders.models import IssueKind, OrderIssue
 from app.modules.orders.schemas import (
+    BuyAgainLine,
+    BuyAgainMiss,
+    BuyAgainResult,
     IssueRequest,
     IssueResponse,
     OrderDetail,
@@ -138,6 +142,11 @@ def can_cancel(order: Order) -> bool:
 
 
 # --- After delivery: returns and problem reports (ADR 0022) --------------------------------------
+
+
+class OrderNotFinishedError(ConflictError):
+    code = "order_not_finished"
+    title = "Buy again works once an order is delivered, cancelled or refunded."
 
 
 class IssueExistsError(ConflictError):
@@ -416,3 +425,62 @@ def receipt(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
         total_paisa=order.total_paisa,
         vat_included_paisa=vat_included(order.total_paisa) if registered else None,
     )
+
+
+# --- Buy again (Nepal roadmap N2) ---------------------------------------------------------------
+
+FINISHED = (OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.REFUNDED)
+
+
+def buy_again(
+    session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
+) -> tuple[BuyAgainResult, str | None]:
+    """Put a finished order's items back in the cart at today's offer, never the old price.
+
+    The same seller's offer is preferred while it is on sale and in stock; otherwise the
+    cheapest in-stock offer for the same variant. Quantities are capped at what is available.
+    """
+    order = _owned_order(session, shopper, order_id)
+    if order.status not in FINISHED:
+        raise OrderNotFinishedError()
+    in_cart = {
+        i.offer_id: i.quantity for g in cart_service.view(session, shopper).groups for i in g.items
+    }
+    infos = catalog_service.get_offer_infos(session, [i.offer_id for i in order.items])
+    added: list[BuyAgainLine] = []
+    missed: list[BuyAgainMiss] = []
+    new_token: str | None = None
+
+    for item in order.items:
+        names = {
+            "product_slug": item.product_slug,
+            "name_en": item.name_en,
+            "name_ne": item.name_ne,
+        }
+        info = infos.get(item.offer_id)
+        if info is None or not info.purchasable or info.stock == 0:
+            info = catalog_service.replacement_offer(session, item.offer_id) or info
+        if info is None:
+            missed.append(BuyAgainMiss(**names, reason="removed"))
+            continue
+        if not info.purchasable:
+            missed.append(BuyAgainMiss(**names, reason="no_seller"))
+            continue
+        already = in_cart.get(info.offer_id, 0)
+        quantity = min(item.quantity, info.stock - already, MAX_QUANTITY - already)
+        if quantity <= 0:
+            missed.append(BuyAgainMiss(**names, reason="out_of_stock"))
+            continue
+        try:
+            _, token = cart_service.add_item(session, shopper, info.offer_id, quantity)
+        except cart_service.CartFullError:
+            missed.append(BuyAgainMiss(**names, reason="cart_full"))
+            continue
+        new_token = new_token or token
+        in_cart[info.offer_id] = already + quantity
+        added.append(BuyAgainLine(**names, quantity=quantity))
+
+    if new_token:  # a guest's new cart: read it back through its token
+        shopper = cart_service.Shopper(user_id=shopper.user_id, guest_token=new_token)
+    cart = cart_service.view(session, shopper)
+    return BuyAgainResult(added=added, unavailable=missed, cart=cart), new_token
