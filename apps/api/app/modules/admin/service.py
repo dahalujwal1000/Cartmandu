@@ -59,6 +59,7 @@ from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
+from app.modules.media import service as media_service
 from app.modules.orders import service as orders_service
 from app.modules.questions import service as questions_service
 from app.modules.reviews import service as reviews_service
@@ -150,6 +151,7 @@ def _seller_views(
     session: Session, accounts: Sequence[users_service.SellerAccount]
 ) -> list[SellerApplication]:
     counts = catalog_service.offer_counts_by_seller(session, [a.user_id for a in accounts])
+    documents = media_service.kyc_documents(session, [a.user_id for a in accounts])
     return [
         SellerApplication(
             user_id=a.user_id,
@@ -164,6 +166,7 @@ def _seller_views(
             status_changed_at=a.status_changed_at,
             listings=counts.get(a.user_id, (0, 0))[0],
             listings_shown=counts.get(a.user_id, (0, 0))[1],
+            kyc_document=documents.get(a.user_id),
         )
         for a in accounts
     ]
@@ -207,6 +210,8 @@ def decide_seller(
             seller=_seller_views(session, [account])[0], changed=False, listings_hidden=0
         )
     hidden = catalog_service.hide_seller_offers(session, seller_id) if status is V.REJECTED else 0
+    # The certificate is needed only to decide: delete it 30 days from now (N12).
+    media_service.schedule_kyc_deletion(session, seller_id, datetime.now(UTC))
     _record(
         session,
         admin_id,

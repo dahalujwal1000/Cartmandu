@@ -13,6 +13,8 @@ const SELLER_CODES: Record<string, string> = {
   validation_error: "seller.errors.validation",
   media_not_found: "media.errors.gone",
   photos_not_yours: "media.errors.notYours",
+  not_a_document: "seller.errors.notDocument",
+  document_too_large: "seller.errors.documentTooLarge",
 };
 
 /** Map a seller panel API error to an i18n key; shared codes fall through to the cart's. */

@@ -22,7 +22,7 @@ from app.core.errors import DomainError, NotFoundError
 from app.modules.media.models import MediaFile, MediaPurpose, MediaStatus
 
 __all__ = ["MediaPurpose"]  # other modules name the purpose through this service
-from app.modules.media.schemas import MediaOut
+from app.modules.media.schemas import KycDocumentOut, MediaOut
 
 MAX_BYTES = 5_000_000
 MAX_PIXELS = 40_000_000  # about 7,000 x 5,700; refuses decompression bombs
@@ -182,8 +182,10 @@ def release(
 
 
 def sweep(session: Session, *, now: datetime | None = None) -> int:
-    """Delete uploads left unused for 24 hours, files first."""
-    cutoff = (now or datetime.now(UTC)) - timedelta(hours=PENDING_HOURS)
+    """Delete uploads left unused for 24 hours, and KYC documents past their deletion date
+    (N12), files first."""
+    at = now or datetime.now(UTC)
+    cutoff = at - timedelta(hours=PENDING_HOURS)
     ids = list(
         session.scalars(
             select(MediaFile.id).where(
@@ -193,7 +195,148 @@ def sweep(session: Session, *, now: datetime | None = None) -> int:
     )
     for media_id in ids:
         shutil.rmtree(root() / str(media_id), ignore_errors=True)
-    if ids:
-        session.execute(delete(MediaFile).where(MediaFile.id.in_(ids)))
+    expired = list(
+        session.scalars(
+            select(MediaFile).where(
+                MediaFile.purpose == MediaPurpose.KYC, MediaFile.delete_after <= at
+            )
+        )
+    )
+    for doc in expired:
+        _kyc_path(doc).unlink(missing_ok=True)
+    gone = ids + [d.id for d in expired]
+    if gone:
+        session.execute(delete(MediaFile).where(MediaFile.id.in_(gone)))
         session.commit()
-    return len(ids)
+    return len(gone)
+
+
+# --- KYC documents (Nepal roadmap N12) ---------------------------------------------------------
+# A seller's PAN/VAT certificate. Stored under {MEDIA_ROOT}/private/kyc/, which the public photo
+# route cannot reach (it serves only {MEDIA_ROOT}/{uuid}/{width}.webp). Photos are re-encoded
+# like listing photos, so their metadata is gone; a PDF is kept as sent, and served to admins
+# only, with a sandboxing Content-Security-Policy.
+
+KYC_TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
+KYC_KEEP_DAYS = 30
+KYC_WIDTH = 2000  # wide enough to read a certificate's small print
+PDF = "application/pdf"
+WEBP = "image/webp"
+
+
+class NotADocumentError(DomainError):
+    status_code = 415
+    code = "not_a_document"
+    title = "Send a JPG, PNG or PDF of the certificate"
+
+
+class DocumentTooLargeError(DomainError):
+    status_code = 413
+    code = "document_too_large"
+    title = "The document is larger than 5 MB"
+
+
+class KycDocumentNotFoundError(NotFoundError):
+    code = "kyc_document_not_found"
+    title = "No verification document"
+
+
+def _kyc_path(doc: MediaFile) -> Path:
+    ext = "pdf" if doc.content_type == PDF else "webp"
+    return root() / "private" / "kyc" / f"{doc.id}.{ext}"
+
+
+def _kyc_out(doc: MediaFile) -> KycDocumentOut:
+    return KycDocumentOut(
+        content_type=doc.content_type or WEBP,
+        uploaded_at=doc.created_at,
+        delete_after=doc.delete_after,
+    )
+
+
+def _kyc_rows(session: Session, owner_ids: Sequence[uuid.UUID]) -> Sequence[MediaFile]:
+    if not owner_ids:
+        return []
+    return session.scalars(
+        select(MediaFile).where(
+            MediaFile.purpose == MediaPurpose.KYC, MediaFile.owner_id.in_(owner_ids)
+        )
+    ).all()
+
+
+def store_kyc(
+    session: Session, owner_id: uuid.UUID, data: bytes, media_type: str
+) -> KycDocumentOut:
+    """Keep a seller's certificate, replacing any earlier one. Commits."""
+    if len(data) > MAX_BYTES:
+        raise DocumentTooLargeError()
+    kind = KYC_TYPES.get(media_type)
+    if kind is None:
+        raise NotADocumentError()
+    if kind == "PDF":
+        if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:
+            raise NotADocumentError("The file is not a PDF")
+        body, content_type, width, height = data, PDF, 0, 0
+    else:
+        try:
+            decoded = _decode(data, media_type)
+        except NotAnImageError:
+            raise NotADocumentError("The file is not the kind of image it says it is") from None
+        copy = decoded.copy()
+        if copy.width > KYC_WIDTH:
+            copy = copy.resize(
+                (KYC_WIDTH, max(1, round(copy.height * KYC_WIDTH / copy.width))),
+                Image.Resampling.LANCZOS,
+            )
+        buffer = io.BytesIO()
+        copy.save(buffer, "WEBP", quality=90, method=4)
+        body, content_type, width, height = buffer.getvalue(), WEBP, copy.width, copy.height
+    for old in _kyc_rows(session, [owner_id]):
+        _kyc_path(old).unlink(missing_ok=True)
+        session.delete(old)
+    doc = MediaFile(
+        owner_id=owner_id,
+        purpose=MediaPurpose.KYC,
+        status=MediaStatus.ATTACHED,
+        width=width,
+        height=height,
+        content_type=content_type,
+    )
+    session.add(doc)
+    session.flush()
+    path = _kyc_path(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_bytes(body)
+        session.commit()
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    session.refresh(doc)
+    return _kyc_out(doc)
+
+
+def kyc_document(session: Session, owner_id: uuid.UUID) -> KycDocumentOut | None:
+    rows = _kyc_rows(session, [owner_id])
+    return _kyc_out(rows[0]) if rows else None
+
+
+def kyc_documents(
+    session: Session, owner_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, KycDocumentOut]:
+    return {d.owner_id: _kyc_out(d) for d in _kyc_rows(session, owner_ids)}
+
+
+def kyc_file(session: Session, owner_id: uuid.UUID) -> tuple[Path, str]:
+    """The stored file and its media type, for an admin. Raises if there is none."""
+    rows = _kyc_rows(session, [owner_id])
+    if not rows or not _kyc_path(rows[0]).is_file():
+        raise KycDocumentNotFoundError()
+    return _kyc_path(rows[0]), rows[0].content_type or WEBP
+
+
+def schedule_kyc_deletion(session: Session, owner_id: uuid.UUID, decided_at: datetime) -> None:
+    """A verification decision was made: delete the document 30 days later. Does not commit."""
+    for doc in _kyc_rows(session, [owner_id]):
+        doc.delete_after = decided_at + timedelta(days=KYC_KEEP_DAYS)
+    session.flush()

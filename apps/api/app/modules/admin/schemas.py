@@ -7,6 +7,7 @@ from typing import Any, Literal, Self
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 from app.modules.checkout import service as checkout_service
+from app.modules.media.schemas import KycDocumentOut
 from app.modules.orders.schemas import IssueResponse, OrderItemResponse
 from app.modules.reviews import service as reviews_service
 
@@ -59,6 +60,9 @@ class SellerApplication(BaseModel):
     status_changed_at: datetime
     listings: int = Field(description="All the seller's listings")
     listings_shown: int = Field(description="Listings buyers can see")
+    kyc_document: KycDocumentOut | None = Field(
+        default=None, description="The PAN/VAT certificate on file, if any (N12)"
+    )
 
 
 class SellerCounts(BaseModel):

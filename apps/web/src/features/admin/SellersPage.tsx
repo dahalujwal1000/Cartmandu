@@ -197,6 +197,24 @@ function SellerRow({
           </div>
         ))}
       </dl>
+      {seller.kyc_document ? (
+        <a
+          href={`/api/v1/admin/sellers/${seller.user_id}/kyc-document`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-[0.95rem] font-semibold text-brand-700 underline"
+        >
+          {t("admin.sellers.kycOpen", {
+            name: seller.business_name,
+            kind:
+              seller.kyc_document.content_type === "application/pdf"
+                ? "PDF"
+                : t("admin.sellers.kycPhoto"),
+          })}
+        </a>
+      ) : (
+        <p className="text-[0.95rem] text-stone-600">{t("admin.sellers.kycNone")}</p>
+      )}
       {decide.isError && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
           {t(adminErrorKey(decide.error))}

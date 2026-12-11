@@ -844,7 +844,9 @@
       "categoryGone": "Choose a category from the list.",
       "notCsv": "Choose a CSV file (.csv).",
       "fileTooLarge": "The file is larger than 1 MB. Split it into smaller files.",
-      "validation": "Some values are not valid. Check the fields and try again."
+      "validation": "Some values are not valid. Check the fields and try again.",
+      "notDocument": "Choose a JPG, PNG or PDF of up to 5 MB.",
+      "documentTooLarge": "The file is larger than 5 MB."
     },
     "panel": "Seller panel",
     "tabs": {
@@ -1171,6 +1173,17 @@
         "tooHigh": "A sale price must be at least 5% below the current price.",
         "already": "This listing is already in the sale."
       }
+    },
+    "kyc": {
+      "title": "PAN or VAT certificate",
+      "intro": "Upload a photo or PDF of your PAN or VAT registration certificate so we can verify your shop. Only Cartmandu admins can see it, and it is deleted 30 days after we decide.",
+      "none": "Not uploaded yet.",
+      "onFile": "On file: {{kind}}, uploaded {{date}}.",
+      "photo": "photo",
+      "file": "Certificate file (JPG, PNG or PDF, up to 5 MB)",
+      "upload": "Upload certificate",
+      "replace": "Replace certificate",
+      "wrongFile": "Choose a JPG, PNG or PDF of up to 5 MB."
     }
   },
   "admin": {
@@ -1256,7 +1269,10 @@
       "confirmReject": "Reject seller",
       "verify": "Verify",
       "revoke": "Revoke verification",
-      "reject": "Reject"
+      "reject": "Reject",
+      "kycOpen": "Open the PAN/VAT certificate of {{name}} ({{kind}})",
+      "kycPhoto": "photo",
+      "kycNone": "No certificate uploaded yet."
     },
     "case": {
       "since": "{{status}} since {{at}}",

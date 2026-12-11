@@ -24,7 +24,8 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 MAX_BODY_BYTES = 2_000_000
 # The one exception: a photo upload (ADR 0023), up to 5 MB by its own check. Photos are binary,
 # so NUL bytes are normal there; Pillow decodes and re-encodes them before anything is stored.
-UPLOAD_PATH = "/api/v1/media"
+# A seller's PAN/VAT certificate (N12) is the other: a photo or a PDF, up to 5 MB.
+UPLOAD_PATHS = frozenset({"/api/v1/media", "/api/v1/seller/kyc-document"})
 MAX_UPLOAD_BYTES = 5_100_000
 
 SECURITY_HEADERS = {
@@ -74,7 +75,7 @@ class RequestGuard:
             await self.app(scope, receive, send)
             return
 
-        upload = scope.get("method") == "POST" and scope.get("path") == UPLOAD_PATH
+        upload = scope.get("method") == "POST" and scope.get("path") in UPLOAD_PATHS
         limit = MAX_UPLOAD_BYTES if upload else MAX_BODY_BYTES
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         declared = headers.get("content-length", "")

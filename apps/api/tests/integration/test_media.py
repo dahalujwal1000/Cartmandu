@@ -135,7 +135,9 @@ class TestUpload:
         assert upload(buyer, photo(), purpose="product").status_code == 403
         assert upload(sa, photo(), purpose="review").status_code == 403
         assert upload(buyer, photo(), purpose="review").status_code == 201
-        assert upload(sa, photo(), purpose="kyc").status_code == 422
+        # KYC documents (N12) have their own private route, never the public photo upload.
+        assert upload(sa, photo(), purpose="kyc").status_code == 403
+        assert upload(sa, photo(), purpose="banner").status_code == 422
         guest = client.post(
             f"{API}/media",
             params={"purpose": "review"},
