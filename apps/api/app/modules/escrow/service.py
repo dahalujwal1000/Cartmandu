@@ -183,6 +183,8 @@ class NewCheckout:
     orders: list[NewOrder] = field(default_factory=list)
     coupon_id: uuid.UUID | None = None
     coupon_code: str | None = None
+    gift: bool = False
+    gift_message: str | None = None  # N4: only when gift is true
 
 
 def find_checkout(session: Session, idempotency_key: str) -> Checkout | None:
@@ -241,6 +243,8 @@ def create_checkout(
             ships_from_district=spec.ships_from_district,
             earliest_date=spec.earliest_date,
             latest_date=spec.latest_date,
+            is_gift=new.gift,
+            gift_message=new.gift_message if new.gift else None,
             items=[
                 OrderItem(
                     offer_id=item.offer_id,

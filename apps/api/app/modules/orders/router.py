@@ -14,6 +14,7 @@ from app.modules.orders import service
 from app.modules.orders.schemas import (
     BuyAgainResult,
     CancelRequest,
+    GiftSlip,
     IssueRequest,
     OrderDetail,
     OrderList,
@@ -130,3 +131,12 @@ def report_problem(
 )
 def get_receipt(order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> Receipt:
     return service.receipt(session, shopper, order_id)
+
+
+@router.get(
+    "/{order_id}/gift-slip",
+    dependencies=LIMITED,
+    summary="A slip for a gift parcel: the message and the items, never a price (N4)",
+)
+def get_gift_slip(order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> GiftSlip:
+    return service.gift_slip(session, shopper, order_id)

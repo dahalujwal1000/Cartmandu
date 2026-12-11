@@ -19,7 +19,7 @@ import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
-import { PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
+import { GiftSlipPage, PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
 import { UsersPage } from "../features/admin/UsersPage";
 import { AdsPage } from "../features/admin/AdsPage";
 import { SearchMissesPage } from "../features/admin/SearchMissesPage";
@@ -80,6 +80,7 @@ export const routes: RouteObject[] = [
       { path: "/orders", element: <OrdersPage /> },
       { path: "/orders/:orderId", element: <OrderPage /> },
       { path: "/orders/:orderId/receipt", element: <ReceiptPage /> },
+      { path: "/orders/:orderId/gift-slip", element: <GiftSlipPage /> },
       {
         path: "/wishlist",
         element: (

@@ -775,6 +775,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/gift-slip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A slip for a gift parcel: the message and the items, never a price (N4) */
+    get: operations["get_gift_slip_api_v1_orders__order_id__gift_slip_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/payments/{payment_id}/confirm": {
     parameters: {
       query?: never;
@@ -2961,6 +2978,40 @@ export interface components {
       /** Next Offset */
       next_offset: number | null;
     };
+    /**
+     * GiftSlip
+     * @description What goes in a gift parcel (N4): the message and the items, never a price.
+     */
+    GiftSlip: {
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Recipient Name */
+      recipient_name: string;
+      /** Gift Message */
+      gift_message: string | null;
+      /** Items */
+      items: components["schemas"]["GiftSlipItem"][];
+    };
+    /** GiftSlipItem */
+    GiftSlipItem: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
+      /** Quantity */
+      quantity: number;
+    };
     /** GoogleConfig */
     GoogleConfig: {
       /**
@@ -3658,6 +3709,16 @@ export interface components {
        * @default 0
        */
       cash_refund_paisa: number;
+      /**
+       * Is Gift
+       * @default false
+       */
+      is_gift: boolean;
+      /**
+       * Gift Message
+       * @description Plain text, as typed (N4)
+       */
+      gift_message?: string | null;
     };
     /** OrderEventResponse */
     OrderEventResponse: {
@@ -3803,6 +3864,16 @@ export interface components {
        * @description Cash the rider collects at the door: the total less any deposit; 0 when prepaid or already collected
        */
       cod_to_collect_paisa: number;
+      /**
+       * Is Gift
+       * @default false
+       */
+      is_gift: boolean;
+      /**
+       * Gift Message
+       * @description Plain text, as typed (N4)
+       */
+      gift_message?: string | null;
     };
     /** PasswordChange */
     PasswordChange: {
@@ -3977,6 +4048,13 @@ export interface components {
       expected_total_paisa: number;
       /** Deposit Method */
       deposit_method?: ("esewa" | "khalti") | null;
+      /**
+       * Gift
+       * @default false
+       */
+      gift: boolean;
+      /** Gift Message */
+      gift_message?: string | null;
     };
     /** PlaceOrderResponse */
     PlaceOrderResponse: {
@@ -4311,6 +4389,13 @@ export interface components {
        * @description VAT-registered sellers: prices include 13% VAT, this much of the total (total x 13 / 113, rounded half up); null otherwise
        */
       vat_included_paisa: number | null;
+      /**
+       * Is Gift
+       * @default false
+       */
+      is_gift: boolean;
+      /** Gift Message */
+      gift_message?: string | null;
     };
     /** Recommendation */
     Recommendation: {
@@ -6963,6 +7048,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Receipt"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_gift_slip_api_v1_orders__order_id__gift_slip_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GiftSlip"];
         };
       };
       /** @description Validation Error */

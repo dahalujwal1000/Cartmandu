@@ -193,6 +193,7 @@ describe("placing an order", () => {
     const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/checkout"))!;
     expect(await post.json()).toEqual({
       address_id: "a1",
+      gift: false,
       payment_method: "cod",
       expected_total_paisa: 200000,
     });
@@ -577,5 +578,76 @@ describe("buy again", () => {
     renderApp("/orders/ord1");
     await screen.findByRole("heading", { level: 1, name: /CM-001001-1/ });
     expect(screen.queryByRole("button", { name: "Buy again" })).toBeNull();
+  });
+});
+
+describe("gift orders (N4)", () => {
+  const PLACED = {
+    checkout_id: "c1",
+    number: "CM-001001",
+    payment_method: "cod",
+    total_paisa: 200000,
+    orders: [],
+    payment: null,
+  };
+
+  it("sends a gift message, counts characters and says where the code goes", async () => {
+    const { requests } = signedIn({
+      "POST /api/v1/checkout/quote": () => json(quote()),
+      "POST /api/v1/checkout": () => json(PLACED, 201),
+    });
+    const { user, review } = await reachReview();
+
+    expect(within(review).queryByRole("textbox", { name: "Gift message" })).toBeNull();
+    await user.click(within(review).getByRole("checkbox", { name: "This is a gift" }));
+    const message = within(review).getByRole("textbox", { name: "Gift message" });
+    expect(message).toHaveAttribute("maxLength", "200");
+    await user.type(message, "Happy Dashain!");
+
+    expect(within(review).getByText("14 / 200")).toBeInTheDocument();
+    expect(
+      within(review).getByText(/We text the delivery code to the phone on the delivery address/),
+    ).toBeVisible();
+    expect(
+      within(review).getByText("With cash on delivery, the recipient pays Rs. 2,000 at the door."),
+    ).toBeVisible();
+
+    await user.click(within(review).getByRole("button", { name: "Place order" }));
+    await waitFor(() =>
+      expect(requests.some((r) => r.url.endsWith("/api/v1/checkout"))).toBe(true),
+    );
+    const placed = requests.find((r) => r.url.endsWith("/api/v1/checkout"))!;
+    expect(await placed.json()).toMatchObject({ gift: true, gift_message: "Happy Dashain!" });
+  });
+
+  it("sends no gift message when the box is not ticked", async () => {
+    const { requests } = signedIn({
+      "POST /api/v1/checkout/quote": () => json(quote()),
+      "POST /api/v1/checkout": () => json(PLACED, 201),
+    });
+    const { user, review } = await reachReview();
+
+    await user.click(within(review).getByRole("button", { name: "Place order" }));
+    await waitFor(() =>
+      expect(requests.some((r) => r.url.endsWith("/api/v1/checkout"))).toBe(true),
+    );
+    const body = await requests.find((r) => r.url.endsWith("/api/v1/checkout"))!.json();
+    expect(body).toMatchObject({ gift: false });
+    expect(body).not.toHaveProperty("gift_message");
+  });
+
+  it("shows the message and a gift slip link on a gift order", async () => {
+    signedIn({
+      "GET /api/v1/orders/ord1": () =>
+        json({ ...DETAIL, is_gift: true, gift_message: "<b>Love</b> from Pokhara" }),
+    });
+    renderApp("/orders/ord1");
+    await screen.findByRole("heading", { level: 1, name: /CM-001001-1/ });
+
+    expect(screen.getByText("<b>Love</b> from Pokhara")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Print gift slip" })).toHaveAttribute(
+      "href",
+      "/orders/ord1/gift-slip",
+    );
   });
 });

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import ConflictError
+from app.core.errors import ConflictError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
@@ -29,6 +29,8 @@ from app.modules.orders.schemas import (
     BuyAgainLine,
     BuyAgainMiss,
     BuyAgainResult,
+    GiftSlip,
+    GiftSlipItem,
     IssueRequest,
     IssueResponse,
     OrderDetail,
@@ -366,6 +368,8 @@ def detail(session: Session, order: Order) -> OrderDetail:
         can_cancel=can_cancel(order),
         refund=_refund(session, order),
         **_after_delivery(session, order),
+        is_gift=order.is_gift,
+        gift_message=order.gift_message,
     )
 
 
@@ -424,6 +428,37 @@ def receipt(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
         discount_paisa=order.discount_paisa,
         total_paisa=order.total_paisa,
         vat_included_paisa=vat_included(order.total_paisa) if registered else None,
+        is_gift=order.is_gift,
+        gift_message=order.gift_message,
+    )
+
+
+class NotAGiftError(NotFoundError):
+    code = "not_a_gift"
+    title = "This order is not a gift, so it has no gift slip."
+
+
+def gift_slip(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> GiftSlip:
+    """The slip a buyer prints for a gift (N4): the message and the items, never a price."""
+    order = _owned_order(session, shopper, order_id)
+    if not order.is_gift:
+        raise NotAGiftError()
+    seller = users_service.get_seller_summaries(session, [order.seller_id]).get(order.seller_id)
+    return GiftSlip(
+        number=order.number,
+        placed_at=order.created_at,
+        seller_name=seller.business_name if seller else "",
+        recipient_name=str(order.checkout.address_snapshot.get("recipient_name", "")),
+        gift_message=order.gift_message,
+        items=[
+            GiftSlipItem(
+                name_en=i.name_en,
+                name_ne=i.name_ne,
+                variant_attributes=i.variant_attributes,
+                quantity=i.quantity,
+            )
+            for i in order.items
+        ],
     )
 
 
