@@ -120,6 +120,7 @@ export type SaleOfferIn = components["schemas"]["SaleOfferIn"];
 export type SellerSaleOut = components["schemas"]["SellerSaleOut"];
 export type CategoryPage = components["schemas"]["CategoryPage"];
 export type AdminCategory = components["schemas"]["AdminCategory"];
+export type SavedCartItem = components["schemas"]["SavedItemResponse"];
 export type RiderTask = components["schemas"]["RiderTaskResponse"];
 export type FailureReason = components["schemas"]["FailedRequest"]["reason"];
 export type SellerOrder = components["schemas"]["SellerOrder"];

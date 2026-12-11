@@ -477,9 +477,21 @@
       "buyersOnly": "Only buyer accounts can shop. Sign in with a buyer account.",
       "rateLimited": "Too many changes at once. Wait a moment and try again.",
       "generic": "Something went wrong. Please try again.",
-      "network": "Cannot reach the server. Check your connection."
+      "network": "Cannot reach the server. Check your connection.",
+      "savedGone": "That saved item is no longer here."
     },
-    "freeDelivery": "Free delivery"
+    "freeDelivery": "Free delivery",
+    "tickOne": "Tick at least one item to check out.",
+    "selectAll": "Select all ({{n}})",
+    "include": "Include {{name}} in checkout",
+    "save": "Save for later",
+    "saveLabel": "Save {{name}} for later",
+    "saved": "Saved for later ({{n}})",
+    "savedLine": "{{price}} · Qty {{n}}",
+    "savedUnavailable": "Not available right now.",
+    "move": "Move to cart",
+    "moveLabel": "Move {{name}} to cart",
+    "removeSavedLabel": "Remove {{name}} from saved items"
   },
   "delivery": {
     "deliverTo": "Deliver to",

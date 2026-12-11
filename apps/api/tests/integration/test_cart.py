@@ -65,6 +65,7 @@ class TestGuestCart:
             "delivery_fee_paisa": 0,
             "total_paisa": 0,
             "can_checkout": False,
+            "saved": [],  # saved for later (N11)
         }
         assert CART_COOKIE not in client.cookies  # no cart is created just by looking
 

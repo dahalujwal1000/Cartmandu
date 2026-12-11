@@ -61,6 +61,9 @@ GUEST_ROUTES = {
     ("POST", "/api/v1/cart/items"),
     ("PATCH", "/api/v1/cart/items/{item_id}"),
     ("DELETE", "/api/v1/cart/items/{item_id}"),
+    ("POST", "/api/v1/cart/items/{item_id}/save"),  # save for later, guests too (N11)
+    ("POST", "/api/v1/cart/saved/{saved_id}/move-to-cart"),
+    ("DELETE", "/api/v1/cart/saved/{saved_id}"),
     ("POST", "/api/v1/checkout/quote"),
     ("POST", "/api/v1/checkout"),
     ("GET", "/api/v1/orders"),

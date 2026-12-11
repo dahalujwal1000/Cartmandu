@@ -738,8 +738,59 @@ export interface paths {
     delete: operations["remove_item_api_v1_cart_items__item_id__delete"];
     options?: never;
     head?: never;
-    /** Change a line's quantity */
+    /** Change a line's quantity, or tick or untick it for checkout */
     patch: operations["update_item_api_v1_cart_items__item_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/cart/items/{item_id}/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Move a line to saved for later */
+    post: operations["save_for_later_api_v1_cart_items__item_id__save_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cart/saved/{saved_id}/move-to-cart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Move a saved line back into the cart, ticked */
+    post: operations["move_to_cart_api_v1_cart_saved__saved_id__move_to_cart_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/cart/saved/{saved_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a saved line */
+    delete: operations["remove_saved_api_v1_cart_saved__saved_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/locations": {
@@ -2727,6 +2778,12 @@ export interface components {
        * @description unavailable: withdrawn; out_of_stock; exceeds_stock: lower the quantity
        */
       issue?: ("unavailable" | "out_of_stock" | "exceeds_stock") | null;
+      /**
+       * Selected
+       * @description Ticked for checkout (N11)
+       * @default true
+       */
+      selected: boolean;
     };
     /** CartResponse */
     CartResponse: {
@@ -2737,7 +2794,10 @@ export interface components {
        * @description Total quantity across all lines
        */
       item_count: number;
-      /** Subtotal Paisa */
+      /**
+       * Subtotal Paisa
+       * @description Ticked lines only, as are the fee and total
+       */
       subtotal_paisa: number;
       /** Delivery Fee Paisa */
       delivery_fee_paisa: number;
@@ -2745,9 +2805,14 @@ export interface components {
       total_paisa: number;
       /**
        * Can Checkout
-       * @description Has items and none of them has an issue
+       * @description Has ticked items and none of the ticked items has an issue
        */
       can_checkout: boolean;
+      /**
+       * Saved
+       * @description Saved for later
+       */
+      saved?: components["schemas"]["SavedItemResponse"][];
     };
     /** CartSellerGroup */
     CartSellerGroup: {
@@ -2764,11 +2829,14 @@ export interface components {
       ships_from_district: string | null;
       /** Items */
       items: components["schemas"]["CartItemResponse"][];
-      /** Subtotal Paisa */
+      /**
+       * Subtotal Paisa
+       * @description Ticked lines only
+       */
       subtotal_paisa: number;
       /**
        * Delivery Fee Paisa
-       * @description One shipment per seller: the highest delivery fee among its items, before any area surcharge (shown at checkout)
+       * @description One shipment per seller: the highest delivery fee among its ticked items, before any area surcharge (shown at checkout)
        */
       delivery_fee_paisa: number;
     };
@@ -5392,6 +5460,42 @@ export interface components {
        */
       is_default: boolean;
     };
+    /**
+     * SavedItemResponse
+     * @description A line saved for later (N11), priced live like the cart.
+     */
+    SavedItemResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
+      /** Unit Price Paisa */
+      unit_price_paisa: number;
+      /** Quantity */
+      quantity: number;
+      /**
+       * Available
+       * @description On sale and in stock right now
+       */
+      available: boolean;
+    };
     /** SearchMissOut */
     SearchMissOut: {
       /** Query */
@@ -6017,10 +6121,15 @@ export interface components {
       /** Unread */
       unread: number;
     };
-    /** UpdateItemRequest */
+    /**
+     * UpdateItemRequest
+     * @description Change a line's quantity, tick or untick it for checkout (N11), or both.
+     */
     UpdateItemRequest: {
       /** Quantity */
-      quantity: number;
+      quantity?: number | null;
+      /** Selected */
+      selected?: boolean | null;
     };
     /** UserResponse */
     UserResponse: {
@@ -7543,6 +7652,99 @@ export interface operations {
         "application/json": components["schemas"]["UpdateItemRequest"];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  save_for_later_api_v1_cart_items__item_id__save_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  move_to_cart_api_v1_cart_saved__saved_id__move_to_cart_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        saved_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CartResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_saved_api_v1_cart_saved__saved_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        saved_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {

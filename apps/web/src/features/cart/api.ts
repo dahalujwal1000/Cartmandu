@@ -76,11 +76,36 @@ export function useAddToCart() {
 }
 
 export function useUpdateCartItem() {
-  return useCartMutation((vars: { itemId: string; quantity: number }) =>
+  return useCartMutation((vars: { itemId: string; quantity?: number; selected?: boolean }) =>
     api.PATCH("/api/v1/cart/items/{item_id}", {
       params: { path: { item_id: vars.itemId } },
-      body: { quantity: vars.quantity },
+      // Only what changes: a quantity, a tick for checkout (N11), or both.
+      body: {
+        ...(vars.quantity !== undefined && { quantity: vars.quantity }),
+        ...(vars.selected !== undefined && { selected: vars.selected }),
+      },
     }),
+  );
+}
+
+/** Save for later (N11): move a line out of the cart, and back. */
+export function useSaveForLater() {
+  return useCartMutation((itemId: string) =>
+    api.POST("/api/v1/cart/items/{item_id}/save", { params: { path: { item_id: itemId } } }),
+  );
+}
+
+export function useMoveToCart() {
+  return useCartMutation((savedId: string) =>
+    api.POST("/api/v1/cart/saved/{saved_id}/move-to-cart", {
+      params: { path: { saved_id: savedId } },
+    }),
+  );
+}
+
+export function useRemoveSaved() {
+  return useCartMutation((savedId: string) =>
+    api.DELETE("/api/v1/cart/saved/{saved_id}", { params: { path: { saved_id: savedId } } }),
   );
 }
 

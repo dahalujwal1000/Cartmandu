@@ -1870,7 +1870,7 @@
         "tags": [
           "cart"
         ],
-        "summary": "Change a line's quantity",
+        "summary": "Change a line's quantity, or tick or untick it for checkout",
         "operationId": "update_item_api_v1_cart_items__item_id__patch",
         "parameters": [
           {
@@ -1932,6 +1932,135 @@
               "type": "string",
               "format": "uuid",
               "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/items/{item_id}/save": {
+      "post": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Move a line to saved for later",
+        "operationId": "save_for_later_api_v1_cart_items__item_id__save_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/saved/{saved_id}/move-to-cart": {
+      "post": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Move a saved line back into the cart, ticked",
+        "operationId": "move_to_cart_api_v1_cart_saved__saved_id__move_to_cart_post",
+        "parameters": [
+          {
+            "name": "saved_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Saved Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/saved/{saved_id}": {
+      "delete": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "Remove a saved line",
+        "operationId": "remove_saved_api_v1_cart_saved__saved_id__delete",
+        "parameters": [
+          {
+            "name": "saved_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Saved Id"
             }
           }
         ],
@@ -7611,6 +7740,12 @@
             ],
             "title": "Issue",
             "description": "unavailable: withdrawn; out_of_stock; exceeds_stock: lower the quantity"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected",
+            "description": "Ticked for checkout (N11)",
+            "default": true
           }
         },
         "type": "object",
@@ -7648,7 +7783,8 @@
           },
           "subtotal_paisa": {
             "type": "integer",
-            "title": "Subtotal Paisa"
+            "title": "Subtotal Paisa",
+            "description": "Ticked lines only, as are the fee and total"
           },
           "delivery_fee_paisa": {
             "type": "integer",
@@ -7661,7 +7797,15 @@
           "can_checkout": {
             "type": "boolean",
             "title": "Can Checkout",
-            "description": "Has items and none of them has an issue"
+            "description": "Has ticked items and none of the ticked items has an issue"
+          },
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItemResponse"
+            },
+            "type": "array",
+            "title": "Saved",
+            "description": "Saved for later"
           }
         },
         "type": "object",
@@ -7710,12 +7854,13 @@
           },
           "subtotal_paisa": {
             "type": "integer",
-            "title": "Subtotal Paisa"
+            "title": "Subtotal Paisa",
+            "description": "Ticked lines only"
           },
           "delivery_fee_paisa": {
             "type": "integer",
             "title": "Delivery Fee Paisa",
-            "description": "One shipment per seller: the highest delivery fee among its items, before any area surcharge (shown at checkout)"
+            "description": "One shipment per seller: the highest delivery fee among its ticked items, before any area surcharge (shown at checkout)"
           }
         },
         "type": "object",
@@ -14104,6 +14249,84 @@
         ],
         "title": "SaveAddressRequest"
       },
+      "SavedItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
+          "unit_price_paisa": {
+            "type": "integer",
+            "title": "Unit Price Paisa"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "On sale and in stock right now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "offer_id",
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "image",
+          "variant_attributes",
+          "unit_price_paisa",
+          "quantity",
+          "available"
+        ],
+        "title": "SavedItemResponse",
+        "description": "A line saved for later (N11), priced live like the cart."
+      },
       "SearchMissOut": {
         "properties": {
           "query": {
@@ -15618,17 +15841,33 @@
       "UpdateItemRequest": {
         "properties": {
           "quantity": {
-            "type": "integer",
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Quantity"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected"
           }
         },
         "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "UpdateItemRequest"
+        "title": "UpdateItemRequest",
+        "description": "Change a line's quantity, tick or untick it for checkout (N11), or both."
       },
       "UserResponse": {
         "properties": {
