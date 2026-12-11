@@ -65,7 +65,7 @@ def upload(
     user: Annotated[User, Depends(get_current_user)],
     session: DbSession,
 ) -> MediaOut:
-    if user.role != ROLES[purpose]:
+    if ROLES.get(purpose) != user.role:  # KYC documents have their own route (N12)
         raise WrongRoleError()
     data, media_type = body
     return service.store(session, user.id, purpose, data, media_type)

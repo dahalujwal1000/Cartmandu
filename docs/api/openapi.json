@@ -3933,6 +3933,78 @@
         }
       }
     },
+    "/api/v1/seller/kyc-document": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Whether my verification document is on file (never the file itself)",
+        "operationId": "my_kyc_document_api_v1_seller_kyc_document_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/KycDocumentOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response My Kyc Document Api V1 Seller Kyc Document Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Upload my PAN or VAT certificate for verification (replaces any earlier one)",
+        "description": "The body is the file itself: `image/jpeg`, `image/png` or `application/pdf`, at most 5 MB. Only admins can open it, on the verification screen; it is deleted 30 days after their decision.",
+        "operationId": "upload_kyc_document_api_v1_seller_kyc_document_post",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KycDocumentOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shops/{slug}": {
       "get": {
         "tags": [
@@ -4705,6 +4777,46 @@
                   "$ref": "#/components/schemas/SellerDecisionResult"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sellers/{seller_id}/kyc-document": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Open a seller's PAN/VAT certificate (admins only, N12)",
+        "operationId": "kyc_document_api_v1_admin_sellers__seller_id__kyc_document_get",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {},
+              "application/pdf": {}
             }
           },
           "422": {
@@ -10072,6 +10184,40 @@
         ],
         "title": "IssueResponse"
       },
+      "KycDocumentOut": {
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "description": "image/webp or application/pdf"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          },
+          "delete_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delete After",
+            "description": "Deleted then: 30 days after the verification decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content_type",
+          "uploaded_at"
+        ],
+        "title": "KycDocumentOut",
+        "description": "A seller's PAN/VAT certificate (N12). Never a URL: only admins can open the file."
+      },
       "ListingCounts": {
         "properties": {
           "all": {
@@ -10297,7 +10443,8 @@
         "type": "string",
         "enum": [
           "product",
-          "review"
+          "review",
+          "kyc"
         ],
         "title": "MediaPurpose"
       },
@@ -14431,6 +14578,17 @@
             "type": "integer",
             "title": "Listings Shown",
             "description": "Listings buyers can see"
+          },
+          "kyc_document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KycDocumentOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The PAN/VAT certificate on file, if any (N12)"
           }
         },
         "type": "object",

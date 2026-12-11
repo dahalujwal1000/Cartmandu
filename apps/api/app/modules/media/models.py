@@ -7,7 +7,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, SmallInteger, func, text
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, SmallInteger, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, UUIDPrimaryKeyMixin
@@ -16,6 +16,7 @@ from app.core.db import Base, UUIDPrimaryKeyMixin
 class MediaPurpose(enum.StrEnum):
     PRODUCT = "product"  # a seller's listing photo
     REVIEW = "review"  # a buyer's review photo
+    KYC = "kyc"  # a seller's PAN/VAT certificate (N12): private, admins only
 
 
 class MediaStatus(enum.StrEnum):
@@ -47,3 +48,7 @@ class MediaFile(UUIDPrimaryKeyMixin, Base):
     width: Mapped[int] = mapped_column(SmallInteger)  # of the largest stored copy
     height: Mapped[int] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # KYC documents only (N12): what is stored (image/webp or application/pdf), and when the
+    # sweep deletes it (30 days after the admin's decision).
+    content_type: Mapped[str | None] = mapped_column(String(40))
+    delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

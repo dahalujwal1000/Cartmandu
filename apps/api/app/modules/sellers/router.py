@@ -10,6 +10,8 @@ from app.core.deps import DbSession
 from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.media import service as media_service
+from app.modules.media.schemas import KycDocumentOut
 from app.modules.questions import service as questions_service
 from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
@@ -248,3 +250,59 @@ def list_questions(
 )
 def packing_slip(order_id: uuid.UUID, seller: Seller, session: DbSession) -> PackingSlip:
     return service.packing_slip(session, seller.id, order_id)
+
+
+# --- PAN/VAT certificate for verification (Nepal roadmap N12) ----------------------------------
+
+kyc_limiter = RateLimiter("seller-kyc", limit=10, window_seconds=60)
+
+
+async def kyc_body(request: Request) -> tuple[bytes, str]:
+    """The raw document, at most 5 MB (checked before and while reading)."""
+    media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media_type not in media_service.KYC_TYPES:
+        raise media_service.NotADocumentError()
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > media_service.MAX_BYTES:
+        raise media_service.DocumentTooLargeError()
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > media_service.MAX_BYTES:
+            raise media_service.DocumentTooLargeError()
+    return bytes(data), media_type
+
+
+@router.post(
+    "/kyc-document",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_per_user(kyc_limiter))],
+    summary="Upload my PAN or VAT certificate for verification (replaces any earlier one)",
+    description="The body is the file itself: `image/jpeg`, `image/png` or `application/pdf`, at "
+    "most 5 MB. Only admins can open it, on the verification screen; it is deleted 30 days after "
+    "their decision.",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                t: {"schema": {"type": "string", "format": "binary"}}
+                for t in media_service.KYC_TYPES
+            },
+        }
+    },
+)
+def upload_kyc_document(
+    seller: Seller,
+    body: Annotated[tuple[bytes, str], Depends(kyc_body)],
+    session: DbSession,
+) -> KycDocumentOut:
+    data, media_type = body
+    return media_service.store_kyc(session, seller.id, data, media_type)
+
+
+@router.get(
+    "/kyc-document",
+    summary="Whether my verification document is on file (never the file itself)",
+)
+def my_kyc_document(seller: Seller, session: DbSession) -> KycDocumentOut | None:
+    return media_service.kyc_document(session, seller.id)

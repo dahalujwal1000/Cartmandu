@@ -5,6 +5,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Request, status
+from fastapi.responses import FileResponse
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
@@ -39,6 +40,7 @@ from app.modules.admin.schemas import (
 from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverRequest, HandoverResponse, RiderCashRow
+from app.modules.media import service as media_service
 from app.modules.questions.schemas import HideIn
 from app.modules.users.service import SellerVerificationStatus, User, UserRole
 
@@ -85,6 +87,27 @@ def decide_seller(
         body.decision,
         reason=body.reason,
         request_id=request.state.request_id,
+    )
+
+
+@router.get(
+    "/sellers/{seller_id}/kyc-document",
+    dependencies=LIMITED,
+    summary="Open a seller's PAN/VAT certificate (admins only, N12)",
+    response_class=FileResponse,
+    responses={200: {"content": {"image/webp": {}, "application/pdf": {}}}},
+)
+def kyc_document(seller_id: uuid.UUID, _: Admin, session: DbSession) -> FileResponse:
+    path, media_type = media_service.kyc_file(session, seller_id)
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={
+            "Cache-Control": "no-store",
+            # A PDF may carry scripts or links: open it with nothing able to run.
+            "Content-Security-Policy": "default-src 'none'; sandbox; frame-ancestors 'none'",
+            "Content-Disposition": f'inline; filename="kyc-{seller_id}.{path.suffix[1:]}"',
+        },
     )
 
 

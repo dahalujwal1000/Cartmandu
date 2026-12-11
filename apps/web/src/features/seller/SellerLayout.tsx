@@ -4,6 +4,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { useSellerDashboard } from "./api";
+import { KycCard } from "./KycCard";
 
 const TABS = [
   { to: "/seller", label: "seller.tabs.overview", end: true },
@@ -55,9 +56,12 @@ export function SellerLayout() {
         </ul>
       </nav>
       {status && status !== "verified" && (
-        <p className="rounded-xl bg-brand-50 px-4 py-3 text-pretty text-brand-900 print:hidden">
-          {t(`seller.verification.${status}`)}
-        </p>
+        <>
+          <p className="rounded-xl bg-brand-50 px-4 py-3 text-pretty text-brand-900 print:hidden">
+            {t(`seller.verification.${status}`)}
+          </p>
+          <KycCard />
+        </>
       )}
       <Outlet />
     </div>

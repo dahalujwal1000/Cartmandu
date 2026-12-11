@@ -1445,6 +1445,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/kyc-document": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether my verification document is on file (never the file itself) */
+    get: operations["my_kyc_document_api_v1_seller_kyc_document_get"];
+    put?: never;
+    /**
+     * Upload my PAN or VAT certificate for verification (replaces any earlier one)
+     * @description The body is the file itself: `image/jpeg`, `image/png` or `application/pdf`, at most 5 MB. Only admins can open it, on the verification screen; it is deleted 30 days after their decision.
+     */
+    post: operations["upload_kyc_document_api_v1_seller_kyc_document_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/shops/{slug}": {
     parameters: {
       query?: never;
@@ -1714,6 +1735,23 @@ export interface paths {
     put?: never;
     /** Verify or reject a seller (rejecting hides their listings) */
     post: operations["decide_seller_api_v1_admin_sellers__seller_id__verification_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sellers/{seller_id}/kyc-document": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Open a seller's PAN/VAT certificate (admins only, N12) */
+    get: operations["kyc_document_api_v1_admin_sellers__seller_id__kyc_document_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3711,6 +3749,27 @@ export interface components {
        */
       created_at: string;
     };
+    /**
+     * KycDocumentOut
+     * @description A seller's PAN/VAT certificate (N12). Never a URL: only admins can open the file.
+     */
+    KycDocumentOut: {
+      /**
+       * Content Type
+       * @description image/webp or application/pdf
+       */
+      content_type: string;
+      /**
+       * Uploaded At
+       * Format: date-time
+       */
+      uploaded_at: string;
+      /**
+       * Delete After
+       * @description Deleted then: 30 days after the verification decision
+       */
+      delete_after?: string | null;
+    };
     /** ListingCounts */
     ListingCounts: {
       /** All */
@@ -3814,7 +3873,7 @@ export interface components {
      * MediaPurpose
      * @enum {string}
      */
-    MediaPurpose: "product" | "review";
+    MediaPurpose: "product" | "review" | "kyc";
     /** ModelMetrics */
     ModelMetrics: {
       /** Name */
@@ -5552,6 +5611,8 @@ export interface components {
        * @description Listings buyers can see
        */
       listings_shown: number;
+      /** @description The PAN/VAT certificate on file, if any (N12) */
+      kyc_document?: components["schemas"]["KycDocumentOut"] | null;
     };
     /** SellerCounts */
     SellerCounts: {
@@ -9027,6 +9088,52 @@ export interface operations {
       };
     };
   };
+  my_kyc_document_api_v1_seller_kyc_document_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KycDocumentOut"] | null;
+        };
+      };
+    };
+  };
+  upload_kyc_document_api_v1_seller_kyc_document_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "application/pdf": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KycDocumentOut"];
+        };
+      };
+    };
+  };
   get_shop_api_v1_shops__slug__get: {
     parameters: {
       query?: never;
@@ -9558,6 +9665,38 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerDecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  kyc_document_api_v1_admin_sellers__seller_id__kyc_document_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        seller_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": unknown;
+          "application/pdf": unknown;
         };
       };
       /** @description Validation Error */
