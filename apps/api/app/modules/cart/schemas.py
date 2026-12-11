@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.modules.catalog.schemas import ImageResponse
 
@@ -14,7 +14,16 @@ class AddItemRequest(BaseModel):
 
 
 class UpdateItemRequest(BaseModel):
-    quantity: int = Field(ge=1, le=MAX_QUANTITY)
+    """Change a line's quantity, tick or untick it for checkout (N11), or both."""
+
+    quantity: int | None = Field(default=None, ge=1, le=MAX_QUANTITY)
+    selected: bool | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "UpdateItemRequest":
+        if self.quantity is None and self.selected is None:
+            raise ValueError("give a quantity, selected, or both")
+        return self
 
 
 CartIssue = Literal["unavailable", "out_of_stock", "exceeds_stock"]
@@ -39,6 +48,22 @@ class CartItemResponse(BaseModel):
         default=None,
         description="unavailable: withdrawn; out_of_stock; exceeds_stock: lower the quantity",
     )
+    selected: bool = Field(default=True, description="Ticked for checkout (N11)")
+
+
+class SavedItemResponse(BaseModel):
+    """A line saved for later (N11), priced live like the cart."""
+
+    id: uuid.UUID
+    offer_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    image: ImageResponse | None
+    variant_attributes: dict[str, str]
+    unit_price_paisa: int
+    quantity: int
+    available: bool = Field(description="On sale and in stock right now")
 
 
 class CartSellerGroup(BaseModel):
@@ -47,9 +72,9 @@ class CartSellerGroup(BaseModel):
     seller_verified: bool
     ships_from_district: str | None
     items: list[CartItemResponse]
-    subtotal_paisa: int
+    subtotal_paisa: int = Field(description="Ticked lines only")
     delivery_fee_paisa: int = Field(
-        description="One shipment per seller: the highest delivery fee among its items, "
+        description="One shipment per seller: the highest delivery fee among its ticked items, "
         "before any area surcharge (shown at checkout)"
     )
 
@@ -57,7 +82,10 @@ class CartSellerGroup(BaseModel):
 class CartResponse(BaseModel):
     groups: list[CartSellerGroup]
     item_count: int = Field(description="Total quantity across all lines")
-    subtotal_paisa: int
+    subtotal_paisa: int = Field(description="Ticked lines only, as are the fee and total")
     delivery_fee_paisa: int
     total_paisa: int
-    can_checkout: bool = Field(description="Has items and none of them has an issue")
+    can_checkout: bool = Field(
+        description="Has ticked items and none of the ticked items has an issue"
+    )
+    saved: list[SavedItemResponse] = Field(default_factory=list, description="Saved for later")

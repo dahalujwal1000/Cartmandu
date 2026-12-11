@@ -14,13 +14,14 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.cart import repository
-from app.modules.cart.models import Cart, CartItem
+from app.modules.cart.models import Cart, CartItem, SavedItem
 from app.modules.cart.schemas import (
     MAX_QUANTITY,
     CartIssue,
     CartItemResponse,
     CartResponse,
     CartSellerGroup,
+    SavedItemResponse,
 )
 from app.modules.catalog import service as catalog_service
 from app.modules.users import service as users_service
@@ -131,6 +132,11 @@ def view(session: Session, shopper: Shopper) -> CartResponse:
     return _build(session, _find(session, shopper))
 
 
+def checkout_view(session: Session, shopper: Shopper) -> CartResponse:
+    """The ticked lines only (N11): what checkout quotes and orders."""
+    return _build(session, _find(session, shopper), only_selected=True)
+
+
 def add_item(
     session: Session, shopper: Shopper, offer_id: uuid.UUID, quantity: int
 ) -> tuple[CartResponse, str | None]:
@@ -151,12 +157,20 @@ def add_item(
 
 
 def update_item(
-    session: Session, shopper: Shopper, item_id: uuid.UUID, quantity: int
+    session: Session,
+    shopper: Shopper,
+    item_id: uuid.UUID,
+    quantity: int | None = None,
+    *,
+    selected: bool | None = None,
 ) -> CartResponse:
     cart = _find(session, shopper)
     item = _item(cart, item_id)
-    _check_quantity(quantity, _offer(session, item.offer_id))
-    item.quantity = quantity
+    if quantity is not None:
+        _check_quantity(quantity, _offer(session, item.offer_id))
+        item.quantity = quantity
+    if selected is not None:
+        item.selected = selected
     session.commit()
     return _build(session, cart)
 
@@ -171,11 +185,70 @@ def remove_item(session: Session, shopper: Shopper, item_id: uuid.UUID) -> CartR
 
 
 def clear(session: Session, shopper: Shopper) -> None:
-    """Empty the cart after an order is placed. Does not commit (part of placing the order)."""
+    """Remove the ticked lines after an order is placed; unticked lines stay (N11). Does not
+    commit (part of placing the order)."""
     cart = _find(session, shopper)
     if cart is not None:
-        cart.items.clear()
+        for item in [i for i in cart.items if i.selected]:
+            cart.items.remove(item)
         session.flush()
+
+
+class SavedItemNotFoundError(NotFoundError):
+    code = "saved_item_not_found"
+    title = "That saved item is no longer here"
+
+
+def _saved(cart: Cart | None, saved_id: uuid.UUID) -> SavedItem:
+    found = next((s for s in cart.saved if s.id == saved_id), None) if cart else None
+    if found is None:
+        raise SavedItemNotFoundError()
+    return found
+
+
+def save_for_later(session: Session, shopper: Shopper, item_id: uuid.UUID) -> CartResponse:
+    """Move a cart line to the saved list, keeping its quantity (added to any saved line)."""
+    cart = _find(session, shopper)
+    item = _item(cart, item_id)
+    assert cart is not None  # noqa: S101 - _item raised otherwise
+    existing = next((s for s in cart.saved if s.offer_id == item.offer_id), None)
+    if existing is not None:
+        existing.quantity = min(existing.quantity + item.quantity, MAX_QUANTITY)
+    else:
+        if len(cart.saved) >= MAX_LINES:
+            raise CartFullError()
+        cart.saved.append(SavedItem(offer_id=item.offer_id, quantity=item.quantity))
+    cart.items.remove(item)
+    session.commit()
+    return _build(session, cart)
+
+
+def move_to_cart(session: Session, shopper: Shopper, saved_id: uuid.UUID) -> CartResponse:
+    """Move a saved line back into the cart, ticked, with its quantity. A quantity above the
+    stock left shows as an issue on the line rather than being refused."""
+    cart = _find(session, shopper)
+    saved = _saved(cart, saved_id)
+    assert cart is not None  # noqa: S101 - _saved raised otherwise
+    existing = next((i for i in cart.items if i.offer_id == saved.offer_id), None)
+    if existing is not None:
+        existing.quantity = min(existing.quantity + saved.quantity, MAX_QUANTITY)
+        existing.selected = True
+    else:
+        if len(cart.items) >= MAX_LINES:
+            raise CartFullError()
+        cart.items.append(CartItem(offer_id=saved.offer_id, quantity=saved.quantity))
+    cart.saved.remove(saved)
+    session.commit()
+    return _build(session, cart)
+
+
+def remove_saved(session: Session, shopper: Shopper, saved_id: uuid.UUID) -> CartResponse:
+    cart = _find(session, shopper)
+    saved = _saved(cart, saved_id)
+    assert cart is not None  # noqa: S101 - _saved raised otherwise
+    cart.saved.remove(saved)
+    session.commit()
+    return _build(session, cart)
 
 
 def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> None:
@@ -199,7 +272,19 @@ def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> 
         if existing is not None:
             existing.quantity = quantity
         elif len(cart.items) < MAX_LINES:
-            cart.items.append(CartItem(offer_id=guest_item.offer_id, quantity=quantity))
+            cart.items.append(
+                CartItem(
+                    offer_id=guest_item.offer_id, quantity=quantity, selected=guest_item.selected
+                )
+            )
+    # Saved-for-later lines come along too (N11), unless the account already has the offer.
+    have = {i.offer_id for i in cart.items} | {s.offer_id for s in cart.saved}
+    for guest_saved in guest.saved:
+        if guest_saved.offer_id not in have and len(cart.saved) < MAX_LINES:
+            cart.saved.append(
+                SavedItem(offer_id=guest_saved.offer_id, quantity=guest_saved.quantity)
+            )
+            have.add(guest_saved.offer_id)
     repository.delete(session, guest)
     session.commit()
 
@@ -214,9 +299,14 @@ def _issue(info: catalog_service.OfferInfo | None, quantity: int) -> CartIssue |
     return None
 
 
-def _build(session: Session, cart: Cart | None) -> CartResponse:
-    items = list(cart.items) if cart else []
-    infos = catalog_service.get_offer_infos(session, [i.offer_id for i in items])
+def _build(session: Session, cart: Cart | None, *, only_selected: bool = False) -> CartResponse:
+    """The cart priced live. Totals count ticked lines only; with only_selected, unticked lines
+    are left out entirely (checkout's view)."""
+    items = [i for i in cart.items if i.selected or not only_selected] if cart else []
+    saved = list(cart.saved) if cart and not only_selected else []
+    infos = catalog_service.get_offer_infos(
+        session, [i.offer_id for i in items] + [s.offer_id for s in saved]
+    )
     sellers = users_service.get_seller_summaries(
         session, list({info.seller_id for info in infos.values()})
     )
@@ -249,6 +339,7 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
                 delivery_days_min=info.delivery_days_min,
                 delivery_days_max=info.delivery_days_max,
                 issue=issue,
+                selected=item.selected,
             )
         )
 
@@ -258,7 +349,7 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
         fees = [
             infos[i.offer_id].delivery_fee_paisa
             for i in group_items
-            if i.issue not in ("unavailable", "out_of_stock")
+            if i.selected and i.issue not in ("unavailable", "out_of_stock")
         ]
         groups.append(
             CartSellerGroup(
@@ -267,7 +358,7 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
                 seller_verified=seller.verified if seller else False,
                 ships_from_district=seller.ships_from_district if seller else None,
                 items=group_items,
-                subtotal_paisa=sum(i.line_total_paisa for i in group_items),
+                subtotal_paisa=sum(i.line_total_paisa for i in group_items if i.selected),
                 delivery_fee_paisa=max(fees, default=0),
             )
         )
@@ -275,11 +366,32 @@ def _build(session: Session, cart: Cart | None) -> CartResponse:
     subtotal = sum(g.subtotal_paisa for g in groups)
     delivery = sum(g.delivery_fee_paisa for g in groups)
     all_items = [i for g in groups for i in g.items]
+    ticked = [i for i in all_items if i.selected]
+    saved_lines = []
+    for s in saved:
+        info = infos.get(s.offer_id)
+        if info is None:
+            continue
+        saved_lines.append(
+            SavedItemResponse(
+                id=s.id,
+                offer_id=s.offer_id,
+                product_slug=info.product_slug,
+                name_en=info.name_en,
+                name_ne=info.name_ne,
+                image=info.image,
+                variant_attributes=info.variant_attributes,
+                unit_price_paisa=info.unit_price(s.quantity),
+                quantity=s.quantity,
+                available=_issue(info, 1) is None,
+            )
+        )
     return CartResponse(
         groups=groups,
         item_count=sum(i.quantity for i in all_items),
         subtotal_paisa=subtotal,
         delivery_fee_paisa=delivery,
         total_paisa=subtotal + delivery,
-        can_checkout=bool(all_items) and all(i.issue is None for i in all_items),
+        can_checkout=bool(ticked) and all(i.issue is None for i in ticked),
+        saved=saved_lines,
     )

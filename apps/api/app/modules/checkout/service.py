@@ -262,7 +262,7 @@ def _quote(
     """The quote, the coupon row to record (if it applies) and, when cash on delivery is
     possible, the COD risk that sets its payment step."""
     address = _resolve_address(session, shopper, request)
-    cart = cart_service.view(session, shopper)
+    cart = cart_service.checkout_view(session, shopper)  # ticked lines only (N11)
     if not cart.can_checkout:
         raise CartNotReadyError()
 
