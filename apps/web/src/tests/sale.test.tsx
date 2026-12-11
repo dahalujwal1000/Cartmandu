@@ -276,7 +276,7 @@ describe("admin sales", () => {
     const row = within(table).getAllByRole("row")[1]!;
     expect(row).toHaveTextContent("Dashain Sale");
     expect(row).toHaveTextContent("Running");
-    await user.click(within(row).getByRole("button", { name: "End Dashain Sale now" }));
+    await user.click(within(row).getByRole("button", { name: "End now: Dashain Sale" }));
     expect(requests.some((r) => r.method === "POST")).toBe(false);
     await user.click(within(row).getByRole("button", { name: "Yes, end it" }));
 
