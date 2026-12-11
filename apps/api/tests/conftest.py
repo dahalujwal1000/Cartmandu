@@ -23,6 +23,16 @@ def _reset_rate_limits() -> Iterator[None]:
     reset_all_limiters()
 
 
+@pytest.fixture(autouse=True)
+def _reset_search_synonyms() -> Iterator[None]:
+    """Admin synonyms are cached per process (N3); each test's database is rolled back."""
+    from app.modules.search.service import clear_synonym_cache
+
+    clear_synonym_cache()
+    yield
+    clear_synonym_cache()
+
+
 @pytest.fixture
 def app() -> FastAPI:
     from app.main import create_app

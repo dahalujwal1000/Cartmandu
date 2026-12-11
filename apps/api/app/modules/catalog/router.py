@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 from app.core.deps import DbSession
 from app.modules.catalog import service
 from app.modules.catalog.schemas import CategoryResponse, ProductDetail, ProductPage, ProductSort
+from app.modules.search import service as search_service
 
 router = APIRouter(tags=["catalogue"])
 
@@ -39,7 +40,7 @@ def list_products(
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
 ) -> ProductPage:
-    return service.list_products(
+    page = service.list_products(
         session,
         q=q,
         category=category,
@@ -52,6 +53,10 @@ def list_products(
         cursor=cursor,
         limit=limit,
     )
+    unfiltered = not (category or min_price or max_price or min_rating or brand or seller)
+    if q and not page.items and cursor is None and unfiltered:
+        search_service.record_miss(session, q)  # N3: what shoppers look for and cannot find
+    return page
 
 
 @router.get(

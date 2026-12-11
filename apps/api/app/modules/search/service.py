@@ -1,6 +1,8 @@
 """Search rules: query normalisation and Devanagari / Romanized / English expansion.
 
-Pure functions, no database access. The catalogue service applies the expanded terms to
+Query parsing is pure. Since N3 this module also stores searches that found nothing and the
+synonyms admins add for them; `admin_synonyms` hands those to `parse_query`. The catalogue
+service applies the expanded terms to
 products (`catalog.service.list_products` and `catalog.service.suggest`), so this module never
 imports the catalogue and there is no import cycle.
 
@@ -9,8 +11,19 @@ The synonym table mirrors the product-type vocabulary in `scripts/generate_catal
 """
 
 import re
+import time
 import unicodedata
+import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import ConflictError, NotFoundError
+from app.modules.search.models import SearchMiss, SearchSynonym
 
 MAX_QUERY_LENGTH = 80
 MAX_TOKENS = 5
@@ -126,17 +139,20 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()[:MAX_QUERY_LENGTH]
 
 
-def _synonyms(token: str) -> frozenset[str]:
+def _synonyms(token: str, extra: Mapping[str, frozenset[str]]) -> frozenset[str]:
     candidates = {token}
     if len(token) > 3 and token.endswith("s"):
         candidates.add(token[:-1])  # "shoes" -> "shoe", "phones" -> "phone"
     found: set[str] = set(candidates)
     for candidate in candidates:
         found |= _INDEX.get(candidate, frozenset())
+        found |= extra.get(candidate, frozenset())
     return frozenset(found)
 
 
-def parse_query(text: str | None) -> SearchQuery:
+def parse_query(text: str | None, extra: Mapping[str, frozenset[str]] | None = None) -> SearchQuery:
+    """`extra`: admin synonyms (term -> what it also means), from `admin_synonyms`."""
+    extra = extra or {}
     clean = normalize(text or "")
     if not clean:
         return SearchQuery(text="", tokens=(), expansions=())
@@ -148,14 +164,101 @@ def parse_query(text: str | None) -> SearchQuery:
     for phrase in sorted((w for w in _INDEX if " " in w), key=len, reverse=True):
         if re.search(rf"(?<!\S){re.escape(phrase)}(?!\S)", rest):
             tokens.append(phrase)
-            expansions.append(tuple(sorted(_synonyms(phrase))))
+            expansions.append(tuple(sorted(_synonyms(phrase, extra))))
             rest = re.sub(rf"(?<!\S){re.escape(phrase)}(?!\S)", " ", rest)
     for token in rest.split():
         if token not in tokens:
             tokens.append(token)
-            expansions.append(tuple(sorted(_synonyms(token))))
+            expansions.append(tuple(sorted(_synonyms(token, extra))))
     return SearchQuery(
         text=clean,
         tokens=tuple(tokens[:MAX_TOKENS]),
         expansions=tuple(expansions[:MAX_TOKENS]),
     )
+
+
+# --- Misses and admin synonyms (Nepal roadmap N3) ----------------------------------------------
+
+MAX_PHONE_DIGITS = 6  # 7 or more digits may be a phone number: never stored
+SYNONYM_CACHE_SECONDS = 60
+_synonym_cache: tuple[float, dict[str, frozenset[str]]] | None = None
+
+
+class SynonymExistsError(ConflictError):
+    code = "synonym_exists"
+    title = "That word already has synonyms. Remove it first to change them."
+
+
+class SynonymNotFoundError(NotFoundError):
+    code = "synonym_not_found"
+    title = "That synonym does not exist."
+
+
+def record_miss(session: Session, text: str | None) -> None:
+    """Count a search that found nothing. Possible phone numbers are dropped."""
+    query = normalize(text or "")
+    if not query or sum(ch.isdigit() for ch in query) > MAX_PHONE_DIGITS:
+        return
+    stmt = insert(SearchMiss).values(query=query, count=1)
+    session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[SearchMiss.query],
+            set_={"count": SearchMiss.count + 1, "last_seen": func.now()},
+        )
+    )
+    session.commit()
+
+
+def top_misses(session: Session, limit: int = 50) -> list[SearchMiss]:
+    return list(
+        session.scalars(
+            select(SearchMiss)
+            .order_by(SearchMiss.count.desc(), SearchMiss.last_seen.desc())
+            .limit(limit)
+        )
+    )
+
+
+def list_synonyms(session: Session) -> list[SearchSynonym]:
+    return list(session.scalars(select(SearchSynonym).order_by(SearchSynonym.term)))
+
+
+def admin_synonyms(session: Session) -> dict[str, frozenset[str]]:
+    """Admin synonyms as term -> expansions, cached for a minute (cleared on every change)."""
+    global _synonym_cache
+    now = time.monotonic()
+    if _synonym_cache is None or now - _synonym_cache[0] > SYNONYM_CACHE_SECONDS:
+        rows = session.execute(select(SearchSynonym.term, SearchSynonym.expands_to)).all()
+        _synonym_cache = (now, {t: frozenset([t, *e]) for t, e in rows})
+    return _synonym_cache[1]
+
+
+def clear_synonym_cache() -> None:
+    """Call after a synonym change is committed, so the next search sees it."""
+    global _synonym_cache
+    _synonym_cache = None
+
+
+def add_synonym(
+    session: Session, term: str, expands_to: list[str], created_by: uuid.UUID | None
+) -> SearchSynonym:
+    clean = normalize(term)
+    words = sorted({w for w in (normalize(e) for e in expands_to) if w and w != clean})
+    row = SearchSynonym(term=clean, expands_to=words, created_by=created_by)
+    session.add(row)
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        raise SynonymExistsError() from exc
+    return row
+
+
+def remove_synonym(session: Session, synonym_id: uuid.UUID) -> str:
+    """Delete a synonym; returns its term for the audit log."""
+    row = session.get(SearchSynonym, synonym_id)
+    if row is None:
+        raise SynonymNotFoundError()
+    term = row.term
+    session.execute(delete(SearchSynonym).where(SearchSynonym.id == synonym_id))
+    return term
