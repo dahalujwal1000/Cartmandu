@@ -150,7 +150,11 @@ describe("guest checkout", () => {
       },
     });
     expect(within(review).getByText("Shipment 1 · Patan Mart")).toBeInTheDocument();
-    expect(within(review).getByText("Arrives Wed 9 Dec to Thu 10 Dec")).toBeInTheDocument();
+    expect(
+      within(review).getByText(
+        "Arrives Wed 9 Dec (23 Mangsir 2083 BS) to Thu 10 Dec (24 Mangsir 2083 BS)",
+      ),
+    ).toBeInTheDocument();
     expect(within(review).getByText("Add a nearby landmark.")).toBeInTheDocument();
     expect(within(review).getByText("Rs. 2,150")).toBeInTheDocument();
     expect(within(review).getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();

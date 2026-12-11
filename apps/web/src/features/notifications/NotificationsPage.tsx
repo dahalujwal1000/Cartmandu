@@ -86,7 +86,7 @@ function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) =>
     price: item.price_paisa != null ? formatNpr(item.price_paisa, i18n.language) : "",
     defaultValue: t("notifications.fallback", { number: item.order_number ?? "" }),
   });
-  const time = formatDateTime(item.created_at, i18n.language);
+  const time = formatDateTime(item.created_at, i18n.language, { bs: true });
 
   const body = (
     <>

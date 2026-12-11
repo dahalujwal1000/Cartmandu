@@ -263,7 +263,11 @@ describe("orders", () => {
       "aria-current",
       "step",
     );
-    expect(within(progress).getByText("Expected Tue 8 Dec to Wed 9 Dec")).toBeInTheDocument();
+    expect(
+      within(progress).getByText(
+        "Expected Tue 8 Dec (22 Mangsir 2083 BS) to Wed 9 Dec (23 Mangsir 2083 BS)",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
       "href",
       "/products/kettle",
