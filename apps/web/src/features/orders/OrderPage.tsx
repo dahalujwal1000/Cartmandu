@@ -88,7 +88,7 @@ function OrderView({ order }: { order: OrderDetail }) {
           <OrderStatusBadge status={order.status} />
         </div>
         <p className="text-sm text-stone-600">
-          {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang) })} ·{" "}
+          {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
       </div>
@@ -133,10 +133,12 @@ function OrderView({ order }: { order: OrderDetail }) {
                 {order.status !== "COMPLETED" && (
                   <p className="font-medium text-stone-800">
                     {order.earliest_date === order.latest_date
-                      ? t("orders.expectedOn", { date: formatDay(order.earliest_date, lang) })
+                      ? t("orders.expectedOn", {
+                          date: formatDay(order.earliest_date, lang, { bs: true }),
+                        })
                       : t("orders.expected", {
-                          from: formatDay(order.earliest_date, lang),
-                          to: formatDay(order.latest_date, lang),
+                          from: formatDay(order.earliest_date, lang, { bs: true }),
+                          to: formatDay(order.latest_date, lang, { bs: true }),
                         })}
                   </p>
                 )}

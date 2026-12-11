@@ -120,7 +120,7 @@ export function ReceiptPage() {
         <dl className="text-right text-sm">
           <dt className="text-stone-500">{t("docs.orderNumber")}</dt>
           <dd className="money text-lg font-semibold">{r.number}</dd>
-          <dd className="text-stone-600">{formatDateTime(r.placed_at, lang)}</dd>
+          <dd className="text-stone-600">{formatDateTime(r.placed_at, lang, { bs: true })}</dd>
         </dl>
       </header>
       <div className="grid gap-4 text-sm sm:grid-cols-2">

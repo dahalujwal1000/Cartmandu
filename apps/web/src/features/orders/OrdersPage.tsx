@@ -126,7 +126,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
           )}
         </p>
         <p className="text-xs text-stone-500">
-          {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang) })} ·{" "}
+          {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
       </div>

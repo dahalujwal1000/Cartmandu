@@ -37,7 +37,9 @@ export function AfterDelivery({ order }: { order: OrderDetail }) {
       ))}
       {order.return_until && (order.can_return || order.can_report) && (
         <p className="text-sm text-stone-700">
-          {t("orders.after.until", { date: formatDateTime(order.return_until, i18n.language) })}
+          {t("orders.after.until", {
+            date: formatDateTime(order.return_until, i18n.language, { bs: true }),
+          })}
         </p>
       )}
       {open ? (

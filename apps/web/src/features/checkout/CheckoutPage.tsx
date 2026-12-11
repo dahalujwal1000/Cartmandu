@@ -486,10 +486,12 @@ function Review({
               </span>
               <span className="text-sm font-medium text-juniper-700">
                 {shipment.earliest_date === shipment.latest_date
-                  ? t("checkout.arrivesOn", { date: formatDay(shipment.earliest_date, lang) })
+                  ? t("checkout.arrivesOn", {
+                      date: formatDay(shipment.earliest_date, lang, { bs: true }),
+                    })
                   : t("checkout.arrivesBetween", {
-                      from: formatDay(shipment.earliest_date, lang),
-                      to: formatDay(shipment.latest_date, lang),
+                      from: formatDay(shipment.earliest_date, lang, { bs: true }),
+                      to: formatDay(shipment.latest_date, lang, { bs: true }),
                     })}
               </span>
             </p>
