@@ -1084,6 +1084,155 @@
         }
       }
     },
+    "/api/v1/admin/search-misses": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Searches that found nothing, most frequent first",
+        "operationId": "search_misses_api_v1_admin_search_misses_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchMissOut"
+                  },
+                  "title": "Response Search Misses Api V1 Admin Search Misses Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search-synonyms": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Admin synonyms",
+        "operationId": "search_synonyms_api_v1_admin_search_synonyms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SynonymOut"
+                  },
+                  "type": "array",
+                  "title": "Response Search Synonyms Api V1 Admin Search Synonyms Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Make a word also find these terms (audited)",
+        "operationId": "add_search_synonym_api_v1_admin_search_synonyms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SynonymIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SynonymOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search-synonyms/{synonym_id}": {
+      "delete": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Remove an admin synonym (audited)",
+        "operationId": "remove_search_synonym_api_v1_admin_search_synonyms__synonym_id__delete",
+        "parameters": [
+          {
+            "name": "synonym_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Synonym Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cart": {
       "get": {
         "tags": [
@@ -1674,6 +1823,49 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/buy-again": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Put a finished order's items back in the cart at today's offer",
+        "operationId": "buy_again_api_v1_orders__order_id__buy_again_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyAgainResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}/cancel": {
       "post": {
         "tags": [
@@ -1916,6 +2108,49 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/gift-slip": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "A slip for a gift parcel: the message and the items, never a price (N4)",
+        "operationId": "get_gift_slip_api_v1_orders__order_id__gift_slip_get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiftSlip"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/{payment_id}/confirm": {
       "post": {
         "tags": [
@@ -1958,6 +2193,45 @@
           },
           "503": {
             "description": "The gateway could not be reached; nothing changed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/qr": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "The Fonepay mock QR code (SVG) for a payment that is still waiting (N5)",
+        "operationId": "payment_qr_api_v1_payments__payment_id__qr_get",
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An SVG QR code",
+            "content": {
+              "image/svg+xml": {}
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4074,7 +4348,8 @@
                     "coupon",
                     "review",
                     "user",
-                    "ad_campaign"
+                    "ad_campaign",
+                    "search_synonym"
                   ],
                   "type": "string"
                 },
@@ -6373,6 +6648,111 @@
         ],
         "title": "BrandRow"
       },
+      "BuyAgainLine": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "quantity"
+        ],
+        "title": "BuyAgainLine"
+      },
+      "BuyAgainMiss": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "out_of_stock",
+              "no_seller",
+              "removed",
+              "cart_full"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "reason"
+        ],
+        "title": "BuyAgainMiss"
+      },
+      "BuyAgainResult": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/BuyAgainLine"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "unavailable": {
+            "items": {
+              "$ref": "#/components/schemas/BuyAgainMiss"
+            },
+            "type": "array",
+            "title": "Unavailable"
+          },
+          "cart": {
+            "$ref": "#/components/schemas/CartResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "unavailable",
+          "cart"
+        ],
+        "title": "BuyAgainResult",
+        "description": "Buy again (N2): what went into the cart at today's offer, and what could not."
+      },
       "CancelRequest": {
         "properties": {
           "reason": {
@@ -7794,6 +8174,94 @@
           "next_offset"
         ],
         "title": "FlaggedPage"
+      },
+      "GiftSlip": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "gift_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Message"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GiftSlipItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "placed_at",
+          "seller_name",
+          "recipient_name",
+          "gift_message",
+          "items"
+        ],
+        "title": "GiftSlip",
+        "description": "What goes in a gift parcel (N4): the message and the items, never a price."
+      },
+      "GiftSlipItem": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "name_ne",
+          "variant_attributes",
+          "quantity"
+        ],
+        "title": "GiftSlipItem"
       },
       "GoogleConfig": {
         "properties": {
@@ -9485,6 +9953,23 @@
             "title": "Cash Refund Paisa",
             "description": "Cash-on-delivery money handed back in cash when the item is collected",
             "default": 0
+          },
+          "is_gift": {
+            "type": "boolean",
+            "title": "Is Gift",
+            "default": false
+          },
+          "gift_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Message",
+            "description": "Plain text, as typed (N4)"
           }
         },
         "type": "object",
@@ -9815,6 +10300,23 @@
             "type": "integer",
             "title": "Cod To Collect Paisa",
             "description": "Cash the rider collects at the door: the total less any deposit; 0 when prepaid or already collected"
+          },
+          "is_gift": {
+            "type": "boolean",
+            "title": "Is Gift",
+            "default": false
+          },
+          "gift_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Message",
+            "description": "Plain text, as typed (N4)"
           }
         },
         "type": "object",
@@ -9895,7 +10397,9 @@
         "enum": [
           "cod",
           "esewa",
-          "khalti"
+          "khalti",
+          "fonepay",
+          "connectips"
         ],
         "title": "PaymentMethod"
       },
@@ -9906,7 +10410,9 @@
             "enum": [
               "cod",
               "esewa",
-              "khalti"
+              "khalti",
+              "fonepay",
+              "connectips"
             ],
             "title": "Method"
           },
@@ -10174,7 +10680,9 @@
             "enum": [
               "cod",
               "esewa",
-              "khalti"
+              "khalti",
+              "fonepay",
+              "connectips"
             ],
             "title": "Payment Method"
           },
@@ -10189,7 +10697,9 @@
                 "type": "string",
                 "enum": [
                   "esewa",
-                  "khalti"
+                  "khalti",
+                  "fonepay",
+                  "connectips"
                 ]
               },
               {
@@ -10197,6 +10707,23 @@
               }
             ],
             "title": "Deposit Method"
+          },
+          "gift": {
+            "type": "boolean",
+            "title": "Gift",
+            "default": false
+          },
+          "gift_message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Message"
           }
         },
         "type": "object",
@@ -10223,7 +10750,9 @@
             "enum": [
               "cod",
               "esewa",
-              "khalti"
+              "khalti",
+              "fonepay",
+              "connectips"
             ],
             "title": "Payment Method"
           },
@@ -11007,6 +11536,22 @@
             ],
             "title": "Vat Included Paisa",
             "description": "VAT-registered sellers: prices include 13% VAT, this much of the total (total x 13 / 113, rounded half up); null otherwise"
+          },
+          "is_gift": {
+            "type": "boolean",
+            "title": "Is Gift",
+            "default": false
+          },
+          "gift_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Message"
           }
         },
         "type": "object",
@@ -12181,6 +12726,30 @@
           "municipality"
         ],
         "title": "SaveAddressRequest"
+      },
+      "SearchMissOut": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "count",
+          "last_seen"
+        ],
+        "title": "SearchMissOut"
       },
       "SellerApplication": {
         "properties": {
@@ -13424,6 +13993,64 @@
           "products"
         ],
         "title": "SuggestResponse"
+      },
+      "SynonymIn": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Term"
+          },
+          "expands_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Expands To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "expands_to"
+        ],
+        "title": "SynonymIn"
+      },
+      "SynonymOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "expands_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Expands To"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "term",
+          "expands_to",
+          "created_at"
+        ],
+        "title": "SynonymOut"
       },
       "TaskStatus": {
         "type": "string",

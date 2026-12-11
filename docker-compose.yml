@@ -30,6 +30,9 @@ services:
     environment:
       # Emails go to Mailpit (http://localhost:8025), which keeps them and delivers none (M13).
       EMAIL_SENDER: ${EMAIL_SENDER:-smtp}
+      # Fonepay QR and ConnectIPS exist only as mock gateways (ADR 0033): on for the demo.
+      FONEPAY_MODE: ${FONEPAY_MODE:-mock}
+      CONNECTIPS_MODE: ${CONNECTIPS_MODE:-mock}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
     depends_on:

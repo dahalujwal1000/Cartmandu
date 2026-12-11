@@ -54,6 +54,8 @@ class PaymentMethod(enum.StrEnum):
     COD = "cod"
     ESEWA = "esewa"
     KHALTI = "khalti"
+    FONEPAY = "fonepay"  # QR, mock only (ADR 0033)
+    CONNECTIPS = "connectips"  # bank transfer, mock only (ADR 0033)
 
     @property
     def prepaid(self) -> bool:

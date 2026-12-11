@@ -169,11 +169,11 @@ class ShipmentQuote(BaseModel):
     discount_paisa: int = 0
 
 
-PaymentMethod = Literal["cod", "esewa", "khalti"]
+PaymentMethod = Literal["cod", "esewa", "khalti", "fonepay", "connectips"]
 UnavailableReason = Literal[
     "cod_not_offered", "cod_not_in_area", "coming_soon", "deposit_unavailable"
 ]
-PrepaidMethod = Literal["esewa", "khalti"]
+PrepaidMethod = Literal["esewa", "khalti", "fonepay", "connectips"]
 
 
 class PaymentOption(BaseModel):

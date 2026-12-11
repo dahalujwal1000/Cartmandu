@@ -308,7 +308,13 @@ class TestPrepaid:
         add(client, offers["O1"])
         r = client.post(f"{API}/checkout/quote", json={"address": ADDRESS})
         options = {o["method"]: o["available"] for o in r.json()["payment_options"]}
-        assert options == {"cod": True, "esewa": True, "khalti": False}
+        assert options == {
+            "cod": True,
+            "esewa": True,
+            "khalti": False,
+            "fonepay": False,
+            "connectips": False,
+        }
 
     def test_paying_holds_the_money_in_escrow(
         self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]

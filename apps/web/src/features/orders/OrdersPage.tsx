@@ -31,7 +31,7 @@ export function OrdersPage() {
             {params.get("method") === "cod" && (
               <p className="mt-1 text-brand-100">{t("orders.placedCod")}</p>
             )}
-            {["esewa", "khalti"].includes(params.get("method") ?? "") && (
+            {["esewa", "khalti", "fonepay", "connectips"].includes(params.get("method") ?? "") && (
               <p className="mt-1 text-brand-100">
                 {t("orders.placedPaid", { method: t(`checkout.payment.${params.get("method")}`) })}
               </p>

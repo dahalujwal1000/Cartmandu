@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
@@ -14,6 +14,7 @@ from app.modules.payments.schemas import ConfirmRequest, PaymentResult
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 confirm_limiter = RateLimiter("payment-confirm", limit=20, window_seconds=60)
+qr_limiter = RateLimiter("payment-qr", limit=30, window_seconds=60)
 
 
 @router.post(
@@ -43,4 +44,24 @@ def confirm_payment(
         method=payment.gateway,
         status=payment.status,
         failure_reason=payment.failure_reason,
+    )
+
+
+@router.get(
+    "/{payment_id}/qr",
+    dependencies=[Depends(qr_limiter.dependency())],
+    summary="The Fonepay mock QR code (SVG) for a payment that is still waiting (N5)",
+    response_class=Response,
+    responses={200: {"content": {"image/svg+xml": {}}, "description": "An SVG QR code"}},
+)
+def payment_qr(payment_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> Response:
+    payment = service.get_payment(session, payment_id)
+    checkout = escrow_service.get_checkout(session, payment.checkout_id) if payment else None
+    if payment is None or checkout is None or not orders_service.owns_checkout(shopper, checkout):
+        raise service.PaymentNotFoundError()  # never confirm another buyer's payment exists
+    svg = service.qr_code(session, payment_id)
+    return Response(
+        content=svg,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )

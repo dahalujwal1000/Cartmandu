@@ -555,7 +555,9 @@
       "codNotOffered": "Not offered by every seller in this order",
       "codNotInArea": "Not available in your district",
       "comingSoon": "Coming soon",
-      "depositUnavailable": "Needs an online deposit, not available yet"
+      "depositUnavailable": "Needs an online deposit, not available yet",
+      "fonepay": "Fonepay QR",
+      "connectips": "connectIPS"
     },
     "placeOrder": "Place order",
     "errors": {
@@ -1559,7 +1561,10 @@
       "note": "Demo mode stands in for the real payment page. No money moves.",
       "pay": "Pay (test)",
       "cancel": "Cancel payment",
-      "invalid": "This payment link is not valid."
+      "invalid": "This payment link is not valid.",
+      "qrAlt": "QR code to pay {{amount}} with {{method}}",
+      "qrScan": "Scan with any Nepali banking or wallet app. In this demo the code opens this page, and “I've paid” stands in for the bank's confirmation.",
+      "paid": "I've paid"
     }
   },
   "reviews": {

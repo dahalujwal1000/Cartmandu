@@ -69,6 +69,7 @@ GUEST_ROUTES = {
     ("POST", "/api/v1/orders/{order_id}/return"),
     ("POST", "/api/v1/orders/{order_id}/problem"),
     ("POST", "/api/v1/payments/{payment_id}/confirm"),
+    ("GET", "/api/v1/payments/{payment_id}/qr"),  # own buyer or same device (N5)
     ("GET", "/api/v1/recommendations"),
 }
 
