@@ -295,6 +295,42 @@ describe("product page", () => {
     expect(within(about).queryByRole("list")).not.toBeInTheDocument();
   });
 
+  it("shows a running festival sale price on the offer (N9)", async () => {
+    const onSale = {
+      ...offer("o1", "Patan Mart", 250000, 0),
+      sale_price_paisa: 225000,
+      sale: {
+        slug: "dashain-sale",
+        name_en: "Dashain Sale",
+        name_ne: null,
+        ends_at: "2099-01-01T00:00:00Z",
+        units_left: 3,
+      },
+    };
+    mockApi({
+      "GET /api/v1/products/shoe-1": () =>
+        json({
+          ...DETAIL,
+          variants: [
+            { ...DETAIL.variants[0], offers: [onSale, offer("o2", "New Pasal", 240000, 15000)] },
+          ],
+        }),
+    });
+
+    renderApp("/products/shoe-1");
+
+    const link = await screen.findByRole("link", { name: "Dashain Sale" });
+    expect(link).toHaveAttribute("href", "/sale/dashain-sale");
+    expect(link.closest("p")).toHaveTextContent(
+      "Dashain Sale price Rs. 2,250, usually Rs. 2,500. 3 left at this price.",
+    );
+    const sellers = within(screen.getByRole("region", { name: "Compare 2 sellers" })).getAllByRole(
+      "listitem",
+    );
+    expect(sellers[0]).toHaveTextContent("Patan Mart");
+    expect(sellers[0]).toHaveTextContent("Rs. 2,250 + free delivery");
+  });
+
   it("shows the item's details and the dataset credit for an ABO product", async () => {
     const photo = {
       url: "/catalogue/abo/abc.webp",

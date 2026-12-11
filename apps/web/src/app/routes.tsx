@@ -17,6 +17,9 @@ import { ModelsPage } from "../features/admin/ModelsPage";
 import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
+import { SalesPage } from "../features/admin/SalesPage";
+import { SalePage } from "../features/sales/SalePage";
+import { SellerSalesPage } from "../features/seller/SellerSalesPage";
 import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
@@ -64,6 +67,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/products", element: <ProductListPage /> },
       { path: "/deals", element: <DealsPage /> },
+      { path: "/sale/:slug", element: <SalePage /> },
       { path: "/products/:slug", element: <ProductPage /> },
       { path: "/shops/:slug", element: <ShopPage /> },
       { path: "/help", element: <HelpPage /> },
@@ -147,6 +151,7 @@ export const routes: RouteObject[] = [
           { path: "products/import", element: <ImportPage /> },
           { path: "restock", element: <RestockPage /> },
           { path: "payouts", element: <PayoutsPage /> },
+          { path: "sales", element: <SellerSalesPage /> },
         ],
       },
       {
@@ -169,6 +174,7 @@ export const routes: RouteObject[] = [
           { path: "ads", element: <AdsPage /> },
           { path: "searches", element: <SearchMissesPage /> },
           { path: "rider-cash", element: <RiderCashPage /> },
+          { path: "sales", element: <SalesPage /> },
           { path: "audit", element: <AuditLogPage /> },
           { path: "models", element: <ModelsPage /> },
         ],

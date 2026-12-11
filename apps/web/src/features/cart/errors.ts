@@ -29,6 +29,11 @@ const KNOWN_CODES: Record<string, string> = {
   rider_not_found: "admin.riderCash.errors.notFound",
   idempotency_key_reused: "admin.riderCash.errors.reused",
   synonym_exists: "admin.searches.exists",
+  sale_not_found: "sale.notFound",
+  sale_closed: "seller.sales.errors.closed",
+  sale_price_too_high: "seller.sales.errors.tooHigh",
+  already_in_sale: "seller.sales.errors.already",
+  sale_sold_out: "checkout.errors.saleSoldOut",
   illegal_transition: "orders.errors.cannotCancel",
   transition_guard_failed: "orders.errors.cannotCancel",
 };

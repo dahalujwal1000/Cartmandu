@@ -1294,6 +1294,258 @@
         }
       }
     },
+    "/api/v1/sales/current": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Running and upcoming festival sales, soonest first (home countdown)",
+        "operationId": "current_sales_api_v1_sales_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SaleEventOut"
+                  },
+                  "type": "array",
+                  "title": "Response Current Sales Api V1 Sales Current Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/{slug}": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "One festival sale and its offers, biggest saving first",
+        "operationId": "sale_page_api_v1_sales__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalePageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Sales open to join, with my listings in each",
+        "operationId": "seller_sales_api_v1_seller_sales_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerSaleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Seller Sales Api V1 Seller Sales Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/sales/{event_id}/offers": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Put one of my listings in a sale at my own sale price (at least 5% lower)",
+        "operationId": "opt_in_api_v1_seller_sales__event_id__offers_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleOfferIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSaleOffer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Festival sales, newest first",
+        "operationId": "admin_sales_api_v1_admin_sales_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SaleEventOut"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Sales Api V1 Admin Sales Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Create a festival sale (audited)",
+        "operationId": "create_sale_api_v1_admin_sales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/{event_id}/end": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "End a festival sale now (audited)",
+        "operationId": "end_sale_api_v1_admin_sales__event_id__end_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cart": {
       "get": {
         "tags": [
@@ -4432,7 +4684,8 @@
                     "user",
                     "ad_campaign",
                     "search_synonym",
-                    "rider"
+                    "rider",
+                    "sale_event"
                   ],
                   "type": "string"
                 },
@@ -10019,6 +10272,28 @@
           "delivery_days_max": {
             "type": "integer",
             "title": "Delivery Days Max"
+          },
+          "sale_price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price Paisa",
+            "description": "A running festival sale's price, for a line within units_left"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferSale"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10036,6 +10311,56 @@
           "delivery_days_max"
         ],
         "title": "OfferResponse"
+      },
+      "OfferSale": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "units_left": {
+            "type": "integer",
+            "title": "Units Left",
+            "description": "Units left at the sale price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name_en",
+          "name_ne",
+          "ends_at",
+          "units_left"
+        ],
+        "title": "OfferSale",
+        "description": "The festival sale an offer is in right now (N9)."
       },
       "OfferUpdate": {
         "properties": {
@@ -13009,6 +13334,190 @@
         "title": "RiderTaskResponse",
         "description": "What a rider needs at the door. No prices: only the cash to collect (AGENTS.md 8.1)."
       },
+      "SaleEventIn": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "SaleEventIn"
+      },
+      "SaleEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "When it ends: earlier if an admin ended it"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_ne",
+          "starts_at",
+          "ends_at",
+          "status"
+        ],
+        "title": "SaleEventOut"
+      },
+      "SaleItem": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "sale_price_paisa": {
+            "type": "integer",
+            "title": "Sale Price Paisa"
+          },
+          "regular_price_paisa": {
+            "type": "integer",
+            "title": "Regular Price Paisa"
+          },
+          "units_left": {
+            "type": "integer",
+            "title": "Units Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "offer_id",
+          "seller_name",
+          "sale_price_paisa",
+          "regular_price_paisa",
+          "units_left"
+        ],
+        "title": "SaleItem"
+      },
+      "SaleOfferIn": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "sale_price_paisa": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sale Price Paisa"
+          },
+          "unit_cap": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Unit Cap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "sale_price_paisa",
+          "unit_cap"
+        ],
+        "title": "SaleOfferIn"
+      },
+      "SalePageOut": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/SaleEventOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SaleItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Biggest saving first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "items"
+        ],
+        "title": "SalePageOut"
+      },
       "SalesPoint": {
         "properties": {
           "day": {
@@ -14100,6 +14609,65 @@
           "next_offset"
         ],
         "title": "SellerReviewPage"
+      },
+      "SellerSaleOffer": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "sale_price_paisa": {
+            "type": "integer",
+            "title": "Sale Price Paisa"
+          },
+          "regular_price_paisa": {
+            "type": "integer",
+            "title": "Regular Price Paisa"
+          },
+          "unit_cap": {
+            "type": "integer",
+            "title": "Unit Cap"
+          },
+          "units_sold": {
+            "type": "integer",
+            "title": "Units Sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "product_name",
+          "sale_price_paisa",
+          "regular_price_paisa",
+          "unit_cap",
+          "units_sold"
+        ],
+        "title": "SellerSaleOffer"
+      },
+      "SellerSaleOut": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/SaleEventOut"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/SellerSaleOffer"
+            },
+            "type": "array",
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "offers"
+        ],
+        "title": "SellerSaleOut"
       },
       "SellerVerificationStatus": {
         "type": "string",

@@ -152,3 +152,41 @@ class PriceHistory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("offers.id", ondelete="RESTRICT"))
     price_paisa: Mapped[int] = mapped_column(BigInteger)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SaleEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A festival sale (N9, ADR 0034): Dashain, Tihar, 11.11. Runs from starts_at (inclusive)
+    to ends_at (exclusive); ended_at is set when an admin ends it early."""
+
+    __tablename__ = "sale_events"
+    __table_args__ = (CheckConstraint("ends_at > starts_at", name="ends_after_start"),)
+
+    slug: Mapped[str] = mapped_column(String(140), unique=True)
+    name_en: Mapped[str] = mapped_column(String(80))
+    name_ne: Mapped[str | None] = mapped_column(String(80))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+
+
+class SaleOffer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A seller's own offer in a sale, at its own sale price, for at most unit_cap units."""
+
+    __tablename__ = "sale_offers"
+    __table_args__ = (
+        UniqueConstraint("event_id", "offer_id", name="uq_sale_offers_event_id_offer_id"),
+        CheckConstraint("sale_price_paisa > 0", name="sale_price_positive"),
+        CheckConstraint("unit_cap > 0", name="unit_cap_positive"),
+        CheckConstraint("units_sold >= 0 AND units_sold <= unit_cap", name="units_within_cap"),
+    )
+
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sale_events.id", ondelete="RESTRICT"), index=True
+    )
+    offer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("offers.id", ondelete="RESTRICT"), index=True
+    )
+    sale_price_paisa: Mapped[int] = mapped_column(BigInteger)
+    unit_cap: Mapped[int] = mapped_column(Integer)
+    units_sold: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
