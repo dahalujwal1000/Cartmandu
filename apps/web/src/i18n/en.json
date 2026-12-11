@@ -1184,7 +1184,8 @@
       "ads": "Ads",
       "searches": "Searches",
       "riderCash": "Rider cash",
-      "sales": "Sales"
+      "sales": "Sales",
+      "categories": "Categories"
     },
     "overview": {
       "title": "Admin",
@@ -1607,6 +1608,50 @@
       "confirmEnd": "Yes, end it",
       "keep": "Keep it",
       "ended": "Ended {{name}}. Prices are back to normal."
+    },
+    "categories": {
+      "title": "Categories",
+      "intro": "Rename categories in English and Nepali, change their order, hide them or add new ones. A hidden category leaves the menus, filters and suggestions, but its products stay on sale and reachable. A category with products can't be deleted, only hidden. Every change is in the audit log.",
+      "tableLabel": "Categories",
+      "name": "Name (English, Nepali)",
+      "products": "Products",
+      "actions": "Actions",
+      "nameEnOf": "English name of {{name}}",
+      "nameNeOf": "Nepali name of {{name}}",
+      "save": "Save",
+      "saveLabel": "Save {{name}}",
+      "saved": "Saved {{name}}.",
+      "hidden": "Hidden",
+      "count_one": "{{n}} product",
+      "count_other": "{{n}} products",
+      "up": "Up",
+      "upLabel": "Move {{name}} up",
+      "down": "Down",
+      "downLabel": "Move {{name}} down",
+      "moved": "Moved {{name}}.",
+      "hide": "Hide",
+      "hideLabel": "Hide {{name}}",
+      "hid": "Hid {{name}}.",
+      "show": "Show",
+      "showLabel": "Show {{name}}",
+      "shown": "{{name}} is shown again.",
+      "delete": "Delete",
+      "deleteLabel": "Delete {{name}}",
+      "deleted": "Deleted {{name}}.",
+      "new": "Add a category",
+      "nameEn": "Name (English)",
+      "nameNe": "Name (Nepali, optional)",
+      "under": "Under",
+      "topLevel": "Top level",
+      "add": "Add category",
+      "added": "Added {{name}}.",
+      "nameNeeded": "Give the category a name of at least 2 characters.",
+      "errors": {
+        "inUse": "This category still has products or subcategories. Hide it instead.",
+        "taken": "A category with this name already exists here.",
+        "parent": "A subcategory goes under a top-level category.",
+        "reorder": "The list changed. Reload and try again."
+      }
     }
   },
   "footer": {
@@ -2050,5 +2095,13 @@
     "unitsLeft_other": "{{n}} left at this price",
     "offerNote_one": "price {{price}}, usually {{usual}}. {{n}} left at this price.",
     "offerNote_other": "price {{price}}, usually {{usual}}. {{n}} left at this price."
+  },
+  "categoryPage": {
+    "notFound": "We couldn't find that category.",
+    "all": "See all categories",
+    "subcategories": "In {{name}}",
+    "everything": "See everything in {{name}}",
+    "topRated": "Top rated",
+    "empty": "Nothing here yet."
   }
 }

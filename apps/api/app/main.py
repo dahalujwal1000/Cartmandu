@@ -18,6 +18,7 @@ from app.modules.admin.router import router as admin_router
 from app.modules.ads.router import router as ads_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
+from app.modules.catalog.admin_router import router as category_admin_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.catalog.sales_router import router as sales_router
 from app.modules.checkout.router import router as checkout_router
@@ -49,6 +50,7 @@ API_ROUTERS: list[APIRouter] = [
     catalog_router,
     search_router,
     sales_router,
+    category_admin_router,
     cart_router,
     checkout_router,
     orders_router,

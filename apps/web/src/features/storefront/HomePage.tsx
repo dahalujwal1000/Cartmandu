@@ -409,7 +409,7 @@ function CategoryTiles() {
           {tiles.map((tile) => (
             <li key={tile.slug} className="w-[112px] shrink-0 snap-start sm:w-auto">
               <Link
-                to={`/products?category=${tile.slug}`}
+                to={`/c/${tile.slug}`}
                 className="flex flex-col items-center gap-2 rounded-xl px-1.5 py-3 text-center text-[0.875rem] leading-tight font-medium text-stone-900 hover:bg-stone-50"
               >
                 <span

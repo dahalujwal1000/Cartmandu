@@ -23,6 +23,7 @@ AuditEntity = Literal[
     "search_synonym",
     "rider",
     "sale_event",
+    "category",
 ]
 REASON_MIN = 5
 REASON_MAX = 500

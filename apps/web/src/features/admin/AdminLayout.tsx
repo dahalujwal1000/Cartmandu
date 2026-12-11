@@ -41,6 +41,7 @@ export function AdminLayout() {
     { to: "/admin/searches", label: "admin.tabs.searches", end: false, count: undefined },
     { to: "/admin/rider-cash", label: "admin.tabs.riderCash", end: false, count: undefined },
     { to: "/admin/sales", label: "admin.tabs.sales", end: false, count: undefined },
+    { to: "/admin/categories", label: "admin.tabs.categories", end: false, count: undefined },
     { to: "/admin/audit", label: "admin.tabs.audit", end: false, count: undefined },
     { to: "/admin/models", label: "admin.tabs.models", end: false, count: undefined },
   ];

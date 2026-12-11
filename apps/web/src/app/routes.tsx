@@ -20,6 +20,8 @@ import { CartPage } from "../features/cart/CartPage";
 import { SalesPage } from "../features/admin/SalesPage";
 import { SalePage } from "../features/sales/SalePage";
 import { SellerSalesPage } from "../features/seller/SellerSalesPage";
+import { CategoriesPage } from "../features/admin/CategoriesPage";
+import { CategoryPage } from "../features/catalog/CategoryPage";
 import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
@@ -67,6 +69,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/products", element: <ProductListPage /> },
       { path: "/deals", element: <DealsPage /> },
+      { path: "/c/:slug", element: <CategoryPage /> },
       { path: "/sale/:slug", element: <SalePage /> },
       { path: "/products/:slug", element: <ProductPage /> },
       { path: "/shops/:slug", element: <ShopPage /> },
@@ -175,6 +178,7 @@ export const routes: RouteObject[] = [
           { path: "searches", element: <SearchMissesPage /> },
           { path: "rider-cash", element: <RiderCashPage /> },
           { path: "sales", element: <SalesPage /> },
+          { path: "categories", element: <CategoriesPage /> },
           { path: "audit", element: <AuditLogPage /> },
           { path: "models", element: <ModelsPage /> },
         ],

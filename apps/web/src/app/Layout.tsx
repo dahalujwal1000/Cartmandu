@@ -103,7 +103,7 @@ function CategoryNav() {
         </li>
         {shown.map((cat) => (
           <li key={cat.slug}>
-            <Link to={`/products?category=${cat.slug}`} className={link}>
+            <Link to={`/c/${cat.slug}`} className={link}>
               {categoryName(cat, i18n.language)}
             </Link>
           </li>

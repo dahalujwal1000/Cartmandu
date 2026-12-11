@@ -31,6 +31,7 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/google"),  # authenticates with Google's ID token itself
     # Catalogue browsing is public (docs/api/outline.md).
     ("GET", "/api/v1/categories"),
+    ("GET", "/api/v1/categories/{slug}"),  # category page (N10)
     ("GET", "/api/v1/products"),
     ("GET", "/api/v1/deals"),  # real deals from price history (N8)
     ("GET", "/api/v1/sales/current"),  # festival sales (N9)

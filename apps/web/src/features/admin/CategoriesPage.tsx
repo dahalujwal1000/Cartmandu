@@ -1,0 +1,341 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+
+import { api, type AdminCategory } from "../../api/client";
+import { formatNumber } from "../../lib/money";
+import { withSession } from "../cart/api";
+import { cartErrorKey } from "../cart/errors";
+
+const adminCategoriesKey = ["admin", "categories"] as const;
+
+/** Admin categories (Nepal roadmap N10): rename in English and Nepali, reorder, hide, add and
+ * delete. A category with products can only be hidden; every change is audited. */
+export function CategoriesPage() {
+  const { t } = useTranslation();
+  const rows = useQuery({
+    queryKey: adminCategoriesKey,
+    queryFn: () => withSession(() => api.GET("/api/v1/admin/categories")),
+  });
+  const [done, setDone] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const report = { onDone: setDone, onProblem: setProblem };
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
+          {t("admin.categories.title")}
+        </h1>
+        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.categories.intro")}</p>
+      </div>
+      {done && (
+        <p role="status" className="rounded-lg bg-juniper-50 px-3 py-2 text-juniper-800">
+          {done}
+        </p>
+      )}
+      {problem && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
+          {problem}
+        </p>
+      )}
+      {rows.isPending ? (
+        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
+          <p className="sr-only">{t("common.loading")}</p>
+        </div>
+      ) : rows.isError ? (
+        <p role="alert" className="text-red-700">
+          {t(cartErrorKey(rows.error))}
+        </p>
+      ) : (
+        <>
+          <AddForm tops={rows.data.filter((r) => r.parent_slug === null)} {...report} />
+          <div className="surface overflow-x-auto">
+            <table
+              aria-label={t("admin.categories.tableLabel")}
+              className="w-full min-w-[880px] text-left text-sm"
+            >
+              <thead className="border-b border-stone-200 text-stone-600">
+                <tr>
+                  <th className="p-3 font-semibold">{t("admin.categories.name")}</th>
+                  <th className="p-3 font-semibold">{t("admin.categories.products")}</th>
+                  <th className="p-3 font-semibold">{t("admin.categories.actions")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {rows.data.map((row) => (
+                  <Row key={row.id} row={row} all={rows.data} {...report} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+interface Report {
+  onDone: (message: string | null) => void;
+  onProblem: (message: string | null) => void;
+}
+
+function useRefresh() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: adminCategoriesKey });
+    void queryClient.invalidateQueries({ queryKey: ["categories"] });
+    void queryClient.invalidateQueries({ queryKey: ["category"] });
+  };
+}
+
+function Row({
+  row,
+  all,
+  onDone,
+  onProblem,
+}: { row: AdminCategory; all: AdminCategory[] } & Report) {
+  const { t, i18n } = useTranslation();
+  const refresh = useRefresh();
+  const [nameEn, setNameEn] = useState(row.name_en);
+  const [nameNe, setNameNe] = useState(row.name_ne ?? "");
+  const siblings = all.filter((r) => r.parent_slug === row.parent_slug);
+  const index = siblings.findIndex((r) => r.id === row.id);
+  const name = row.name_en;
+  const fail = (error: unknown) => {
+    onDone(null);
+    onProblem(t(cartErrorKey(error)));
+  };
+  const ok = (message: string) => {
+    onProblem(null);
+    onDone(message);
+    refresh();
+  };
+
+  const patch = useMutation({
+    mutationFn: (body: { name_en?: string; name_ne?: string | null; is_hidden?: boolean }) =>
+      withSession(() =>
+        api.PATCH("/api/v1/admin/categories/{category_id}", {
+          params: { path: { category_id: row.id } },
+          body,
+        }),
+      ),
+    onError: fail,
+  });
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) =>
+      withSession(() => api.POST("/api/v1/admin/categories/reorder", { body: { ids } })),
+    onSuccess: () => ok(t("admin.categories.moved", { name })),
+    onError: fail,
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      withSession(() =>
+        api.DELETE("/api/v1/admin/categories/{category_id}", {
+          params: { path: { category_id: row.id } },
+        }),
+      ),
+    onSuccess: () => ok(t("admin.categories.deleted", { name })),
+    onError: fail,
+  });
+
+  function move(by: -1 | 1) {
+    const ids = siblings.map((r) => r.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(index + by, 0, moved!);
+    reorder.mutate(ids);
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    patch.mutate(
+      { name_en: nameEn.trim(), name_ne: nameNe.trim() || null },
+      { onSuccess: () => ok(t("admin.categories.saved", { name: nameEn.trim() })) },
+    );
+  }
+
+  const busy = patch.isPending || reorder.isPending || remove.isPending;
+  return (
+    <tr className={row.is_hidden ? "bg-stone-50 text-stone-500" : undefined}>
+      <td className="p-3">
+        <form
+          onSubmit={save}
+          className={`flex flex-wrap items-center gap-2 ${row.parent_slug ? "pl-6" : ""}`}
+        >
+          <input
+            aria-label={t("admin.categories.nameEnOf", { name })}
+            value={nameEn}
+            maxLength={80}
+            onChange={(e) => setNameEn(e.target.value)}
+            className="field w-48"
+          />
+          <input
+            aria-label={t("admin.categories.nameNeOf", { name })}
+            value={nameNe}
+            maxLength={80}
+            lang="ne"
+            onChange={(e) => setNameNe(e.target.value)}
+            className="field w-40"
+          />
+          <button
+            type="submit"
+            disabled={busy || nameEn.trim().length < 2}
+            aria-label={t("admin.categories.saveLabel", { name })}
+            className="btn-secondary"
+          >
+            {t("admin.categories.save")}
+          </button>
+          {row.is_hidden && (
+            <span className="rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
+              {t("admin.categories.hidden")}
+            </span>
+          )}
+        </form>
+      </td>
+      <td className="p-3">
+        {t("admin.categories.count", {
+          count: row.product_count,
+          n: formatNumber(row.product_count, i18n.language),
+        })}
+      </td>
+      <td className="p-3">
+        <span className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || index <= 0}
+            aria-label={t("admin.categories.upLabel", { name })}
+            onClick={() => move(-1)}
+            className="btn-secondary"
+          >
+            {t("admin.categories.up")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || index >= siblings.length - 1}
+            aria-label={t("admin.categories.downLabel", { name })}
+            onClick={() => move(1)}
+            className="btn-secondary"
+          >
+            {t("admin.categories.down")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={t(
+              row.is_hidden ? "admin.categories.showLabel" : "admin.categories.hideLabel",
+              {
+                name,
+              },
+            )}
+            onClick={() =>
+              patch.mutate(
+                { is_hidden: !row.is_hidden },
+                {
+                  onSuccess: () =>
+                    ok(
+                      t(row.is_hidden ? "admin.categories.shown" : "admin.categories.hid", {
+                        name,
+                      }),
+                    ),
+                },
+              )
+            }
+            className="btn-secondary"
+          >
+            {t(row.is_hidden ? "admin.categories.show" : "admin.categories.hide")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={t("admin.categories.deleteLabel", { name })}
+            onClick={() => remove.mutate()}
+            className="btn-danger"
+          >
+            {t("admin.categories.delete")}
+          </button>
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+function AddForm({ tops, onDone, onProblem }: { tops: AdminCategory[] } & Report) {
+  const { t } = useTranslation();
+  const refresh = useRefresh();
+  const [nameEn, setNameEn] = useState("");
+  const [nameNe, setNameNe] = useState("");
+  const [parent, setParent] = useState("");
+  const create = useMutation({
+    mutationFn: () =>
+      withSession(() =>
+        api.POST("/api/v1/admin/categories", {
+          body: {
+            name_en: nameEn.trim(),
+            name_ne: nameNe.trim() || null,
+            parent_slug: parent || null,
+          },
+        }),
+      ),
+    onSuccess: (row) => {
+      onProblem(null);
+      onDone(t("admin.categories.added", { name: row.name_en }));
+      setNameEn("");
+      setNameNe("");
+      setParent("");
+      refresh();
+    },
+    onError: (error) => {
+      onDone(null);
+      onProblem(t(cartErrorKey(error)));
+    },
+  });
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (nameEn.trim().length < 2) return onProblem(t("admin.categories.nameNeeded"));
+    create.mutate();
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="surface grid gap-3 p-5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+    >
+      <h2 className="text-lg font-bold sm:col-span-4">{t("admin.categories.new")}</h2>
+      <label className="space-y-1 text-sm font-medium">
+        <span className="block">{t("admin.categories.nameEn")}</span>
+        <input
+          value={nameEn}
+          maxLength={80}
+          onChange={(e) => setNameEn(e.target.value)}
+          className="field w-full"
+        />
+      </label>
+      <label className="space-y-1 text-sm font-medium">
+        <span className="block">{t("admin.categories.nameNe")}</span>
+        <input
+          value={nameNe}
+          maxLength={80}
+          lang="ne"
+          onChange={(e) => setNameNe(e.target.value)}
+          className="field w-full"
+        />
+      </label>
+      <label className="space-y-1 text-sm font-medium">
+        <span className="block">{t("admin.categories.under")}</span>
+        <select value={parent} onChange={(e) => setParent(e.target.value)} className="field w-full">
+          <option value="">{t("admin.categories.topLevel")}</option>
+          {tops.map((top) => (
+            <option key={top.slug} value={top.slug}>
+              {top.name_en}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={create.isPending} className="btn-primary">
+        {t("admin.categories.add")}
+      </button>
+    </form>
+  );
+}

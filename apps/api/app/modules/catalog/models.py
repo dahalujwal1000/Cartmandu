@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -37,6 +38,8 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name_en: Mapped[str] = mapped_column(String(80))
     name_ne: Mapped[str | None] = mapped_column(String(80))
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Hidden by an admin (N10): out of navigation, filters and suggestions; products stay.
+    is_hidden: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     parent: Mapped["Category | None"] = relationship(remote_side="Category.id")
 

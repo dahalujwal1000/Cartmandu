@@ -18,7 +18,7 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.modules.catalog.models import (
     Category,
@@ -43,6 +43,32 @@ class ProductRow:
 
 def list_categories(session: Session) -> Sequence[Category]:
     return session.scalars(select(Category).order_by(Category.sort_order, Category.name_en)).all()
+
+
+def visible_categories(session: Session) -> Sequence[Category]:
+    """Categories not hidden, whose parent (if any) is not hidden either (N10)."""
+    parent = aliased(Category)
+    return session.scalars(
+        select(Category)
+        .outerjoin(parent, parent.id == Category.parent_id)
+        .where(
+            Category.is_hidden.is_(False),
+            or_(parent.id.is_(None), parent.is_hidden.is_(False)),
+        )
+        .order_by(Category.sort_order, Category.name_en)
+    ).all()
+
+
+def get_category(session: Session, category_id: uuid.UUID) -> Category | None:
+    return session.get(Category, category_id)
+
+
+def category_product_counts(session: Session) -> dict[uuid.UUID, int]:
+    """Products per category, counting withdrawn ones too (they still point at it)."""
+    rows = session.execute(
+        select(Product.category_id, func.count()).group_by(Product.category_id)
+    ).all()
+    return {cat_id: int(n) for cat_id, n in rows}
 
 
 def get_category_by_slug(session: Session, slug: str) -> Category | None:
@@ -577,14 +603,20 @@ def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
     return [(slug, updated) for slug, updated in rows]
 
 
-def deal_candidates(session: Session) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int]]:
-    """(offer, product, seller, price) of every offer on sale and in stock (N8)."""
-    rows = session.execute(
+def deal_candidates(
+    session: Session, category_ids: Sequence[uuid.UUID] | None = None
+) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int]]:
+    """(offer, product, seller, price) of every offer on sale and in stock (N8), optionally in
+    these categories (N10)."""
+    query = (
         select(Offer.id, Product.id, Offer.seller_id, Offer.price_paisa)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
         .where(Offer.is_active.is_(True), Offer.stock > 0, Product.deleted_at.is_(None))
-    ).all()
+    )
+    if category_ids is not None:
+        query = query.where(Product.category_id.in_(category_ids))
+    rows = session.execute(query).all()
     return [(o, p, s, int(price)) for o, p, s, price in rows]
 
 

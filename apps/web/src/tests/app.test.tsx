@@ -76,9 +76,10 @@ describe("home hero", () => {
     renderApp("/");
     const tiles = await screen.findByRole("navigation", { name: "Shop by category" });
     await waitFor(() => expect(within(tiles).getAllByRole("link")).toHaveLength(2));
+    // Tiles open the category's own page (N10).
     expect(within(tiles).getByRole("link", { name: "Electronic Devices" })).toHaveAttribute(
       "href",
-      "/products?category=electronic-devices",
+      "/c/electronic-devices",
     );
   });
 
