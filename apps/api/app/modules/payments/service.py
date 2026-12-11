@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Checkout, Order, OrderStatus, PaymentMethod
-from app.modules.payments import repository
+from app.modules.payments import qr, repository
 from app.modules.payments.gateways import (
     EsewaSandbox,
     Initiation,
@@ -64,10 +64,24 @@ class PaymentGatewayUnavailableError(DomainError):
     title = "The payment service could not be reached. Try again in a moment."
 
 
+# Every prepaid method, in the order checkout offers them.
+ONLINE_METHODS = (
+    PaymentMethod.ESEWA,
+    PaymentMethod.KHALTI,
+    PaymentMethod.FONEPAY,
+    PaymentMethod.CONNECTIPS,
+)
+
+
 def gateway_for(method: PaymentMethod) -> PaymentGateway | None:
     """The configured adapter for a prepaid method, or None when the method is switched off."""
     settings = get_settings()
-    mode = {PaymentMethod.ESEWA: settings.esewa_mode, PaymentMethod.KHALTI: settings.khalti_mode}
+    mode = {
+        PaymentMethod.ESEWA: settings.esewa_mode,
+        PaymentMethod.KHALTI: settings.khalti_mode,
+        PaymentMethod.FONEPAY: settings.fonepay_mode,
+        PaymentMethod.CONNECTIPS: settings.connectips_mode,
+    }
     chosen = mode.get(method)
     if chosen == "mock":
         return MockGateway(method, settings.web_base_url)
@@ -468,3 +482,31 @@ def refund_state(session: Session, order: Order) -> RefundState | None:
     else:
         state = "processing"
     return RefundState(state, refund.amount_paisa, refund.gateway)
+
+
+# --- Fonepay QR (Nepal roadmap N5) --------------------------------------------------------------
+
+
+class QrNotAvailableError(NotFoundError):
+    code = "qr_not_available"
+    title = "This payment has no QR code."
+
+
+def qr_code(session: Session, payment_id: uuid.UUID) -> str:
+    """The SVG QR code of a Fonepay payment that is still waiting: it opens the mock page."""
+    payment = get_payment(session, payment_id)
+    gateway = gateway_for(PaymentMethod.FONEPAY)
+    if (
+        payment is None
+        or payment.gateway != PaymentMethod.FONEPAY.value
+        or payment.status is not PaymentStatus.INITIATED
+        or gateway is None
+    ):
+        raise QrNotAvailableError()
+    checkout = escrow_service.get_checkout(session, payment.checkout_id)
+    if checkout is None:
+        raise QrNotAvailableError()
+    started = gateway.initiate(
+        payment, return_url=return_url(payment.id), description=_description(checkout)
+    )
+    return qr.qr_svg(started.url)

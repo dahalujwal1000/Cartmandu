@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     otp_max_reissues: int = 3
     esewa_mode: Literal["off", "mock", "sandbox"] = "off"
     khalti_mode: Literal["off", "mock", "sandbox"] = "off"
+    # Nepal roadmap N5 (ADR 0033): no public sandbox for either, so mock is the only way on.
+    fonepay_mode: Literal["off", "mock"] = "off"
+    connectips_mode: Literal["off", "mock"] = "off"
     # eSewa's UAT merchant and the HMAC key it publishes for UAT (developer.esewa.com.np, Epay):
     # test values for everyone, not a secret. A real merchant key never goes in this project.
     esewa_merchant_code: str = "EPAYTEST"
@@ -112,7 +115,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "JWT_SECRET must be changed and at least 32 characters in production"
                 )
-            if "mock" in (self.esewa_mode, self.khalti_mode):
+            modes = (self.esewa_mode, self.khalti_mode, self.fonepay_mode, self.connectips_mode)
+            if "mock" in modes:
                 raise ValueError("mock payment adapters are not allowed in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")

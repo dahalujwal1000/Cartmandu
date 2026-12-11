@@ -397,9 +397,7 @@ def _deposits(shipments: Sequence[ShipmentQuote], risk: RiskLevel | None) -> lis
 def _payment_options(
     shipments: Sequence[ShipmentQuote], cod_risk: risk.CodRisk | None
 ) -> list[PaymentOption]:
-    online = [
-        m for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI) if payments_service.is_available(m)
-    ]
+    online = [m for m in payments_service.ONLINE_METHODS if payments_service.is_available(m)]
     if all(s.cod_available for s in shipments):
         deposit = sum(_deposits(shipments, cod_risk.level if cod_risk else None))
         # Why a deposit is asked, in the scorer's words (codes the web app translates).
@@ -425,7 +423,7 @@ def _payment_options(
         PaymentOption(method=m.value, available=True)
         if m in online
         else PaymentOption(method=m.value, available=False, reason="coming_soon")
-        for m in (PaymentMethod.ESEWA, PaymentMethod.KHALTI)
+        for m in payments_service.ONLINE_METHODS
     ]
     return [cod, *prepaid]
 

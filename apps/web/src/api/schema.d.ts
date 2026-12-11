@@ -809,6 +809,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/payments/{payment_id}/qr": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The Fonepay mock QR code (SVG) for a payment that is still waiting (N5) */
+    get: operations["payment_qr_api_v1_payments__payment_id__qr_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/rider/tasks": {
     parameters: {
       query?: never;
@@ -3901,14 +3918,14 @@ export interface components {
      * PaymentMethod
      * @enum {string}
      */
-    PaymentMethod: "cod" | "esewa" | "khalti";
+    PaymentMethod: "cod" | "esewa" | "khalti" | "fonepay" | "connectips";
     /** PaymentOption */
     PaymentOption: {
       /**
        * Method
        * @enum {string}
        */
-      method: "cod" | "esewa" | "khalti";
+      method: "cod" | "esewa" | "khalti" | "fonepay" | "connectips";
       /** Available */
       available: boolean;
       /** Reason */
@@ -4043,11 +4060,11 @@ export interface components {
        * Payment Method
        * @enum {string}
        */
-      payment_method: "cod" | "esewa" | "khalti";
+      payment_method: "cod" | "esewa" | "khalti" | "fonepay" | "connectips";
       /** Expected Total Paisa */
       expected_total_paisa: number;
       /** Deposit Method */
-      deposit_method?: ("esewa" | "khalti") | null;
+      deposit_method?: ("esewa" | "khalti" | "fonepay" | "connectips") | null;
       /**
        * Gift
        * @default false
@@ -4072,7 +4089,7 @@ export interface components {
        * Payment Method
        * @enum {string}
        */
-      payment_method: "cod" | "esewa" | "khalti";
+      payment_method: "cod" | "esewa" | "khalti" | "fonepay" | "connectips";
       /** Total Paisa */
       total_paisa: number;
       /**
@@ -7131,6 +7148,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  payment_qr_api_v1_payments__payment_id__qr_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description An SVG QR code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/svg+xml": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };
