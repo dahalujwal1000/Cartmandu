@@ -17,6 +17,7 @@ import { ModelsPage } from "../features/admin/ModelsPage";
 import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
+import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { GiftSlipPage, PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/products", element: <ProductListPage /> },
+      { path: "/deals", element: <DealsPage /> },
       { path: "/products/:slug", element: <ProductPage /> },
       { path: "/shops/:slug", element: <ShopPage /> },
       { path: "/help", element: <HelpPage /> },

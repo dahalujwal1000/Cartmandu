@@ -431,6 +431,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/deals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Real deals: at least 10% below the offer's own 30-day median price (N8) */
+    get: operations["list_deals_api_v1_deals_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/search/suggest": {
     parameters: {
       query?: never;
@@ -2779,6 +2796,39 @@ export interface components {
       completed: number;
       /** Cancelled Or Refunded */
       cancelled_or_refunded: number;
+    };
+    /**
+     * DealItem
+     * @description A real deal (N8): today's price against the offer's own usual price, never the MRP.
+     */
+    DealItem: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /** Seller Name */
+      seller_name: string;
+      /** Price Paisa */
+      price_paisa: number;
+      /**
+       * Usual Price Paisa
+       * @description Median of the daily price over the last 30 days
+       */
+      usual_price_paisa: number;
+      /**
+       * Drop Percent
+       * @description Whole percent below the usual price, at least 10
+       */
+      drop_percent: number;
+    };
+    /** DealPage */
+    DealPage: {
+      /** Items */
+      items: components["schemas"]["DealItem"][];
+      /** Next Cursor */
+      next_cursor: string | null;
     };
     /** DecisionResult */
     DecisionResult: {
@@ -6465,6 +6515,38 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_deals_api_v1_deals_get: {
+    parameters: {
+      query?: {
+        cursor?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DealPage"];
         };
       };
       /** @description Validation Error */

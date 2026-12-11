@@ -4,6 +4,7 @@ import {
   api,
   toApiError,
   type Category,
+  type DealPage,
   type ProductDetail,
   type ProductPage,
   type ProductSort,
@@ -82,4 +83,21 @@ export function categoryName(
   language: string,
 ): string {
   return language.startsWith("ne") && category.name_ne ? category.name_ne : category.name_en;
+}
+
+/** Real deals (N8): offers at least 10% below their own 30-day median price. */
+export function useDeals(limit = PAGE_SIZE) {
+  return useInfiniteQuery<DealPage>({
+    queryKey: ["deals", limit],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const { data, error, response } = await api.GET("/api/v1/deals", {
+        params: { query: { cursor: (pageParam as string | null) ?? undefined, limit } },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    staleTime: 5 * 60 * 1000,
+  });
 }

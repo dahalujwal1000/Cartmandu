@@ -24,6 +24,8 @@ from app.modules.catalog.schemas import (
     BrandCount,
     CategoryRef,
     CategoryResponse,
+    DealItem,
+    DealPage,
     ImageResponse,
     OfferResponse,
     PricePoint,
@@ -1169,3 +1171,85 @@ def offer_counts_by_seller(
 def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
     """Hide all of a seller's listings from buyers (a rejected seller). Does not commit."""
     return repository.hide_seller_offers(session, seller_id)
+
+
+# --- Deals backed by price history (Nepal roadmap N8) -------------------------------------------
+
+DEAL_WINDOW_DAYS = 30
+DEAL_MIN_HISTORY_DAYS = 7
+DEAL_MIN_DROP_PERCENT = 10
+
+
+@dataclass(frozen=True)
+class _Deal:
+    offer_id: uuid.UUID
+    product_id: uuid.UUID
+    seller_id: uuid.UUID
+    price_paisa: int
+    usual_paisa: int
+
+    @property
+    def drop_percent(self) -> int:
+        return (self.usual_paisa - self.price_paisa) * 100 // self.usual_paisa
+
+
+def usual_price(points: Sequence[tuple[datetime, int]], now: datetime) -> int | None:
+    """The median of the price in force at each of the last 30 day marks (now, now - 1 day, ...),
+    counting only marks after the first recorded price. None with under 7 days of history."""
+    ordered = sorted(points)
+    if not ordered or ordered[0][0] > now - timedelta(days=DEAL_MIN_HISTORY_DAYS):
+        return None
+    samples: list[int] = []
+    for days in range(DEAL_WINDOW_DAYS):
+        mark = now - timedelta(days=days)
+        in_force = [price for at, price in ordered if at <= mark]
+        if in_force:
+            samples.append(in_force[-1])
+    samples.sort()
+    return samples[(len(samples) - 1) // 2]  # the lower median: a price that really was charged
+
+
+def _all_deals(session: Session, now: datetime) -> list[_Deal]:
+    candidates = repository.deal_candidates(session)
+    since = now - timedelta(days=DEAL_WINDOW_DAYS)
+    history: dict[uuid.UUID, list[tuple[datetime, int]]] = defaultdict(list)
+    for row in repository.price_history_since(session, [c[0] for c in candidates], since):
+        history[row.offer_id].append((row.recorded_at, row.price_paisa))
+    best: dict[uuid.UUID, _Deal] = {}
+    for offer_id, product_id, seller_id, price in candidates:
+        usual = usual_price(history.get(offer_id, []), now)
+        if usual is None or price * 100 > usual * (100 - DEAL_MIN_DROP_PERCENT):
+            continue
+        deal = _Deal(offer_id, product_id, seller_id, price, usual)
+        current = best.get(product_id)
+        if current is None or deal.drop_percent > current.drop_percent:
+            best[product_id] = deal  # one card per product: its biggest real drop
+    return sorted(best.values(), key=lambda d: (-d.drop_percent, d.price_paisa, str(d.offer_id)))
+
+
+def list_deals(
+    session: Session, *, limit: int = 24, cursor: str | None = None, now: datetime | None = None
+) -> DealPage:
+    """Offers at least 10% below their own 30-day median price, biggest drop first."""
+    offset = decode_cursor(cursor)
+    limit = max(1, min(limit, MAX_PAGE_SIZE))
+    found = _all_deals(session, now or datetime.now(UTC))
+    page = found[offset : offset + limit]
+    rows = {
+        r.product.id: r for r in repository.products_by_ids(session, [d.product_id for d in page])
+    }
+    shops = users_service.get_seller_summaries(session, list({d.seller_id for d in page}))
+    items = [
+        DealItem(
+            product=_summary(rows[d.product_id]),
+            offer_id=d.offer_id,
+            seller_name=shop.business_name if (shop := shops.get(d.seller_id)) else "",
+            price_paisa=d.price_paisa,
+            usual_price_paisa=d.usual_paisa,
+            drop_percent=d.drop_percent,
+        )
+        for d in page
+        if d.product_id in rows
+    ]
+    more = offset + limit < len(found)
+    return DealPage(items=items, next_cursor=encode_cursor(offset + limit) if more else None)

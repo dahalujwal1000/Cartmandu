@@ -1972,6 +1972,14 @@
     "categories": "Categories",
     "allCategories": "All categories",
     "orders": "Orders",
-    "sell": "Sell on Cartmandu"
+    "sell": "Sell on Cartmandu",
+    "deals": "Deals"
+  },
+  "deals": {
+    "title": "Real deals",
+    "intro": "Each of these is at least 10% below its own usual price over the last 30 days (the median of its daily price), with at least a week of price history. A discount from the printed MRP alone never counts.",
+    "empty": "No real deals right now. Prices are checked against their own history every day.",
+    "drop": "{{percent}}% below usual",
+    "was": "{{price}} from {{seller}}, usually {{usual}}"
   }
 }

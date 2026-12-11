@@ -264,8 +264,12 @@ class TestPlacing:
         assert found is not None
         assert found.coupon_id == made.id and found.coupon_code == "DASHAIN10"
         assert found.discount_paisa == 70_000
-        assert [o.discount_paisa for o in found.orders] == [20_000, 50_000]
-        assert [o.total_paisa for o in found.orders] == [190_000, 450_000]
+        # Each order's share, whichever order the checkout's orders load in (seller ids are
+        # random, so which seller comes first is not fixed).
+        assert sorted((o.discount_paisa, o.total_paisa) for o in found.orders) == [
+            (20_000, 190_000),
+            (50_000, 450_000),
+        ]
         for order in found.orders:
             assert escrow.invariant_violations(db_session, order.id) == []
 
