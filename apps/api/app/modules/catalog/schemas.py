@@ -149,3 +149,19 @@ class ProductDetail(BaseModel):
     lowest_in_30_days: bool = Field(
         description="Today's lowest offer price is the lowest of the last 30 days"
     )
+
+
+class DealItem(BaseModel):
+    """A real deal (N8): today's price against the offer's own usual price, never the MRP."""
+
+    product: ProductSummary
+    offer_id: uuid.UUID
+    seller_name: str
+    price_paisa: int
+    usual_price_paisa: int = Field(description="Median of the daily price over the last 30 days")
+    drop_percent: int = Field(description="Whole percent below the usual price, at least 10")
+
+
+class DealPage(BaseModel):
+    items: list[DealItem]
+    next_cursor: str | None

@@ -567,3 +567,14 @@ def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
         .order_by(Product.slug)
     ).all()
     return [(slug, updated) for slug, updated in rows]
+
+
+def deal_candidates(session: Session) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int]]:
+    """(offer, product, seller, price) of every offer on sale and in stock (N8)."""
+    rows = session.execute(
+        select(Offer.id, Product.id, Offer.seller_id, Offer.price_paisa)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.is_active.is_(True), Offer.stock > 0, Product.deleted_at.is_(None))
+    ).all()
+    return [(o, p, s, int(price)) for o, p, s, price in rows]

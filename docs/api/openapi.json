@@ -1038,6 +1038,67 @@
         }
       }
     },
+    "/api/v1/deals": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Real deals: at least 10% below the offer's own 30-day median price (N8)",
+        "operationId": "list_deals_api_v1_deals_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search/suggest": {
       "get": {
         "tags": [
@@ -7641,6 +7702,75 @@
           "cancelled_or_refunded"
         ],
         "title": "DashboardOrders"
+      },
+      "DealItem": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "price_paisa": {
+            "type": "integer",
+            "title": "Price Paisa"
+          },
+          "usual_price_paisa": {
+            "type": "integer",
+            "title": "Usual Price Paisa",
+            "description": "Median of the daily price over the last 30 days"
+          },
+          "drop_percent": {
+            "type": "integer",
+            "title": "Drop Percent",
+            "description": "Whole percent below the usual price, at least 10"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "offer_id",
+          "seller_name",
+          "price_paisa",
+          "usual_price_paisa",
+          "drop_percent"
+        ],
+        "title": "DealItem",
+        "description": "A real deal (N8): today's price against the offer's own usual price, never the MRP."
+      },
+      "DealPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DealItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "DealPage"
       },
       "DecisionResult": {
         "properties": {

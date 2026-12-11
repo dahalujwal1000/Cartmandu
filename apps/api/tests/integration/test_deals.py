@@ -1,0 +1,141 @@
+"""Deals backed by price history (Nepal roadmap N8): at least 10% below the 30-day median."""
+
+import dataclasses
+from typing import Any
+
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.modules.catalog.service import import_catalogue
+from tests.factories.catalog import offer, product, seller
+
+API = "/api/v1"
+
+
+def shop(session: Session, *products: Any) -> None:
+    import_catalogue(
+        session, [seller("SA"), seller("SB")], list(products), demo_password="test-password-123"
+    )
+
+
+def deals(client: TestClient, **params: Any) -> list[dict[str, Any]]:
+    r = client.get(f"{API}/deals", params=params)
+    assert r.status_code == 200, r.text
+    return list(r.json()["items"])
+
+
+def names(client: TestClient) -> list[str]:
+    return [d["product"]["name_en"] for d in deals(client)]
+
+
+def test_ten_percent_below_the_usual_price_is_a_deal_and_nine_is_not(
+    client: TestClient, db_session: Session
+) -> None:
+    shop(
+        db_session,
+        product(
+            "P1",
+            name="Ten Off",
+            offers=[offer("SA", 90_000, history=[(40, 100_000), (2, 90_000)])],
+        ),
+        product(
+            "P2",
+            name="Nine Off",
+            offers=[offer("SA", 91_000, history=[(40, 100_000), (2, 91_000)])],
+        ),
+    )
+
+    [deal] = deals(client)
+
+    assert deal["product"]["name_en"] == "Ten Off"
+    assert (deal["price_paisa"], deal["usual_price_paisa"], deal["drop_percent"]) == (
+        90_000,
+        100_000,
+        10,
+    )
+    assert deal["seller_name"] == "Test Pasal SA"
+
+
+def test_an_offer_with_under_a_week_of_history_is_not_a_deal(
+    client: TestClient, db_session: Session
+) -> None:
+    shop(
+        db_session,
+        product(
+            "P1", name="New", offers=[offer("SA", 50_000, history=[(6, 100_000), (1, 50_000)])]
+        ),
+    )
+
+    assert names(client) == []
+
+
+def test_a_discount_from_the_mrp_alone_is_not_a_deal(
+    client: TestClient, db_session: Session
+) -> None:
+    listed = product("P1", name="Big MRP", offers=[offer("SA", 100_000)])
+    shop(db_session, dataclasses.replace(listed, mrp_paisa=300_000))
+
+    assert names(client) == []
+
+
+def test_out_of_stock_offers_are_not_deals(client: TestClient, db_session: Session) -> None:
+    shop(
+        db_session,
+        product(
+            "P1",
+            name="Gone",
+            offers=[offer("SA", 50_000, stock=0, history=[(40, 100_000), (2, 50_000)])],
+        ),
+    )
+
+    assert names(client) == []
+
+
+def test_the_biggest_drop_comes_first_and_a_product_appears_once(
+    client: TestClient, db_session: Session
+) -> None:
+    shop(
+        db_session,
+        product(
+            "P1",
+            name="Ten Off",
+            offers=[offer("SA", 90_000, history=[(40, 100_000), (2, 90_000)])],
+        ),
+        product(
+            "P2",
+            name="Thirty Off",
+            offers=[
+                offer("SA", 70_000, history=[(40, 100_000), (2, 70_000)]),
+                offer("SB", 160_000, history=[(40, 200_000), (2, 160_000)]),  # 20% off
+            ],
+        ),
+    )
+
+    found = deals(client)
+
+    assert [(d["product"]["name_en"], d["drop_percent"]) for d in found] == [
+        ("Thirty Off", 30),
+        ("Ten Off", 10),
+    ]
+
+
+def test_deals_page_through_with_a_cursor(client: TestClient, db_session: Session) -> None:
+    shop(
+        db_session,
+        *[
+            product(
+                f"P{n}",
+                name=f"Deal {n}",
+                offers=[offer("SA", 100_000 - n * 1_000, history=[(40, 200_000), (2, 100_000)])],
+            )
+            for n in range(3)
+        ],
+    )
+
+    first = client.get(f"{API}/deals", params={"limit": 2}).json()
+    rest = client.get(f"{API}/deals", params={"limit": 2, "cursor": first["next_cursor"]}).json()
+
+    assert len(first["items"]) == 2
+    assert first["next_cursor"]
+    assert len(rest["items"]) == 1
+    assert rest["next_cursor"] is None

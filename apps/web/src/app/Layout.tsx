@@ -96,6 +96,11 @@ function CategoryNav() {
             {t("nav.allCategories")}
           </NavLink>
         </li>
+        <li>
+          <NavLink to="/deals" className={`${link} font-semibold text-brass-200`}>
+            {t("nav.deals")}
+          </NavLink>
+        </li>
         {shown.map((cat) => (
           <li key={cat.slug}>
             <Link to={`/products?category=${cat.slug}`} className={link}>

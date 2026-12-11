@@ -7,7 +7,8 @@ import { formatNpr } from "../../lib/money";
 import { AdLeaderboard, AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
-import { categoryName, useCategories, useProducts } from "../catalog/api";
+import { categoryName, useCategories, useDeals, useProducts } from "../catalog/api";
+import { DealNote } from "../catalog/DealNote";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
 import { useOrders } from "../orders/api";
@@ -63,6 +64,7 @@ export function HomePage() {
         </ProductSection>
         {ads.data && <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />}
         {ads.data?.brand_row && <SponsoredBrandRow row={ads.data.brand_row} />}
+        <RealDeals />
         <NewArrivals exclude={shown} />
       </div>
     </div>
@@ -478,6 +480,28 @@ function usePicked(sponsored: SponsoredProduct[], adsPending: boolean) {
     error: source.isError,
     retry: () => void source.refetch(),
   };
+}
+
+/** Organic, never an ad slot (N8): shown only when some offer really is below its usual price. */
+function RealDeals() {
+  const { t } = useTranslation();
+  const deals = useDeals(8);
+  const items = deals.data?.pages[0]?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <ProductSection
+      id="deals-heading"
+      title={t("deals.title")}
+      viewAll="/deals"
+      pending={false}
+      error={false}
+      onRetry={() => void deals.refetch()}
+    >
+      {items.map((d) => (
+        <ProductCard key={d.product.id} product={d.product} footer={<DealNote deal={d} />} />
+      ))}
+    </ProductSection>
+  );
 }
 
 function NewArrivals({ exclude }: { exclude: Set<string> }) {

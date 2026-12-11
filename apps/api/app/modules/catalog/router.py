@@ -6,7 +6,13 @@ from fastapi import APIRouter, Query
 
 from app.core.deps import DbSession
 from app.modules.catalog import service
-from app.modules.catalog.schemas import CategoryResponse, ProductDetail, ProductPage, ProductSort
+from app.modules.catalog.schemas import (
+    CategoryResponse,
+    DealPage,
+    ProductDetail,
+    ProductPage,
+    ProductSort,
+)
 from app.modules.search import service as search_service
 
 router = APIRouter(tags=["catalogue"])
@@ -65,3 +71,15 @@ def list_products(
 )
 def get_product(slug: str, session: DbSession) -> ProductDetail:
     return service.get_product(session, slug)
+
+
+@router.get(
+    "/deals",
+    summary="Real deals: at least 10% below the offer's own 30-day median price (N8)",
+)
+def list_deals(
+    session: DbSession,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
+) -> DealPage:
+    return service.list_deals(session, limit=limit, cursor=cursor)
