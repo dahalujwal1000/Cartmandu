@@ -372,6 +372,15 @@ def muted_kinds(user: User) -> list[str]:
     return [str(k) for k in muted] if isinstance(muted, list) else []
 
 
+def sms_updates(user: User) -> bool:
+    """Whether key order updates also go by SMS when the user has a phone (N7). On by default."""
+    return (user.notification_prefs or {}).get("sms_updates", True) is not False
+
+
+def set_sms_updates(user: User, on: bool) -> None:
+    user.notification_prefs = {**(user.notification_prefs or {}), "sms_updates": on}
+
+
 def set_muted_kinds(user: User, kinds: list[str]) -> None:
     user.notification_prefs = {**(user.notification_prefs or {}), "muted": sorted(set(kinds))}
 

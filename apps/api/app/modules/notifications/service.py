@@ -73,6 +73,12 @@ SELLER: dict[str, str] = {
 }
 
 
+# Key order updates that also go by SMS when the user has both an email and a phone (N7):
+# placed, shipped, delivered and refunded. "Rider at the door" is the delivery-code SMS itself,
+# sent by the delivery module; no other message ever carries the code.
+SMS_UPDATES = frozenset({"order_confirmed", "order_shipped", "order_delivered", "order_refunded"})
+
+
 @dataclass(frozen=True)
 class OrderChange:
     transition: str
@@ -113,9 +119,10 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
         if message in users_service.muted_kinds(user):
             continue  # shown in the app only: the user turned this off outside it (M4)
         contact = user.email or user.phone or ""
-        session.info.setdefault(_OUTBOX, []).append(
-            (note.kind, f"order {change.number}", note.channel, contact)
-        )
+        outbox = session.info.setdefault(_OUTBOX, [])
+        outbox.append((note.kind, f"order {change.number}", note.channel, contact))
+        if message in SMS_UPDATES and user.email and user.phone and users_service.sms_updates(user):
+            outbox.append((note.kind, f"order {change.number}", Channel.SMS_STUB, user.phone))
     return made
 
 

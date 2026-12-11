@@ -3636,11 +3636,28 @@ export interface components {
     NotificationSettings: {
       /** Items */
       items: components["schemas"]["NotificationSetting"][];
+      /**
+       * Sms Updates
+       * @description Placed, shipped, delivered and refunded also go by SMS to the account's phone, besides email (N7)
+       * @default true
+       */
+      sms_updates: boolean;
+      /**
+       * Has Phone
+       * @description The account has a phone number
+       * @default false
+       */
+      has_phone: boolean;
     };
     /** NotificationSettingsUpdate */
     NotificationSettingsUpdate: {
       /** Items */
       items: components["schemas"]["NotificationSetting"][];
+      /**
+       * Sms Updates
+       * @description Leave out to keep as it is
+       */
+      sms_updates?: boolean | null;
     };
     /** OfferEstimate */
     OfferEstimate: {

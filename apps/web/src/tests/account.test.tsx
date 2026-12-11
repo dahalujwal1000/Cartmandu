@@ -99,6 +99,46 @@ describe("account settings", () => {
     expect(await sent.json()).toEqual({ items: [{ kind: "order_shipped", outside_app: false }] });
   });
 
+  it("turns order updates by SMS off (N7)", async () => {
+    const { requests } = signedIn({
+      "GET /api/v1/auth/me/notifications": () =>
+        json({ ...SETTINGS, sms_updates: true, has_phone: true }),
+      "PUT /api/v1/auth/me/notifications": () =>
+        json({ ...SETTINGS, sms_updates: false, has_phone: true }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/account");
+    const box = await screen.findByRole("region", { name: "Notifications" });
+    const sms = await within(box).findByRole("checkbox", {
+      name: "Also text order updates to my phone",
+    });
+    expect(sms).toBeChecked();
+    expect(within(box).getByText(/Placed, shipped, delivered and refunded/)).toBeVisible();
+
+    await user.click(sms);
+
+    await waitFor(() => expect(sms).not.toBeChecked());
+    const sent = requests.find((r) => r.method === "PUT")!;
+    expect(await sent.json()).toEqual({ items: [], sms_updates: false });
+  });
+
+  it("asks for a phone number before offering SMS updates (N7)", async () => {
+    signedIn({
+      "GET /api/v1/auth/me/notifications": () =>
+        json({ ...SETTINGS, sms_updates: true, has_phone: false }),
+    });
+
+    renderApp("/account");
+    const box = await screen.findByRole("region", { name: "Notifications" });
+    const sms = await within(box).findByRole("checkbox", {
+      name: "Also text order updates to my phone",
+    });
+    expect(sms).toBeDisabled();
+    expect(sms).not.toBeChecked();
+    expect(within(box).getByText("Add a contact number above to get texts.")).toBeVisible();
+  });
+
   it("deletes the account only after DELETE is typed", async () => {
     const { requests } = signedIn({
       "POST /api/v1/auth/me/delete": () => new Response(null, { status: 204 }),

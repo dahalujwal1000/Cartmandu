@@ -25,10 +25,17 @@ class NotificationSetting(BaseModel):
 
 class NotificationSettings(BaseModel):
     items: list[NotificationSetting]
+    sms_updates: bool = Field(
+        default=True,
+        description="Placed, shipped, delivered and refunded also go by SMS to the account's "
+        "phone, besides email (N7)",
+    )
+    has_phone: bool = Field(default=False, description="The account has a phone number")
 
 
 class NotificationSettingsUpdate(BaseModel):
     items: list[NotificationSetting] = Field(max_length=50)
+    sms_updates: bool | None = Field(default=None, description="Leave out to keep as it is")
 
 
 class DeleteAccount(BaseModel):

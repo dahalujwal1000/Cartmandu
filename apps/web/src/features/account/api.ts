@@ -40,8 +40,10 @@ export function useNotificationSettings() {
 export function useSaveNotificationSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (items: { kind: string; outside_app: boolean }[]) =>
-      withSession(() => api.PUT("/api/v1/auth/me/notifications", { body: { items } })),
+    mutationFn: (body: {
+      items: { kind: string; outside_app: boolean }[];
+      sms_updates?: boolean;
+    }) => withSession(() => api.PUT("/api/v1/auth/me/notifications", { body })),
     onSuccess: (data) => queryClient.setQueryData(notificationsKey, data),
   });
 }

@@ -204,7 +204,9 @@ export function NotificationsSection() {
                 type="checkbox"
                 checked={item.outside_app}
                 disabled={save.isPending}
-                onChange={(e) => save.mutate([{ kind: item.kind, outside_app: e.target.checked }])}
+                onChange={(e) =>
+                  save.mutate({ items: [{ kind: item.kind, outside_app: e.target.checked }] })
+                }
                 className="h-5 w-5 accent-brand-700"
               />
               {t(`account.notifications.kinds.${item.kind}`, { defaultValue: item.kind })}
@@ -212,8 +214,39 @@ export function NotificationsSection() {
           ))}
         </fieldset>
       )}
+      {settings.data && <SmsUpdates settings={settings.data} save={save} />}
       <Problem error={save.error} />
     </Section>
+  );
+}
+
+/** Key order updates by SMS as well as email (Nepal roadmap N7). Needs a phone number. */
+function SmsUpdates({
+  settings,
+  save,
+}: {
+  settings: { sms_updates?: boolean; has_phone?: boolean };
+  save: ReturnType<typeof useSaveNotificationSettings>;
+}) {
+  const { t } = useTranslation();
+  const hasPhone = settings.has_phone ?? false;
+  return (
+    <div className="space-y-1 border-t border-stone-100 pt-3">
+      <label className="flex min-h-11 items-center gap-3 font-medium">
+        <input
+          type="checkbox"
+          checked={hasPhone && (settings.sms_updates ?? true)}
+          disabled={!hasPhone || save.isPending}
+          onChange={(e) => save.mutate({ items: [], sms_updates: e.target.checked })}
+          aria-describedby="sms-updates-hint"
+          className="h-5 w-5 accent-brand-700"
+        />
+        {t("account.notifications.sms")}
+      </label>
+      <p id="sms-updates-hint" className="text-sm text-stone-600">
+        {hasPhone ? t("account.notifications.smsHint") : t("account.notifications.smsNoPhone")}
+      </p>
+    </div>
   );
 }
 
