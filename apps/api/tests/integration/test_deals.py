@@ -139,3 +139,27 @@ def test_deals_page_through_with_a_cursor(client: TestClient, db_session: Sessio
     assert first["next_cursor"]
     assert len(rest["items"]) == 1
     assert rest["next_cursor"] is None
+
+
+def test_deals_filter_by_category_and_its_subcategories(
+    client: TestClient, db_session: Session
+) -> None:
+    drop = [(40, 100_000), (2, 80_000)]
+    shop(
+        db_session,
+        product("P1", name="Shoe Deal", offers=[offer("SA", 80_000, history=drop)]),
+        product(
+            "P2",
+            name="Kettle Deal",
+            category="Kitchen",
+            subcategory="Kettles",
+            offers=[offer("SA", 80_000, history=drop)],
+        ),
+    )
+
+    def named(**params: Any) -> list[str]:
+        return [d["product"]["name_en"] for d in deals(client, **params)]
+
+    assert named(category="kitchen") == ["Kettle Deal"]
+    assert named(category="mens-fashion-footwear") == ["Shoe Deal"]
+    assert client.get(f"{API}/deals", params={"category": "nope"}).status_code == 404

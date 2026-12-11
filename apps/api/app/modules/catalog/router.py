@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 from app.core.deps import DbSession
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
+    CategoryPage,
     CategoryResponse,
     DealPage,
     ProductDetail,
@@ -21,6 +22,11 @@ router = APIRouter(tags=["catalogue"])
 @router.get("/categories", summary="Category tree (top level with subcategories)")
 def list_categories(session: DbSession) -> list[CategoryResponse]:
     return service.category_tree(session)
+
+
+@router.get("/categories/{slug}", summary="One category with its subcategories and parent (N10)")
+def category_page(session: DbSession, slug: str) -> CategoryPage:
+    return service.category_page(session, slug)
 
 
 @router.get("/products", summary="Browse products with filters, sorting and paging")
@@ -81,5 +87,6 @@ def list_deals(
     session: DbSession,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
+    category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
 ) -> DealPage:
-    return service.list_deals(session, limit=limit, cursor=cursor)
+    return service.list_deals(session, limit=limit, cursor=cursor, category=category)

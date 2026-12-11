@@ -397,6 +397,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/categories/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One category with its subcategories and parent (N10) */
+    get: operations["category_page_api_v1_categories__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products": {
     parameters: {
       query?: never;
@@ -618,6 +635,59 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every category, hidden ones too, with product counts */
+    get: operations["list_categories_api_v1_admin_categories_get"];
+    put?: never;
+    /** Create a category or subcategory (audited) */
+    post: operations["create_category_api_v1_admin_categories_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/categories/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Order sibling categories (audited) */
+    post: operations["reorder_api_v1_admin_categories_reorder_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/categories/{category_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete an empty category (audited); one with products can only be hidden */
+    delete: operations["delete_category_api_v1_admin_categories__category_id__delete"];
+    options?: never;
+    head?: never;
+    /** Rename, hide or show a category (audited) */
+    patch: operations["update_category_api_v1_admin_categories__category_id__patch"];
     trace?: never;
   };
   "/api/v1/cart": {
@@ -2392,6 +2462,31 @@ export interface components {
       /** Quality Flags */
       quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
     };
+    /** AdminCategory */
+    AdminCategory: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Parent Slug */
+      parent_slug: string | null;
+      /** Sort Order */
+      sort_order: number;
+      /** Is Hidden */
+      is_hidden: boolean;
+      /**
+       * Product Count
+       * @description Products in it, withdrawn ones included
+       */
+      product_count: number;
+    };
     /** AdminOverview */
     AdminOverview: {
       /** Pending Sellers */
@@ -2677,6 +2772,24 @@ export interface components {
        */
       delivery_fee_paisa: number;
     };
+    /** CategoryIn */
+    CategoryIn: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne?: string | null;
+      /**
+       * Parent Slug
+       * @description A top-level category, or none
+       */
+      parent_slug?: string | null;
+    };
+    /** CategoryPage */
+    CategoryPage: {
+      /** @description With its visible subcategories */
+      category: components["schemas"]["CategoryResponse"];
+      parent: components["schemas"]["CategoryRef"] | null;
+    };
     /** CategoryRef */
     CategoryRef: {
       /** Slug */
@@ -2685,6 +2798,14 @@ export interface components {
       name_en: string;
       /** Name Ne */
       name_ne: string | null;
+    };
+    /** CategoryReorder */
+    CategoryReorder: {
+      /**
+       * Ids
+       * @description Siblings, in order
+       */
+      ids: string[];
     };
     /** CategoryResponse */
     CategoryResponse: {
@@ -2701,6 +2822,15 @@ export interface components {
       name_ne: string | null;
       /** Children */
       children?: components["schemas"]["CategoryResponse"][];
+    };
+    /** CategoryUpdate */
+    CategoryUpdate: {
+      /** Name En */
+      name_en?: string | null;
+      /** Name Ne */
+      name_ne?: string | null;
+      /** Is Hidden */
+      is_hidden?: boolean | null;
     };
     /** CheckoutQuote */
     CheckoutQuote: {
@@ -6687,6 +6817,37 @@ export interface operations {
       };
     };
   };
+  category_page_api_v1_categories__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_products_api_v1_products_get: {
     parameters: {
       query?: {
@@ -6770,6 +6931,8 @@ export interface operations {
       query?: {
         cursor?: string | null;
         limit?: number;
+        /** @description Category or subcategory slug */
+        category?: string | null;
       };
       header?: never;
       path?: never;
@@ -7119,6 +7282,156 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SaleEventOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_categories_api_v1_admin_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"][];
+        };
+      };
+    };
+  };
+  create_category_api_v1_admin_categories_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CategoryIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reorder_api_v1_admin_categories_reorder_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CategoryReorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_category_api_v1_admin_categories__category_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_category_api_v1_admin_categories__category_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CategoryUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"];
         };
       };
       /** @description Validation Error */
@@ -9274,6 +9587,7 @@ export interface operations {
               | "search_synonym"
               | "rider"
               | "sale_event"
+              | "category"
             )
           | null;
         offset?: number;

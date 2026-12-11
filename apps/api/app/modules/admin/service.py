@@ -47,7 +47,13 @@ from app.modules.admin.schemas import (
 from app.modules.ads import service as ads_service
 from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
-from app.modules.catalog.schemas import SaleEventIn, SaleEventOut
+from app.modules.catalog.schemas import (
+    AdminCategory,
+    CategoryIn,
+    CategoryUpdate,
+    SaleEventIn,
+    SaleEventOut,
+)
 from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
@@ -537,7 +543,7 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
             return str(row.details.get("term", ""))
         if row.entity_type == "rider":  # N6
             return str(row.details.get("rider", ""))
-        if row.entity_type == "sale_event":  # N9
+        if row.entity_type in ("sale_event", "category"):  # N9, N10
             return str(row.details.get("name", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
@@ -992,3 +998,87 @@ def end_sale(
     )
     session.commit()
     return catalog_service.sale_out(event)
+
+
+# --- Categories (N10) ------------------------------------------------------------------------
+
+
+def _category_row(session: Session, category_id: uuid.UUID) -> AdminCategory:
+    return next(c for c in catalog_service.admin_categories(session) if c.id == category_id)
+
+
+def create_category(
+    session: Session, admin_id: uuid.UUID, body: CategoryIn, *, request_id: str | None = None
+) -> AdminCategory:
+    cat = catalog_service.create_category(session, body)
+    _record(
+        session,
+        admin_id,
+        "category_created",
+        "category",
+        cat.id,
+        {"name": cat.name_en, "slug": cat.slug},
+        request_id=request_id,
+    )
+    session.commit()
+    return _category_row(session, cat.id)
+
+
+def update_category(
+    session: Session,
+    admin_id: uuid.UUID,
+    category_id: uuid.UUID,
+    body: CategoryUpdate,
+    *,
+    request_id: str | None = None,
+) -> AdminCategory:
+    cat, changed = catalog_service.update_category(session, category_id, body)
+    if changed:
+        _record(
+            session,
+            admin_id,
+            "category_updated",
+            "category",
+            cat.id,
+            {"name": cat.name_en, "changed": changed},
+            request_id=request_id,
+        )
+    session.commit()
+    return _category_row(session, cat.id)
+
+
+def reorder_categories(
+    session: Session, admin_id: uuid.UUID, ids: list[uuid.UUID], *, request_id: str | None = None
+) -> list[AdminCategory]:
+    cats = catalog_service.reorder_categories(session, ids)
+    first = cats[0]
+    _record(
+        session,
+        admin_id,
+        "category_reordered",
+        "category",
+        first.parent_id or first.id,
+        {
+            "name": first.parent.name_en if first.parent else "Top level",
+            "order": [c.slug for c in cats],
+        },
+        request_id=request_id,
+    )
+    session.commit()
+    return catalog_service.admin_categories(session)
+
+
+def delete_category(
+    session: Session, admin_id: uuid.UUID, category_id: uuid.UUID, *, request_id: str | None = None
+) -> None:
+    cat = catalog_service.delete_category(session, category_id)
+    _record(
+        session,
+        admin_id,
+        "category_deleted",
+        "category",
+        cat.id,
+        {"name": cat.name_en, "slug": cat.slug},
+        request_id=request_id,
+    )
+    session.commit()

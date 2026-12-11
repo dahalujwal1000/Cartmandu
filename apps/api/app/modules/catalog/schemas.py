@@ -252,3 +252,56 @@ class SellerSaleOffer(BaseModel):
 class SellerSaleOut(BaseModel):
     event: SaleEventOut
     offers: list[SellerSaleOffer]
+
+
+# --- Category pages and admin categories (N10) ------------------------------------------------
+
+CATEGORY_NAME_MAX = 80
+
+
+def _tidy_name(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return " ".join(value.split()) or None
+
+
+class CategoryPage(BaseModel):
+    category: CategoryResponse = Field(description="With its visible subcategories")
+    parent: CategoryRef | None
+
+
+class AdminCategory(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name_en: str
+    name_ne: str | None
+    parent_slug: str | None
+    sort_order: int
+    is_hidden: bool
+    product_count: int = Field(description="Products in it, withdrawn ones included")
+
+
+class CategoryIn(BaseModel):
+    name_en: str = Field(min_length=2, max_length=CATEGORY_NAME_MAX)
+    name_ne: str | None = Field(default=None, max_length=CATEGORY_NAME_MAX)
+    parent_slug: str | None = Field(default=None, description="A top-level category, or none")
+
+    @field_validator("name_en", "name_ne")
+    @classmethod
+    def _tidy(cls, value: str | None) -> str | None:
+        return _tidy_name(value)
+
+
+class CategoryUpdate(BaseModel):
+    name_en: str | None = Field(default=None, min_length=2, max_length=CATEGORY_NAME_MAX)
+    name_ne: str | None = Field(default=None, max_length=CATEGORY_NAME_MAX)
+    is_hidden: bool | None = None
+
+    @field_validator("name_en", "name_ne")
+    @classmethod
+    def _tidy(cls, value: str | None) -> str | None:
+        return _tidy_name(value)
+
+
+class CategoryReorder(BaseModel):
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=200, description="Siblings, in order")

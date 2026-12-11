@@ -29,9 +29,13 @@ from app.modules.catalog.models import (
     SaleOffer,
 )
 from app.modules.catalog.schemas import (
+    AdminCategory,
     BrandCount,
+    CategoryIn,
+    CategoryPage,
     CategoryRef,
     CategoryResponse,
+    CategoryUpdate,
     DealItem,
     DealPage,
     ImageResponse,
@@ -87,7 +91,7 @@ class InvalidCursorError(DomainError):
 
 
 def category_tree(session: Session) -> list[CategoryResponse]:
-    categories = repository.list_categories(session)
+    categories = repository.visible_categories(session)
     children: dict[uuid.UUID, list[CategoryResponse]] = defaultdict(list)
     for cat in categories:
         if cat.parent_id is not None:
@@ -146,12 +150,7 @@ def list_products(
     query = search_service.parse_query(q, search_service.admin_synonyms(session))
     if query.is_empty and sort is ProductSort.RELEVANCE:
         sort = ProductSort.NEWEST
-    category_ids: list[uuid.UUID] | None = None
-    if category is not None:
-        cat = repository.get_category_by_slug(session, category)
-        if cat is None:
-            raise CategoryNotFoundError()
-        category_ids = [cat.id, *repository.child_category_ids(session, cat.id)]
+    category_ids = _category_ids(session, category) if category is not None else None
 
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
@@ -289,7 +288,7 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     terms = {term for terms in query.expansions for term in terms}
     categories = [
         CategoryRef.model_validate(cat)
-        for cat in repository.list_categories(session)
+        for cat in repository.visible_categories(session)
         if any(
             term in cat.name_en.lower() or (cat.name_ne and term in cat.name_ne) for term in terms
         )
@@ -335,7 +334,7 @@ def product_ref(session: Session, slug: str) -> ProductRef:
 
 def sitemap(session: Session) -> tuple[list[tuple[str, datetime]], list[str]]:
     """(product slug, last change) for products on sale, and every category slug (M9)."""
-    categories = [c.slug for c in repository.list_categories(session)]
+    categories = [c.slug for c in repository.visible_categories(session)]
     return repository.sitemap_products(session), categories
 
 
@@ -1253,8 +1252,10 @@ def usual_price(points: Sequence[tuple[datetime, int]], now: datetime) -> int | 
     return samples[(len(samples) - 1) // 2]  # the lower median: a price that really was charged
 
 
-def _all_deals(session: Session, now: datetime) -> list[_Deal]:
-    candidates = repository.deal_candidates(session)
+def _all_deals(
+    session: Session, now: datetime, category_ids: list[uuid.UUID] | None = None
+) -> list[_Deal]:
+    candidates = repository.deal_candidates(session, category_ids)
     since = now - timedelta(days=DEAL_WINDOW_DAYS)
     history: dict[uuid.UUID, list[tuple[datetime, int]]] = defaultdict(list)
     for row in repository.price_history_since(session, [c[0] for c in candidates], since):
@@ -1272,12 +1273,18 @@ def _all_deals(session: Session, now: datetime) -> list[_Deal]:
 
 
 def list_deals(
-    session: Session, *, limit: int = 24, cursor: str | None = None, now: datetime | None = None
+    session: Session,
+    *,
+    limit: int = 24,
+    cursor: str | None = None,
+    category: str | None = None,
+    now: datetime | None = None,
 ) -> DealPage:
     """Offers at least 10% below their own 30-day median price, biggest drop first."""
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
-    found = _all_deals(session, now or datetime.now(UTC))
+    category_ids = _category_ids(session, category) if category is not None else None
+    found = _all_deals(session, now or datetime.now(UTC), category_ids)
     page = found[offset : offset + limit]
     rows = {
         r.product.id: r for r in repository.products_by_ids(session, [d.product_id for d in page])
@@ -1564,3 +1571,159 @@ def seller_sales(session: Session, seller_id: uuid.UUID) -> list[SellerSaleOut]:
     for so, offer in repository.seller_sale_offers(session, seller_id, [e.id for e in events]):
         mine[so.event_id].append(_seller_sale_offer(so, offer))
     return [SellerSaleOut(event=_sale_out(e, at), offers=mine[e.id]) for e in events]
+
+
+# --- Category pages and admin categories (Nepal roadmap N10) -----------------------------------
+
+
+class CategorySlugTakenError(ConflictError):
+    code = "category_slug_taken"
+    title = "A category with this name already exists here"
+
+
+class CategoryInUseError(ConflictError):
+    code = "category_in_use"
+    title = "This category still has products or subcategories. Hide it instead."
+
+
+class CategoryParentError(DomainError):
+    status_code = 422
+    code = "category_parent_invalid"
+    title = "A subcategory goes under a top-level category"
+
+
+class CategoryReorderError(DomainError):
+    status_code = 422
+    code = "category_reorder_invalid"
+    title = "Reorder all the categories at one level, each once"
+
+
+def _visible(cat: Category) -> bool:
+    return not cat.is_hidden and (cat.parent is None or not cat.parent.is_hidden)
+
+
+def _category_ids(session: Session, slug: str) -> list[uuid.UUID]:
+    """A visible category and its visible subcategories, for a filter. Hidden is unknown."""
+    cat = repository.get_category_by_slug(session, slug)
+    if cat is None or not _visible(cat):
+        raise CategoryNotFoundError()
+    return [cat.id, *repository.child_category_ids(session, cat.id)]
+
+
+def category_page(session: Session, slug: str) -> CategoryPage:
+    cat = repository.get_category_by_slug(session, slug)
+    if cat is None or not _visible(cat):
+        raise CategoryNotFoundError()
+    children = [
+        CategoryResponse.model_validate(c)
+        for c in repository.visible_categories(session)
+        if c.parent_id == cat.id
+    ]
+    return CategoryPage(
+        category=CategoryResponse.model_validate(cat).model_copy(update={"children": children}),
+        parent=CategoryRef.model_validate(cat.parent) if cat.parent else None,
+    )
+
+
+def admin_categories(session: Session) -> list[AdminCategory]:
+    """Every category, hidden ones too: each top-level one followed by its subcategories."""
+    rows = repository.list_categories(session)
+    counts = repository.category_product_counts(session)
+
+    def out(c: Category) -> AdminCategory:
+        return AdminCategory(
+            id=c.id,
+            slug=c.slug,
+            name_en=c.name_en,
+            name_ne=c.name_ne,
+            parent_slug=c.parent.slug if c.parent else None,
+            sort_order=c.sort_order,
+            is_hidden=c.is_hidden,
+            product_count=counts.get(c.id, 0),
+        )
+
+    result: list[AdminCategory] = []
+    for top in (c for c in rows if c.parent_id is None):
+        result.append(out(top))
+        result.extend(out(c) for c in rows if c.parent_id == top.id)
+    return result
+
+
+def create_category(session: Session, body: CategoryIn) -> Category:
+    """Admin: a new category, last among its siblings. Committed by the caller (audited)."""
+    parent: Category | None = None
+    if body.parent_slug is not None:
+        parent = repository.get_category_by_slug(session, body.parent_slug)
+        if parent is None:
+            raise CategoryNotFoundError()
+        if parent.parent_id is not None:
+            raise CategoryParentError()
+    base = slugify(body.name_en)[:60].strip("-") or "category"
+    slug = f"{parent.slug}-{base}" if parent else base
+    if repository.get_category_by_slug(session, slug) is not None:
+        raise CategorySlugTakenError()
+    siblings = [
+        c for c in repository.list_categories(session) if c.parent_id == (parent and parent.id)
+    ]
+    cat = Category(
+        parent_id=parent.id if parent else None,
+        slug=slug[:80],
+        name_en=body.name_en,
+        name_ne=body.name_ne,
+        sort_order=max((c.sort_order for c in siblings), default=0) + 10,
+    )
+    session.add(cat)
+    session.flush()
+    return cat
+
+
+def update_category(
+    session: Session, category_id: uuid.UUID, body: CategoryUpdate
+) -> tuple[Category, dict[str, Any]]:
+    """Admin: rename (en/ne) or hide/show. Returns the category and what changed."""
+    cat = repository.get_category(session, category_id)
+    if cat is None:
+        raise CategoryNotFoundError()
+    changed: dict[str, Any] = {}
+    for field_name in ("name_en", "name_ne", "is_hidden"):
+        if field_name not in body.model_fields_set:
+            continue
+        value = getattr(body, field_name)
+        if field_name in ("name_en", "is_hidden") and value is None:
+            continue  # these cannot be cleared
+        if getattr(cat, field_name) != value:
+            changed[field_name] = value
+            setattr(cat, field_name, value)
+    session.flush()
+    return cat, changed
+
+
+def reorder_categories(session: Session, ids: list[uuid.UUID]) -> list[Category]:
+    """Admin: put sibling categories in this order. Every sibling, each once."""
+    rows = {c.id: c for c in repository.list_categories(session)}
+    chosen = [rows.get(i) for i in ids]
+    if any(c is None for c in chosen) or len(set(ids)) != len(ids):
+        raise CategoryReorderError()
+    found = [c for c in chosen if c is not None]
+    parents = {c.parent_id for c in found}
+    siblings = {c.id for c in rows.values() if c.parent_id in parents}
+    if len(parents) != 1 or siblings != set(ids):
+        raise CategoryReorderError()
+    for n, cat in enumerate(found, start=1):
+        cat.sort_order = n * 10
+    session.flush()
+    return found
+
+
+def delete_category(session: Session, category_id: uuid.UUID) -> Category:
+    """Admin: delete an empty category. One with products or subcategories can only be hidden."""
+    cat = repository.get_category(session, category_id)
+    if cat is None:
+        raise CategoryNotFoundError()
+    if repository.category_product_counts(session).get(cat.id) or repository.child_category_ids(
+        session, cat.id
+    ):
+        raise CategoryInUseError()
+    session.delete(cat)
+    session.flush()
+    return cat

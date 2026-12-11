@@ -4,6 +4,7 @@ import {
   api,
   toApiError,
   type Category,
+  type CategoryPage,
   type DealPage,
   type ProductDetail,
   type ProductPage,
@@ -85,19 +86,38 @@ export function categoryName(
   return language.startsWith("ne") && category.name_ne ? category.name_ne : category.name_en;
 }
 
-/** Real deals (N8): offers at least 10% below their own 30-day median price. */
-export function useDeals(limit = PAGE_SIZE) {
+/** Real deals (N8): offers at least 10% below their own 30-day median price; optionally only
+ * in one category and its subcategories (N10). */
+export function useDeals(limit = PAGE_SIZE, category?: string) {
   return useInfiniteQuery<DealPage>({
-    queryKey: ["deals", limit],
+    queryKey: ["deals", limit, category ?? null],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const { data, error, response } = await api.GET("/api/v1/deals", {
-        params: { query: { cursor: (pageParam as string | null) ?? undefined, limit } },
+        params: {
+          query: { cursor: (pageParam as string | null) ?? undefined, limit, category },
+        },
       });
       if (error || !data) throw toApiError(error, response.status);
       return data;
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** One category with its subcategories and parent (N10). */
+export function useCategory(slug: string) {
+  return useQuery<CategoryPage>({
+    queryKey: ["category", slug],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/v1/categories/{slug}", {
+        params: { path: { slug } },
+      });
+      if (error || !data) throw toApiError(error, response.status);
+      return data;
+    },
+    retry: false,
+    staleTime: 10 * 60 * 1000,
   });
 }
