@@ -437,6 +437,15 @@ def get_offer_infos(session: Session, offer_ids: Sequence[uuid.UUID]) -> dict[uu
     return infos
 
 
+def replacement_offer(session: Session, offer_id: uuid.UUID) -> OfferInfo | None:
+    """For buy again (N2): the cheapest in-stock offer for the same variant, from any seller."""
+    original = session.get(Offer, offer_id)
+    if original is None:
+        return None
+    best = repository.cheapest_in_stock_offer(session, original.variant_id)
+    return get_offer_infos(session, [best.id]).get(best.id) if best else None
+
+
 def _first_image(images: list[dict[str, Any]]) -> ImageResponse | None:
     return ImageResponse(**images[0]) if images else None
 

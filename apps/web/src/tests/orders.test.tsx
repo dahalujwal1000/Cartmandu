@@ -526,3 +526,56 @@ describe("high-risk cash on delivery", () => {
     expect(screen.getByText("Cash to pay on delivery").nextSibling).toHaveTextContent("Rs. 1,790");
   });
 });
+
+describe("buy again", () => {
+  it("refills the cart from a delivered order and names what could not come back", async () => {
+    const { requests } = signedIn({
+      "GET /api/v1/orders/ord1": () => json(DELIVERED),
+      "POST /api/v1/orders/ord1/buy-again": () =>
+        json({
+          added: [
+            { product_slug: "kettle", name_en: "Electric Kettle", name_ne: null, quantity: 1 },
+          ],
+          unavailable: [
+            {
+              product_slug: "shawl",
+              name_en: "Pashmina Shawl",
+              name_ne: null,
+              reason: "out_of_stock",
+            },
+          ],
+          cart: CART,
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/orders/ord1");
+
+    await user.click(await screen.findByRole("button", { name: "Buy again" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: /cart/i })).toBeInTheDocument();
+    const notice = screen.getByRole("status", { name: "Buy again" });
+    expect(notice).toHaveTextContent("Added 1 item from order CM-001001-1 at today's prices.");
+    expect(notice).toHaveTextContent("Pashmina Shawl: out of stock");
+    expect(requests.some((r) => r.url.endsWith("/orders/ord1/buy-again"))).toBe(true);
+  });
+
+  it("is offered on finished orders in the orders list", async () => {
+    signedIn({
+      "GET /api/v1/orders": () =>
+        json({
+          items: [SUMMARY, { ...SUMMARY, id: "ord2", number: "CM-001002-1", status: "COMPLETED" }],
+          next_cursor: null,
+        }),
+    });
+    renderApp("/orders");
+    await screen.findByRole("link", { name: "Order CM-001002-1" });
+    expect(screen.getAllByRole("button", { name: "Buy again" })).toHaveLength(1);
+  });
+
+  it("is not offered while an order is still on its way", async () => {
+    signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
+    renderApp("/orders/ord1");
+    await screen.findByRole("heading", { level: 1, name: /CM-001001-1/ });
+    expect(screen.queryByRole("button", { name: "Buy again" })).toBeNull();
+  });
+});

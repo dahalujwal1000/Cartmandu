@@ -258,6 +258,23 @@ def get_offer(session: Session, variant_id: uuid.UUID, seller_id: uuid.UUID) -> 
     )
 
 
+def cheapest_in_stock_offer(session: Session, variant_id: uuid.UUID) -> Offer | None:
+    """The cheapest active, in-stock offer for a variant (price plus delivery fee)."""
+    return session.scalar(
+        select(Offer)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(
+            Offer.variant_id == variant_id,
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+            Product.deleted_at.is_(None),
+        )
+        .order_by(Offer.price_paisa + Offer.delivery_fee_paisa, Offer.id)
+        .limit(1)
+    )
+
+
 def get_offers_with_products(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Offer]:
     if not offer_ids:
         return []

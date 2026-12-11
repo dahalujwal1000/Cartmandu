@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 
 import type { OrderDetail, OrderStatus } from "../../api/client";
 import { formatDateTime, formatDay } from "../../lib/dates";
+import { BuyAgainButton } from "./BuyAgainButton";
 import { MoneyThread } from "../../components/MoneyThread";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
@@ -91,6 +92,7 @@ function OrderView({ order }: { order: OrderDetail }) {
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
+        <BuyAgainButton order={order} />
       </div>
 
       {atDoor && (

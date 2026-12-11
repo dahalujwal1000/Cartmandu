@@ -3,13 +3,16 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
+from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
+from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
 from app.modules.orders import service
 from app.modules.orders.schemas import (
+    BuyAgainResult,
     CancelRequest,
     IssueRequest,
     OrderDetail,
@@ -35,6 +38,20 @@ def list_orders(
 @router.get("/{order_id}", dependencies=LIMITED, summary="One order with its tracking timeline")
 def get_order(order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> OrderDetail:
     return service.get_order(session, shopper, order_id)
+
+
+@router.post(
+    "/{order_id}/buy-again",
+    dependencies=LIMITED,
+    summary="Put a finished order's items back in the cart at today's offer",
+)
+def buy_again(
+    order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession, response: Response
+) -> BuyAgainResult:
+    result, new_guest_token = service.buy_again(session, shopper, order_id)
+    if new_guest_token:
+        set_cart_cookie(response, new_guest_token, get_settings())
+    return result
 
 
 @router.post(
