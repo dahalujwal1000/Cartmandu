@@ -138,12 +138,12 @@ describe("save for later", () => {
     const user = userEvent.setup();
     renderApp("/cart");
 
-    await user.click(await screen.findByRole("button", { name: "Save Pashmina Shawl for later" }));
+    await user.click(await screen.findByRole("button", { name: "Save for later: Pashmina Shawl" }));
 
     const saved = await screen.findByRole("region", { name: "Saved for later (1)" });
     expect(within(saved).getByText("Pashmina Shawl")).toBeVisible();
     expect(within(saved).getByText(/Qty 2/)).toBeVisible();
-    await user.click(within(saved).getByRole("button", { name: "Move Pashmina Shawl to cart" }));
+    await user.click(within(saved).getByRole("button", { name: "Move to cart: Pashmina Shawl" }));
 
     await waitFor(() =>
       expect(requests.some((r) => r.url.endsWith("/cart/saved/s1/move-to-cart"))).toBe(true),

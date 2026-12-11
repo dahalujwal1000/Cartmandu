@@ -485,12 +485,12 @@
     "selectAll": "Select all ({{n}})",
     "include": "Include {{name}} in checkout",
     "save": "Save for later",
-    "saveLabel": "Save {{name}} for later",
+    "saveLabel": "Save for later: {{name}}",
     "saved": "Saved for later ({{n}})",
     "savedLine": "{{price}} · Qty {{n}}",
     "savedUnavailable": "Not available right now.",
     "move": "Move to cart",
-    "moveLabel": "Move {{name}} to cart",
+    "moveLabel": "Move to cart: {{name}}",
     "removeSavedLabel": "Remove {{name}} from saved items"
   },
   "delivery": {
@@ -1616,7 +1616,7 @@
       "incomplete": "Give the sale a name and both dates.",
       "endBeforeStart": "The end must be after the start.",
       "end": "End now",
-      "endLabel": "End {{name}} now",
+      "endLabel": "End now: {{name}}",
       "confirmEnd": "Yes, end it",
       "keep": "Keep it",
       "ended": "Ended {{name}}. Prices are back to normal."
