@@ -109,6 +109,7 @@ export type OrderDetail = components["schemas"]["OrderDetail"];
 export type OrderList = components["schemas"]["OrderList"];
 export type OrderStatus = OrderSummary["status"];
 export type BuyAgainResult = components["schemas"]["BuyAgainResult"];
+export type RiderCashRow = components["schemas"]["RiderCashRow"];
 export type RiderTask = components["schemas"]["RiderTaskResponse"];
 export type FailureReason = components["schemas"]["FailedRequest"]["reason"];
 export type SellerOrder = components["schemas"]["SellerOrder"];
@@ -138,7 +139,7 @@ export type DisputeCase = components["schemas"]["DisputeCase"];
 export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
 export type AuditEntry = components["schemas"]["AuditEntry"];
 export type AuditEntity =
-  "seller" | "order" | "coupon" | "review" | "user" | "ad_campaign" | "search_synonym";
+  "seller" | "order" | "coupon" | "review" | "user" | "ad_campaign" | "search_synonym" | "rider";
 export type HeldReview = components["schemas"]["HeldReviewOut"];
 export type RestockItem = components["schemas"]["RestockItem"];
 export type ModelMetrics = components["schemas"]["ModelMetrics"];

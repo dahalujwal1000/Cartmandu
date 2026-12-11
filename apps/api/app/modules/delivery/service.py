@@ -20,12 +20,14 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.delivery import repository
 from app.modules.delivery.models import (
+    CashHandover,
     DeliveryOtp,
     DeliveryTask,
     FailureReason,
     OtpStatus,
     TaskStatus,
 )
+from app.modules.delivery.schemas import HandoverResponse, RiderCash, RiderCashRow
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
 from app.modules.users import service as users_service
@@ -470,3 +472,101 @@ def delivery_summaries(
             reissues=otp.reissue_count if otp else 0,
         )
     return result
+
+
+# --- Rider cash (Nepal roadmap N6) --------------------------------------------------------------
+
+CASH_LIMIT_PAISA = 2_000_000  # Rs. 20,000: more than this and the admin page flags the rider
+
+
+class RiderNotFoundError(NotFoundError):
+    code = "rider_not_found"
+    title = "That rider does not exist."
+
+
+class HandoverExceedsCashError(ConflictError):
+    code = "handover_exceeds_cash"
+    title = "That is more than the cash this rider is carrying."
+
+
+class HandoverKeyReusedError(ConflictError):
+    code = "idempotency_key_reused"
+    title = "This request was already used for a different handover. Reload and try again."
+
+
+def _handover(h: CashHandover) -> HandoverResponse:
+    return HandoverResponse(id=h.id, amount_paisa=h.amount_paisa, note=h.note, at=h.created_at)
+
+
+def cash_in_hand(session: Session, rider_id: uuid.UUID) -> int:
+    """Cash collected on the rider's delivered cash-on-delivery orders, less handovers."""
+    return repository.collected(session, rider_id) - repository.handed_over(session, rider_id)
+
+
+def rider_cash(session: Session, rider_id: uuid.UUID) -> RiderCash:
+    got = repository.collected(session, rider_id)
+    given = repository.handed_over(session, rider_id)
+    return RiderCash(
+        collected_paisa=got,
+        handed_over_paisa=given,
+        cash_in_hand_paisa=got - given,
+        over_limit=got - given > CASH_LIMIT_PAISA,
+        handovers=[_handover(h) for h in repository.recent_handovers(session, rider_id)],
+    )
+
+
+def riders_cash(session: Session) -> list[RiderCashRow]:
+    """Every active rider's cash, most cash in hand first."""
+    rider_ids = users_service.active_rider_ids(session)
+    names = users_service.full_names(session, rider_ids)
+    got = repository.collected_by_rider(session)
+    given = repository.handed_over_by_rider(session)
+    rows = []
+    for rider in rider_ids:
+        handed, last = given.get(rider, (0, None))
+        held = got.get(rider, 0) - handed
+        rows.append(
+            RiderCashRow(
+                rider_id=rider,
+                name=names.get(rider, ""),
+                collected_paisa=got.get(rider, 0),
+                handed_over_paisa=handed,
+                cash_in_hand_paisa=held,
+                over_limit=held > CASH_LIMIT_PAISA,
+                last_handover_at=last,
+            )
+        )
+    return sorted(rows, key=lambda r: (-r.cash_in_hand_paisa, r.name))
+
+
+def record_handover(
+    session: Session,
+    *,
+    rider_id: uuid.UUID,
+    amount_paisa: int,
+    note: str | None,
+    recorded_by: uuid.UUID,
+    idempotency_key: str,
+) -> tuple[HandoverResponse, bool]:
+    """Record cash a rider handed over. Returns (handover, created); a repeated key returns the
+    first handover and creates nothing. Does not commit: the caller audits and commits."""
+    if rider_id not in users_service.active_rider_ids(session):
+        raise RiderNotFoundError()
+    repository.lock_rider_cash(session, rider_id)
+    earlier = repository.handover_by_key(session, idempotency_key)
+    if earlier is not None:
+        if (earlier.rider_id, earlier.amount_paisa) != (rider_id, amount_paisa):
+            raise HandoverKeyReusedError()
+        return _handover(earlier), False
+    if amount_paisa > cash_in_hand(session, rider_id):
+        raise HandoverExceedsCashError()
+    handover = CashHandover(
+        rider_id=rider_id,
+        amount_paisa=amount_paisa,
+        note=(note or "").strip() or None,
+        recorded_by=recorded_by,
+        idempotency_key=idempotency_key,
+    )
+    session.add(handover)
+    session.flush()
+    return _handover(handover), True

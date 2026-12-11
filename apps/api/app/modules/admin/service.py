@@ -49,6 +49,7 @@ from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
+from app.modules.delivery.schemas import HandoverResponse
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
 from app.modules.orders import service as orders_service
@@ -533,6 +534,8 @@ def audit_log(session: Session, *, entity_type: str | None = None, offset: int =
             return str(row.details.get("brand", ""))
         if row.entity_type == "search_synonym":  # N3
             return str(row.details.get("term", ""))
+        if row.entity_type == "rider":  # N6
+            return str(row.details.get("rider", ""))
         if row.entity_type == "seller":
             seller = sellers.get(row.entity_id)
             return seller.business_name if seller else ""
@@ -901,3 +904,43 @@ def remove_search_synonym(
     )
     session.commit()
     search_service.clear_synonym_cache()
+
+
+# --- Rider cash (Nepal roadmap N6) --------------------------------------------------------------
+
+
+def record_cash_handover(
+    session: Session,
+    admin_id: uuid.UUID,
+    rider_id: uuid.UUID,
+    amount_paisa: int,
+    note: str | None,
+    *,
+    idempotency_key: str,
+    request_id: str | None = None,
+) -> HandoverResponse:
+    handover, created = delivery_service.record_handover(
+        session,
+        rider_id=rider_id,
+        amount_paisa=amount_paisa,
+        note=note,
+        recorded_by=admin_id,
+        idempotency_key=idempotency_key,
+    )
+    if created:
+        _record(
+            session,
+            admin_id,
+            "cash_handover",
+            "rider",
+            rider_id,
+            {
+                "rider": users_service.full_names(session, [rider_id]).get(rider_id, ""),
+                "amount_paisa": amount_paisa,
+                "note": handover.note,
+                "handover_id": str(handover.id),
+            },
+            request_id=request_id,
+        )
+    session.commit()
+    return handover

@@ -16,6 +16,7 @@ const FILTERS: (AuditEntity | null)[] = [
   "user",
   "ad_campaign",
   "search_synonym",
+  "rider",
 ];
 
 /** Every admin decision, newest first. Rows cannot be edited or deleted (database trigger). */

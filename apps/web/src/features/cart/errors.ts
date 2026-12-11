@@ -25,6 +25,10 @@ const KNOWN_CODES: Record<string, string> = {
   otp_locked: "rider.errors.locked",
   cod_cash_required: "rider.errors.cash",
   no_rider_available: "seller.errors.noRider",
+  handover_exceeds_cash: "admin.riderCash.errors.exceeds",
+  rider_not_found: "admin.riderCash.errors.notFound",
+  idempotency_key_reused: "admin.riderCash.errors.reused",
+  synonym_exists: "admin.searches.exists",
   illegal_transition: "orders.errors.cannotCancel",
   transition_guard_failed: "orders.errors.cannotCancel",
 };

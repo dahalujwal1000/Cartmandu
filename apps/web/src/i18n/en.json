@@ -801,7 +801,12 @@
       "cash": "Tick the box once you have collected the cash."
     },
     "confirmNeedsCash": "Enter the 6-digit code and tick the cash box to confirm.",
-    "confirmNeedsCode": "Enter the buyer's 6-digit code to confirm."
+    "confirmNeedsCode": "Enter the buyer's 6-digit code to confirm.",
+    "cash": {
+      "heading": "Cash in hand",
+      "breakdown": "Collected {{collected}} · handed over {{handed}}",
+      "overLimit": "You carry more than {{limit}}. Hand the cash over at the hub today."
+    }
   },
   "seller": {
     "nav": "My shop",
@@ -1151,7 +1156,8 @@
       "returns": "Returns",
       "users": "Users",
       "ads": "Ads",
-      "searches": "Searches"
+      "searches": "Searches",
+      "riderCash": "Rider cash"
     },
     "overview": {
       "title": "Admin",
@@ -1295,7 +1301,8 @@
         "review": "Reviews",
         "user": "Users",
         "ad_campaign": "Ads",
-        "search_synonym": "Search synonyms"
+        "search_synonym": "Search synonyms",
+        "rider": "Rider cash"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1317,7 +1324,8 @@
         "ad_pause": "Paused ad campaign {{label}}",
         "ad_resume": "Resumed ad campaign {{label}}",
         "synonym_added": "Added search synonym {{label}}",
-        "synonym_removed": "Removed search synonym {{label}}"
+        "synonym_removed": "Removed search synonym {{label}}",
+        "cash_handover": "Recorded a cash handover from {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason"
@@ -1520,7 +1528,30 @@
       "synonyms": "Synonyms",
       "noSynonyms": "No synonyms added yet.",
       "remove": "Remove {{term}}",
-      "removeShort": "Remove"
+      "removeShort": "Remove",
+      "exists": "That word already has synonyms. Remove it first to change them."
+    },
+    "riderCash": {
+      "title": "Rider cash",
+      "intro": "Cash riders collected at the door on delivered orders, less what they handed to the hub. Record each handover here. The money is already in the ledger from delivery; this only tracks the notes and coins.",
+      "empty": "No riders yet.",
+      "tableLabel": "Cash each rider carries",
+      "rider": "Rider",
+      "inHand": "Cash in hand",
+      "last": "Last handover",
+      "record": "Record a handover",
+      "never": "Never",
+      "over": "Over {{limit}}",
+      "amountFor": "Amount for {{name}} (Rs.)",
+      "noteFor": "Note for {{name}}",
+      "notePlaceholder": "Note (optional)",
+      "submit": "Record handover",
+      "recorded": "Recorded {{amount}} from {{name}}.",
+      "errors": {
+        "exceeds": "That is more than the cash this rider is carrying.",
+        "notFound": "That rider no longer exists. Reload the page.",
+        "reused": "This handover was already recorded with a different amount. Reload the page."
+      }
     }
   },
   "footer": {

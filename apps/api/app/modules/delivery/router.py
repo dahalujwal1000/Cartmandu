@@ -14,6 +14,7 @@ from app.modules.delivery import service
 from app.modules.delivery.schemas import (
     FailedRequest,
     OtpState,
+    RiderCash,
     RiderItem,
     RiderTaskList,
     RiderTaskResponse,
@@ -130,3 +131,8 @@ def failed(
         request_id=request.state.request_id,
     )
     return _response(view)
+
+
+@router.get("/cash", dependencies=LIMITED, summary="The cash I carry: collected, handed over (N6)")
+def my_cash(rider: Rider, session: DbSession) -> RiderCash:
+    return service.rider_cash(session, rider.id)

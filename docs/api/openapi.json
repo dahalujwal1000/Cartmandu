@@ -2502,6 +2502,27 @@
         }
       }
     },
+    "/api/v1/rider/cash": {
+      "get": {
+        "tags": [
+          "rider"
+        ],
+        "summary": "The cash I carry: collected, handed over (N6)",
+        "operationId": "my_cash_api_v1_rider_cash_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderCash"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/orders": {
       "get": {
         "tags": [
@@ -4349,7 +4370,8 @@
                     "review",
                     "user",
                     "ad_campaign",
-                    "search_synonym"
+                    "search_synonym",
+                    "rider"
                   ],
                   "type": "string"
                 },
@@ -4912,6 +4934,95 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rider-cash": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Cash each rider carries, most first; over Rs. 20,000 is flagged",
+        "operationId": "rider_cash_api_v1_admin_rider_cash_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RiderCashRow"
+                  },
+                  "type": "array",
+                  "title": "Response Rider Cash Api V1 Admin Rider Cash Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rider-cash/{rider_id}/handovers": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Record cash a rider handed over (audited; at most the cash in hand)",
+        "operationId": "record_cash_handover_api_v1_admin_rider_cash__rider_id__handovers_post",
+        "parameters": [
+          {
+            "name": "rider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rider Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverResponse"
                 }
               }
             }
@@ -8370,6 +8481,71 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HandoverRequest": {
+        "properties": {
+          "amount_paisa": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Paisa",
+            "description": "Cash handed over, in paisa"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_paisa"
+        ],
+        "title": "HandoverRequest"
+      },
+      "HandoverResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_paisa": {
+            "type": "integer",
+            "title": "Amount Paisa"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_paisa",
+          "note",
+          "at"
+        ],
+        "title": "HandoverResponse"
       },
       "HealthResponse": {
         "properties": {
@@ -12468,6 +12644,97 @@
           "helpful"
         ],
         "title": "ReviewSort"
+      },
+      "RiderCash": {
+        "properties": {
+          "collected_paisa": {
+            "type": "integer",
+            "title": "Collected Paisa"
+          },
+          "handed_over_paisa": {
+            "type": "integer",
+            "title": "Handed Over Paisa"
+          },
+          "cash_in_hand_paisa": {
+            "type": "integer",
+            "title": "Cash In Hand Paisa"
+          },
+          "over_limit": {
+            "type": "boolean",
+            "title": "Over Limit",
+            "description": "More than the cash a rider should carry (Rs. 20,000)"
+          },
+          "handovers": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverResponse"
+            },
+            "type": "array",
+            "title": "Handovers",
+            "description": "Most recent first, at most 20"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collected_paisa",
+          "handed_over_paisa",
+          "cash_in_hand_paisa",
+          "over_limit",
+          "handovers"
+        ],
+        "title": "RiderCash",
+        "description": "The cash a rider carries: collected at the door on delivered orders, less handovers."
+      },
+      "RiderCashRow": {
+        "properties": {
+          "rider_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rider Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "collected_paisa": {
+            "type": "integer",
+            "title": "Collected Paisa"
+          },
+          "handed_over_paisa": {
+            "type": "integer",
+            "title": "Handed Over Paisa"
+          },
+          "cash_in_hand_paisa": {
+            "type": "integer",
+            "title": "Cash In Hand Paisa"
+          },
+          "over_limit": {
+            "type": "boolean",
+            "title": "Over Limit"
+          },
+          "last_handover_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Handover At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rider_id",
+          "name",
+          "collected_paisa",
+          "handed_over_paisa",
+          "cash_in_hand_paisa",
+          "over_limit",
+          "last_handover_at"
+        ],
+        "title": "RiderCashRow"
       },
       "RiderItem": {
         "properties": {
