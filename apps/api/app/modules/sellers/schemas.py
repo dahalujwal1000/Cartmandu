@@ -289,3 +289,5 @@ class PackingSlip(BaseModel):
         description="Cash the rider collects at the door: the total less any deposit; 0 when "
         "prepaid or already collected"
     )
+    is_gift: bool = False
+    gift_message: str | None = Field(default=None, description="Plain text, as typed (N4)")

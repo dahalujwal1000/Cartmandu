@@ -515,6 +515,8 @@ def place_order(
         payment_method=method,
         coupon_id=coupon.id if coupon else None,
         coupon_code=coupon.code if coupon else None,
+        gift=request.gift,
+        gift_message=request.gift_message if request.gift else None,
         orders=[
             escrow_service.NewOrder(
                 seller_id=s.seller_id,

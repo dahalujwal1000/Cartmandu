@@ -526,4 +526,6 @@ def packing_slip(session: Session, seller_id: uuid.UUID, order_id: uuid.UUID) ->
         items=[orders_service.item_response(i) for i in order.items],
         address=AddressSnapshot.model_validate(order.checkout.address_snapshot),
         cod_to_collect_paisa=order.total_paisa - order.deposit_paisa if cod else 0,
+        is_gift=order.is_gift,
+        gift_message=order.gift_message,
     )

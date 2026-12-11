@@ -14,6 +14,7 @@ import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
 import { CouponBox } from "./CouponBox";
+import { GiftOption, type GiftState } from "./GiftOption";
 import { QualityHints } from "./QualityHints";
 import { SignInLink } from "../auth/login/LoginDialog";
 
@@ -448,6 +449,7 @@ function Review({
   const gateways = quote.payment_options.filter((o) => o.method !== "cod" && o.available);
   const [depositMethod, setDepositMethod] = useState(gateways[0]?.method ?? "");
   const needsDeposit = method === "cod" && deposit > 0;
+  const [gift, setGift] = useState<GiftState>({ gift: false, message: "" });
   const heading = useRef<HTMLHeadingElement>(null);
 
   // A new quote means the buyer just pressed Continue: bring the review into view (on a phone
@@ -584,6 +586,12 @@ function Review({
         )}
       </fieldset>
 
+      <GiftOption
+        value={gift}
+        onChange={setGift}
+        codTotal={method === "cod" ? quote.total_paisa - (needsDeposit ? deposit : 0) : null}
+      />
+
       {coupon}
 
       <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money">
@@ -641,6 +649,8 @@ function Review({
                   ...(needsDeposit
                     ? { deposit_method: depositMethod as PlaceOrderRequest["deposit_method"] }
                     : {}),
+                  gift: gift.gift,
+                  ...(gift.gift ? { gift_message: gift.message.trim() || null } : {}),
                 },
               },
               {

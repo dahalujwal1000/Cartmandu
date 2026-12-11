@@ -252,6 +252,27 @@ function OrderView({ order }: { order: OrderDetail }) {
             </h2>
             <AddressSummary address={order.address} />
           </section>
+          {order.is_gift && (
+            <section aria-labelledby="gift-heading" className="surface space-y-2 p-5">
+              <h2
+                id="gift-heading"
+                className="font-sans text-sm font-semibold tracking-normal text-stone-600"
+              >
+                {t("orders.gift.heading")}
+              </h2>
+              {order.gift_message ? (
+                <p className="whitespace-pre-line">{order.gift_message}</p>
+              ) : (
+                <p className="text-sm text-stone-600">{t("orders.gift.noMessage")}</p>
+              )}
+              <Link
+                to={`/orders/${order.id}/gift-slip`}
+                className="inline-block text-sm text-brand-700 underline"
+              >
+                {t("orders.gift.slipLink")}
+              </Link>
+            </section>
+          )}
           {order.can_cancel && <CancelOrder orderId={order.id} />}
         </aside>
       </div>

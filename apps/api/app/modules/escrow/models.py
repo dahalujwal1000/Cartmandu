@@ -177,6 +177,9 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     earliest_date: Mapped[date] = mapped_column(Date)
     latest_date: Mapped[date] = mapped_column(Date)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Gift orders (Nepal roadmap N4): the same message on every order of the checkout.
+    is_gift: Mapped[bool] = mapped_column(default=False, server_default="false")
+    gift_message: Mapped[str | None] = mapped_column(String(200))
 
     checkout: Mapped[Checkout] = relationship(back_populates="orders", lazy="joined")
     items: Mapped[list["OrderItem"]] = relationship(

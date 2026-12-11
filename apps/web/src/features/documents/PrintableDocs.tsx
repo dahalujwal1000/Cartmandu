@@ -221,7 +221,70 @@ export function PackingSlipPage() {
           ? t("docs.collect", { amount: formatNpr(s.cod_to_collect_paisa, lang) })
           : t("docs.nothingToCollect")}
       </div>
+      {s.is_gift && (
+        <section
+          aria-labelledby="slip-gift"
+          className="space-y-1 rounded-lg border-2 border-dashed border-stone-900 px-4 py-3"
+        >
+          <h2 id="slip-gift" className="font-sans text-base font-semibold">
+            {t("docs.gift.packing")}
+          </h2>
+          {s.gift_message && <p className="whitespace-pre-line text-lg">{s.gift_message}</p>}
+        </section>
+      )}
       <Lines items={s.items} prices={false} />
+    </Sheet>
+  );
+}
+
+/** The slip a buyer prints for a gift parcel (Nepal roadmap N4): the message and the items,
+ * never a price. The API sends no amounts, so none can show here. */
+export function GiftSlipPage() {
+  const { orderId = "" } = useParams();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const slip = useQuery({
+    queryKey: ["orders", "gift-slip", orderId],
+    queryFn: () =>
+      withSession(() =>
+        api.GET("/api/v1/orders/{order_id}/gift-slip", {
+          params: { path: { order_id: orderId } },
+        }),
+      ),
+    retry: false,
+  });
+  if (!slip.data) return <State query={slip} />;
+  const g = slip.data;
+
+  return (
+    <Sheet back={{ to: `/orders/${orderId}`, label: t("docs.backToOrder") }}>
+      <header className="space-y-1 border-b border-stone-200 pb-4 text-center">
+        <h1 className="text-3xl font-semibold">{t("docs.gift.title")}</h1>
+        <p className="text-stone-600">{t("docs.gift.for", { name: g.recipient_name })}</p>
+      </header>
+      {g.gift_message && (
+        <blockquote className="mx-auto max-w-[50ch] text-center font-display text-2xl leading-snug whitespace-pre-line">
+          {g.gift_message}
+        </blockquote>
+      )}
+      <section aria-labelledby="gift-items" className="space-y-2">
+        <h2 id="gift-items" className="font-sans text-sm font-semibold text-stone-500">
+          {t("docs.gift.inside")}
+        </h2>
+        <ul className="divide-y divide-stone-100 text-sm">
+          {g.items.map((i, n) => (
+            <li key={n} className="flex justify-between gap-3 py-2">
+              <span lang="en">{i.name_en}</span>
+              <span>
+                {t("docs.gift.qty", { count: i.quantity, n: formatNumber(i.quantity, lang) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="border-t border-stone-200 pt-4 text-center text-xs text-stone-500">
+        {t("docs.gift.footer", { shop: g.seller_name, number: g.number })}
+      </p>
     </Sheet>
   );
 }

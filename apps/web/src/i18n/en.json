@@ -604,7 +604,17 @@
         "first_order_only": "This code is for a first order only."
       }
     },
-    "depositWhy": "Why a deposit (from our cash-on-delivery risk check):"
+    "depositWhy": "Why a deposit (from our cash-on-delivery risk check):",
+    "gift": {
+      "legend": "Gift",
+      "toggle": "This is a gift",
+      "message": "Gift message",
+      "placeholder": "Happy Dashain! With love from all of us.",
+      "count": "{{count}} / {{max}}",
+      "code": "We text the delivery code to the phone on the delivery address, so give the recipient's own number. They read the code out to the rider.",
+      "slip": "Prices stay off the parcel: the seller packs a slip with your message and no bill.",
+      "cod": "With cash on delivery, the recipient pays {{amount}} at the door."
+    }
   },
   "orders": {
     "title": "My orders",
@@ -733,6 +743,11 @@
         "removed": "no longer sold",
         "cart_full": "your cart is full"
       }
+    },
+    "gift": {
+      "heading": "Gift",
+      "noMessage": "A gift, without a message.",
+      "slipLink": "Print gift slip"
     }
   },
   "rider": {
@@ -1878,7 +1893,16 @@
     "collect": "Collect {{amount}} in cash",
     "nothingToCollect": "Nothing to collect: already paid",
     "receiptLink": "Receipt (print or PDF)",
-    "slipLink": "Packing slip"
+    "slipLink": "Packing slip",
+    "gift": {
+      "packing": "Gift: put no bill or price in the parcel",
+      "title": "A gift for you",
+      "for": "For {{name}}",
+      "inside": "In this parcel",
+      "qty_one": "{{n}} piece",
+      "qty_other": "{{n}} pieces",
+      "footer": "Sent through Cartmandu by {{shop}} · Order {{number}}"
+    }
   },
   "share": {
     "label": "Share {{name}}",

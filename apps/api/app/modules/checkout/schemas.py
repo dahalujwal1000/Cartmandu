@@ -24,6 +24,9 @@ def _blank_to_none(value: str | None) -> str | None:
     return value or None
 
 
+GIFT_MESSAGE_MAX = 200
+
+
 class AddressInput(BaseModel):
     """Province → district → municipality → ward → Tole/Chowk → nearest landmark."""
 
@@ -222,6 +225,20 @@ class PlaceOrderRequest(QuoteRequest):
     expected_total_paisa: int = Field(ge=0)
     # Required when the COD option asks for a deposit: the gateway that takes it.
     deposit_method: PrepaidMethod | None = None
+    # Gift orders (N4): a short message for the recipient; ignored unless gift is true.
+    gift: bool = False
+    gift_message: str | None = Field(default=None, max_length=GIFT_MESSAGE_MAX + 50)
+
+    @field_validator("gift_message")
+    @classmethod
+    def _gift_message(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        # Keep line breaks; drop other control characters; trim the ends.
+        clean = "".join(ch for ch in value if ch == "\n" or ch.isprintable()).strip()
+        if len(clean) > GIFT_MESSAGE_MAX:
+            raise ValueError(f"at most {GIFT_MESSAGE_MAX} characters")
+        return clean or None
 
 
 class PaymentRedirect(BaseModel):

@@ -102,6 +102,8 @@ class OrderDetail(OrderSummary):
         default=0,
         description="Cash-on-delivery money handed back in cash when the item is collected",
     )
+    is_gift: bool = False
+    gift_message: str | None = Field(default=None, description="Plain text, as typed (N4)")
 
 
 class OrderList(BaseModel):
@@ -135,6 +137,26 @@ class Receipt(BaseModel):
         description="VAT-registered sellers: prices include 13% VAT, this much of the total "
         "(total x 13 / 113, rounded half up); null otherwise"
     )
+    is_gift: bool = False
+    gift_message: str | None = None
+
+
+class GiftSlipItem(BaseModel):
+    name_en: str
+    name_ne: str | None
+    variant_attributes: dict[str, str]
+    quantity: int
+
+
+class GiftSlip(BaseModel):
+    """What goes in a gift parcel (N4): the message and the items, never a price."""
+
+    number: str
+    placed_at: datetime
+    seller_name: str
+    recipient_name: str
+    gift_message: str | None
+    items: list[GiftSlipItem]
 
 
 class BuyAgainLine(BaseModel):
