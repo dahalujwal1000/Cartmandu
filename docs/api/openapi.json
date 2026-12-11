@@ -9749,6 +9749,18 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "sms_updates": {
+            "type": "boolean",
+            "title": "Sms Updates",
+            "description": "Placed, shipped, delivered and refunded also go by SMS to the account's phone, besides email (N7)",
+            "default": true
+          },
+          "has_phone": {
+            "type": "boolean",
+            "title": "Has Phone",
+            "description": "The account has a phone number",
+            "default": false
           }
         },
         "type": "object",
@@ -9766,6 +9778,18 @@
             "type": "array",
             "maxItems": 50,
             "title": "Items"
+          },
+          "sms_updates": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Updates",
+            "description": "Leave out to keep as it is"
           }
         },
         "type": "object",

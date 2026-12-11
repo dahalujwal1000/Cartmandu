@@ -324,7 +324,10 @@
         "back_in_stock": "A saved product is back in stock",
         "question_answered": "Someone answers my question",
         "new_question": "A shopper asks about my product"
-      }
+      },
+      "sms": "Also text order updates to my phone",
+      "smsHint": "Placed, shipped, delivered and refunded. Delivery codes always come by text.",
+      "smsNoPhone": "Add a contact number above to get texts."
     },
     "privacy": {
       "title": "Privacy",

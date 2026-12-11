@@ -65,7 +65,9 @@ def notification_settings(user: User) -> NotificationSettings:
         items=[
             NotificationSetting(kind=k, outside_app=k not in muted)
             for k in notifications_service.kinds_for(user.role.value)
-        ]
+        ],
+        sms_updates=users_service.sms_updates(user),
+        has_phone=bool(user.phone),
     )
 
 
@@ -82,6 +84,8 @@ def update_notification_settings(
         else:
             muted.add(item.kind)
     users_service.set_muted_kinds(user, list(muted))
+    if body.sms_updates is not None:
+        users_service.set_sms_updates(user, body.sms_updates)
     session.commit()
     return notification_settings(user)
 
