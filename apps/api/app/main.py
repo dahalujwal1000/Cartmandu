@@ -29,6 +29,7 @@ from app.modules.media.router import router as media_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
+from app.modules.pickup.router import router as pickup_router
 from app.modules.questions.router import router as questions_router
 from app.modules.recommendations.router import router as recommendations_router
 from app.modules.reviews.router import router as reviews_router
@@ -53,6 +54,7 @@ API_ROUTERS: list[APIRouter] = [
     category_admin_router,
     cart_router,
     checkout_router,
+    pickup_router,
     orders_router,
     payments_router,
     rider_router,

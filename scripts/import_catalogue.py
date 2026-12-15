@@ -25,6 +25,8 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 - Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
   register themselves.
 - Demo admin: `admin@example.com` (same password), for the admin panel (ADR 0011).
+- Pickup points (N13): twelve synthetic courier counters in twelve districts; names,
+  addresses and phone numbers are made up.
 - Two seller applications waiting for verification, so the admin's queue is not empty:
   `pending1.seller@example.com` and `pending2.seller@example.com` (same password). Business
   names, PAN numbers (600000901, 600000902) and districts are synthetic. No listings.
@@ -59,10 +61,13 @@ from app.modules.checkout import service as checkout_service  # noqa: E402
 from app.modules.checkout.schemas import SaveAddressRequest  # noqa: E402
 from app.modules.users import service as users_service  # noqa: E402
 from app.modules.ads import service as ads_service  # noqa: E402
+from app.modules.pickup import service as pickup_service  # noqa: E402
 
 CATALOGUE = ROOT / "data" / "catalogue"
 SEED = 42
-DEFAULT_DEMO_PASSWORD = "cartmandu-demo"  # synthetic demo accounts only, never a real user
+DEFAULT_DEMO_PASSWORD = (
+    "cartmandu-demo"  # synthetic demo accounts only, never a real user
+)
 
 # Nepali names for the top-level categories (subcategories fall back to English).
 CATEGORY_NE = {
@@ -96,15 +101,23 @@ def delivery_days(text: str) -> tuple[int, int]:
     return min(parts), max(parts)
 
 
-def synthetic_history(key: str, current_npr: int, now: datetime) -> list[tuple[datetime, int]]:
+def synthetic_history(
+    key: str, current_npr: int, now: datetime
+) -> list[tuple[datetime, int]]:
     rng = random.Random(f"{SEED}-{key}")
-    start = int(round(current_npr * (1 + rng.uniform(0, 0.12)) / 10) * 10) or current_npr
+    start = (
+        int(round(current_npr * (1 + rng.uniform(0, 0.12)) / 10) * 10) or current_npr
+    )
     start = max(start, current_npr)
     history = [(now - timedelta(days=45), paisa(start))]
     for day in sorted(rng.sample(range(4, 30), rng.randint(0, 3)), reverse=True):
         price = rng.randint(current_npr, start)
-        history.append((now - timedelta(days=day, hours=rng.randint(0, 12)), paisa(price)))
-    history.append((now - timedelta(days=rng.randint(0, 3), hours=1), paisa(current_npr)))
+        history.append(
+            (now - timedelta(days=day, hours=rng.randint(0, 12)), paisa(price))
+        )
+    history.append(
+        (now - timedelta(days=rng.randint(0, 3), hours=1), paisa(current_npr))
+    )
     return history
 
 
@@ -139,7 +152,11 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
         products += json.loads(abo_file.read_text(encoding="utf-8"))
     sellers = json.loads((CATALOGUE / "sellers.json").read_text(encoding="utf-8"))
     images_file = CATALOGUE / "images.json"
-    images = json.loads(images_file.read_text(encoding="utf-8")) if images_file.exists() else {}
+    images = (
+        json.loads(images_file.read_text(encoding="utf-8"))
+        if images_file.exists()
+        else {}
+    )
 
     seller_records = [
         SellerRecord(
@@ -234,7 +251,10 @@ def seed_demo_buyer(session: Session, password: str) -> bool:
     return True
 
 
-DEMO_RIDERS = [("rider1@example.com", "Demo Rider One"), ("rider2@example.com", "Demo Rider Two")]
+DEMO_RIDERS = [
+    ("rider1@example.com", "Demo Rider One"),
+    ("rider2@example.com", "Demo Rider Two"),
+]
 
 
 def seed_demo_riders(session: Session, password: str) -> int:
@@ -311,13 +331,16 @@ def main() -> None:
         riders_created = seed_demo_riders(session, password)
         admin_created = seed_demo_admin_and_applicants(session, password)
         ads_created = ads_service.seed_demo(session)  # demo ad campaigns (ADR 0032)
+        points_created = pickup_service.seed_demo(
+            session
+        )  # synthetic pickup points (N13)
     print(
         f"Sellers created: {result.sellers_created}, categories created: "
         f"{result.categories_created}, products created: {result.products_created}, "
         f"updated: {result.products_updated}, offers created: {result.offers_created}, "
         f"price rows: {result.price_rows_created}, demo buyer created: {buyer_created}, "
         f"demo riders created: {riders_created}, demo admin and applicants created: {admin_created}, "
-        f"demo ad campaigns created: {ads_created}"
+        f"demo ad campaigns created: {ads_created}, pickup points created: {points_created}"
     )
 
 

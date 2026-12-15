@@ -34,6 +34,7 @@ from app.modules.checkout.schemas import (
     OfferEstimate,
     PaymentOption,
     PaymentRedirect,
+    PickupPointSnapshot,
     PlacedOrder,
     PlaceOrderRequest,
     PlaceOrderResponse,
@@ -47,6 +48,7 @@ from app.modules.escrow.service import Checkout, OrderStatus, PaymentMethod, Ris
 from app.modules.orders import service as orders_service
 from app.modules.payments import service as payments_service
 from app.modules.payments.gateways import Initiation
+from app.modules.pickup import service as pickup_service
 from app.modules.users import service as users_service
 
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
@@ -262,6 +264,16 @@ def _quote(
     """The quote, the coupon row to record (if it applies) and, when cash on delivery is
     possible, the COD risk that sets its payment step."""
     address = _resolve_address(session, shopper, request)
+    # A pickup point (N13): the parcel goes to the point's district, for a lower fee.
+    point = (
+        PickupPointSnapshot.model_validate(
+            pickup_service.snapshot(session, request.pickup_point_id)
+        )
+        if request.pickup_point_id
+        else None
+    )
+    destination = point.district if point else address.district
+    pickup_discount = pickup_service.discount_paisa() if point else 0
     cart = cart_service.checkout_view(session, shopper)  # ticked lines only (N11)
     if not cart.can_checkout:
         raise CartNotReadyError()
@@ -272,7 +284,7 @@ def _quote(
     for group in cart.groups:
         est = locations.estimate(
             origin=group.ships_from_district,
-            destination=address.district,
+            destination=destination,
             days_min=max(i.delivery_days_min for i in group.items),
             days_max=max(i.delivery_days_max for i in group.items),
             base_fee_paisa=group.delivery_fee_paisa,
@@ -287,7 +299,7 @@ def _quote(
                 or locations.DEFAULT_ORIGIN,
                 items=group.items,
                 subtotal_paisa=group.subtotal_paisa,
-                delivery_fee_paisa=est.fee_paisa,
+                delivery_fee_paisa=max(0, est.fee_paisa - pickup_discount),
                 zone=est.zone,
                 days_min=est.days_min,
                 days_max=est.days_max,
@@ -323,7 +335,9 @@ def _quote(
     )
     return (
         CheckoutQuote(
-            address=AddressSnapshot(**address.model_dump(), quality_flags=quality_flags(address)),
+            address=AddressSnapshot(
+                **address.model_dump(), quality_flags=quality_flags(address), pickup_point=point
+            ),
             shipments=shipments,
             subtotal_paisa=subtotal,
             delivery_fee_paisa=delivery,

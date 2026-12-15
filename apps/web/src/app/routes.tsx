@@ -29,6 +29,7 @@ import { GiftSlipPage, PackingSlipPage, ReceiptPage } from "../features/document
 import { UsersPage } from "../features/admin/UsersPage";
 import { AdsPage } from "../features/admin/AdsPage";
 import { RiderCashPage } from "../features/admin/RiderCashPage";
+import { PickupPointsPage } from "../features/admin/PickupPointsPage";
 import { SearchMissesPage } from "../features/admin/SearchMissesPage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
@@ -177,6 +178,7 @@ export const routes: RouteObject[] = [
           { path: "ads", element: <AdsPage /> },
           { path: "searches", element: <SearchMissesPage /> },
           { path: "rider-cash", element: <RiderCashPage /> },
+          { path: "pickup-points", element: <PickupPointsPage /> },
           { path: "sales", element: <SalesPage /> },
           { path: "categories", element: <CategoriesPage /> },
           { path: "audit", element: <AuditLogPage /> },

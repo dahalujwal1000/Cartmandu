@@ -2413,6 +2413,173 @@
         }
       }
     },
+    "/api/v1/pickup-points": {
+      "get": {
+        "tags": [
+          "pickup"
+        ],
+        "summary": "Active pickup points, the buyer's district first, and the fee discount",
+        "operationId": "list_points_api_v1_pickup_points_get",
+        "parameters": [
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pickup-points": {
+      "get": {
+        "tags": [
+          "pickup"
+        ],
+        "summary": "Every pickup point, hidden ones too",
+        "operationId": "admin_points_api_v1_admin_pickup_points_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickupPointOut"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Points Api V1 Admin Pickup Points Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pickup"
+        ],
+        "summary": "Add a pickup point (audited)",
+        "operationId": "create_point_api_v1_admin_pickup_points_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pickup-points/{point_id}": {
+      "patch": {
+        "tags": [
+          "pickup"
+        ],
+        "summary": "Change or hide a pickup point (audited)",
+        "operationId": "update_point_api_v1_admin_pickup_points__point_id__patch",
+        "parameters": [
+          {
+            "name": "point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Point Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders": {
       "get": {
         "tags": [
@@ -7196,6 +7363,16 @@
             },
             "type": "array",
             "title": "Quality Flags"
+          },
+          "pickup_point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickupPointSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12032,6 +12209,233 @@
         ],
         "title": "PhotosRequest"
       },
+      "PickupPointIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Address",
+            "description": "Street, Tole or landmark"
+          },
+          "opening_hours": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Opening Hours",
+            "description": "e.g. 'Daily 8:00-19:00'"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "district",
+          "address",
+          "opening_hours",
+          "phone"
+        ],
+        "title": "PickupPointIn"
+      },
+      "PickupPointList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PickupPointOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Active points: the buyer's district first, then the rest by district"
+          },
+          "discount_paisa": {
+            "type": "integer",
+            "title": "Discount Paisa",
+            "description": "How much lower each parcel's delivery fee is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "discount_paisa"
+        ],
+        "title": "PickupPointList"
+      },
+      "PickupPointOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "opening_hours": {
+            "type": "string",
+            "title": "Opening Hours"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "district",
+          "address",
+          "opening_hours",
+          "phone",
+          "is_active"
+        ],
+        "title": "PickupPointOut"
+      },
+      "PickupPointSnapshot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "opening_hours": {
+            "type": "string",
+            "title": "Opening Hours"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "district",
+          "address",
+          "opening_hours",
+          "phone"
+        ],
+        "title": "PickupPointSnapshot",
+        "description": "The pickup point an order is sent to, as it was when the order was placed (N13)."
+      },
+      "PickupPointUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "PickupPointUpdate",
+        "description": "Only the fields sent change. Hide a point with is_active false; it is never deleted."
+      },
       "PlaceOrderRequest": {
         "properties": {
           "address_id": {
@@ -12068,6 +12472,18 @@
             ],
             "title": "Coupon Code",
             "description": "As typed"
+          },
+          "pickup_point_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Point Id"
           },
           "payment_method": {
             "type": "string",
@@ -12786,6 +13202,18 @@
             ],
             "title": "Coupon Code",
             "description": "As typed"
+          },
+          "pickup_point_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Point Id"
           }
         },
         "type": "object",

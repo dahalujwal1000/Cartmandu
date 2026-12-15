@@ -17,6 +17,7 @@ from tests.factories.users import csrf_headers, login, make_user
 # Every route NOT listed here must require a signed-in user. Adding a public route means
 # adding it here on purpose, in review.
 PUBLIC_ROUTES = {
+    ("GET", "/api/v1/pickup-points"),  # N13: the counters a buyer may collect from
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/health/ready"),
     ("POST", "/api/v1/auth/register"),

@@ -30,6 +30,7 @@ from app.modules.delivery.models import (
 from app.modules.delivery.schemas import HandoverResponse, RiderCash, RiderCashRow
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
+from app.modules.notifications import service as notifications_service
 from app.modules.users import service as users_service
 
 __all__ = [
@@ -268,6 +269,17 @@ def arrived(
     )
     task.status = TaskStatus.ARRIVED
     task.arrived_at = now
+    snapshot = order.checkout.address_snapshot
+    point = snapshot.get("pickup_point")
+    if point:  # N13: the parcel is at the counter; the buyer collects it with the same code
+        notifications_service.pickup_ready(
+            session,
+            order_id=order.id,
+            number=order.number,
+            buyer_id=order.buyer_id,
+            phone=str(snapshot.get("phone", "")),
+            point=str(point.get("name", "")),
+        )
     session.commit()
     _send(order, code)  # after commit: never text a code for a change that rolled back
     return _view(session, task)

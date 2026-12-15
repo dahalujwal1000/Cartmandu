@@ -126,6 +126,31 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
     return made
 
 
+def pickup_ready(
+    session: Session,
+    *,
+    order_id: uuid.UUID,
+    number: str,
+    buyer_id: uuid.UUID,
+    phone: str,
+    point: str,
+) -> Notification:
+    """The parcel reached the buyer's pickup point (N13). Always an SMS to the order's phone,
+    which the buyer gives at collection; it never carries the delivery code. Does not commit."""
+    note = Notification(
+        user_id=buyer_id,
+        kind="buyer.pickup_ready",
+        order_id=order_id,
+        payload={"number": number, "audience": "buyer", "point": point},
+        channel=Channel.SMS_STUB,
+    )
+    session.add(note)
+    session.info.setdefault(_OUTBOX, []).append(
+        (note.kind, f"order {number}", Channel.SMS_STUB, phone)
+    )
+    return note
+
+
 class StubSender:
     """Development stand-in for email and SMS (AGENTS.md 8.4): one line in the API log.
 

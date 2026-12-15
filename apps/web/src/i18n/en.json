@@ -632,6 +632,18 @@
       "code": "We text the delivery code to the phone on the delivery address, so give the recipient's own number. They read the code out to the rider.",
       "slip": "Prices stay off the parcel: the seller packs a slip with your message and no bill.",
       "cod": "With cash on delivery, the recipient pays {{amount}} at the door."
+    },
+    "pickup": {
+      "legend": "How you get it",
+      "door": "Deliver to the address",
+      "collect": "Collect from a pickup point",
+      "saving": "{{amount}} less delivery per parcel",
+      "point": "Pickup point",
+      "choose": "Choose a pickup point",
+      "none": "No pickup points are open right now. Choose delivery to the address.",
+      "howItWorks": "We send an SMS when the parcel is at the counter. Show your delivery code there to collect it; for cash on delivery, pay at the counter.",
+      "hours": "Open {{hours}}",
+      "at": "Collect from"
     }
   },
   "orders": {
@@ -822,7 +834,9 @@
       "heading": "Cash in hand",
       "breakdown": "Collected {{collected}} · handed over {{handed}}",
       "overLimit": "You carry more than {{limit}}. Hand the cash over at the hub today."
-    }
+    },
+    "pickupPoint": "Take it to the pickup point",
+    "toPoint": "To pickup point: {{name}}"
   },
   "seller": {
     "nav": "My shop",
@@ -1210,7 +1224,8 @@
       "searches": "Searches",
       "riderCash": "Rider cash",
       "sales": "Sales",
-      "categories": "Categories"
+      "categories": "Categories",
+      "pickup": "Pickup points"
     },
     "overview": {
       "title": "Admin",
@@ -1680,6 +1695,24 @@
         "parent": "A subcategory goes under a top-level category.",
         "reorder": "The list changed. Reload and try again."
       }
+    },
+    "pickup": {
+      "title": "Pickup points",
+      "intro": "Counters where buyers collect parcels for a lower delivery fee. Hide a point to stop new orders using it; orders already sent there keep it. Every change is in the audit log.",
+      "addHeading": "Add a pickup point",
+      "name": "Name",
+      "district": "District",
+      "address": "Address",
+      "hours": "Opening hours",
+      "phone": "Phone",
+      "add": "Add pickup point",
+      "empty": "No pickup points yet.",
+      "tableLabel": "Pickup points",
+      "status": "Status",
+      "active": "Open",
+      "hidden": "Hidden",
+      "hide": "Hide",
+      "show": "Show"
     }
   },
   "footer": {
@@ -1825,7 +1858,8 @@
         "dispute_released": "Our team closed the review of order {{number}} and paid the seller.",
         "price_drop": "{{name}} is now {{price}}, cheaper than before.",
         "back_in_stock": "{{name}} is back in stock.",
-        "question_answered": "Your question about {{name}} has an answer."
+        "question_answered": "Your question about {{name}} has an answer.",
+        "pickup_ready": "Order {{number}} is at your pickup point. Bring your delivery code to collect it."
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",

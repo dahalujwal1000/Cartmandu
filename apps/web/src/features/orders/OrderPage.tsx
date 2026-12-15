@@ -11,6 +11,7 @@ import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { AddressSummary } from "../checkout/AddressSummary";
+import { PickupSummary } from "../checkout/pickup";
 import { AfterDelivery } from "./AfterDelivery";
 import { useCancelOrder, useOrder } from "./api";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -251,6 +252,14 @@ function OrderView({ order }: { order: OrderDetail }) {
               {t("orders.deliverTo")}
             </h2>
             <AddressSummary address={order.address} />
+            {order.address.pickup_point && (
+              <div className="pt-3">
+                <PickupSummary
+                  point={order.address.pickup_point}
+                  heading={t("checkout.pickup.at")}
+                />
+              </div>
+            )}
           </section>
           {order.is_gift && (
             <section aria-labelledby="gift-heading" className="surface space-y-2 p-5">

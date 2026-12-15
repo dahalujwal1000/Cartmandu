@@ -134,6 +134,8 @@ class QuoteRequest(BaseModel):
     address_id: uuid.UUID | None = None
     address: AddressInput | None = None
     coupon_code: str | None = Field(default=None, max_length=40, description="As typed")
+    # Collect from a pickup point instead of the door (N13): a lower fee per parcel.
+    pickup_point_id: uuid.UUID | None = None
 
     @field_validator("coupon_code")
     @classmethod
@@ -147,8 +149,21 @@ class QuoteRequest(BaseModel):
         return self
 
 
+class PickupPointSnapshot(BaseModel):
+    """The pickup point an order is sent to, as it was when the order was placed (N13)."""
+
+    id: uuid.UUID
+    name: str
+    district: str
+    address: str
+    opening_hours: str
+    phone: str
+
+
 class AddressSnapshot(AddressInput):
     quality_flags: list[QualityFlag]
+    # Set when the buyer collects from a point: the rider takes the parcel there, not here.
+    pickup_point: PickupPointSnapshot | None = None
 
 
 class ShipmentQuote(BaseModel):

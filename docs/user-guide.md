@@ -28,7 +28,10 @@ http://localhost:8025 (Mailpit) shows every email.
 3. **Cart and checkout.** Add to cart and open the cart. Checkout works without an account. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
    landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
-   (sandbox). Riskier cash orders may ask for a deposit. The checkout says why.
+   (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
+   step you can choose **Collect from a pickup point** instead of delivery to the address:
+   points in your district come first, and each parcel's delivery costs Rs. 50 less. You get an
+   SMS when the parcel is at the counter; give your delivery code there to collect it.
 4. **Track the order.** The order page shows a timeline, the 6-digit delivery code to give the
    rider, and a printable receipt with VAT for VAT-registered sellers. Your money stays in escrow
    until the rider enters that code.
@@ -69,7 +72,10 @@ application before the shop can sell.
 2. At the door, ask the buyer for the 6-digit code and enter it. The right code completes the
    delivery, and escrow releases the money to the seller. After 5 wrong tries the order goes to
    an admin as a dispute.
-3. If you cannot deliver, record why (buyer not home, refused the parcel, wrong or unclear
+3. A task marked "To pickup point" goes to the counter shown, not the buyer's door. Press
+   "I have arrived" when the parcel is at the counter: the buyer gets an SMS and comes with the
+   code, which is entered as at a door.
+4. If you cannot deliver, record why (buyer not home, refused the parcel, wrong or unclear
    address, could not reach the buyer, or other). The order becomes a
    failed delivery for the seller and admin to follow up.
 
@@ -85,6 +91,8 @@ application before the shop can sell.
    Reviews the fake-review detector held back, to publish or remove. You can also hide a question
    or an answer, with a reason.
 5. **Coupons.** Create and end coupons.
+   **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
+   to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an
    account needs a reason. It signs the person out everywhere and stops them signing in, and
    nothing is deleted, so you can reactivate it. You cannot deactivate yourself or the last

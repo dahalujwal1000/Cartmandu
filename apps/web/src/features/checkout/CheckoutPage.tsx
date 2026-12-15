@@ -15,6 +15,7 @@ import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
 import { CouponBox } from "./CouponBox";
 import { GiftOption, type GiftState } from "./GiftOption";
+import { DeliveryChoice, PickupSummary } from "./pickup";
 import { QualityHints } from "./QualityHints";
 import { SignInLink } from "../auth/login/LoginDialog";
 
@@ -63,6 +64,16 @@ export function CheckoutPage() {
   const withCoupon = couponQuote.data?.coupon?.applied ? couponQuote : null;
   const shown = withCoupon?.data ?? quote.data;
   const shownTarget = withCoupon?.variables ?? quote.variables;
+
+  // Door or pickup point (N13): re-price the same address; a typed coupon is dropped and can be
+  // applied again to the new price.
+  function choosePickup(pointId: string | null) {
+    const base = quote.variables;
+    if (!base) return;
+    const address =
+      "address_id" in base ? { address_id: base.address_id } : { address: base.address };
+    quote.mutate(pointId ? { ...address, pickup_point_id: pointId } : address);
+  }
 
   function quoteTyped(address: AddressInput) {
     if (isBuyer && saveNew) {
@@ -200,6 +211,8 @@ export function CheckoutPage() {
               key={quote.submittedAt}
               quote={shown}
               target={shownTarget}
+              busy={quote.isPending}
+              onPickup={choosePickup}
               onRequote={() =>
                 withCoupon?.variables
                   ? couponQuote.mutate(withCoupon.variables)
@@ -421,16 +434,23 @@ const REASON_KEYS = {
   deposit_unavailable: "checkout.payment.depositUnavailable",
 } as const;
 
-type QuoteTarget = Pick<PlaceOrderRequest, "address_id" | "address" | "coupon_code">;
+type QuoteTarget = Pick<
+  PlaceOrderRequest,
+  "address_id" | "address" | "coupon_code" | "pickup_point_id"
+>;
 
 function Review({
   quote,
   target,
+  busy,
+  onPickup,
   onRequote,
   coupon,
 }: {
   quote: CheckoutQuote;
   target: QuoteTarget;
+  busy: boolean;
+  onPickup: (pointId: string | null) => void;
   onRequote: () => void;
   coupon: React.ReactNode;
 }) {
@@ -476,8 +496,13 @@ function Review({
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-stone-600">{t("checkout.deliveringTo")}</h3>
         <AddressSummary address={quote.address} />
-        <QualityHints flags={quote.address.quality_flags} />
+        {!quote.address.pickup_point && <QualityHints flags={quote.address.quality_flags} />}
       </div>
+
+      <DeliveryChoice quote={quote} busy={busy} onChoose={onPickup} />
+      {quote.address.pickup_point && (
+        <PickupSummary point={quote.address.pickup_point} heading={t("checkout.pickup.at")} />
+      )}
 
       <ol className="divide-y divide-stone-200 border-y border-stone-200">
         {quote.shipments.map((shipment, index) => (
