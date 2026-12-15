@@ -61,6 +61,8 @@ from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
 from app.modules.media import service as media_service
 from app.modules.orders import service as orders_service
+from app.modules.pickup import service as pickup_service
+from app.modules.pickup.schemas import PickupPointIn, PickupPointOut, PickupPointUpdate
 from app.modules.questions import service as questions_service
 from app.modules.reviews import service as reviews_service
 from app.modules.search import service as search_service
@@ -1087,3 +1089,46 @@ def delete_category(
         request_id=request_id,
     )
     session.commit()
+
+
+# --- Pickup points (Nepal roadmap N13) ---------------------------------------------------------
+
+
+def create_pickup_point(
+    session: Session, admin_id: uuid.UUID, body: PickupPointIn, *, request_id: str | None
+) -> PickupPointOut:
+    point = pickup_service.create(session, body)
+    _record(
+        session,
+        admin_id,
+        "pickup_point_created",
+        "pickup_point",
+        point.id,
+        body.model_dump(mode="json"),
+        request_id=request_id,
+    )
+    session.commit()
+    return PickupPointOut.model_validate(point)
+
+
+def update_pickup_point(
+    session: Session,
+    admin_id: uuid.UUID,
+    point_id: uuid.UUID,
+    body: PickupPointUpdate,
+    *,
+    request_id: str | None,
+) -> PickupPointOut:
+    point = pickup_service.update(session, point_id, body)
+    details = {"name": point.name, **body.model_dump(mode="json", exclude_unset=True)}
+    _record(
+        session,
+        admin_id,
+        "pickup_point_updated",
+        "pickup_point",
+        point.id,
+        details,
+        request_id=request_id,
+    )
+    session.commit()
+    return PickupPointOut.model_validate(point)

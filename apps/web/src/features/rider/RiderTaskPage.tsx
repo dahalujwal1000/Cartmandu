@@ -7,6 +7,7 @@ import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { AddressSummary } from "../checkout/AddressSummary";
+import { PickupSummary } from "../checkout/pickup";
 import { useArrived, useReportFailed, useResendCode, useRiderTask, useVerifyCode } from "./api";
 
 const REASONS: FailureReason[] = ["not_home", "refused", "wrong_address", "unreachable", "other"];
@@ -73,6 +74,11 @@ function TaskView({ task }: { task: RiderTask }) {
         )}
       </p>
 
+      {task.address.pickup_point && (
+        <div className="surface border-l-4 border-brass-500 p-4 text-[1.05rem] sm:p-5">
+          <PickupSummary point={task.address.pickup_point} heading={t("rider.pickupPoint")} />
+        </div>
+      )}
       <section className="surface space-y-4 p-4 sm:p-5">
         <div className="text-[1.05rem]">
           <AddressSummary address={task.address} />

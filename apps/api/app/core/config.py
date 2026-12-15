@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     cod_deposit_bps: int = 1_000
     cod_deposit_min_paisa: int = 10_000
     cod_deposit_step_paisa: int = 1_000
+    # How much lower each parcel's delivery fee is when collected from a pickup point (N13).
+    pickup_discount_paisa: int = 5_000
     # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
     # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
     # Delivery codes (AGENTS.md 8.4). "console" logs the code in development and test only;

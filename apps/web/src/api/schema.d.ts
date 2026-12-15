@@ -897,6 +897,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/pickup-points": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active pickup points, the buyer's district first, and the fee discount */
+    get: operations["list_points_api_v1_pickup_points_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/pickup-points": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every pickup point, hidden ones too */
+    get: operations["admin_points_api_v1_admin_pickup_points_get"];
+    put?: never;
+    /** Add a pickup point (audited) */
+    post: operations["create_point_api_v1_admin_pickup_points_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/pickup-points/{point_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change or hide a pickup point (audited) */
+    patch: operations["update_point_api_v1_admin_pickup_points__point_id__patch"];
+    trace?: never;
+  };
   "/api/v1/orders": {
     parameters: {
       query?: never;
@@ -2550,6 +2602,7 @@ export interface components {
       lng?: string | null;
       /** Quality Flags */
       quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
+      pickup_point?: components["schemas"]["PickupPointSnapshot"] | null;
     };
     /** AdminCategory */
     AdminCategory: {
@@ -4576,6 +4629,97 @@ export interface components {
        */
       photo_ids: string[];
     };
+    /** PickupPointIn */
+    PickupPointIn: {
+      /** Name */
+      name: string;
+      /** District */
+      district: string;
+      /**
+       * Address
+       * @description Street, Tole or landmark
+       */
+      address: string;
+      /**
+       * Opening Hours
+       * @description e.g. 'Daily 8:00-19:00'
+       */
+      opening_hours: string;
+      /** Phone */
+      phone: string;
+    };
+    /** PickupPointList */
+    PickupPointList: {
+      /**
+       * Items
+       * @description Active points: the buyer's district first, then the rest by district
+       */
+      items: components["schemas"]["PickupPointOut"][];
+      /**
+       * Discount Paisa
+       * @description How much lower each parcel's delivery fee is
+       */
+      discount_paisa: number;
+    };
+    /** PickupPointOut */
+    PickupPointOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** District */
+      district: string;
+      /** Address */
+      address: string;
+      /** Opening Hours */
+      opening_hours: string;
+      /** Phone */
+      phone: string;
+      /** Is Active */
+      is_active: boolean;
+    };
+    /**
+     * PickupPointSnapshot
+     * @description The pickup point an order is sent to, as it was when the order was placed (N13).
+     */
+    PickupPointSnapshot: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** District */
+      district: string;
+      /** Address */
+      address: string;
+      /** Opening Hours */
+      opening_hours: string;
+      /** Phone */
+      phone: string;
+    };
+    /**
+     * PickupPointUpdate
+     * @description Only the fields sent change. Hide a point with is_active false; it is never deleted.
+     */
+    PickupPointUpdate: {
+      /** Name */
+      name?: string | null;
+      /** District */
+      district?: string | null;
+      /** Address */
+      address?: string | null;
+      /** Opening Hours */
+      opening_hours?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Is Active */
+      is_active?: boolean | null;
+    };
     /** PlaceOrderRequest */
     PlaceOrderRequest: {
       /** Address Id */
@@ -4586,6 +4730,8 @@ export interface components {
        * @description As typed
        */
       coupon_code?: string | null;
+      /** Pickup Point Id */
+      pickup_point_id?: string | null;
       /**
        * Payment Method
        * @enum {string}
@@ -4860,6 +5006,8 @@ export interface components {
        * @description As typed
        */
       coupon_code?: string | null;
+      /** Pickup Point Id */
+      pickup_point_id?: string | null;
     };
     /** RatingSummary */
     RatingSummary: {
@@ -8051,6 +8199,125 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PlaceOrderResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_points_api_v1_pickup_points_get: {
+    parameters: {
+      query?: {
+        district?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PickupPointList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  admin_points_api_v1_admin_pickup_points_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PickupPointOut"][];
+        };
+      };
+    };
+  };
+  create_point_api_v1_admin_pickup_points_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PickupPointIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PickupPointOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_point_api_v1_admin_pickup_points__point_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        point_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PickupPointUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PickupPointOut"];
         };
       };
       /** @description Validation Error */

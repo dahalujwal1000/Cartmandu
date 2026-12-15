@@ -65,8 +65,14 @@ function TaskCard({ task }: { task: RiderTask }) {
           {t(`rider.status.${task.status}`)}
         </span>
       </div>
-      {a.landmark && (
-        <p className="text-stone-700">{t("address.near", { landmark: a.landmark })}</p>
+      {a.pickup_point ? (
+        <p className="font-medium text-brass-900">
+          {t("rider.toPoint", { name: a.pickup_point.name })}
+        </p>
+      ) : (
+        a.landmark && (
+          <p className="text-stone-700">{t("address.near", { landmark: a.landmark })}</p>
+        )
       )}
       <p className="text-sm text-stone-600">
         {t("orders.number", { number: task.order_number })} · {t("orders.items", { count })}
