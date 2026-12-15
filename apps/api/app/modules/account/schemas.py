@@ -56,3 +56,4 @@ class AccountExport(BaseModel):
     notifications: list[dict[str, Any]]
     wishlist: list[dict[str, Any]] = []
     questions: list[dict[str, Any]] = []
+    chat_messages: list[dict[str, Any]] = []  # messages the user wrote (N14)

@@ -7,6 +7,7 @@ import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
 import { LoginDialogProvider } from "../features/auth/login/LoginDialog";
 import { CartLink } from "../features/cart/CartLink";
+import { MessagesLink } from "../features/chat/MessagesLink";
 import { NotificationBell } from "../features/notifications/NotificationBell";
 import { SearchBox } from "../features/search/SearchBox";
 import { useHomeAds } from "../features/ads/api";
@@ -45,6 +46,7 @@ export function Layout() {
             <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
               <LanguageSwitcher />
               {!user.isPending && !working && <WishlistLink />}
+              <MessagesLink />
               <NotificationBell />
               {/* Wait for the role: riders and sellers have no cart to ask for. */}
               {!user.isPending && !working && <CartLink />}

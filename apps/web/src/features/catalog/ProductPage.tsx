@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 import { SaveButton } from "../wishlist/SaveButton";
+import { ChatButton } from "../chat/ChatButton";
 import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
 import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
@@ -204,6 +205,7 @@ export function ProductPage() {
                     offer={offer}
                     best={index === 0}
                     estimate={estimates.data?.get(offer.id)}
+                    productSlug={product.slug}
                   />
                 ))}
               </ul>
@@ -426,10 +428,12 @@ function OfferRow({
   offer,
   best,
   estimate,
+  productSlug,
 }: {
   offer: Offer;
   best: boolean;
   estimate: DeliveryEstimate | undefined;
+  productSlug: string;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -486,6 +490,11 @@ function OfferRow({
         >
           {add.isPending ? t("cart.adding") : t("cart.add")}
         </button>
+        <ChatButton
+          body={{ seller_id: offer.seller_id, product_slug: productSlug }}
+          seller={offer.seller_name}
+          className="min-h-11 px-1 text-sm font-medium text-brand-700 underline underline-offset-4"
+        />
       </div>
       <p aria-live="polite" className="w-full text-sm empty:hidden">
         {added && !add.isError && (

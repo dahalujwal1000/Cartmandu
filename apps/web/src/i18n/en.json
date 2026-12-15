@@ -1225,7 +1225,8 @@
       "riderCash": "Rider cash",
       "sales": "Sales",
       "categories": "Categories",
-      "pickup": "Pickup points"
+      "pickup": "Pickup points",
+      "chat": "Chat reports"
     },
     "overview": {
       "title": "Admin",
@@ -1713,6 +1714,25 @@
       "hidden": "Hidden",
       "hide": "Hide",
       "show": "Show"
+    },
+    "chat": {
+      "title": "Reported messages",
+      "intro": "Messages a buyer or seller reported. Remove one that asks to pay outside Cartmandu, shares contact details in another way, or is abusive. Keep it if nothing is wrong. Every decision is in the audit log.",
+      "empty": "No reported messages.",
+      "between": "{{buyer}} and {{shop}}",
+      "reportedAt": "Reported {{date}}",
+      "from": {
+        "buyer": "Sent by the buyer, {{name}}",
+        "seller": "Sent by the seller, {{name}}"
+      },
+      "role": {
+        "buyer": "Buyer",
+        "seller": "Seller"
+      },
+      "reason": "Report:",
+      "auditReason": "Reason (kept in the audit log)",
+      "remove": "Remove message",
+      "keep": "Keep message"
     }
   },
   "footer": {
@@ -2165,5 +2185,29 @@
     "everything": "See everything in {{name}}",
     "topRated": "Top rated",
     "empty": "Nothing here yet."
+  },
+  "chat": {
+    "title": "Messages",
+    "linkUnread": "Messages, {{count}} unread",
+    "intro": "Conversations with sellers about products and orders. Keep payment in checkout: your money is only protected there.",
+    "empty": "No messages yet. Use \"Message the seller\" on a product or an order.",
+    "aboutOrder": "About order {{number}}",
+    "aboutProduct": "About {{name}}",
+    "aboutShop": "About the shop",
+    "unread": "{{count}} unread",
+    "back": "All messages",
+    "safety": "Keep payment in Cartmandu. Pay only at checkout, so your money is held until you confirm delivery. Phone numbers, emails and links are hidden in messages.",
+    "conversation": "Conversation",
+    "noMessages": "No messages yet. Say hello.",
+    "yourMessage": "Your message",
+    "send": "Send",
+    "hiddenNote": "Text only. Contact details and links are removed before sending.",
+    "maskedNote": "Contact details were hidden.",
+    "removed": "Removed by Cartmandu",
+    "report": "Report this message",
+    "reportReason": "What is wrong?",
+    "sendReport": "Send report",
+    "reported": "Reported. Cartmandu will look at it.",
+    "message": "Message {{seller}}"
   }
 }

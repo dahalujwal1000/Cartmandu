@@ -8,6 +8,7 @@ import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductGrid } from "../catalog/ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
+import { ChatButton } from "../chat/ChatButton";
 
 function useShop(slug: string) {
   return useQuery({
@@ -97,6 +98,7 @@ export function ShopPage() {
           >
             {s.name}
           </h1>
+          <ChatButton body={{ seller_id: s.seller_id }} seller={s.name} />
           <p className="flex flex-wrap gap-x-3 text-stone-700">
             {s.verified && (
               <span className="font-medium text-juniper-700">{t("catalog.verifiedSeller")}</span>
