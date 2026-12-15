@@ -18,7 +18,7 @@
 - Every user-visible string is in `en.json` and `ne.json` (dotted keys nested). Nepali spelling follows the existing files (e.g. "विक्रेता").
 - Every new public route goes in `PUBLIC_ROUTES` in `tests/integration/test_rbac.py`. Signed-in routes use `limit_per_user`; public ones `limiter.dependency()`.
 - Every admin decision is audited through `admin_service._record(...)`.
-- Escrow coverage stays at or above 90%; `ledger_problems()` invariants must keep passing. Only N15 may change escrow postings, and only with an ADR.
+- Escrow coverage stays at or above 90%; `ledger_problems()` invariants must keep passing. No milestone changes escrow postings.
 - Checks before each merge: ruff, ruff format, mypy, the full pytest suite, `alembic check`; in `apps/web` prettier, `tsc --noEmit`, eslint, vitest; `make e2e` (buy flow and axe).
 - No new runtime dependency without the owner's yes (see D1).
 - Don't push, and don't open PRs, until the owner has tested and confirmed.
@@ -57,7 +57,6 @@ Value for Nepal divided by effort, quick wins first. Phases A and B are the core
 | N12 Seller PAN/VAT documents (KYC) | Businesses are verified by PAN/VAT registration | M | none |
 | N13 Pickup points | Door delivery outside the valley is slow and costly | L | D4 |
 | N14 Chat with the seller | Buyers ask before they buy (Facebook and Viber habit) | L | D5 |
-| N15 Follow a shop, and seller vouchers | Shop loyalty; vouchers paid from the seller's share | L | ADR (escrow change) |
 | N16 Seller self-serve ads and analytics | Sellers run their own campaigns and see what sells | M | ADR 0032 |
 
 Not planned (less useful in Nepal now, or out of scope): bank instalment plans (EMI), loyalty coins, delivery time slots, bundle offers, real courier tracking, native apps.
@@ -254,19 +253,12 @@ These are the inputs most likely to break features for real users without any mi
 - [ ] Tests: "9841234567" and "a@b.com" arrive masked; only the two parties read a thread; message rate limit; reported messages appear in the admin queue.
 - [ ] ADR 0036. Commit `feat(chat): buyer-seller messages`.
 
-### N15 Follow a shop, and seller vouchers
-
-**Scope:** follow a shop (notified of new products and vouchers). Sellers create coupons for their own items only, paid from the seller's share at release (new escrow postings).
-
-- [ ] Tests: ledger invariant tests extended (a seller voucher reduces the seller's credit, never the promotion account); escrow coverage stays at 90% or more.
-- [ ] ADR 0037. Commit `feat(sellers): follows and seller vouchers`.
-
 ### N16 Seller self-serve ads and analytics
 
 **Scope:** sellers create campaigns (slot, products, bid, daily budget) within ADR 0032's rules, with admin approval before going live. A seller analytics page shows views, add-to-carts, orders, conversion and returns rate per product for 7 and 30 days.
 
 - [ ] Tests: a seller can only promote their own in-stock products; unapproved campaigns never serve; spend is reported, never charged.
-- [ ] Commit `feat(ads): seller self-serve campaigns; seller analytics`.
+- [ ] ADR 0037. Commit `feat(ads): seller self-serve campaigns; seller analytics`.
 
 ---
 

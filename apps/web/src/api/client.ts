@@ -161,3 +161,8 @@ export type HeldReview = components["schemas"]["HeldReviewOut"];
 export type RestockItem = components["schemas"]["RestockItem"];
 export type ModelMetrics = components["schemas"]["ModelMetrics"];
 export type ReviewFlagCode = HeldReview["flags"][number];
+// Seller self-serve ads and analytics (Nepal roadmap N16).
+export type AdCampaignStats = components["schemas"]["AdCampaignStats"];
+export type SellerCampaignIn = components["schemas"]["SellerCampaignIn"];
+export type SellerAnalytics = components["schemas"]["SellerAnalytics"];
+export type ProductStats = components["schemas"]["ProductStats"];

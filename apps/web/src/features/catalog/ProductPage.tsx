@@ -22,6 +22,18 @@ import { ImageCredit, ProductImage } from "./ProductImage";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { ShareButton } from "./ShareButton";
 
+/** Seller analytics (N16): one daily count per opening, nothing about the shopper.
+ * Fire-and-forget: a lost count must never break the page. */
+function countView(slug: string) {
+  const url = new URL(
+    `/api/v1/products/${encodeURIComponent(slug)}/viewed`,
+    window.location.origin,
+  );
+  void fetch(new Request(url, { method: "POST", credentials: "same-origin" })).catch(
+    () => undefined,
+  );
+}
+
 export function ProductPage() {
   const { slug = "" } = useParams();
   const { t, i18n } = useTranslation();
@@ -33,7 +45,9 @@ export function ProductPage() {
   const recommendations = useProductRecommendations(slug);
   const found = query.isSuccess;
   useEffect(() => {
-    if (found) rememberViewed(slug);
+    if (!found) return;
+    rememberViewed(slug);
+    countView(slug);
   }, [found, slug]);
 
   if (query.isPending) {

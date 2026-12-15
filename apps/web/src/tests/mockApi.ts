@@ -70,6 +70,12 @@ export function mockApi(routes: Record<string, Handler> = {}) {
         .filter((k) => /^GET \/api\/v1\/products\/[^/]+$/.test(k))
         .map((k) => [`${k}/questions`, () => json({ items: [], total: 0, next_offset: null })]),
     ),
+    // Any product page counts one view (N16).
+    ...Object.fromEntries(
+      Object.keys(routes)
+        .filter((k) => /^GET \/api\/v1\/products\/[^/]+$/.test(k))
+        .map((k) => [`POST ${k.slice(4)}/viewed`, () => json(null, 204)]),
+    ),
     ...routes,
   };
   const requests: Request[] = [];

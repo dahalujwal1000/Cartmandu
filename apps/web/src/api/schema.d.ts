@@ -1811,6 +1811,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/ads/{campaign_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve a seller's campaign, or reject it with a note (audited) */
+    post: operations["admin_ad_review_api_v1_admin_ads__campaign_id__review_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/ads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's campaigns: review status, impressions, clicks, spend (never charged) */
+    get: operations["seller_ads_api_v1_seller_ads_get"];
+    put?: never;
+    /** Create a campaign for your own in-stock products; it waits for an admin */
+    post: operations["create_seller_ad_api_v1_seller_ads_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/ads/{campaign_id}/{action}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause or resume your own campaign */
+    post: operations["seller_ad_toggle_api_v1_seller_ads__campaign_id___action__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/ads/{campaign_id}/{action}": {
     parameters: {
       query?: never;
@@ -1822,6 +1874,40 @@ export interface paths {
     put?: never;
     /** Pause or resume a campaign (audited) */
     post: operations["admin_ad_toggle_api_v1_admin_ads__campaign_id___action__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{slug}/viewed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Count one opening of a product page (a daily total; nothing about the visitor) */
+    post: operations["viewed_api_v1_products__slug__viewed_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/analytics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Views, add-to-carts, orders, conversion and returns per product */
+    get: operations["seller_analytics_api_v1_seller_analytics_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2549,6 +2635,34 @@ export interface components {
        * @description Billable clicks times the bid; reported, never charged
        */
       spend_paisa: number;
+      /**
+       * Review Status
+       * @default approved
+       * @enum {string}
+       */
+      review_status: "pending" | "approved" | "rejected";
+      /** Review Note */
+      review_note?: string | null;
+      /**
+       * Headline
+       * @default
+       */
+      headline: string;
+      /**
+       * Href
+       * @default
+       */
+      href: string;
+      /**
+       * Advertiser
+       * @description The seller's shop; null for house
+       */
+      advertiser?: string | null;
+      /**
+       * Product Slugs
+       * @default []
+       */
+      product_slugs: string[];
     };
     /** AdCreative */
     AdCreative: {
@@ -2595,6 +2709,16 @@ export interface components {
        * @enum {string}
        */
       kind: "impression" | "click";
+    };
+    /** AdReviewIn */
+    AdReviewIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "approve" | "reject";
+      /** Note */
+      note?: string | null;
     };
     /** AddItemRequest */
     AddItemRequest: {
@@ -5098,6 +5222,42 @@ export interface components {
      * @enum {string}
      */
     ProductSort: "relevance" | "newest" | "price_asc" | "price_desc" | "name" | "rating";
+    /** ProductStats */
+    ProductStats: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name */
+      name: string;
+      /**
+       * Views
+       * @description Product page opened (all shoppers, every seller's offer)
+       */
+      views: number;
+      /**
+       * Cart Adds
+       * @description This seller's offer added to a cart
+       */
+      cart_adds: number;
+      /** Orders */
+      orders: number;
+      /** Units */
+      units: number;
+      /**
+       * Revenue Paisa
+       * @description Item prices of those orders; delivery not included
+       */
+      revenue_paisa: number;
+      /**
+       * Conversion
+       * @description Orders per view; null with no views
+       */
+      conversion: number | null;
+      /**
+       * Return Rate
+       * @description Orders the buyer asked to return; null with no orders
+       */
+      return_rate: number | null;
+    };
     /**
      * ProductSummary
      * @description One card in a product list.
@@ -5920,6 +6080,20 @@ export interface components {
        */
       last_seen: string;
     };
+    /** SellerAnalytics */
+    SellerAnalytics: {
+      /**
+       * Days
+       * @enum {integer}
+       */
+      days: 7 | 30;
+      /**
+       * Rows
+       * @description Most orders first, then most views
+       */
+      rows: components["schemas"]["ProductStats"][];
+      totals: components["schemas"]["ProductStats"];
+    };
     /** SellerApplication */
     SellerApplication: {
       /**
@@ -5966,6 +6140,44 @@ export interface components {
       listings_shown: number;
       /** @description The PAN/VAT certificate on file, if any (N12) */
       kyc_document?: components["schemas"]["KycDocumentOut"] | null;
+    };
+    /**
+     * SellerCampaignIn
+     * @description A seller's campaign. The label (brand) is always the seller's shop name and the link goes
+     *     to their shop or product, so a seller cannot advertise someone else.
+     */
+    SellerCampaignIn: {
+      /**
+       * Slot
+       * @enum {string}
+       */
+      slot: "home_leaderboard" | "home_grid_sponsored" | "home_split_left" | "home_brand_row";
+      /** Product Slugs */
+      product_slugs: string[];
+      /**
+       * Headline
+       * @default
+       */
+      headline: string;
+      /**
+       * Sub
+       * @default
+       */
+      sub: string;
+      /**
+       * Audience
+       * @description Shown in 'Why this ad?'
+       */
+      audience: string;
+      /**
+       * Bid Paisa
+       * @description Per billable click
+       */
+      bid_paisa: number;
+      /** Daily Budget Paisa */
+      daily_budget_paisa: number;
+      /** Ends At */
+      ends_at?: string | null;
     };
     /** SellerCounts */
     SellerCounts: {
@@ -10299,6 +10511,126 @@ export interface operations {
       };
     };
   };
+  admin_ad_review_api_v1_admin_ads__campaign_id__review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campaign_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdReviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  seller_ads_api_v1_seller_ads_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"][];
+        };
+      };
+    };
+  };
+  create_seller_ad_api_v1_seller_ads_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerCampaignIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  seller_ad_toggle_api_v1_seller_ads__campaign_id___action__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campaign_id: string;
+        action: "pause" | "resume";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdCampaignStats"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   admin_ad_toggle_api_v1_admin_ads__campaign_id___action__post: {
     parameters: {
       query?: never;
@@ -10318,6 +10650,67 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdCampaignStats"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  viewed_api_v1_products__slug__viewed_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  seller_analytics_api_v1_seller_analytics_get: {
+    parameters: {
+      query?: {
+        /** @description 7 or 30 */
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerAnalytics"];
         };
       };
       /** @description Validation Error */

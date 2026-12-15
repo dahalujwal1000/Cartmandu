@@ -173,7 +173,7 @@ describe("product reviews", () => {
 
     expect(screen.getByText("Choose 1 to 5 stars.")).toBeVisible();
     expect(screen.getByText("Write 10 to 2,000 characters.")).toBeVisible();
-    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    expect(requests.some((r) => r.method === "POST" && !r.url.endsWith("/viewed"))).toBe(false);
 
     await user.click(screen.getByLabelText("4 stars"));
     await user.type(screen.getByLabelText(/Headline/), "Good kettle");
@@ -181,7 +181,7 @@ describe("product reviews", () => {
     await user.click(screen.getByRole("button", { name: "Post review" }));
 
     expect(await screen.findByText("Your review")).toBeVisible();
-    const post = requests.find((r) => r.method === "POST")!;
+    const post = requests.find((r) => r.method === "POST" && !r.url.endsWith("/viewed"))!;
     expect(await post.json()).toEqual({
       rating: 4,
       title: "Good kettle",

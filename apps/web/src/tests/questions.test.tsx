@@ -95,7 +95,7 @@ describe("product questions", () => {
     await u.type(within(section).getByLabelText("Ask about this product"), "Is it two litres?");
     await u.click(within(section).getByRole("button", { name: "Ask" }));
     expect(await within(section).findByText(/Question posted/)).toBeVisible();
-    const post = requests.find((r) => r.method === "POST");
+    const post = requests.find((r) => r.method === "POST" && !r.url.endsWith("/viewed"));
     expect(await post!.json()).toEqual({ body: "Is it two litres?" });
   });
 
@@ -140,7 +140,7 @@ describe("product questions", () => {
     await u.click(await within(section).findByRole("button", { name: "Answer" }));
     await u.type(within(section).getByLabelText("Your answer"), "Yes, when it boils.");
     await u.click(within(section).getByRole("button", { name: "Post answer" }));
-    const post = requests.find((r) => r.method === "POST");
+    const post = requests.find((r) => r.method === "POST" && !r.url.endsWith("/viewed"));
     expect(await post!.json()).toEqual({ body: "Yes, when it boils." });
   });
 

@@ -5010,6 +5010,183 @@
         }
       }
     },
+    "/api/v1/admin/ads/{campaign_id}/review": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Approve a seller's campaign, or reject it with a note (audited)",
+        "operationId": "admin_ad_review_api_v1_admin_ads__campaign_id__review_post",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdCampaignStats"
+                  },
+                  "title": "Response Admin Ad Review Api V1 Admin Ads  Campaign Id  Review Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/ads": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "The seller's campaigns: review status, impressions, clicks, spend (never charged)",
+        "operationId": "seller_ads_api_v1_seller_ads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdCampaignStats"
+                  },
+                  "type": "array",
+                  "title": "Response Seller Ads Api V1 Seller Ads Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Create a campaign for your own in-stock products; it waits for an admin",
+        "operationId": "create_seller_ad_api_v1_seller_ads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdCampaignStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/ads/{campaign_id}/{action}": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "Pause or resume your own campaign",
+        "operationId": "seller_ad_toggle_api_v1_seller_ads__campaign_id___action__post",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pause",
+                "resume"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdCampaignStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/ads/{campaign_id}/{action}": {
       "post": {
         "tags": [
@@ -5053,6 +5230,86 @@
                     "$ref": "#/components/schemas/AdCampaignStats"
                   },
                   "title": "Response Admin Ad Toggle Api V1 Admin Ads  Campaign Id   Action  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{slug}/viewed": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Count one opening of a product page (a daily total; nothing about the visitor)",
+        "operationId": "viewed_api_v1_products__slug__viewed_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/analytics": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Views, add-to-carts, orders, conversion and returns per product",
+        "operationId": "seller_analytics_api_v1_seller_analytics_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "7 or 30",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "7 or 30"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerAnalytics"
                 }
               }
             }
@@ -7178,6 +7435,57 @@
             "type": "integer",
             "title": "Spend Paisa",
             "description": "Billable clicks times the bid; reported, never charged"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Review Status",
+            "default": "approved"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          },
+          "href": {
+            "type": "string",
+            "title": "Href",
+            "default": ""
+          },
+          "advertiser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advertiser",
+            "description": "The seller's shop; null for house"
+          },
+          "product_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Slugs",
+            "default": []
           }
         },
         "type": "object",
@@ -7304,6 +7612,35 @@
           "kind"
         ],
         "title": "AdEventIn"
+      },
+      "AdReviewIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "AdReviewIn"
       },
       "AddItemRequest": {
         "properties": {
@@ -13383,6 +13720,78 @@
         ],
         "title": "ProductSort"
       },
+      "ProductStats": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "views": {
+            "type": "integer",
+            "title": "Views",
+            "description": "Product page opened (all shoppers, every seller's offer)"
+          },
+          "cart_adds": {
+            "type": "integer",
+            "title": "Cart Adds",
+            "description": "This seller's offer added to a cart"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "revenue_paisa": {
+            "type": "integer",
+            "title": "Revenue Paisa",
+            "description": "Item prices of those orders; delivery not included"
+          },
+          "conversion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion",
+            "description": "Orders per view; null with no views"
+          },
+          "return_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Rate",
+            "description": "Orders the buyer asked to return; null with no orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "name",
+          "views",
+          "cart_adds",
+          "orders",
+          "units",
+          "revenue_paisa",
+          "conversion",
+          "return_rate"
+        ],
+        "title": "ProductStats"
+      },
       "ProductSummary": {
         "properties": {
           "id": {
@@ -15403,6 +15812,36 @@
         ],
         "title": "SearchMissOut"
       },
+      "SellerAnalytics": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "enum": [
+              7,
+              30
+            ],
+            "title": "Days"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProductStats"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Most orders first, then most views"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ProductStats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "rows",
+          "totals"
+        ],
+        "title": "SellerAnalytics"
+      },
       "SellerApplication": {
         "properties": {
           "user_id": {
@@ -15512,6 +15951,82 @@
           "listings_shown"
         ],
         "title": "SellerApplication"
+      },
+      "SellerCampaignIn": {
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "home_leaderboard",
+              "home_grid_sponsored",
+              "home_split_left",
+              "home_brand_row"
+            ],
+            "title": "Slot"
+          },
+          "product_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Product Slugs"
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Headline",
+            "default": ""
+          },
+          "sub": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Sub",
+            "default": ""
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Audience",
+            "description": "Shown in 'Why this ad?'"
+          },
+          "bid_paisa": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 500.0,
+            "title": "Bid Paisa",
+            "description": "Per billable click"
+          },
+          "daily_budget_paisa": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "title": "Daily Budget Paisa"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "product_slugs",
+          "audience",
+          "bid_paisa",
+          "daily_budget_paisa"
+        ],
+        "title": "SellerCampaignIn",
+        "description": "A seller's campaign. The label (brand) is always the seller's shop name and the link goes\nto their shop or product, so a seller cannot advertise someone else."
       },
       "SellerCounts": {
         "properties": {

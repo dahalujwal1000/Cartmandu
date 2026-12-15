@@ -1,7 +1,8 @@
 """Ads (ADR 0032): pick what fills each home page slot, check and record impressions and clicks.
 
 Rules, in the order a slot is filled:
-- a campaign runs between its start and end, and only while `active`;
+- a campaign runs between its start and end, only while `active`, and only once approved
+  (sellers' own campaigns wait for an admin, N16);
 - paid campaigns need an active, verified seller, and stop for the day once today's billable
   clicks reach the daily budget;
 - a visitor sees one campaign at most 3 times a day (frequency cap);
@@ -22,14 +23,16 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import DomainError
+from app.core.errors import DomainError, NotFoundError, PermissionDeniedError
 from app.modules.ads.models import AdCampaign, AdCampaignProduct, AdEvent
 from app.modules.ads.schemas import (
+    BANNER_SLOTS,
     AdCampaignStats,
     AdCreative,
     BrandRow,
     HomeAds,
     HouseAd,
+    SellerCampaignIn,
     SponsoredProduct,
 )
 from app.modules.catalog import service as catalog_service
@@ -121,6 +124,7 @@ def _running(session: Session, now: datetime) -> list[AdCampaign]:
             select(AdCampaign)
             .where(
                 AdCampaign.active.is_(True),
+                AdCampaign.review_status == "approved",  # seller campaigns wait for an admin
                 AdCampaign.starts_at <= now,
                 (AdCampaign.ends_at.is_(None)) | (AdCampaign.ends_at > now),
             )
@@ -313,7 +317,15 @@ def record_event(
     return True
 
 
-def campaign_stats(session: Session) -> list[AdCampaignStats]:
+def campaign_stats(
+    session: Session, *, advertiser_id: uuid.UUID | None = None
+) -> list[AdCampaignStats]:
+    """Every campaign (admin), or one seller's (their Ads tab), with what it got and cost."""
+    query = select(AdCampaign).order_by(AdCampaign.slot, AdCampaign.brand, AdCampaign.created_at)
+    if advertiser_id is not None:
+        query = query.where(AdCampaign.advertiser_id == advertiser_id)
+    campaigns = list(session.scalars(query))
+    ids = [c.id for c in campaigns]
     totals = {
         row.campaign_id: row
         for row in session.execute(
@@ -325,12 +337,22 @@ def campaign_stats(session: Session) -> list[AdCampaignStats]:
                 func.sum(case((AdEvent.billable.is_(True), AdEvent.cost_paisa), else_=0)).label(
                     "spend"
                 ),
-            ).group_by(AdEvent.campaign_id)
+            )
+            .where(AdEvent.campaign_id.in_(ids))
+            .group_by(AdEvent.campaign_id)
         )
     }
+    promoted = _products(session, ids)
+    slugs = catalog_service.product_names(
+        session, list({p for ps in promoted.values() for p in ps})
+    )
+    sellers = users_service.get_seller_summaries(
+        session, list({c.advertiser_id for c in campaigns if c.advertiser_id})
+    )
     out = []
-    for c in session.scalars(select(AdCampaign).order_by(AdCampaign.slot, AdCampaign.brand)):
+    for c in campaigns:
         t = totals.get(c.id)
+        seller = sellers.get(c.advertiser_id) if c.advertiser_id else None
         out.append(
             AdCampaignStats(
                 id=c.id,
@@ -344,6 +366,12 @@ def campaign_stats(session: Session) -> list[AdCampaignStats]:
                 clicks=int(t.clicks) if t else 0,
                 billable_clicks=int(t.billable) if t else 0,
                 spend_paisa=int(t.spend or 0) if t else 0,
+                review_status=c.review_status,
+                review_note=c.review_note,
+                headline=c.headline,
+                href=c.href,
+                advertiser=seller.business_name if seller else None,
+                product_slugs=[slugs[p][0] for p in promoted.get(c.id, []) if p in slugs],
             )
         )
     return out
@@ -431,3 +459,100 @@ def seed_demo(session: Session) -> int:
         created += 1
     session.commit()
     return created
+
+
+# --- Seller self-serve (Nepal roadmap N16, ADR 0037) -------------------------------------------
+
+
+class AdSellerNotVerifiedError(PermissionDeniedError):
+    code = "seller_not_verified"
+    title = "Your shop must be verified before it can advertise"
+
+
+class AdProductNotYoursError(DomainError):
+    status_code = 422
+    code = "ad_product_not_yours"
+    title = "You can promote only products you sell"
+
+
+class AdProductOutOfStockError(DomainError):
+    status_code = 422
+    code = "ad_product_out_of_stock"
+    title = "You can promote only products you have in stock"
+
+
+class CampaignNotFoundError(NotFoundError):
+    code = "ad_campaign_not_found"
+    title = "Campaign not found"
+
+
+def create_seller_campaign(
+    session: Session, seller_id: uuid.UUID, body: SellerCampaignIn
+) -> AdCampaignStats:
+    """A seller's campaign, waiting for an admin's approval. Commits."""
+    seller = users_service.get_seller_summaries(session, [seller_id]).get(seller_id)
+    if seller is None or not seller.verified:
+        raise AdSellerNotVerifiedError()
+    product_ids = []
+    for slug in body.product_slugs:
+        ref = catalog_service.product_ref(session, slug)
+        infos = catalog_service.get_offer_infos(session, list(ref.offer_ids))
+        mine = [i for i in infos.values() if i.seller_id == seller_id and i.purchasable]
+        if not mine:
+            raise AdProductNotYoursError()
+        if not any(i.stock > 0 for i in mine):
+            raise AdProductOutOfStockError()
+        product_ids.append(ref.id)
+    # Banners go to the shop; a sponsored card goes to its product.
+    href = (
+        f"/shops/{seller.slug}"
+        if body.slot in BANNER_SLOTS and seller.slug
+        else f"/products/{body.product_slugs[0]}"
+    )
+    campaign = AdCampaign(
+        advertiser_id=seller_id,
+        slot=body.slot,
+        is_house=False,
+        active=True,
+        ends_at=body.ends_at,
+        bid_paisa=body.bid_paisa,
+        daily_budget_paisa=body.daily_budget_paisa,
+        brand=seller.business_name,
+        headline=body.headline,
+        sub=body.sub,
+        cta="View product" if href.startswith("/products/") else "Visit the shop",
+        href=href,
+        audience=body.audience,
+        review_status="pending",
+    )
+    session.add(campaign)
+    session.flush()
+    for position, product_id in enumerate(product_ids):
+        session.add(
+            AdCampaignProduct(campaign_id=campaign.id, product_id=product_id, position=position)
+        )
+    session.commit()
+    return next(c for c in campaign_stats(session, advertiser_id=seller_id) if c.id == campaign.id)
+
+
+def seller_set_active(
+    session: Session, seller_id: uuid.UUID, campaign_id: uuid.UUID, active: bool
+) -> AdCampaignStats:
+    """Pause or resume the seller's own campaign. Commits. Resuming never skips approval."""
+    campaign = session.get(AdCampaign, campaign_id)
+    if campaign is None or campaign.advertiser_id != seller_id:
+        raise CampaignNotFoundError()
+    campaign.active = active
+    session.commit()
+    return next(c for c in campaign_stats(session, advertiser_id=seller_id) if c.id == campaign.id)
+
+
+def review(session: Session, campaign_id: uuid.UUID, decision: str, note: str | None) -> AdCampaign:
+    """Approve or reject a campaign. Does not commit: the admin service audits it."""
+    campaign = session.get(AdCampaign, campaign_id)
+    if campaign is None:
+        raise CampaignNotFoundError()
+    campaign.review_status = "approved" if decision == "approve" else "rejected"
+    campaign.review_note = note.strip() if note else None
+    session.flush()
+    return campaign
