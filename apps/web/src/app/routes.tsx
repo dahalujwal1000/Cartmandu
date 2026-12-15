@@ -30,6 +30,9 @@ import { UsersPage } from "../features/admin/UsersPage";
 import { AdsPage } from "../features/admin/AdsPage";
 import { RiderCashPage } from "../features/admin/RiderCashPage";
 import { PickupPointsPage } from "../features/admin/PickupPointsPage";
+import { ChatReportsPage } from "../features/admin/ChatReportsPage";
+import { MessagesPage } from "../features/chat/MessagesPage";
+import { ThreadPage } from "../features/chat/ThreadPage";
 import { SearchMissesPage } from "../features/admin/SearchMissesPage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
@@ -103,6 +106,22 @@ export const routes: RouteObject[] = [
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      {
+        path: "/messages",
+        element: (
+          <RequireRole roles={["buyer", "seller"]}>
+            <MessagesPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/messages/:threadId",
+        element: (
+          <RequireRole roles={["buyer", "seller"]}>
+            <ThreadPage />
+          </RequireRole>
+        ),
+      },
       {
         path: "/notifications",
         element: (
@@ -179,6 +198,7 @@ export const routes: RouteObject[] = [
           { path: "searches", element: <SearchMissesPage /> },
           { path: "rider-cash", element: <RiderCashPage /> },
           { path: "pickup-points", element: <PickupPointsPage /> },
+          { path: "chat-reports", element: <ChatReportsPage /> },
           { path: "sales", element: <SalesPage /> },
           { path: "categories", element: <CategoriesPage /> },
           { path: "audit", element: <AuditLogPage /> },

@@ -12,6 +12,7 @@ import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { AddressSummary } from "../checkout/AddressSummary";
 import { PickupSummary } from "../checkout/pickup";
+import { ChatButton } from "../chat/ChatButton";
 import { AfterDelivery } from "./AfterDelivery";
 import { useCancelOrder, useOrder } from "./api";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -93,7 +94,10 @@ function OrderView({ order }: { order: OrderDetail }) {
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
-        <BuyAgainButton order={order} />
+        <div className="flex flex-wrap items-center gap-2">
+          <BuyAgainButton order={order} />
+          <ChatButton body={{ order_id: order.id }} seller={order.seller_name} />
+        </div>
       </div>
 
       {atDoor && (

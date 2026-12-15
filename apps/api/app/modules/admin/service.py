@@ -54,6 +54,7 @@ from app.modules.catalog.schemas import (
     SaleEventIn,
     SaleEventOut,
 )
+from app.modules.chat import service as chat_service
 from app.modules.checkout import service as checkout_service
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
@@ -1132,3 +1133,29 @@ def update_pickup_point(
     )
     session.commit()
     return PickupPointOut.model_validate(point)
+
+
+# --- Chat reports (Nepal roadmap N14) -----------------------------------------------------------
+
+
+def decide_chat_report(
+    session: Session,
+    admin_id: uuid.UUID,
+    message_id: uuid.UUID,
+    decision: Literal["keep", "remove"],
+    *,
+    reason: str | None,
+    request_id: str | None,
+) -> None:
+    """Keep a reported chat message, or remove it from the conversation (the row stays)."""
+    message = chat_service.decide_report(session, message_id, decision)
+    _record(
+        session,
+        admin_id,
+        "chat_message_kept" if decision == "keep" else "chat_message_removed",
+        "chat_message",
+        message.id,
+        {"reason": reason, "report": message.report_reason, "sender_role": message.sender_role},
+        request_id=request_id,
+    )
+    session.commit()

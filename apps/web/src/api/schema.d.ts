@@ -1621,6 +1621,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chat/threads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The caller's conversations */
+    get: operations["list_threads_api_v1_chat_threads_get"];
+    put?: never;
+    /** Open a conversation with a seller, about an order, a product or the shop */
+    post: operations["start_thread_api_v1_chat_threads_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chat/threads/{thread_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A conversation's messages; marks it read */
+    get: operations["thread_detail_api_v1_chat_threads__thread_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chat/threads/{thread_id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send a text message; phone numbers, emails and links are hidden (20 a minute) */
+    post: operations["send_api_v1_chat_threads__thread_id__messages_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chat/messages/{message_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report the other side's message to Cartmandu */
+    post: operations["report_api_v1_chat_messages__message_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/chat-reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reported chat messages waiting for a decision */
+    get: operations["chat_reports_api_v1_admin_chat_reports_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/chat-reports/{message_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Keep or remove a reported message (audited) */
+    post: operations["decide_api_v1_admin_chat_reports__message_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/wishlist": {
     parameters: {
       query?: never;
@@ -2403,6 +2506,13 @@ export interface components {
       questions: {
         [key: string]: unknown;
       }[];
+      /**
+       * Chat Messages
+       * @default []
+       */
+      chat_messages: {
+        [key: string]: unknown;
+      }[];
     };
     /**
      * ActorRole
@@ -2990,6 +3100,54 @@ export interface components {
       name_ne?: string | null;
       /** Is Hidden */
       is_hidden?: boolean | null;
+    };
+    /** ChatDecision */
+    ChatDecision: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "keep" | "remove";
+      /** Reason */
+      reason?: string | null;
+    };
+    /** ChatReportOut */
+    ChatReportOut: {
+      /**
+       * Message Id
+       * Format: uuid
+       */
+      message_id: string;
+      /**
+       * Thread Id
+       * Format: uuid
+       */
+      thread_id: string;
+      /**
+       * Sender Role
+       * @enum {string}
+       */
+      sender_role: "buyer" | "seller";
+      /** Sender Name */
+      sender_name: string;
+      /** Buyer Name */
+      buyer_name: string;
+      /** Shop Name */
+      shop_name: string;
+      /** Body */
+      body: string;
+      /** Reason */
+      reason: string;
+      /**
+       * Reported At
+       * Format: date-time
+       */
+      reported_at: string;
+      /**
+       * Context
+       * @description Up to 5 messages before it, for context
+       */
+      context: components["schemas"]["MessageOut"][];
     };
     /** CheckoutQuote */
     CheckoutQuote: {
@@ -3927,6 +4085,48 @@ export interface components {
      * @enum {string}
      */
     MediaPurpose: "product" | "review" | "kyc";
+    /** MessageIn */
+    MessageIn: {
+      /** Body */
+      body: string;
+    };
+    /** MessageOut */
+    MessageOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Mine */
+      mine: boolean;
+      /**
+       * Sender Role
+       * @enum {string}
+       */
+      sender_role: "buyer" | "seller";
+      /**
+       * Body
+       * @description Empty when an admin removed the message
+       */
+      body: string;
+      /**
+       * Masked
+       * @description Contact details or links were hidden
+       */
+      masked: boolean;
+      /** Removed */
+      removed: boolean;
+      /**
+       * Reported
+       * @description Reported by the caller, waiting for an admin
+       */
+      reported: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** ModelMetrics */
     ModelMetrics: {
       /** Name */
@@ -5169,6 +5369,11 @@ export interface components {
       /** Body */
       body: string;
     };
+    /** ReportIn */
+    ReportIn: {
+      /** Reason */
+      reason: string;
+    };
     /** RestockItem */
     RestockItem: {
       /**
@@ -6197,6 +6402,12 @@ export interface components {
     };
     /** ShopResponse */
     ShopResponse: {
+      /**
+       * Seller Id
+       * Format: uuid
+       * @description For 'Message the seller' (N14)
+       */
+      seller_id: string;
       /** Slug */
       slug: string;
       /** Name */
@@ -6232,6 +6443,19 @@ export interface components {
       campaign_id: string;
       /** Token */
       token: string;
+    };
+    /**
+     * StartThread
+     * @description A buyer starts (or reopens) a thread: about an order of theirs, or with a seller,
+     *     optionally about one product.
+     */
+    StartThread: {
+      /** Order Id */
+      order_id?: string | null;
+      /** Seller Id */
+      seller_id?: string | null;
+      /** Product Slug */
+      product_slug?: string | null;
     };
     /** SuggestProduct */
     SuggestProduct: {
@@ -6282,6 +6506,67 @@ export interface components {
      * @enum {string}
      */
     TaskStatus: "assigned" | "arrived" | "delivered" | "failed" | "disputed";
+    /** ThreadDetail */
+    ThreadDetail: {
+      thread: components["schemas"]["ThreadOut"];
+      /**
+       * Messages
+       * @description Oldest first, the latest 200
+       */
+      messages: components["schemas"]["MessageOut"][];
+      /**
+       * Poll Seconds
+       * @description How often an open thread asks for new messages
+       */
+      poll_seconds: number;
+    };
+    /** ThreadList */
+    ThreadList: {
+      /** Items */
+      items: components["schemas"]["ThreadOut"][];
+      /** Unread Total */
+      unread_total: number;
+    };
+    /** ThreadOut */
+    ThreadOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Role
+       * @description The caller's side of the thread
+       * @enum {string}
+       */
+      role: "buyer" | "seller";
+      /**
+       * Other Name
+       * @description The shop's name for a buyer; 'Maya G.' for a seller
+       */
+      other_name: string;
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /** Shop Slug */
+      shop_slug: string | null;
+      /** Product Slug */
+      product_slug: string | null;
+      /** Product Name */
+      product_name: string | null;
+      /** Order Id */
+      order_id: string | null;
+      /** Order Number */
+      order_number: string | null;
+      /** Last Message */
+      last_message: string | null;
+      /** Last Message At */
+      last_message_at: string | null;
+      /** Unread */
+      unread: number;
+    };
     /** TopProduct */
     TopProduct: {
       /** Product Slug */
@@ -9591,6 +9876,215 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["QuestionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_threads_api_v1_chat_threads_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ThreadList"];
+        };
+      };
+    };
+  };
+  start_thread_api_v1_chat_threads_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartThread"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ThreadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  thread_detail_api_v1_chat_threads__thread_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ThreadDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_api_v1_chat_threads__thread_id__messages_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        thread_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_api_v1_chat_messages__message_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  chat_reports_api_v1_admin_chat_reports_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatReportOut"][];
+        };
+      };
+    };
+  };
+  decide_api_v1_admin_chat_reports__message_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */

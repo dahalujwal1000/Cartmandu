@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -9,6 +10,7 @@ class ShopRate(BaseModel):
 
 
 class ShopResponse(BaseModel):
+    seller_id: uuid.UUID = Field(description="For 'Message the seller' (N14)")
     slug: str
     name: str
     verified: bool

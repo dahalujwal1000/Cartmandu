@@ -38,9 +38,13 @@ http://localhost:8025 (Mailpit) shows every email.
 5. **After delivery.** Review the product (only verified purchases can be reviewed), or report a
    problem. Within the return window (7 days) you can ask for a return. The seller refunds or
    rejects it, and an admin settles a dispute.
-6. **Wishlist and alerts.** Saved products are under Wishlist. You get a notification when one
+6. **Message the seller.** Use "Message <shop>" on a product's offer, your order or the shop
+   page. Conversations are under Messages (the speech-bubble icon). Text only: phone numbers,
+   emails and links are hidden, so payment stays in checkout. Report a message that asks you to
+   pay outside Cartmandu.
+7. **Wishlist and alerts.** Saved products are under Wishlist. You get a notification when one
    drops in price or comes back in stock.
-7. **Account.** Manage saved addresses, your password, which notifications you get, a copy of
+8. **Account.** Manage saved addresses, your password, which notifications you get, a copy of
    your data (download) and account deletion.
 
 Signing in by mobile number: enter any 10-digit number starting with 9, press "Send code", then
@@ -54,7 +58,8 @@ read the code with `make otp`. No real SMS is sent.
 2. **Products and stock.** Edit prices and stock, upload product photos (checked, resized and
    stripped of location data), or import and export a CSV in bulk.
 3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies
-   show under the review.
+   show under the review. Buyers' messages are under Messages (the speech-bubble icon, with the
+   unread count). Reply there; contact details and links are hidden in both directions.
 4. **Returns.** Refund or reject a return request, with a reason.
 5. **Payouts and restock.** Payouts lists money released from escrow after delivery, less the
    platform commission. Restock shows the demand forecast and flags products likely to run out
@@ -91,6 +96,8 @@ application before the shop can sell.
    Reviews the fake-review detector held back, to publish or remove. You can also hide a question
    or an answer, with a reason.
 5. **Coupons.** Create and end coupons.
+   **Chat reports.** Messages a buyer or seller reported, with the messages before them. Remove
+   or keep each one; the reason goes in the audit log.
    **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
    to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an

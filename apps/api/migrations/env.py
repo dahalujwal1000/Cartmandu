@@ -12,6 +12,7 @@ from app.modules.auth import models as auth_models  # noqa: F401
 # Import every models module so autogenerate sees all tables.
 from app.modules.cart import models as cart_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
+from app.modules.chat import models as chat_models  # noqa: F401
 from app.modules.checkout import models as checkout_models  # noqa: F401
 from app.modules.delivery import models as delivery_models  # noqa: F401
 from app.modules.escrow import models as escrow_models  # noqa: F401

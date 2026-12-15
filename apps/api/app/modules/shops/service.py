@@ -33,6 +33,7 @@ def shop(session: Session, slug: str, *, now: datetime | None = None) -> ShopRes
     )
     count, average = reviews_service.seller_rating(session, seller.user_id)
     return ShopResponse(
+        seller_id=seller.user_id,
         slug=seller.slug,
         name=seller.business_name,
         verified=seller.verified,
