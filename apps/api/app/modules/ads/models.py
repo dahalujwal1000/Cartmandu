@@ -46,6 +46,12 @@ class AdCampaign(UUIDPrimaryKeyMixin, Base):
     # "Why this ad?": the shopping area the advertiser chose, in the visitor's words.
     audience: Mapped[str] = mapped_column(String(80), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Seller self-serve (N16, ADR 0037): "pending" until an admin approves; only "approved"
+    # campaigns serve. House and seeded campaigns are approved.
+    review_status: Mapped[str] = mapped_column(
+        String(10), default="approved", server_default="approved"
+    )
+    review_note: Mapped[str | None] = mapped_column(String(300))
 
 
 class AdCampaignProduct(Base):

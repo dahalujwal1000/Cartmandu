@@ -19,6 +19,8 @@ import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
 import { SalesPage } from "../features/admin/SalesPage";
 import { SalePage } from "../features/sales/SalePage";
+import { SellerAdsPage } from "../features/seller/SellerAdsPage";
+import { SellerAnalyticsPage } from "../features/seller/SellerAnalyticsPage";
 import { SellerSalesPage } from "../features/seller/SellerSalesPage";
 import { CategoriesPage } from "../features/admin/CategoriesPage";
 import { CategoryPage } from "../features/catalog/CategoryPage";
@@ -175,6 +177,8 @@ export const routes: RouteObject[] = [
           { path: "restock", element: <RestockPage /> },
           { path: "payouts", element: <PayoutsPage /> },
           { path: "sales", element: <SellerSalesPage /> },
+          { path: "ads", element: <SellerAdsPage /> },
+          { path: "analytics", element: <SellerAnalyticsPage /> },
         ],
       },
       {

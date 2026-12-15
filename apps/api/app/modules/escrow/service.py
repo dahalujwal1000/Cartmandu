@@ -938,3 +938,52 @@ def seller_track_record(session: Session, seller_id: uuid.UUID, *, now: datetime
         completed_90d=int(completed_90d or 0),
         on_time_90d=int(on_time or 0),
     )
+
+
+# --- Seller analytics (Nepal roadmap N16) -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SoldLine:
+    order_id: uuid.UUID
+    product_slug: str
+    name_en: str
+    quantity: int
+    line_paisa: int
+    returned: bool  # the buyer asked to return it (T19), whatever happened next
+
+
+_NOT_SALES = (OrderStatus.PLACED, OrderStatus.PAYMENT_PENDING, OrderStatus.CANCELLED)
+
+
+def seller_sold_lines(session: Session, seller_id: uuid.UUID, since: datetime) -> list[SoldLine]:
+    """The seller's order lines placed since `since`, leaving out orders never paid or
+    cancelled before shipping."""
+    asked_return = (
+        select(OrderEvent.id)
+        .where(
+            OrderEvent.order_id == Order.id,
+            OrderEvent.to_status == OrderStatus.RETURN_REQUESTED,
+        )
+        .exists()
+    )
+    rows = session.execute(
+        select(
+            OrderItem.order_id,
+            OrderItem.product_slug,
+            OrderItem.name_en,
+            OrderItem.quantity,
+            OrderItem.unit_price_paisa,
+            or_(Order.status == OrderStatus.RETURN_REQUESTED, asked_return),
+        )
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(
+            Order.seller_id == seller_id,
+            Order.created_at >= since,
+            Order.status.not_in(_NOT_SALES),
+        )
+    ).all()
+    return [
+        SoldLine(o, slug, name, qty, qty * price, bool(returned))
+        for o, slug, name, qty, price, returned in rows
+    ]

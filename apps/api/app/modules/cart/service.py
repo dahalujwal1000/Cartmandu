@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
+from app.modules.analytics import service as analytics_service
 from app.modules.cart import repository
 from app.modules.cart.models import Cart, CartItem, SavedItem
 from app.modules.cart.schemas import (
@@ -152,6 +153,7 @@ def add_item(
         if len(cart.items) >= MAX_LINES:
             raise CartFullError()
         cart.items.append(CartItem(offer_id=offer_id, quantity=quantity))
+    analytics_service.record_cart_add(session, info.product_slug, info.seller_id)  # N16
     session.commit()
     return _build(session, cart), new_token
 

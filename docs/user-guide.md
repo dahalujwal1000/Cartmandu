@@ -66,6 +66,15 @@ read the code with `make otp`. No real SMS is sent.
    within the restock time.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    track record. Rates show once you have 10 orders.
+7. **Ads.** Promote your own in-stock products on the home page: choose where the ad shows
+   (sponsored cards, home banner, side banner or a shop row of three products), the products, a
+   shopping area for "Why this ad?", a bid per click (Rs. 5 to Rs. 200) and a daily budget. An
+   admin approves each campaign before it shows; a rejected one shows the admin's reason. The
+   table shows impressions, clicks and spend. Spend is for information only: nothing is charged.
+   Your shop must be verified to advertise.
+8. **Analytics.** For the last 7 or 30 days, each product's views, add-to-carts, orders, item
+   sales, conversion (orders per view) and returns rate. A dash means there is nothing to divide
+   by yet.
 
 New sellers register with a business name and a PAN or VAT number. An admin verifies the
 application before the shop can sell.
@@ -98,6 +107,9 @@ application before the shop can sell.
 5. **Coupons.** Create and end coupons.
    **Chat reports.** Messages a buyer or seller reported, with the messages before them. Remove
    or keep each one; the reason goes in the audit log.
+   **Ads.** Sellers' campaigns waiting for approval are at the top. Check the headline, products
+   and link, then approve, or reject with a reason the seller sees. Both are audited. Below,
+   every campaign with impressions, clicks and spend (never charged); pause or resume any.
    **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
    to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an

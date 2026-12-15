@@ -857,6 +857,29 @@ class CampaignNotFoundError(NotFoundError):
     title = "Campaign not found"
 
 
+def review_ad(
+    session: Session,
+    admin_id: uuid.UUID,
+    campaign_id: uuid.UUID,
+    decision: Literal["approve", "reject"],
+    note: str | None,
+    *,
+    request_id: str | None = None,
+) -> None:
+    """Approve a seller's campaign so it can serve, or reject it with a note (N16)."""
+    campaign = ads_service.review(session, campaign_id, decision, note)
+    _record(
+        session,
+        admin_id,
+        "ad_approved" if decision == "approve" else "ad_rejected",
+        "ad_campaign",
+        campaign_id,
+        {"brand": campaign.brand, "slot": campaign.slot, "note": note},
+        request_id=request_id,
+    )
+    session.commit()
+
+
 def set_ad_active(
     session: Session,
     admin_id: uuid.UUID,

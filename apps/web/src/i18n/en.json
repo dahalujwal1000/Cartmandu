@@ -860,7 +860,10 @@
       "fileTooLarge": "The file is larger than 1 MB. Split it into smaller files.",
       "validation": "Some values are not valid. Check the fields and try again.",
       "notDocument": "Choose a JPG, PNG or PDF of up to 5 MB.",
-      "documentTooLarge": "The file is larger than 5 MB."
+      "documentTooLarge": "The file is larger than 5 MB.",
+      "adNotYours": "You can promote only products you sell.",
+      "adOutOfStock": "You can promote only products you have in stock.",
+      "analyticsWindow": "Choose 7 or 30 days."
     },
     "panel": "Seller panel",
     "tabs": {
@@ -872,7 +875,9 @@
       "returns": "Returns",
       "reviews": "Reviews",
       "questions": "Questions",
-      "sales": "Sales"
+      "sales": "Sales",
+      "ads": "Ads",
+      "analytics": "Analytics"
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -1198,6 +1203,60 @@
       "upload": "Upload certificate",
       "replace": "Replace certificate",
       "wrongFile": "Choose a JPG, PNG or PDF of up to 5 MB."
+    },
+    "ads": {
+      "title": "Ads",
+      "intro": "Promote your own in-stock products on the home page. An admin checks each campaign before it shows. The ad always names your shop, and shoppers can see why they were shown it.",
+      "yours": "Your campaigns",
+      "notCharged": "Spend is shown for your information. Nothing is charged: no money moves in this demo. Only the first click per shopper and day counts, and a campaign stops for the day when its budget is used.",
+      "none": "No campaigns yet. Create one below.",
+      "statusLabel": "Status",
+      "status": {
+        "pending": "Waiting for approval",
+        "rejected": "Rejected: {{note}}",
+        "running": "Running",
+        "paused": "Paused"
+      },
+      "form": {
+        "title": "New campaign",
+        "rules": "Banners need a headline. A shop row shows exactly three products. Bids are Rs. 5 to Rs. 200 a click, and the daily budget must pay for at least one click (up to Rs. 10,000).",
+        "slot": "Where it shows",
+        "products_one": "Product to promote",
+        "products_other": "Products to promote (choose {{count}})",
+        "noProducts": "You have no products in stock to promote.",
+        "headline": "Headline",
+        "sub": "Second line (optional)",
+        "audience": "Shopping area (shown in “Why this ad?”)",
+        "bid": "Bid per click (Rs.)",
+        "budget": "Daily budget (Rs.)",
+        "pickProducts_one": "Choose a product to promote.",
+        "pickProducts_other": "Choose {{count}} products to promote.",
+        "needHeadline": "Write a headline of at least 3 characters.",
+        "needAudience": "Say which shopping area this is for, for example Kitchen.",
+        "badBid": "The bid must be between Rs. 5 and Rs. 200.",
+        "badBudget": "The daily budget must cover at least one click and be at most Rs. 10,000.",
+        "submit": "Send for approval",
+        "sent": "Sent. An admin checks it before it shows."
+      }
+    },
+    "analytics": {
+      "title": "Analytics",
+      "intro": "How shoppers find and buy each of your products. Views count every opening of the product page, whichever seller's offer the shopper chose; add-to-carts, orders and returns count yours only.",
+      "window": "Time window",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "tableLabel_one": "Products, last {{count}} day",
+      "tableLabel_other": "Products, last {{count}} days",
+      "product": "Product",
+      "views": "Views",
+      "cartAdds": "Added to cart",
+      "orders": "Orders",
+      "revenue": "Item sales",
+      "conversion": "Conversion",
+      "returns": "Returns",
+      "total": "All products",
+      "empty": "You have no products listed yet.",
+      "notes": "Conversion is orders per view. Returns are orders the buyer asked to return, whatever was decided. Orders not yet paid, or cancelled before they shipped, are left out. A dash means there is nothing to divide by yet."
     }
   },
   "admin": {
@@ -1583,7 +1642,21 @@
         "home_split_left": "Side banner",
         "home_split_right": "Side banner (house)",
         "home_brand_row": "Shop row"
-      }
+      },
+      "waiting": "Waiting for approval",
+      "waitingIntro": "Sellers' own campaigns. Check the headline, products and link, then approve it so it can show, or reject it with a reason the seller sees. Both are recorded in the audit log.",
+      "review": {
+        "pending": "Waiting for approval",
+        "rejected": "Rejected"
+      },
+      "headline": "Headline",
+      "products": "Products",
+      "link": "Goes to",
+      "budget": "daily budget {{amount}}",
+      "reason": "Reason for the seller",
+      "reasonNeeded": "Write a reason before rejecting, so the seller can fix it.",
+      "approve": "Approve",
+      "reject": "Reject"
     },
     "searches": {
       "title": "Searches",

@@ -15,6 +15,9 @@ const SELLER_CODES: Record<string, string> = {
   photos_not_yours: "media.errors.notYours",
   not_a_document: "seller.errors.notDocument",
   document_too_large: "seller.errors.documentTooLarge",
+  ad_product_not_yours: "seller.errors.adNotYours",
+  ad_product_out_of_stock: "seller.errors.adOutOfStock",
+  analytics_window: "seller.errors.analyticsWindow",
 };
 
 /** Map a seller panel API error to an i18n key; shared codes fall through to the cart's. */

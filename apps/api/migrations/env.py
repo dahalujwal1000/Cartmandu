@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.db import Base
 from app.modules.admin import models as admin_models  # noqa: F401
 from app.modules.ads import models as ads_models  # noqa: F401
+from app.modules.analytics import models as analytics_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
 
 # Import every models module so autogenerate sees all tables.
