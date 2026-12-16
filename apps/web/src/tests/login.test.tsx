@@ -90,7 +90,7 @@ describe("sign-in popup", () => {
     await user.keyboard("482917");
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await screen.findByRole("link", { name: "Maya Gurung" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Hi, Maya, My account" })).toBeVisible();
     const sent = requests.find((r) => r.url.endsWith("/otp/request"))!;
     expect(await sent.json()).toEqual({ phone: "9841000001" });
     const verify = requests.find((r) => r.url.endsWith("/otp/verify"))!;
@@ -243,7 +243,7 @@ describe("sign-in popup", () => {
     await user.click(within(dialog).getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await screen.findByRole("link", { name: "Hari Seller" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Hi, Hari, My account" })).toBeVisible();
   });
 
   it("emails a reset link from 'Forgot password?'", async () => {

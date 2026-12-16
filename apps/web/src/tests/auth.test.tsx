@@ -116,7 +116,7 @@ describe("sign in page", () => {
     // Home page, not the other site. React Router 7 navigates in a transition, so wait for it.
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(router.state.location.search).toBe("");
-    expect(await screen.findByRole("link", { name: "Sita Buyer" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Hi, Sita, My account" })).toBeVisible();
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: "Sign in to Cartmandu" })).toBeNull(),
     );
