@@ -34,13 +34,22 @@ export function LogoMark({
   );
 }
 
-/** Mark plus wordmark (Cartmandu / कार्टमाण्डु), set in the display face. */
-export function Logo({ onPaper = false }: { onPaper?: boolean }) {
+/** Mark plus wordmark (Cartmandu / कार्टमाण्डु), set in the display face. `compact` keeps only
+ * the mark on phones (the name stays for screen readers), for headers with more icons. */
+export function Logo({
+  onPaper = false,
+  compact = false,
+}: {
+  onPaper?: boolean;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" onPaper={onPaper} />
-      <span className="font-display text-[1.2rem] leading-none font-semibold tracking-[-0.01em] sm:text-[1.35rem]">
+      <span
+        className={`font-display text-[1.2rem] leading-none font-semibold tracking-[-0.01em] sm:text-[1.35rem] ${compact ? "max-sm:sr-only" : ""}`}
+      >
         {t("app.name")}
       </span>
     </span>

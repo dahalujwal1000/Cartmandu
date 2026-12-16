@@ -39,7 +39,7 @@ export function Footer({ working }: { working: boolean }) {
     // delivery") is not addressed to a rider or seller: only what this demo is, and the API.
     return (
       <footer className="border-t border-stone-200 bg-cream-200 text-stone-600 print:hidden">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10">
+        <div className="mx-auto flex max-w-[1180px] flex-col gap-3 px-4 py-5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-6">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
             <ApiStatus />
@@ -51,7 +51,7 @@ export function Footer({ working }: { working: boolean }) {
 
   return (
     <footer className="border-t border-stone-200 bg-cream-200 text-stone-700 print:hidden">
-      <div className="mx-auto max-w-6xl px-4 py-12">
+      <div className="mx-auto max-w-[1180px] px-4 py-12 sm:px-6">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are
             only as wide as their links (beside the brand from 768px), so none is mostly empty. */}

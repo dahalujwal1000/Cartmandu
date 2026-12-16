@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { CouponIn, CouponOut } from "../../api/client";
 import { formatDate } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -18,10 +19,8 @@ export function CouponsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-            {t("admin.coupons.title")}
-          </h1>
-          <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.coupons.intro")}</p>
+          <h1 className="page-title">{t("admin.coupons.title")}</h1>
+          <p className="page-lead">{t("admin.coupons.intro")}</p>
         </div>
         {!creating && (
           <button
@@ -45,7 +44,7 @@ export function CouponsPage() {
           {t(adminErrorKey(coupons.error))}
         </p>
       ) : items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("admin.coupons.empty")}</p>
+        <EmptyState title={t("admin.coupons.empty")} />
       ) : (
         <ul className="surface divide-y divide-stone-100">
           {items.map((coupon) => (
@@ -246,7 +245,7 @@ function CouponForm({ onDone }: { onDone: () => void }) {
       aria-labelledby="new-coupon-heading"
       className="surface space-y-5 p-4 sm:p-6"
     >
-      <h2 id="new-coupon-heading" className="text-xl font-semibold">
+      <h2 id="new-coupon-heading" className="panel-title">
         {t("admin.coupons.new")}
       </h2>
       <p className="text-sm text-pretty text-stone-600">{t("admin.coupons.paidBy")}</p>

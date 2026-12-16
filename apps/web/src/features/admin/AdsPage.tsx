@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, type AdCampaignStats } from "../../api/client";
+import { EmptyState, PageHeader, SkeletonRows, StatusChip } from "../../components/Panel";
+import { Switch } from "../../components/Switch";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
@@ -34,13 +36,8 @@ export function AdsPage() {
   const waiting = ads.data?.filter((c) => c.review_status === "pending") ?? [];
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.ads.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.ads.intro")}</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title={t("admin.ads.title")} lead={t("admin.ads.intro")} />
       {toggle.isError && (
         <p role="alert" className="text-sm text-red-700">
           {t(cartErrorKey(toggle.error))}
@@ -48,56 +45,64 @@ export function AdsPage() {
       )}
       {waiting.length > 0 && (
         <section aria-labelledby="ads-waiting" className="space-y-3">
-          <h2 id="ads-waiting" className="text-xl font-bold">
-            {t("admin.ads.waiting")}
-          </h2>
-          <p className="text-sm text-stone-600">{t("admin.ads.waitingIntro")}</p>
-          {waiting.map((c) => (
-            <ReviewCard key={c.id} campaign={c} />
-          ))}
+          <div className="space-y-1">
+            <h2 id="ads-waiting" className="panel-title">
+              {t("admin.ads.waiting")}
+            </h2>
+            <p className="max-w-[78ch] text-sm text-pretty text-stone-600">
+              {t("admin.ads.waitingIntro")}
+            </p>
+          </div>
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            {waiting.map((c) => (
+              <ReviewCard key={c.id} campaign={c} />
+            ))}
+          </div>
         </section>
       )}
       {ads.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows label={t("common.loading")} rows={5} />
       ) : ads.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(ads.error))}
         </p>
       ) : ads.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("admin.ads.empty")}</p>
+        <EmptyState title={t("admin.ads.empty")} />
       ) : (
         <div className="surface overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="border-b border-stone-200 text-stone-600">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
               <tr>
-                <th className="p-3 font-semibold">{t("admin.ads.campaign")}</th>
-                <th className="p-3 font-semibold">{t("admin.ads.slot")}</th>
-                <th className="p-3 text-right font-semibold">{t("admin.ads.impressions")}</th>
-                <th className="p-3 text-right font-semibold">{t("admin.ads.clicks")}</th>
-                <th className="p-3 text-right font-semibold">{t("admin.ads.bid")}</th>
-                <th className="p-3 text-right font-semibold">{t("admin.ads.spend")}</th>
-                <th className="p-3 font-semibold">
-                  <span className="sr-only">{t("admin.ads.actions")}</span>
+                <th className="px-4 py-2.5 font-semibold sm:px-5">{t("admin.ads.campaign")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("admin.ads.slot")}</th>
+                <th className="px-4 py-2.5 text-right font-semibold">
+                  {t("admin.ads.impressions")}
+                </th>
+                <th className="px-4 py-2.5 text-right font-semibold">{t("admin.ads.clicks")}</th>
+                <th className="px-4 py-2.5 text-right font-semibold">{t("admin.ads.bid")}</th>
+                <th className="px-4 py-2.5 text-right font-semibold">{t("admin.ads.spend")}</th>
+                <th className="px-4 py-2.5 text-right font-semibold sm:pr-5">
+                  {t("admin.ads.on")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {ads.data.map((c) => (
-                <tr key={c.id} className={c.active ? "" : "text-stone-600"}>
-                  <td className="p-3">
-                    <span className="font-medium">{c.brand}</span>
+                <tr key={c.id} className={c.active ? "" : "bg-stone-50/70 text-stone-600"}>
+                  <td className="px-4 py-2.5 sm:px-5">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span lang="en" className="font-medium text-stone-900">
+                        {c.brand}
+                      </span>
+                      <CampaignChip campaign={c} />
+                    </span>
                     <span className="block text-xs text-stone-600">
                       {c.is_house ? t("ads.label.house") : t("admin.ads.paid")}
-                      {!c.active && ` · ${t("admin.ads.paused")}`}
-                      {c.review_status !== "approved" &&
-                        ` · ${t(`admin.ads.review.${c.review_status}`)}`}
                     </span>
                   </td>
-                  <td className="p-3">{t(`admin.ads.slots.${c.slot}`)}</td>
-                  <td className="money p-3 text-right">{n(c.impressions)}</td>
-                  <td className="money p-3 text-right">
+                  <td className="px-4 py-2.5">{t(`admin.ads.slots.${c.slot}`)}</td>
+                  <td className="money px-4 py-2.5 text-right">{n(c.impressions)}</td>
+                  <td className="money px-4 py-2.5 text-right">
                     {n(c.clicks)}
                     {c.clicks !== c.billable_clicks && (
                       <span className="block text-xs text-stone-600">
@@ -105,23 +110,21 @@ export function AdsPage() {
                       </span>
                     )}
                   </td>
-                  <td className="money p-3 text-right">
+                  <td className="money px-4 py-2.5 text-right">
                     {c.is_house ? "—" : formatNpr(c.bid_paisa, i18n.language)}
                   </td>
-                  <td className="money p-3 text-right">
+                  <td className="money px-4 py-2.5 text-right">
                     {c.is_house ? "—" : formatNpr(c.spend_paisa, i18n.language)}
                   </td>
-                  <td className="p-3 text-right">
-                    <button
-                      type="button"
+                  <td className="px-4 py-1 text-right sm:pr-4">
+                    <Switch
+                      checked={c.active}
+                      label={t("admin.ads.showCampaign", { name: c.headline || c.brand })}
                       disabled={toggle.isPending}
-                      onClick={() =>
-                        toggle.mutate({ id: c.id, action: c.active ? "pause" : "resume" })
+                      onChange={(on) =>
+                        toggle.mutate({ id: c.id, action: on ? "resume" : "pause" })
                       }
-                      className="btn-secondary"
-                    >
-                      {c.active ? t("admin.ads.pause") : t("admin.ads.resume")}
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}
@@ -130,6 +133,20 @@ export function AdsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Running, paused, waiting for approval or rejected, in words. */
+function CampaignChip({ campaign: c }: { campaign: AdCampaignStats }) {
+  const { t } = useTranslation();
+  if (c.review_status === "pending")
+    return <StatusChip tone="navy">{t("admin.ads.review.pending")}</StatusChip>;
+  if (c.review_status === "rejected")
+    return <StatusChip tone="red">{t("admin.ads.review.rejected")}</StatusChip>;
+  return c.active ? (
+    <StatusChip tone="green">{t("admin.ads.running")}</StatusChip>
+  ) : (
+    <StatusChip>{t("admin.ads.paused")}</StatusChip>
   );
 }
 
@@ -157,11 +174,14 @@ function ReviewCard({ campaign: c }: { campaign: AdCampaignStats }) {
   const noteId = `ad-note-${c.id}`;
 
   return (
-    <article aria-labelledby={headingId} className="surface space-y-3 p-4">
-      <h3 id={headingId} className="font-semibold">
+    <article aria-labelledby={headingId} className="surface space-y-3 p-4 sm:p-5">
+      <h3
+        id={headingId}
+        className="font-sans text-base font-semibold tracking-normal text-stone-900"
+      >
         {c.advertiser ?? c.brand} · {t(`admin.ads.slots.${c.slot}`)}
       </h3>
-      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_minmax(0,1fr)] [&_dd]:break-words">
         {c.headline && (
           <>
             <dt className="text-stone-600">{t("admin.ads.headline")}</dt>

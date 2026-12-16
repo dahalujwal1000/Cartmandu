@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { SellerReturn } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -13,12 +14,10 @@ export function SellerReturnsPage() {
   const returns = useSellerReturns();
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-          {t("seller.returns.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("seller.returns.intro")}</p>
+        <h1 className="page-title">{t("seller.returns.title")}</h1>
+        <p className="page-lead">{t("seller.returns.intro")}</p>
       </div>
       {returns.isPending ? (
         <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-stone-200">
@@ -29,7 +28,7 @@ export function SellerReturnsPage() {
           {t(cartErrorKey(returns.error))}
         </p>
       ) : returns.data.items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("seller.returns.none")}</p>
+        <EmptyState title={t("seller.returns.none")} />
       ) : (
         <ul className="space-y-3">
           {returns.data.items.map((item) => (
@@ -53,12 +52,10 @@ function ReturnRow({ item }: { item: SellerReturn }) {
   return (
     <li className="surface space-y-3 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-sans text-lg font-semibold tracking-normal">
+        <h2 className="font-sans text-base font-semibold tracking-normal">
           {t("orders.number", { number: item.number })}
         </h2>
-        <p className="money font-display text-lg font-semibold">
-          {formatNpr(item.total_paisa, lang)}
-        </p>
+        <p className="money text-[1.0625rem] font-bold">{formatNpr(item.total_paisa, lang)}</p>
       </div>
       <p className="text-sm text-stone-600">
         {t("seller.returns.requested", { date: formatDateTime(item.requested_at, lang) })}

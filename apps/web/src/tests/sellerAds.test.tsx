@@ -193,7 +193,18 @@ describe("seller analytics", () => {
     expect(kettle).toHaveTextContent("40");
     expect(kettle).toHaveTextContent("10%");
     expect(kettle).toHaveTextContent("25%");
+    // Products with no views, carts or orders are folded away until asked for.
+    expect(within(table).queryByRole("row", { name: /Wool Socks/ })).toBeNull();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Show 1 product with no views, carts or orders" }),
+    );
     expect(within(table).getByRole("row", { name: /Wool Socks/ })).toHaveTextContent("—");
+    // Sorting by a column is announced on its header.
+    await user.click(within(table).getByRole("button", { name: "Orders" }));
+    expect(within(table).getByRole("columnheader", { name: "Orders" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
 
     await user.click(screen.getByRole("radio", { name: "30 days" }));
     expect(await screen.findByRole("table", { name: "Products, last 30 days" })).toHaveTextContent(

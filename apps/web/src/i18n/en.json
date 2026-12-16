@@ -285,6 +285,7 @@
     },
     "myOrders": "My orders",
     "myOrdersBody": "Track deliveries and cancel orders that have not shipped.",
+    "inProgress": "In progress: {{number}}",
     "save": "Save",
     "saved": "Saved.",
     "profile": {
@@ -352,6 +353,12 @@
       "rateLimited": "You can download your data once an hour. Try again later.",
       "name": "Enter a name of at least 2 characters.",
       "phone": "Enter a 10-digit mobile number starting with 9."
+    },
+    "nav": "On this page",
+    "sellerChip": {
+      "verified": "Verified",
+      "pending": "Waiting for verification",
+      "rejected": "Not approved"
     }
   },
   "catalog": {
@@ -982,7 +989,8 @@
         "sku": "Use 2 to 60 letters, digits, dots, dashes or underscores, starting with a letter or digit."
       },
       "photos": "Photos",
-      "savePhotos": "Save photos"
+      "savePhotos": "Save photos",
+      "emptyBody": "Add your first product with a photo, a price and how many you have. Buyers can order it as soon as you put it on sale."
     },
     "newProduct": {
       "title": "Add a product",
@@ -1236,7 +1244,24 @@
         "badBid": "The bid must be between Rs. 5 and Rs. 200.",
         "badBudget": "The daily budget must cover at least one click and be at most Rs. 10,000.",
         "submit": "Send for approval",
-        "sent": "Sent. An admin checks it before it shows."
+        "sent": "Sent. An admin checks it before it shows.",
+        "find": "Find one of your products",
+        "noMatch": "None of your in-stock products match “{{q}}”.",
+        "moreProducts": "Show more products",
+        "chosenLabel": "Chosen products",
+        "chosen": "{{count}} of {{max}} chosen",
+        "remove": "Remove {{name}}",
+        "clicksPerDay_one": "Pays for up to {{count}} click a day.",
+        "clicksPerDay_other": "Pays for up to {{count}} clicks a day."
+      },
+      "noneBody": "Create one below: pick a product, say where it shows and how much a click is worth to you.",
+      "onOff": "On",
+      "showCampaign": "Show {{name}}",
+      "preview": {
+        "title": "Preview",
+        "empty": "Choose a product to see a sketch of the ad.",
+        "headline": "Your headline",
+        "note": "A sketch of how the ad could look on the home page. Cartmandu sets its colours, and the real ad also has “Why this ad?”."
       }
     },
     "analytics": {
@@ -1256,8 +1281,20 @@
       "returns": "Returns",
       "total": "All products",
       "empty": "You have no products listed yet.",
-      "notes": "Conversion is orders per view. Returns are orders the buyer asked to return, whatever was decided. Orders not yet paid, or cancelled before they shipped, are left out. A dash means there is nothing to divide by yet."
-    }
+      "notes": "Conversion is orders per view. Returns are orders the buyer asked to return, whatever was decided. Orders not yet paid, or cancelled before they shipped, are left out. A dash means there is nothing to divide by yet.",
+      "showIdle_one": "Show {{count}} product with no views, carts or orders",
+      "showIdle_other": "Show {{count}} products with no views, carts or orders",
+      "quiet_one": "No views, carts or orders in the last {{count}} day yet.",
+      "quiet_other": "No views, carts or orders in the last {{count}} days yet."
+    },
+    "groups": {
+      "orders": "Orders",
+      "shoppers": "Shoppers",
+      "catalogue": "Catalogue",
+      "grow": "Grow",
+      "money": "Money"
+    },
+    "noOrdersBody": "When a buyer's order for one of your products is confirmed, it appears here with a Ship button, and you get a New order notification."
   },
   "admin": {
     "nav": "Admin",
@@ -1296,7 +1333,9 @@
       "sellers": "Sellers waiting for verification",
       "note": "Every decision you make is saved in the audit log with your name and reason.",
       "reviews": "Reviews held by the fake-review check",
-      "returns": "Returns waiting"
+      "returns": "Returns waiting",
+      "recent": "Recent decisions",
+      "openAudit": "Open the audit log"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1347,7 +1386,8 @@
       "reject": "Reject",
       "kycOpen": "Open the PAN/VAT certificate of {{name}} ({{kind}})",
       "kycPhoto": "photo",
-      "kycNone": "No certificate uploaded yet."
+      "kycNone": "No certificate yet",
+      "statusLabel": "Show sellers"
     },
     "case": {
       "since": "{{status}} since {{at}}",
@@ -1433,7 +1473,9 @@
         "user": "Users",
         "ad_campaign": "Ads",
         "search_synonym": "Search synonyms",
-        "rider": "Rider cash"
+        "rider": "Rider cash",
+        "sale_event": "Sales",
+        "category": "Categories"
       },
       "listingsHidden_one": "{{count}} listing hidden",
       "listingsHidden_other": "{{count}} listings hidden",
@@ -1456,10 +1498,29 @@
         "ad_resume": "Resumed ad campaign {{label}}",
         "synonym_added": "Added search synonym {{label}}",
         "synonym_removed": "Removed search synonym {{label}}",
-        "cash_handover": "Recorded a cash handover from {{label}}"
+        "cash_handover": "Recorded a cash handover from {{label}}",
+        "return_refunded": "Refunded the return on order {{label}}",
+        "return_rejected": "Turned down the return on order {{label}}",
+        "question_hide": "Hid a shopper's question on {{label}}",
+        "answer_hide": "Hid an answer on {{label}}",
+        "ad_approved": "Approved ad campaign {{label}}",
+        "ad_rejected": "Turned down ad campaign {{label}}",
+        "sale_created": "Created sale {{label}}",
+        "sale_ended": "Ended sale {{label}}",
+        "category_created": "Added category {{label}}",
+        "category_updated": "Changed category {{label}}",
+        "category_reordered": "Reordered the categories",
+        "category_deleted": "Removed category {{label}}",
+        "pickup_point_created": "Added pickup point {{label}}",
+        "pickup_point_updated": "Changed pickup point {{label}}",
+        "chat_message_kept": "Kept a reported chat message",
+        "chat_message_removed": "Removed a reported chat message"
       },
       "by": "By {{name}}, {{at}}",
-      "reason": "Reason"
+      "reason": "Reason",
+      "filterLabel": "Show decisions about",
+      "today": "Today",
+      "yesterday": "Yesterday"
     },
     "coupons": {
       "title": "Coupons",
@@ -1656,7 +1717,10 @@
       "reason": "Reason for the seller",
       "reasonNeeded": "Write a reason before rejecting, so the seller can fix it.",
       "approve": "Approve",
-      "reject": "Reject"
+      "reject": "Reject",
+      "on": "On",
+      "running": "Running",
+      "showCampaign": "Show {{name}}"
     },
     "searches": {
       "title": "Searches",
@@ -1806,6 +1870,12 @@
       "auditReason": "Reason (kept in the audit log)",
       "remove": "Remove message",
       "keep": "Keep message"
+    },
+    "groups": {
+      "decisions": "Decisions",
+      "marketplace": "Marketplace",
+      "operations": "Operations",
+      "records": "Records"
     }
   },
   "footer": {

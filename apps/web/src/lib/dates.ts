@@ -42,6 +42,22 @@ const TIME_NE = new Intl.DateTimeFormat("ne-NP", {
   numberingSystem: "deva",
 });
 
+const TIME_EN = new Intl.DateTimeFormat("en-GB", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kathmandu",
+});
+
+/** A UTC timestamp's Kathmandu calendar day as "YYYY-MM-DD", for grouping a list by day. */
+export function kathmanduIsoDay(timestamp: string | Date): string {
+  return KATHMANDU_DAY.format(typeof timestamp === "string" ? new Date(timestamp) : timestamp);
+}
+
+/** A UTC timestamp's Kathmandu time of day, e.g. "20:15". */
+export function formatTime(isoTimestamp: string, language: string = "en"): string {
+  return (isNe(language) ? TIME_NE : TIME_EN).format(new Date(isoTimestamp));
+}
+
 /** The Kathmandu calendar day of a timestamp, as a local-noon Date for BS conversion. */
 function kathmanduDay(timestamp: Date): Date {
   const [y, m, d] = KATHMANDU_DAY.format(timestamp).split("-").map(Number);

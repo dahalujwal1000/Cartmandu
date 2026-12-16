@@ -13,9 +13,7 @@ export function CaseFacts({ order }: { order: CaseOrder }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-lg font-semibold text-stone-900">
-          {t("orders.number", { number: order.number })}
-        </h2>
+        <h2 className="panel-title">{t("orders.number", { number: order.number })}</h2>
         <p className="text-sm text-stone-600">
           {t("admin.case.since", {
             status: t(`orders.status.${order.status}`),
@@ -43,7 +41,7 @@ export function CaseFacts({ order }: { order: CaseOrder }) {
       <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl bg-brass-50 px-4 py-3 text-brass-900">
         <p>
           {t("admin.case.held")}{" "}
-          <span className="money font-display text-lg font-semibold">
+          <span className="money text-[1.0625rem] font-bold">
             {formatNpr(order.held_paisa, lang)}
           </span>
         </p>

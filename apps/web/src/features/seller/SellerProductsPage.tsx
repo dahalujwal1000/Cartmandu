@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 
 import type { ListingView, OfferUpdate, SellerListing } from "../../api/client";
 import { FormField } from "../../components/FormField";
+import { EmptyState, PageHeader, SkeletonRows, StatusChip } from "../../components/Panel";
 import { formatNpr, formatNumber, nprInput } from "../../lib/money";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { ProductImage } from "../catalog/ProductImage";
@@ -14,14 +15,6 @@ import { PhotosEditor } from "./PhotosEditor";
 import { StockNote } from "./StockNote";
 
 const VIEWS: ListingView[] = ["all", "low_stock", "hidden"];
-
-function chip(active: boolean) {
-  return `inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[0.95rem] ${
-    active
-      ? "border-brand-800 bg-brand-800 font-medium text-white"
-      : "border-stone-300 bg-white text-stone-800 hover:border-brand-600 hover:text-brand-800"
-  }`;
-}
 
 /** The seller's listings: search, a low-stock and a hidden view, and inline editing. */
 export function SellerProductsPage() {
@@ -60,49 +53,26 @@ export function SellerProductsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-          {t("seller.products.title")}
-        </h1>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Link to="/seller/products/new" className="btn-primary max-sm:w-full">
-            {t("seller.products.add")}
-          </Link>
-          <Link to="/seller/products/import" className="btn-secondary max-sm:w-full">
-            {t("seller.products.importExport")}
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title={t("seller.products.title")}
+        actions={
+          <>
+            <Link to="/seller/products/new" className="btn-primary">
+              {t("seller.products.add")}
+            </Link>
+            <Link to="/seller/products/import" className="btn-secondary">
+              {t("seller.products.importExport")}
+            </Link>
+          </>
+        }
+      />
       {notice && (
         <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
           {notice}
         </p>
       )}
-      <div className="space-y-3">
-        <form
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            show({ q: draft.trim() });
-          }}
-          className="flex gap-2"
-        >
-          <label htmlFor="listing-search" className="sr-only">
-            {t("seller.products.searchLabel")}
-          </label>
-          <input
-            id="listing-search"
-            type="search"
-            value={draft}
-            maxLength={100}
-            placeholder={t("seller.products.searchPlaceholder")}
-            onChange={(event) => setDraft(event.target.value)}
-            className="field"
-          />
-          <button type="submit" className="btn-secondary">
-            {t("seller.products.search")}
-          </button>
-        </form>
+      {/* One toolbar: the views on the left, search on the right; they stack on phones. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
           aria-label={t("seller.products.viewsLabel")}
@@ -114,28 +84,63 @@ export function SellerProductsPage() {
               type="button"
               aria-pressed={view === v}
               onClick={() => show({ view: v })}
-              className={chip(view === v)}
+              className="chip"
             >
               {t(`seller.products.views.${v}`)}
-              {counts && <span className="money">{formatNumber(counts[v], lang)}</span>}
+              {counts && (
+                <span className="money text-sm opacity-75">{formatNumber(counts[v], lang)}</span>
+              )}
             </button>
           ))}
         </div>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            show({ q: draft.trim() });
+          }}
+          className="flex w-full gap-2 sm:w-auto"
+        >
+          <label htmlFor="listing-search" className="sr-only">
+            {t("seller.products.searchLabel")}
+          </label>
+          <input
+            id="listing-search"
+            type="search"
+            value={draft}
+            maxLength={100}
+            placeholder={t("seller.products.searchPlaceholder")}
+            onChange={(event) => setDraft(event.target.value)}
+            className="field min-w-0 flex-1 sm:w-64"
+          />
+          <button type="submit" className="btn-secondary">
+            {t("seller.products.search")}
+          </button>
+        </form>
       </div>
       {listings.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows label={t("common.loading")} rows={5} />
       ) : listings.isError ? (
         <p role="alert" className="text-red-700">
           {t(sellerErrorKey(listings.error))}
         </p>
       ) : items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">
-          {q || view !== "all" ? t("seller.products.noMatches") : t("seller.products.empty")}
-        </p>
+        q || view !== "all" ? (
+          <EmptyState title={t("seller.products.noMatches")} />
+        ) : (
+          <EmptyState
+            title={t("seller.products.empty")}
+            body={t("seller.products.emptyBody")}
+            action={
+              <Link to="/seller/products/new" className="btn-primary">
+                {t("seller.products.add")}
+              </Link>
+            }
+          />
+        )
       ) : (
-        <ul className="surface divide-y divide-stone-100">
+        // A table in all but name: every row shares the columns, so prices line up.
+        <ul className="surface divide-y divide-stone-100 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-5">
           {items.map((item) => (
             <ListingRow key={item.offer_id} item={item} />
           ))}
@@ -155,34 +160,53 @@ export function SellerProductsPage() {
   );
 }
 
+// A row action: text until hovered, still a 44px target.
+const ACTION =
+  "inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-semibold text-brand-700 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-800";
+
 function ListingRow({ item }: { item: SellerListing }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [editing, setEditing] = useState<"offer" | "photos" | null>(null);
   const [saved, setSaved] = useState(false);
   const days = { min: item.delivery_days_min, max: item.delivery_days_max };
+  const close = (didSave: boolean) => {
+    setEditing(null);
+    setSaved(didSave);
+  };
 
   return (
-    <li className="p-4 sm:p-5">
-      <div className="flex gap-3 sm:gap-4">
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-stone-100">
-          <ProductImage image={item.image} size="thumb" className="h-full w-full" />
+    // Up to 1024px: picture and name on top, actions and price under them. Then one line.
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 lg:col-span-4 lg:grid-cols-subgrid lg:px-5">
+      <div className="row-start-1 h-12 w-12 overflow-hidden rounded-lg bg-stone-100 ring-1 ring-stone-200/70 ring-inset">
+        <ProductImage image={item.image} size="thumb" className="h-full w-full" />
+      </div>
+      <div className="col-span-2 row-start-1 min-w-0 lg:col-span-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2
+            lang="en"
+            className="line-clamp-2 min-w-0 font-sans text-[0.975rem] leading-snug font-semibold tracking-normal text-stone-900"
+          >
+            {item.name_en}
+          </h2>
+          {!item.is_active && <StatusChip>{t("seller.products.hidden")}</StatusChip>}
+          {saved && (
+            <span
+              role="status"
+              className="text-sm font-semibold whitespace-nowrap text-juniper-700"
+            >
+              {t("seller.products.saved")}
+            </span>
+          )}
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-            <h2 lang="en" className="font-sans text-base font-semibold tracking-normal">
-              {item.name_en}
-            </h2>
-            <p className="money font-display text-lg font-semibold">
-              {formatNpr(item.price_paisa, lang)}
-            </p>
-          </div>
-          <p className="flex flex-wrap gap-x-2 text-sm text-stone-600">
-            <span>{t("seller.products.sku", { sku: item.sku })}</span>
-            <span aria-hidden="true">·</span>
-            <StockNote stock={item.stock} low={item.low_stock} />
-          </p>
-          <p className="text-sm text-stone-600">
+        <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-stone-600">
+          <span className="money">{t("seller.products.sku", { sku: item.sku })}</span>
+          <span aria-hidden="true">·</span>
+          <StockNote stock={item.stock} low={item.low_stock} />
+          <span aria-hidden="true" className="max-sm:hidden">
+            ·
+          </span>
+          <span className="max-sm:hidden">
             {item.delivery_fee_paisa === 0
               ? t("seller.products.freeDelivery", days)
               : t("seller.products.delivery", {
@@ -190,41 +214,21 @@ function ListingRow({ item }: { item: SellerListing }) {
                   fee: formatNpr(item.delivery_fee_paisa, lang),
                 })}
             {!item.cod_available && <> · {t("seller.products.noCod")}</>}
-          </p>
-          {!item.is_active && (
-            <p>
-              <span className="inline-flex rounded-full bg-stone-200 px-2.5 py-0.5 text-sm font-medium text-stone-800">
-                {t("seller.products.hidden")}
-              </span>
-            </p>
-          )}
-        </div>
+          </span>
+        </p>
       </div>
-      {editing === "offer" ? (
-        <ListingEditor
-          item={item}
-          onClose={(didSave) => {
-            setEditing(null);
-            setSaved(didSave);
-          }}
-        />
-      ) : editing === "photos" ? (
-        <PhotosEditor
-          item={item}
-          onClose={(didSave) => {
-            setEditing(null);
-            setSaved(didSave);
-          }}
-        />
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:pl-20">
+      <p className="money col-start-3 row-start-2 text-right font-bold text-stone-900 lg:row-start-1">
+        {formatNpr(item.price_paisa, lang)}
+      </p>
+      {editing === null && (
+        <div className="col-start-2 row-start-2 -ml-3 flex flex-wrap items-center lg:col-start-4 lg:row-start-1 lg:ml-0 lg:justify-end">
           <button
             type="button"
             onClick={() => {
               setSaved(false);
               setEditing("offer");
             }}
-            className="btn-secondary"
+            className={ACTION}
           >
             {t("seller.products.edit")}
             <span lang="en" className="sr-only">
@@ -239,7 +243,7 @@ function ListingRow({ item }: { item: SellerListing }) {
                 setSaved(false);
                 setEditing("photos");
               }}
-              className="btn-secondary"
+              className={ACTION}
             >
               {t("seller.products.photos")}
               <span lang="en" className="sr-only">
@@ -248,16 +252,17 @@ function ListingRow({ item }: { item: SellerListing }) {
               </span>
             </button>
           )}
-          <Link
-            to={`/products/${item.product_slug}`}
-            className="inline-flex min-h-11 items-center text-[0.95rem] font-medium text-brand-700 underline"
-          >
+          <Link to={`/products/${item.product_slug}`} className={ACTION}>
             {t("seller.products.viewInShop")}
           </Link>
-          {saved && (
-            <span role="status" className="text-[0.95rem] font-medium text-juniper-700">
-              {t("seller.products.saved")}
-            </span>
+        </div>
+      )}
+      {editing && (
+        <div className="col-span-full row-start-3 lg:row-start-2">
+          {editing === "offer" ? (
+            <ListingEditor item={item} onClose={close} />
+          ) : (
+            <PhotosEditor item={item} onClose={close} />
           )}
         </div>
       )}
@@ -332,7 +337,7 @@ function ListingEditor({
   });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="mt-4 space-y-4 border-t border-stone-100 pt-4">
+    <form noValidate onSubmit={onSubmit} className="mt-3 space-y-4 border-t border-stone-100 pt-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <FormField
           label={t("seller.products.fields.price")}

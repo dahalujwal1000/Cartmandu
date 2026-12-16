@@ -52,6 +52,9 @@ read the code with `make otp`. No real SMS is sent.
 
 ## Seller
 
+The menu of the seller panel is on the left (on phones, a row along the top that scrolls
+sideways), grouped into Orders, Shoppers, Catalogue, Grow and Money.
+
 1. **Overview and orders.** My shop opens on Overview (sales and what needs doing). Under
    Orders, print a packing slip for each order. It shows the
    cash to collect for cash-on-delivery orders. Mark the order shipped when it leaves.
@@ -67,14 +70,17 @@ read the code with `make otp`. No real SMS is sent.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    track record. Rates show once you have 10 orders.
 7. **Ads.** Promote your own in-stock products on the home page: choose where the ad shows
-   (sponsored cards, home banner, side banner or a shop row of three products), the products, a
-   shopping area for "Why this ad?", a bid per click (Rs. 5 to Rs. 200) and a daily budget. An
-   admin approves each campaign before it shows; a rejected one shows the admin's reason. The
-   table shows impressions, clicks and spend. Spend is for information only: nothing is charged.
-   Your shop must be verified to advertise.
-8. **Analytics.** For the last 7 or 30 days, each product's views, add-to-carts, orders, item
-   sales, conversion (orders per view) and returns rate. A dash means there is nothing to divide
-   by yet.
+   (sponsored cards, home banner, side banner or a shop row of three products), find and tick
+   the products (they show as chips you can remove), a shopping area for "Why this ad?", a bid
+   per click (Rs. 5 to Rs. 200) and a daily budget. A preview beside the form sketches the ad as
+   you fill it in. An admin approves each campaign before it shows; a rejected one shows the
+   admin's reason. The table shows impressions, clicks and spend, and a switch turns a campaign
+   off or back on. Spend is for information only: nothing is charged. Your shop must be verified
+   to advertise.
+8. **Analytics.** For the last 7 or 30 days: totals at the top, then each product's views,
+   add-to-carts, orders, item sales, conversion (orders per view) and returns rate. Press a column
+   heading to sort by it. Products with no views, carts or orders are folded away; tick the box
+   under the table to show them. A dash means there is nothing to divide by yet.
 
 New sellers register with a business name and a PAN or VAT number. An admin verifies the
 application before the shop can sell.
@@ -95,10 +101,14 @@ application before the shop can sell.
 
 ## Admin
 
+The menu of the admin panel is on the left (on phones, a row along the top), grouped into
+Decisions, Marketplace, Operations and Records. Decisions show how many items are waiting.
+
 1. **Overview.** Counts of what is waiting: seller applications, disputes, flagged orders, held
-   reviews and returns.
+   reviews and returns, each linking to its list, then your latest decisions from the audit log.
 2. **Sellers.** Approve or reject applications after checking the business name and PAN/VAT
-   number.
+   number. Filter by Waiting, Verified or Rejected, or search; "No certificate yet" shows when
+   the seller has not uploaded one.
 3. **Disputes and returns.** Decide to refund the buyer or release the money to the seller. The
    escrow ledger records each decision.
 4. **Orders to review and reviews.** Cash orders the risk model marked high, with its reasons.
@@ -109,14 +119,16 @@ application before the shop can sell.
    or keep each one; the reason goes in the audit log.
    **Ads.** Sellers' campaigns waiting for approval are at the top. Check the headline, products
    and link, then approve, or reject with a reason the seller sees. Both are audited. Below,
-   every campaign with impressions, clicks and spend (never charged); pause or resume any.
+   every campaign with impressions, clicks and spend (never charged); its switch turns any
+   campaign off or back on.
    **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
    to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an
    account needs a reason. It signs the person out everywhere and stops them signing in, and
    nothing is deleted, so you can reactivate it. You cannot deactivate yourself or the last
    admin.
-7. **Audit log.** Every admin action with who, what, when and the reason.
+7. **Audit log.** Every admin action as a sentence ("Verified seller Hamro Juta Pasal"), with who,
+   when and the reason, grouped by day. Filter by kind (sellers, orders, ads, sales and more).
 8. **Models.** The saved evaluation of each ML model against its baseline.
 9. **Two-step sign-in.** In Account, under "Two-step sign-in", press "Set it up". Add the account
    to an authenticator app (Google Authenticator, Aegis, 1Password) with the link or by typing

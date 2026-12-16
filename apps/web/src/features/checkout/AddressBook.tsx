@@ -19,9 +19,13 @@ export function AddressBook() {
   const error = save.error ?? remove.error;
 
   return (
-    <section aria-labelledby="addresses-heading" className="surface space-y-4 p-5">
+    <section
+      id="addresses"
+      aria-labelledby="addresses-heading"
+      className="surface scroll-mt-24 space-y-4 p-5 sm:p-6"
+    >
       <div className="flex items-center justify-between gap-3">
-        <h2 id="addresses-heading" className="text-lg font-semibold">
+        <h2 id="addresses-heading" className="panel-title">
           {t("address.bookTitle")}
         </h2>
         {editing === null && (
@@ -63,9 +67,9 @@ export function AddressBook() {
       ) : (addresses.data ?? []).length === 0 ? (
         <p className="text-sm text-stone-600">{t("address.none")}</p>
       ) : (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
+        <ul className="divide-y divide-stone-100 border-t border-stone-100">
           {(addresses.data ?? []).map((address) => (
-            <li key={address.id} className="space-y-2 py-3.5">
+            <li key={address.id} className="space-y-2 pt-3.5 pb-1 [&:not(:last-child)]:pb-3.5">
               <AddressSummary address={address} />
               <QualityHints flags={address.quality_flags} />
               <div className="flex flex-wrap items-center gap-x-4 text-sm [&_button]:min-h-11">

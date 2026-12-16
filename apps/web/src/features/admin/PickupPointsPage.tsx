@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import { api, type PickupPoint, type PickupPointIn } from "../../api/client";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
@@ -41,14 +42,12 @@ export function PickupPointsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.pickup.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.pickup.intro")}</p>
+        <h1 className="page-title">{t("admin.pickup.title")}</h1>
+        <p className="page-lead">{t("admin.pickup.intro")}</p>
       </div>
 
       <form onSubmit={submit} className="surface grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-        <h2 className="text-lg font-semibold sm:col-span-2">{t("admin.pickup.addHeading")}</h2>
+        <h2 className="panel-title sm:col-span-2">{t("admin.pickup.addHeading")}</h2>
         <label className="space-y-1 text-sm font-medium">
           <span className="block">{t("admin.pickup.name")}</span>
           <input
@@ -117,7 +116,7 @@ export function PickupPointsPage() {
           {t(cartErrorKey(points.error))}
         </p>
       ) : points.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("admin.pickup.empty")}</p>
+        <EmptyState title={t("admin.pickup.empty")} />
       ) : (
         <div className="surface overflow-x-auto">
           <table

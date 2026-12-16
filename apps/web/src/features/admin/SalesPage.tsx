@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { SaleEventOut } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
@@ -15,10 +16,8 @@ export function SalesPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.sales.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.sales.intro")}</p>
+        <h1 className="page-title">{t("admin.sales.title")}</h1>
+        <p className="page-lead">{t("admin.sales.intro")}</p>
       </div>
       {done && (
         <p role="status" className="rounded-lg bg-juniper-50 px-3 py-2 text-juniper-800">
@@ -35,7 +34,7 @@ export function SalesPage() {
           {t(cartErrorKey(sales.error))}
         </p>
       ) : sales.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("admin.sales.empty")}</p>
+        <EmptyState title={t("admin.sales.empty")} />
       ) : (
         <div className="surface overflow-x-auto">
           <table
@@ -104,7 +103,7 @@ function CreateForm({ onDone }: { onDone: (message: string) => void }) {
 
   return (
     <form onSubmit={submit} noValidate className="surface grid gap-3 p-5 sm:grid-cols-2">
-      <h2 className="text-lg font-bold sm:col-span-2">{t("admin.sales.new")}</h2>
+      <h2 className="panel-title sm:col-span-2">{t("admin.sales.new")}</h2>
       <label className="space-y-1 text-sm font-medium">
         <span className="block">{t("admin.sales.nameEn")}</span>
         <input

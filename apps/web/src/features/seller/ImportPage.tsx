@@ -32,9 +32,7 @@ export function ImportPage() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("seller.import.title")}
-      </h1>
+      <h1 className="page-title">{t("seller.import.title")}</h1>
       <Download />
       <Upload />
       <ColumnHelp />
@@ -48,7 +46,7 @@ function Download() {
 
   return (
     <section aria-labelledby="download" className={SECTION}>
-      <h2 id="download" className="text-lg font-semibold">
+      <h2 id="download" className="panel-title">
         {t("seller.import.downloadTitle")}
       </h2>
       <p className="text-pretty text-stone-700">{t("seller.import.downloadBody")}</p>
@@ -97,7 +95,7 @@ function Upload() {
 
   return (
     <section aria-labelledby="upload" className={SECTION}>
-      <h2 id="upload" className="text-lg font-semibold">
+      <h2 id="upload" className="panel-title">
         {t("seller.import.uploadTitle")}
       </h2>
       <p className="text-pretty text-stone-700">{t("seller.import.uploadBody")}</p>
@@ -187,7 +185,7 @@ function Report({
   if (report.problems.length > 0) {
     return (
       <div className="space-y-3 border-t border-stone-100 pt-4">
-        <h3 className="font-display text-lg font-semibold">{t("seller.import.fixTitle")}</h3>
+        <h3 className="panel-title">{t("seller.import.fixTitle")}</h3>
         <p className="text-stone-700">
           {t("seller.import.fixBody", { count: report.problems.length, name })}
         </p>
@@ -243,7 +241,7 @@ function Report({
 
   return (
     <div className="space-y-3 border-t border-stone-100 pt-4">
-      <h3 className="font-display text-lg font-semibold">
+      <h3 className="panel-title">
         {changes === 0 ? t("seller.import.nothingTitle") : t("seller.import.readyTitle")}
       </h3>
       {ignoredNote}
@@ -312,7 +310,7 @@ function Table({ headings, rows }: { headings: string[]; rows: string[][] }) {
 /** A disclosure heading with a chevron that turns when the section is open. */
 function Summary({ children }: { children: ReactNode }) {
   return (
-    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-display text-lg font-semibold [&::-webkit-details-marker]:hidden">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 panel-title [&::-webkit-details-marker]:hidden">
       {children}
       <svg
         viewBox="0 0 20 20"

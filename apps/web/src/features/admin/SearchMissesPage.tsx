@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import { api } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
@@ -40,10 +41,8 @@ export function SearchMissesPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.searches.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.searches.intro")}</p>
+        <h1 className="page-title">{t("admin.searches.title")}</h1>
+        <p className="page-lead">{t("admin.searches.intro")}</p>
       </div>
 
       <section className="space-y-3">
@@ -56,7 +55,7 @@ export function SearchMissesPage() {
             {t(cartErrorKey(misses.error))}
           </p>
         ) : misses.data.length === 0 ? (
-          <p className="surface p-6 text-stone-600">{t("admin.searches.empty")}</p>
+          <EmptyState title={t("admin.searches.empty")} />
         ) : (
           <div className="surface overflow-x-auto">
             <table
@@ -89,7 +88,7 @@ export function SearchMissesPage() {
       </section>
 
       <section aria-labelledby="synonyms-heading" className="space-y-3">
-        <h2 id="synonyms-heading" className="text-xl font-bold">
+        <h2 id="synonyms-heading" className="panel-title">
           {t("admin.searches.synonyms")}
         </h2>
         {remove.isError && (

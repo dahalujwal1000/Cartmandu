@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import { api, type ChatReport } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { withSession } from "../cart/api";
@@ -20,10 +21,8 @@ export function ChatReportsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.chat.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.chat.intro")}</p>
+        <h1 className="page-title">{t("admin.chat.title")}</h1>
+        <p className="page-lead">{t("admin.chat.intro")}</p>
       </div>
       {reports.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
@@ -34,7 +33,7 @@ export function ChatReportsPage() {
           {t(cartErrorKey(reports.error))}
         </p>
       ) : reports.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("admin.chat.empty")}</p>
+        <EmptyState title={t("admin.chat.empty")} />
       ) : (
         <div className="space-y-4">
           {reports.data.map((r) => (
@@ -69,7 +68,7 @@ function Card({ report }: { report: ChatReport }) {
 
   return (
     <article aria-labelledby={headingId} className="surface space-y-3 p-4 sm:p-5">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h2 id={headingId} className="panel-title">
         {t("admin.chat.between", { buyer: report.buyer_name, shop: report.shop_name })}
       </h2>
       <p className="text-sm text-stone-600">

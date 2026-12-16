@@ -90,16 +90,12 @@ export function NewListingPage() {
         {t("seller.newProduct.back")}
       </Link>
       <div className="space-y-2">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-          {t("seller.newProduct.title")}
-        </h1>
+        <h1 className="page-title">{t("seller.newProduct.title")}</h1>
         <p className="text-pretty text-stone-700">{t("seller.newProduct.intro")}</p>
       </div>
       <form noValidate onSubmit={onSubmit} className="surface space-y-6 p-4 sm:p-6">
         <fieldset className="space-y-4">
-          <legend className="mb-3 font-display text-lg font-semibold">
-            {t("seller.newProduct.productDetails")}
-          </legend>
+          <legend className="panel-title mb-3">{t("seller.newProduct.productDetails")}</legend>
           <FormField label={t("seller.products.fields.nameEn")} lang="en" {...text("name_en")} />
           <FormField label={t("seller.products.fields.nameNe")} lang="ne" {...text("name_ne")} />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -126,9 +122,7 @@ export function NewListingPage() {
         </fieldset>
         <hr className="border-stone-200" />
         <fieldset className="space-y-4">
-          <legend className="mb-3 font-display text-lg font-semibold">
-            {t("seller.newProduct.offerDetails")}
-          </legend>
+          <legend className="panel-title mb-3">{t("seller.newProduct.offerDetails")}</legend>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <FormField
               label={t("seller.products.fields.price")}

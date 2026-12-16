@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { EmptyState } from "../../components/Panel";
 import type { HeldReview } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { Stars } from "../reviews/ReviewsSection";
@@ -18,10 +19,8 @@ export function HeldReviewsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("admin.reviews.title")}
-      </h1>
-      <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.reviews.intro")}</p>
+      <h1 className="page-title">{t("admin.reviews.title")}</h1>
+      <p className="page-lead">{t("admin.reviews.intro")}</p>
       {notice && (
         <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
           {notice}
@@ -36,7 +35,7 @@ export function HeldReviewsPage() {
           {t(adminErrorKey(held.error))}
         </p>
       ) : items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("admin.reviews.empty")}</p>
+        <EmptyState title={t("admin.reviews.empty")} />
       ) : (
         <ul className="space-y-4">
           {items.map((item) => (

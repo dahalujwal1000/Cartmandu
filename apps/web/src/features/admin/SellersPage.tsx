@@ -3,6 +3,15 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import type { SellerApplication, VerificationStatus } from "../../api/client";
+import {
+  Avatar,
+  EmptyState,
+  PageHeader,
+  SkeletonRows,
+  StatusChip,
+  type ChipTone,
+} from "../../components/Panel";
+import { Icon } from "../../components/icons";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { useDecideSeller, useSellers } from "./api";
@@ -10,6 +19,11 @@ import { adminErrorKey } from "./errors";
 import { REASON_MIN, ReasonField } from "./ReasonField";
 
 const STATUSES: VerificationStatus[] = ["pending", "verified", "rejected"];
+const STATUS_TONE: Record<VerificationStatus, ChipTone> = {
+  pending: "navy",
+  verified: "green",
+  rejected: "red",
+};
 
 /** Seller applications, oldest first; verify or reject each one (rejecting needs a reason). */
 export function SellersPage() {
@@ -42,67 +56,65 @@ export function SellersPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("admin.sellers.title")}
-      </h1>
-      <div className="flex flex-wrap gap-2">
-        {STATUSES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={status === value}
-            onClick={() => show({ status: value })}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.95rem] font-semibold transition-colors ${
-              status === value
-                ? "border-brand-800 bg-brand-800 text-white"
-                : "border-stone-300 bg-white text-stone-800 hover:border-stone-400"
-            }`}
-          >
-            {t(`admin.sellers.status.${value}`)}
-            {first && (
-              <span className="money text-sm font-medium opacity-80">
-                {formatNumber(first.counts[value], i18n.language)}
-              </span>
-            )}
+      <PageHeader title={t("admin.sellers.title")} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label={t("admin.sellers.statusLabel")}
+          className="flex flex-wrap gap-2"
+        >
+          {STATUSES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={status === value}
+              onClick={() => show({ status: value })}
+              className="chip"
+            >
+              {t(`admin.sellers.status.${value}`)}
+              {first && (
+                <span className="money text-sm opacity-75">
+                  {formatNumber(first.counts[value], i18n.language)}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <form role="search" onSubmit={search} className="flex w-full gap-2 sm:w-auto">
+          <label htmlFor="seller-search" className="sr-only">
+            {t("admin.sellers.search")}
+          </label>
+          <input
+            id="seller-search"
+            type="search"
+            value={draft}
+            maxLength={100}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={t("admin.sellers.searchPlaceholder")}
+            className="field min-w-0 flex-1 sm:w-72"
+          />
+          <button type="submit" className="btn-secondary">
+            {t("admin.sellers.searchButton")}
           </button>
-        ))}
+        </form>
       </div>
-      <form role="search" onSubmit={search} className="flex max-w-xl gap-2">
-        <label htmlFor="seller-search" className="sr-only">
-          {t("admin.sellers.search")}
-        </label>
-        <input
-          id="seller-search"
-          type="search"
-          value={draft}
-          maxLength={100}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t("admin.sellers.searchPlaceholder")}
-          className="field flex-1"
-        />
-        <button type="submit" className="btn-secondary">
-          {t("admin.sellers.searchButton")}
-        </button>
-      </form>
       {notice && (
         <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
           {notice}
         </p>
       )}
       {sellers.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows label={t("common.loading")} rows={3} />
       ) : sellers.isError ? (
         <p role="alert" className="text-red-700">
           {t(adminErrorKey(sellers.error))}
         </p>
       ) : items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">
-          {q ? t("admin.sellers.noMatch", { q }) : t(`admin.sellers.empty.${status}`)}
-        </p>
+        <EmptyState
+          title={q ? t("admin.sellers.noMatch", { q }) : t(`admin.sellers.empty.${status}`)}
+        />
       ) : (
-        <ul className="surface divide-y divide-stone-100">
+        <ul className="surface divide-y divide-stone-100 overflow-hidden">
           {items.map((seller) => (
             <SellerRow key={seller.user_id} seller={seller} onDecided={setNotice} />
           ))}
@@ -171,7 +183,10 @@ function SellerRow({
       label: t("admin.sellers.district"),
       value: seller.ships_from_district ?? t("admin.sellers.noDistrict"),
     },
-    { label: t("admin.sellers.owner"), value: seller.full_name },
+    // The owner's name only when it says something the business name does not.
+    ...(seller.full_name.trim().toLowerCase() !== seller.business_name.trim().toLowerCase()
+      ? [{ label: t("admin.sellers.owner"), value: seller.full_name }]
+      : []),
     { label: t("admin.sellers.email"), value: seller.email ?? "" },
     ...(seller.phone ? [{ label: t("admin.sellers.phone"), value: seller.phone }] : []),
     { label: t("admin.sellers.registered"), value: formatDateTime(seller.registered_at, lang) },
@@ -185,36 +200,84 @@ function SellerRow({
   ];
 
   return (
-    <li className="space-y-3 p-4 sm:p-5">
-      <h2 className="text-lg font-semibold text-stone-900">{seller.business_name}</h2>
-      <dl className="grid gap-x-6 gap-y-1.5 text-[0.95rem] sm:grid-cols-2">
-        {facts.map((fact) => (
-          <div key={fact.label} className="flex flex-wrap gap-x-2">
-            <dt className="text-stone-600">{fact.label}:</dt>
-            <dd className={`min-w-0 break-words text-stone-900 ${fact.mono ? "money" : ""}`}>
-              {fact.value}
-            </dd>
+    <li className="space-y-3 px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <Avatar name={seller.business_name} />
+        <div className="min-w-0 flex-1 basis-60 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2
+              lang="en"
+              className="font-sans text-[1.0625rem] font-semibold tracking-normal text-stone-900"
+            >
+              {seller.business_name}
+            </h2>
+            <StatusChip tone={STATUS_TONE[seller.status]}>
+              {t(`admin.sellers.status.${seller.status}`)}
+            </StatusChip>
+            {!seller.kyc_document && <StatusChip>{t("admin.sellers.kycNone")}</StatusChip>}
           </div>
-        ))}
-      </dl>
-      {seller.kyc_document ? (
-        <a
-          href={`/api/v1/admin/sellers/${seller.user_id}/kyc-document`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center text-[0.95rem] font-semibold text-brand-700 underline"
-        >
-          {t("admin.sellers.kycOpen", {
-            name: seller.business_name,
-            kind:
-              seller.kyc_document.content_type === "application/pdf"
-                ? "PDF"
-                : t("admin.sellers.kycPhoto"),
-          })}
-        </a>
-      ) : (
-        <p className="text-[0.95rem] text-stone-600">{t("admin.sellers.kycNone")}</p>
-      )}
+          <dl className="grid gap-x-6 gap-y-1 text-[0.9375rem] lg:grid-cols-2 xl:grid-cols-3">
+            {facts.map((fact) => (
+              <div key={fact.label} className="flex min-w-0 gap-x-1.5">
+                <dt className="shrink-0 text-stone-500">{fact.label}:</dt>
+                <dd className={`min-w-0 break-words text-stone-900 ${fact.mono ? "money" : ""}`}>
+                  {fact.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {seller.kyc_document && (
+            <a
+              href={`/api/v1/admin/sellers/${seller.user_id}/kyc-document`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold text-brand-700 hover:underline"
+            >
+              <Icon name="folder" className="h-[18px] w-[18px]" />
+              {t("admin.sellers.kycOpen", {
+                name: seller.business_name,
+                kind:
+                  seller.kyc_document.content_type === "application/pdf"
+                    ? "PDF"
+                    : t("admin.sellers.kycPhoto"),
+              })}
+            </a>
+          )}
+        </div>
+        {!rejecting && (
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col sm:items-stretch">
+            {seller.status !== "verified" && (
+              <button
+                type="button"
+                disabled={decide.isPending}
+                onClick={verify}
+                className="btn-primary max-sm:flex-1"
+              >
+                {decide.isPending ? t("admin.saving") : t("admin.sellers.verify")}
+                <span lang="en" className="sr-only">
+                  {" "}
+                  {seller.business_name}
+                </span>
+              </button>
+            )}
+            {seller.status !== "rejected" && (
+              <button
+                type="button"
+                onClick={() => setRejecting(true)}
+                className="btn px-3 text-red-800 hover:bg-red-50 max-sm:flex-1"
+              >
+                {seller.status === "verified"
+                  ? t("admin.sellers.revoke")
+                  : t("admin.sellers.reject")}
+                <span lang="en" className="sr-only">
+                  {" "}
+                  {seller.business_name}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       {decide.isError && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
           {t(adminErrorKey(decide.error))}
@@ -243,7 +306,7 @@ function SellerRow({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={decide.isPending} className="btn-primary max-sm:w-full">
+            <button type="submit" disabled={decide.isPending} className="btn-danger max-sm:w-full">
               {decide.isPending ? t("admin.saving") : t("admin.sellers.confirmReject")}
             </button>
             <button
@@ -259,37 +322,7 @@ function SellerRow({
             </button>
           </div>
         </form>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {seller.status !== "verified" && (
-            <button
-              type="button"
-              disabled={decide.isPending}
-              onClick={verify}
-              className="btn-primary max-sm:w-full"
-            >
-              {decide.isPending ? t("admin.saving") : t("admin.sellers.verify")}
-              <span lang="en" className="sr-only">
-                {" "}
-                {seller.business_name}
-              </span>
-            </button>
-          )}
-          {seller.status !== "rejected" && (
-            <button
-              type="button"
-              onClick={() => setRejecting(true)}
-              className="btn-secondary max-sm:w-full"
-            >
-              {seller.status === "verified" ? t("admin.sellers.revoke") : t("admin.sellers.reject")}
-              <span lang="en" className="sr-only">
-                {" "}
-                {seller.business_name}
-              </span>
-            </button>
-          )}
-        </div>
-      )}
+      ) : null}
     </li>
   );
 }

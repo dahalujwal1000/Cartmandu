@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { SellerSaleOut } from "../../api/client";
 import { formatNpr, formatNumber, parseNpr } from "../../lib/money";
 import { saleName, useOptIn, useSellerSales } from "../sales/api";
@@ -20,10 +21,8 @@ export function SellerSalesPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("seller.sales.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("seller.sales.intro")}</p>
+        <h1 className="page-title">{t("seller.sales.title")}</h1>
+        <p className="page-lead">{t("seller.sales.intro")}</p>
       </div>
       {sales.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
@@ -34,7 +33,7 @@ export function SellerSalesPage() {
           {t(sellerErrorKey(sales.error))}
         </p>
       ) : sales.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("seller.sales.none")}</p>
+        <EmptyState title={t("seller.sales.none")} />
       ) : (
         sales.data.map((sale) => <SaleSection key={sale.event.id} sale={sale} />)
       )}
@@ -52,7 +51,7 @@ function SaleSection({ sale }: { sale: SellerSaleOut }) {
   return (
     <section aria-labelledby={headingId} className="surface space-y-4 p-5">
       <div className="space-y-1">
-        <h2 id={headingId} className="text-xl font-bold">
+        <h2 id={headingId} className="panel-title">
           {saleName(event, lang)}
         </h2>
         <p className="flex flex-wrap items-baseline gap-x-2 text-stone-700">

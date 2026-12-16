@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   api,
   type OrderDetail,
+  type OrderStatus,
   type PaymentRedirect,
   type PaymentResult,
   type PlaceOrderRequest,
@@ -10,6 +11,15 @@ import {
 import { cartKey, withSession } from "../cart/api";
 
 export const ordersKey = ["orders"] as const;
+
+/** Orders that are still moving: paid or to be paid, on their way, or waiting for the code. */
+export const ACTIVE_STATUSES: OrderStatus[] = [
+  "PAYMENT_PENDING",
+  "PAID_HELD",
+  "COD_PENDING",
+  "SHIPPED",
+  "DELIVERED_AWAITING_OTP",
+];
 
 export function useOrders(enabled = true) {
   return useInfiniteQuery({

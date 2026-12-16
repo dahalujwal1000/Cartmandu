@@ -30,7 +30,7 @@ export function PhotosEditor({
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4 border-t border-stone-100 pt-4">
+    <form onSubmit={onSubmit} className="mt-3 space-y-4 border-t border-stone-100 pt-4">
       <PhotoPicker
         purpose="product"
         max={8}
