@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import { api, type RiderCashRow } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
@@ -23,10 +24,8 @@ export function RiderCashPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.riderCash.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.riderCash.intro")}</p>
+        <h1 className="page-title">{t("admin.riderCash.title")}</h1>
+        <p className="page-lead">{t("admin.riderCash.intro")}</p>
       </div>
       {done && (
         <p role="status" className="rounded-lg bg-juniper-50 px-3 py-2 text-juniper-800">
@@ -42,7 +41,7 @@ export function RiderCashPage() {
           {t(cartErrorKey(rows.error))}
         </p>
       ) : rows.data.length === 0 ? (
-        <p className="surface p-6 text-stone-600">{t("admin.riderCash.empty")}</p>
+        <EmptyState title={t("admin.riderCash.empty")} />
       ) : (
         <div className="surface overflow-x-auto">
           <table

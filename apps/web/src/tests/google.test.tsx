@@ -78,7 +78,9 @@ describe("continue with Google", () => {
     renderApp("/login");
     await user.click(await screen.findByRole("button", { name: "Continue with Google" }));
 
-    await waitFor(() => expect(screen.getByRole("link", { name: "Maya Gurung" })).toBeVisible());
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Hi, Maya, My account" })).toBeVisible(),
+    );
     expect(initOptions?.client_id).toBe("test.apps.googleusercontent.com");
     const post = requests.find((r) => r.method === "POST")!;
     expect(await post.json()).toEqual({ credential: CREDENTIAL, role: "buyer", remember: true });

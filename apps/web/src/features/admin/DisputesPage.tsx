@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { DisputeCase } from "../../api/client";
 import { formatNpr } from "../../lib/money";
 import { useDisputes, useResolveDispute } from "./api";
@@ -17,10 +18,8 @@ export function DisputesPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("admin.disputes.title")}
-      </h1>
-      <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.disputes.intro")}</p>
+      <h1 className="page-title">{t("admin.disputes.title")}</h1>
+      <p className="page-lead">{t("admin.disputes.intro")}</p>
       {notice && (
         <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
           {notice}
@@ -35,7 +34,7 @@ export function DisputesPage() {
           {t(adminErrorKey(disputes.error))}
         </p>
       ) : items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("admin.disputes.empty")}</p>
+        <EmptyState title={t("admin.disputes.empty")} />
       ) : (
         <ul className="space-y-4">
           {items.map((item) => (

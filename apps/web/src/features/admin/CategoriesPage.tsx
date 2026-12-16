@@ -3,11 +3,17 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, type AdminCategory } from "../../api/client";
+import { SkeletonRows, StatusChip } from "../../components/Panel";
+import { Icon } from "../../components/icons";
 import { formatNumber } from "../../lib/money";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 
 const adminCategoriesKey = ["admin", "categories"] as const;
+
+/** A 44px square for the arrows; the words are in each button's label. */
+const ARROW =
+  "btn h-11 w-11 px-0 text-stone-600 hover:bg-stone-100 hover:text-stone-900 disabled:text-stone-300";
 
 /** Admin categories (Nepal roadmap N10): rename in English and Nepali, reorder, hide, add and
  * delete. A category with products can only be hidden; every change is audited. */
@@ -24,10 +30,8 @@ export function CategoriesPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {t("admin.categories.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("admin.categories.intro")}</p>
+        <h1 className="page-title">{t("admin.categories.title")}</h1>
+        <p className="page-lead">{t("admin.categories.intro")}</p>
       </div>
       {done && (
         <p role="status" className="rounded-lg bg-juniper-50 px-3 py-2 text-juniper-800">
@@ -40,9 +44,7 @@ export function CategoriesPage() {
         </p>
       )}
       {rows.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows rows={6} label={t("common.loading")} />
       ) : rows.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(rows.error))}
@@ -53,13 +55,17 @@ export function CategoriesPage() {
           <div className="surface overflow-x-auto">
             <table
               aria-label={t("admin.categories.tableLabel")}
-              className="w-full min-w-[880px] text-left text-sm"
+              className="w-full min-w-[760px] text-left text-sm"
             >
-              <thead className="border-b border-stone-200 text-stone-600">
+              <thead className="border-b border-stone-200 bg-stone-50/60 text-stone-600">
                 <tr>
-                  <th className="p-3 font-semibold">{t("admin.categories.name")}</th>
-                  <th className="p-3 font-semibold">{t("admin.categories.products")}</th>
-                  <th className="p-3 font-semibold">{t("admin.categories.actions")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t("admin.categories.name")}</th>
+                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                    {t("admin.categories.products")}
+                  </th>
+                  <th className="px-4 py-2.5 text-right font-semibold">
+                    {t("admin.categories.actions")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -155,19 +161,21 @@ function Row({
   }
 
   const busy = patch.isPending || reorder.isPending || remove.isPending;
+  // Save wakes up once a name changes, so sixty rows don't each shout "Save".
+  const edited = nameEn.trim() !== row.name_en || nameNe.trim() !== (row.name_ne ?? "");
   return (
     <tr className={row.is_hidden ? "bg-stone-50 text-stone-500" : undefined}>
-      <td className="p-3">
+      <td className="py-2 pr-3 pl-4">
         <form
           onSubmit={save}
-          className={`flex flex-wrap items-center gap-2 ${row.parent_slug ? "pl-6" : ""}`}
+          className={`flex items-center gap-2 ${row.parent_slug ? "pl-6" : ""}`}
         >
           <input
             aria-label={t("admin.categories.nameEnOf", { name })}
             value={nameEn}
             maxLength={80}
             onChange={(e) => setNameEn(e.target.value)}
-            className="field w-48"
+            className="field min-w-0 flex-[1_1_12rem]"
           />
           <input
             aria-label={t("admin.categories.nameNeOf", { name })}
@@ -175,48 +183,46 @@ function Row({
             maxLength={80}
             lang="ne"
             onChange={(e) => setNameNe(e.target.value)}
-            className="field w-40"
+            className="field min-w-0 flex-[1_1_10rem]"
           />
           <button
             type="submit"
-            disabled={busy || nameEn.trim().length < 2}
+            disabled={busy || !edited || nameEn.trim().length < 2}
             aria-label={t("admin.categories.saveLabel", { name })}
-            className="btn-secondary"
+            className={edited ? "btn-secondary shrink-0" : "btn-ghost shrink-0"}
           >
             {t("admin.categories.save")}
           </button>
-          {row.is_hidden && (
-            <span className="rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">
-              {t("admin.categories.hidden")}
-            </span>
-          )}
+          {row.is_hidden && <StatusChip>{t("admin.categories.hidden")}</StatusChip>}
         </form>
       </td>
-      <td className="p-3">
+      <td className="money px-3 py-2 whitespace-nowrap text-stone-600">
         {t("admin.categories.count", {
           count: row.product_count,
           n: formatNumber(row.product_count, i18n.language),
         })}
       </td>
-      <td className="p-3">
-        <span className="flex flex-wrap gap-2">
+      <td className="py-2 pr-4 pl-3">
+        <span className="flex items-center justify-end gap-0.5 whitespace-nowrap">
           <button
             type="button"
             disabled={busy || index <= 0}
             aria-label={t("admin.categories.upLabel", { name })}
+            title={t("admin.categories.up")}
             onClick={() => move(-1)}
-            className="btn-secondary"
+            className={ARROW}
           >
-            {t("admin.categories.up")}
+            <Icon name="chevron" className="h-5 w-5 -rotate-90" />
           </button>
           <button
             type="button"
             disabled={busy || index >= siblings.length - 1}
             aria-label={t("admin.categories.downLabel", { name })}
+            title={t("admin.categories.down")}
             onClick={() => move(1)}
-            className="btn-secondary"
+            className={ARROW}
           >
-            {t("admin.categories.down")}
+            <Icon name="chevron" className="h-5 w-5 rotate-90" />
           </button>
           <button
             type="button"
@@ -240,7 +246,7 @@ function Row({
                 },
               )
             }
-            className="btn-secondary"
+            className="btn-ghost"
           >
             {t(row.is_hidden ? "admin.categories.show" : "admin.categories.hide")}
           </button>
@@ -249,7 +255,7 @@ function Row({
             disabled={busy}
             aria-label={t("admin.categories.deleteLabel", { name })}
             onClick={() => remove.mutate()}
-            className="btn-danger"
+            className="btn px-3 text-red-800 hover:bg-red-50 disabled:text-stone-400"
           >
             {t("admin.categories.delete")}
           </button>
@@ -302,7 +308,7 @@ function AddForm({ tops, onDone, onProblem }: { tops: AdminCategory[] } & Report
       noValidate
       className="surface grid gap-3 p-5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
     >
-      <h2 className="text-lg font-bold sm:col-span-4">{t("admin.categories.new")}</h2>
+      <h2 className="panel-title sm:col-span-4">{t("admin.categories.new")}</h2>
       <label className="space-y-1 text-sm font-medium">
         <span className="block">{t("admin.categories.nameEn")}</span>
         <input

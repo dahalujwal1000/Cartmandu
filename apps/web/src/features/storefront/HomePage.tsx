@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import type { OrderStatus, OrderSummary, ProductSummary, Recommendation } from "../../api/client";
+import type { OrderSummary, ProductSummary, Recommendation } from "../../api/client";
 import { formatNpr } from "../../lib/money";
 import { AdLeaderboard, AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
@@ -12,7 +12,7 @@ import { DealNote } from "../catalog/DealNote";
 import { SaleBanner } from "../sales/SaleBanner";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
-import { useOrders } from "../orders/api";
+import { ACTIVE_STATUSES, useOrders } from "../orders/api";
 import { useShopperRecommendations } from "../recommendations/api";
 import { useReason } from "../recommendations/RecommendationRow";
 
@@ -129,13 +129,6 @@ function Hero() {
 }
 
 /** Orders still on their way: the hero card follows the newest of these. */
-const ACTIVE: OrderStatus[] = [
-  "PAYMENT_PENDING",
-  "PAID_HELD",
-  "COD_PENDING",
-  "SHIPPED",
-  "DELIVERED_AWAITING_OTP",
-];
 
 /** The hero's order card: the shopper's own newest active order if there is one, otherwise a
  * labelled example. The delivery code itself never appears for a real order: it is texted to
@@ -145,7 +138,7 @@ function HeroOrderCard() {
   const shopper = !!me.data && me.data.role === "buyer";
   const orders = useOrders(shopper);
   const active = shopper
-    ? orders.data?.pages[0]?.items.find((o) => ACTIVE.includes(o.status))
+    ? orders.data?.pages[0]?.items.find((o) => ACTIVE_STATUSES.includes(o.status))
     : undefined;
   return (
     <div id="how-it-works" className="relative w-full max-w-[420px] flex-[0_1_420px] scroll-mt-24">

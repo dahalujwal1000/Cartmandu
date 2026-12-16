@@ -199,3 +199,31 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/*
+ * Work pages (seller, admin, account). The side menu already says where you are, so the title
+ * is a step smaller than a shopper page's and the intro reads as a quiet lead (DESIGN.md,
+ * Panels). Fixed rem sizes: a work page is read at one size, not scaled for effect.
+ */
+@utility page-title {
+  @apply font-display text-[1.5rem] leading-tight font-bold text-stone-900 sm:text-[1.75rem];
+  letter-spacing: -0.015em;
+}
+@utility page-lead {
+  @apply max-w-[78ch] text-[0.9375rem] leading-relaxed text-pretty text-stone-600;
+}
+/* A section heading inside a work surface: Merriweather, one step above body text. */
+@utility panel-title {
+  @apply font-display text-[1.0625rem] leading-snug font-bold text-stone-900 sm:text-[1.125rem];
+  letter-spacing: -0.01em;
+}
+
+/* "Show only" filters: one look on every page. The selected one is filled navy. */
+@utility chip {
+  @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-[0.95rem] font-medium whitespace-nowrap text-stone-800 transition-colors duration-150 hover:border-stone-400 aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white;
+}
+
+/* A quiet button for secondary row actions: text until hovered, still a 44px target. */
+@utility btn-ghost {
+  @apply btn px-3 text-stone-700 hover:bg-stone-100 hover:text-stone-900 disabled:text-stone-400;
+}

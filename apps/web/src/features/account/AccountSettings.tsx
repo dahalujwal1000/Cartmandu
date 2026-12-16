@@ -30,20 +30,28 @@ function errorKey(error: unknown): string {
   return ERRORS[code] ?? cartErrorKey(error);
 }
 
+/** One settings card. `anchor` is its id in the page's section menu. */
 function Section({
   id,
+  anchor,
   title,
+  intro,
   children,
 }: {
   id: string;
+  anchor: string;
   title: string;
+  intro?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="surface space-y-4 p-5">
-      <h2 id={id} className="font-sans text-lg font-semibold tracking-normal">
-        {title}
-      </h2>
+    <section id={anchor} aria-labelledby={id} className="surface scroll-mt-24 space-y-4 p-5 sm:p-6">
+      <div className="space-y-1">
+        <h2 id={id} className="panel-title">
+          {title}
+        </h2>
+        {intro && <p className="max-w-[68ch] text-sm text-pretty text-stone-600">{intro}</p>}
+      </div>
       {children}
     </section>
   );
@@ -88,7 +96,7 @@ export function ProfileSection({ user }: { user: User }) {
   }
 
   return (
-    <Section id="profile-heading" title={t("account.profile.title")}>
+    <Section id="profile-heading" anchor="profile" title={t("account.profile.title")}>
       <form noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
         <FormField
           label={t("auth.fields.fullName")}
@@ -106,22 +114,17 @@ export function ProfileSection({ user }: { user: User }) {
           error={problem === "account.errors.phone" ? t(problem) : undefined}
           onChange={(e) => setPhone(e.target.value)}
         />
-        <div className="space-y-1 text-sm sm:col-span-2">
-          <p className="text-stone-500">{t("auth.fields.email")}</p>
-          <p className="font-medium break-all">{user.email ?? t("account.profile.noEmail")}</p>
-          <p className="text-stone-500">
-            {t("auth.fields.accountType")}: {t(`auth.roles.${user.role}`)}
-          </p>
-        </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button type="submit" disabled={save.isPending} className="btn-primary">
             {t("account.save")}
           </button>
           <Saved show={save.isSuccess} text={t("account.saved")} />
         </div>
-        <div className="sm:col-span-2">
-          <Problem error={save.error} />
-        </div>
+        {save.error ? (
+          <div className="sm:col-span-2">
+            <Problem error={save.error} />
+          </div>
+        ) : null}
       </form>
     </Section>
   );
@@ -150,8 +153,12 @@ export function PasswordSection() {
   }
 
   return (
-    <Section id="password-heading" title={t("account.password.title")}>
-      <p className="text-sm text-stone-700">{t("account.password.intro")}</p>
+    <Section
+      id="password-heading"
+      anchor="password"
+      title={t("account.password.title")}
+      intro={t("account.password.intro")}
+    >
       <form noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
         <FormField
           label={t("account.password.current")}
@@ -175,9 +182,11 @@ export function PasswordSection() {
           </button>
           <Saved show={change.isSuccess} text={t("account.password.done")} />
         </div>
-        <div className="sm:col-span-2">
-          <Problem error={change.error} />
-        </div>
+        {change.error ? (
+          <div className="sm:col-span-2">
+            <Problem error={change.error} />
+          </div>
+        ) : null}
       </form>
     </Section>
   );
@@ -189,14 +198,18 @@ export function NotificationsSection() {
   const save = useSaveNotificationSettings();
 
   return (
-    <Section id="notify-heading" title={t("account.notifications.title")}>
-      <p className="text-sm text-stone-700">{t("account.notifications.intro")}</p>
+    <Section
+      id="notify-heading"
+      anchor="notifications"
+      title={t("account.notifications.title")}
+      intro={t("account.notifications.intro")}
+    >
       {settings.isPending ? (
         <div aria-busy="true" className="h-24 animate-pulse rounded-lg bg-stone-200" />
       ) : settings.isError ? (
         <Problem error={settings.error} />
       ) : (
-        <fieldset className="grid gap-x-6 sm:grid-cols-2">
+        <fieldset className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
           <legend className="sr-only">{t("account.notifications.title")}</legend>
           {settings.data.items.map((item) => (
             <label key={item.kind} className="flex min-h-11 items-center gap-3">
@@ -261,7 +274,7 @@ export function PrivacySection({ user }: { user: User }) {
   const staff = user.role === "admin" || user.role === "rider";
 
   return (
-    <Section id="privacy-heading" title={t("account.privacy.title")}>
+    <Section id="privacy-heading" anchor="privacy" title={t("account.privacy.title")}>
       <div className="space-y-2">
         <p className="text-sm text-stone-700">{t("account.privacy.exportIntro")}</p>
         <button
@@ -276,7 +289,7 @@ export function PrivacySection({ user }: { user: User }) {
       </div>
       {!staff && (
         <div className="space-y-3 border-t border-stone-100 pt-4">
-          <h3 className="font-semibold">{t("account.privacy.deleteTitle")}</h3>
+          <h3 className="font-semibold text-stone-900">{t("account.privacy.deleteTitle")}</h3>
           <p className="text-sm text-pretty text-stone-700">{t("account.privacy.deleteIntro")}</p>
           {!open ? (
             <button

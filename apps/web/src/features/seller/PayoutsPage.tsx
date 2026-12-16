@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { EmptyState } from "../../components/Panel";
 import type { PayoutEntry } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -18,9 +19,7 @@ export function PayoutsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("seller.payouts.title")}
-      </h1>
+      <h1 className="page-title">{t("seller.payouts.title")}</h1>
       {payouts.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
@@ -35,7 +34,7 @@ export function PayoutsPage() {
             <div className="surface space-y-3 p-4 sm:p-5">
               <dl>
                 <dt className="text-stone-600">{t("seller.payouts.balance")}</dt>
-                <dd className="money font-display text-3xl font-semibold text-stone-900">
+                <dd className="money text-3xl font-bold text-stone-900">
                   {formatNpr(summary!.balance_paisa, lang)}
                 </dd>
               </dl>
@@ -53,9 +52,7 @@ export function PayoutsPage() {
             {/* Brass: money Cartmandu is holding for buyers until delivery. */}
             <dl className="space-y-1 rounded-xl bg-brass-50 p-4 text-brass-900 sm:p-5">
               <dt className="font-medium">{t("seller.payouts.held")}</dt>
-              <dd className="money font-display text-2xl font-semibold">
-                {formatNpr(summary!.held_paisa, lang)}
-              </dd>
+              <dd className="money text-2xl font-bold">{formatNpr(summary!.held_paisa, lang)}</dd>
               <dd className="text-sm text-pretty">{t("seller.payouts.heldBody")}</dd>
             </dl>
           </div>
@@ -63,13 +60,11 @@ export function PayoutsPage() {
             {t("seller.payouts.note", { percent })}
           </p>
           <section aria-labelledby="payout-history" className="space-y-3">
-            <h2 id="payout-history" className="text-xl font-semibold">
+            <h2 id="payout-history" className="panel-title">
               {t("seller.payouts.history")}
             </h2>
             {entries.length === 0 ? (
-              <p className="surface px-6 py-10 text-center text-stone-600">
-                {t("seller.payouts.empty")}
-              </p>
+              <EmptyState title={t("seller.payouts.empty")} />
             ) : (
               <ul className="surface divide-y divide-stone-100">
                 {entries.map((entry) => (
@@ -126,7 +121,7 @@ function EntryRow({ entry }: { entry: PayoutEntry }) {
           })}
         </p>
       </div>
-      <p className="money font-display text-lg font-semibold text-stone-900">
+      <p className="money text-[1.0625rem] font-bold text-stone-900">
         {signed(entry.net_paisa, lang)}
       </p>
     </li>

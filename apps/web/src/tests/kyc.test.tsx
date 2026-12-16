@@ -140,6 +140,6 @@ describe("admin verification screen", () => {
     });
     expect(link).toHaveAttribute("href", "/api/v1/admin/sellers/u1/kyc-document");
     expect(link).toHaveAttribute("target", "_blank");
-    expect(screen.getByText("No certificate uploaded yet.")).toBeVisible();
+    expect(screen.getByText("No certificate yet")).toBeVisible();
   });
 });

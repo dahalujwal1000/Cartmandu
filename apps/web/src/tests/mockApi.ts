@@ -53,6 +53,8 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/categories": () => json([]),
     "GET /api/v1/products": () => json({ items: [], next_cursor: null }),
     "GET /api/v1/cart": () => json(EMPTY_CART),
+    // A shopper's orders: none, unless a test says otherwise.
+    "GET /api/v1/orders": () => json({ items: [], next_cursor: null }),
     "GET /api/v1/locations": () => json(LOCATIONS),
     "GET /api/v1/notifications/unread": () => json({ unread: 0 }),
     // Chat (N14): no conversations, unless a test says otherwise.

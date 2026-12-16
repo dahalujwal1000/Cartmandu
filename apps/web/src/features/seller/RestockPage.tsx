@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { RestockItem } from "../../api/client";
+import { EmptyState, PageHeader } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { useRestock } from "./api";
@@ -15,14 +16,12 @@ export function RestockPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("seller.restock.title")}
-      </h1>
-      {page && (
-        <p className="max-w-[65ch] text-pretty text-stone-700">
-          {t("seller.restock.intro", { days: page.horizon_days, lead: page.lead_time_days })}
-        </p>
-      )}
+      <PageHeader
+        title={t("seller.restock.title")}
+        lead={
+          page && t("seller.restock.intro", { days: page.horizon_days, lead: page.lead_time_days })
+        }
+      />
       {restock.isPending ? (
         <div aria-busy="true" className="h-56 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
@@ -32,7 +31,14 @@ export function RestockPage() {
           {t(sellerErrorKey(restock.error))}
         </p>
       ) : page && page.items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("seller.restock.empty")}</p>
+        <EmptyState
+          title={t("seller.restock.empty")}
+          action={
+            <Link to="/seller/products" className="btn-secondary">
+              {t("seller.tabs.products")}
+            </Link>
+          }
+        />
       ) : page ? (
         <>
           <p role="status" className="text-sm text-stone-600">
@@ -50,12 +56,14 @@ export function RestockPage() {
               </>
             )}
           </p>
-          <ul className="space-y-3">
+          <ul className="surface divide-y divide-stone-100 overflow-hidden">
             {page.items.map((item) => (
               <Row key={item.offer_id} item={item} days={page.horizon_days} />
             ))}
           </ul>
-          <p className="text-sm text-pretty text-stone-600">{t("seller.restock.note")}</p>
+          <p className="max-w-[78ch] text-xs leading-relaxed text-pretty text-stone-500">
+            {t("seller.restock.note")}
+          </p>
         </>
       ) : null}
     </div>
@@ -80,29 +88,32 @@ function Row({ item, days }: { item: RestockItem; days: number }) {
   ].filter(Boolean);
 
   return (
+    // Listings to restock sit on a navy wash with how many to order; the rest stay plain.
     <li
-      className={`surface space-y-2 p-4 sm:p-5 ${item.restock_needed ? "border-l-4 border-l-brand-700" : ""}`}
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5 ${
+        item.restock_needed ? "bg-brand-50/70" : ""
+      }`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="min-w-0 flex-1 basis-72 space-y-0.5">
         <Link
           to={`/products/${item.product_slug}`}
           lang="en"
-          className="min-w-0 font-semibold text-stone-900 hover:text-brand-800"
+          className="font-semibold text-stone-900 hover:text-brand-800 hover:underline"
         >
           {item.name_en}
         </Link>
-        {item.restock_needed && (
-          <span className="rounded-full bg-brand-700 px-3 py-1 text-sm font-semibold text-white">
-            {t("seller.restock.order", { count: item.suggested_quantity })}
-          </span>
+        <p className="text-sm text-stone-600">{facts.join(" · ")}</p>
+        {item.stale && (
+          <p className="text-sm text-pretty text-stone-600">{t("seller.restock.stale")}</p>
+        )}
+        {item.forecast_units === null && (
+          <p className="text-sm text-pretty text-stone-600">{t("seller.restock.noForecast")}</p>
         )}
       </div>
-      <p className="text-sm text-stone-700">{facts.join(" · ")}</p>
-      {item.stale && (
-        <p className="text-sm text-pretty text-stone-600">{t("seller.restock.stale")}</p>
-      )}
-      {item.forecast_units === null && (
-        <p className="text-sm text-pretty text-stone-600">{t("seller.restock.noForecast")}</p>
+      {item.restock_needed && (
+        <span className="money rounded-full bg-brand-700 px-3 py-1 text-sm font-semibold text-white">
+          {t("seller.restock.order", { count: item.suggested_quantity })}
+        </span>
       )}
     </li>
   );

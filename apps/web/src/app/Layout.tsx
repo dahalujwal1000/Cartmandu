@@ -34,9 +34,10 @@ export function Layout() {
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 sm:gap-x-6 sm:px-6 sm:py-3.5">
             <Link
               to={working ? workHome(user.data?.role) : "/"}
-              className="rounded-md text-white focus-visible:outline-brass-300"
+              className="inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
             >
-              <Logo />
+              {/* Sellers and riders carry messages and alerts too: just the mark on phones. */}
+              <Logo compact={working && user.data?.role !== "admin"} />
             </Link>
             {!working && (
               <div className="order-last w-full sm:order-none sm:w-auto sm:flex-[1_1_360px]">

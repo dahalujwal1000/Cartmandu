@@ -37,6 +37,7 @@ export function AccountMenu() {
   const logout = useLogout();
 
   if (isPending) return null;
+  const hi = user ? t("auth.menu.hi", { name: user.full_name.split(" ")[0] }) : "";
 
   if (!user) {
     return (
@@ -77,10 +78,11 @@ export function AccountMenu() {
           {t(WORK_LINKS[user.role]!.label)}
         </NavLink>
       )}
-      {/* An icon on phones, the name on wider screens; the link is named by the user either way. */}
+      {/* An icon on phones, "Hi, Sita" on wider screens. Either way the link's name starts with
+          those words, so voice control can say what it sees, then says where the link goes. */}
       <NavLink
         to="/account"
-        aria-label={user.full_name}
+        aria-label={`${hi}, ${t("account.title")}`}
         className={({ isActive }) =>
           `inline-flex h-11 items-center justify-center rounded-full max-sm:w-11 hover:bg-brand-800 sm:rounded-lg sm:px-2.5 ${
             isActive ? "text-brass-200" : "text-white"
@@ -90,9 +92,7 @@ export function AccountMenu() {
         <span className="sm:hidden">
           <PersonIcon />
         </span>
-        <span className="hidden max-w-[10rem] truncate font-medium sm:inline">
-          {t("auth.menu.hi", { name: user.full_name.split(" ")[0] })}
-        </span>
+        <span className="hidden max-w-[10rem] truncate font-medium sm:inline">{hi}</span>
       </NavLink>
       <button
         type="button"

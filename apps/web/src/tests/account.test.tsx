@@ -139,6 +139,38 @@ describe("account settings", () => {
     expect(within(box).getByText("Add a contact number above to get texts.")).toBeVisible();
   });
 
+  it("shows the newest order still in progress on the My orders row", async () => {
+    const order = (number: string, status: string) => ({
+      id: `11111111-1111-4111-8111-11111111111${number.slice(-1)}`,
+      number,
+      checkout_id: "22222222-2222-4222-8222-222222222222",
+      placed_at: "2026-12-10T08:00:00Z",
+      status,
+      payment_method: "esewa",
+      seller_id: "33333333-3333-4333-8333-333333333333",
+      seller_name: "Kathmandu Gadget Hub",
+      item_count: 1,
+      total_paisa: 349_900,
+      first_item: null,
+    });
+    signedIn({
+      "GET /api/v1/orders": () =>
+        json({
+          items: [order("CM-001007-1", "COMPLETED"), order("CM-001006-2", "SHIPPED")],
+          next_cursor: null,
+        }),
+    });
+
+    renderApp("/account");
+    // The footer has a "My orders" link too: find the account page's row by its order.
+    const latest = await screen.findByText("In progress: CM-001006-2");
+    const row = latest.closest("a")!;
+    expect(row).toHaveAttribute("href", "/orders");
+    expect(row).toHaveAccessibleName(/^My orders/);
+    expect(within(row).getByText("On the way")).toBeVisible();
+    expect(screen.queryByText(/CM-001007-1/)).toBeNull();
+  });
+
   it("deletes the account only after DELETE is typed", async () => {
     const { requests } = signedIn({
       "POST /api/v1/auth/me/delete": () => new Response(null, { status: 204 }),

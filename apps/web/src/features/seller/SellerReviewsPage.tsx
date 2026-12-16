@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { EmptyState } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
 import { Stars } from "../reviews/ReviewsSection";
@@ -15,12 +16,10 @@ export function SellerReviewsPage() {
   const reviews = useSellerReviews();
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-          {t("seller.reviews.title")}
-        </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("seller.reviews.intro")}</p>
+        <h1 className="page-title">{t("seller.reviews.title")}</h1>
+        <p className="page-lead">{t("seller.reviews.intro")}</p>
       </div>
       {reviews.isPending ? (
         <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-stone-200">
@@ -31,7 +30,7 @@ export function SellerReviewsPage() {
           {t(cartErrorKey(reviews.error))}
         </p>
       ) : reviews.data.items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("seller.reviews.none")}</p>
+        <EmptyState title={t("seller.reviews.none")} />
       ) : (
         <ul className="space-y-3">
           {reviews.data.items.map((review) => (
