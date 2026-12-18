@@ -233,6 +233,39 @@ describe("placing an order", () => {
 });
 
 describe("orders", () => {
+  it("puts a waiting rider above newer cancelled and confirmed orders", async () => {
+    signedIn({
+      "GET /api/v1/orders": (request) => {
+        const params = new URL(request.url).searchParams;
+        const rows = [
+          { ...SUMMARY, id: "cancel", number: "CANCEL", status: "CANCELLED" },
+          SUMMARY,
+          { ...SUMMARY, id: "door", number: "DOOR", status: "DELIVERED_AWAITING_OTP" },
+        ];
+        return json({
+          items: rows.filter(
+            (r) =>
+              (!params.get("status") || r.status === params.get("status")) &&
+              r.number.toLowerCase().includes(params.get("q") ?? ""),
+          ),
+          next_cursor: null,
+        });
+      },
+    });
+    renderApp("/orders");
+    const rows = await screen.findAllByRole("heading", { level: 2, name: /Order / });
+    expect(rows[0]).toHaveTextContent("Order DOOR");
+    expect(rows[2]).toHaveTextContent("Order CANCEL");
+    const user = userEvent.setup();
+    const search = screen.getByRole("searchbox", { name: /Order number/ });
+    await user.type(search, "door");
+    await waitFor(() => expect(screen.queryByText("Order CANCEL")).toBeNull());
+    await user.selectOptions(screen.getByRole("combobox", { name: "Order status" }), "CANCELLED");
+    expect(await screen.findByText(/Matching orders shown · 0/)).toHaveTextContent("0");
+    await user.clear(search);
+    expect(await screen.findByText("Order CANCEL")).toBeVisible();
+    expect(screen.queryByText("Order DOOR")).toBeNull();
+  });
   it("shows an empty list with a way back to shopping", async () => {
     signedIn({ "GET /api/v1/orders": () => json({ items: [], next_cursor: null }) });
 
@@ -253,6 +286,21 @@ describe("orders", () => {
     expect(await screen.findByText("Confirmed · pay on delivery")).toBeInTheDocument();
   });
 
+  it("explains expired codes and deducts COD deposits at the door", async () => {
+    signedIn({
+      "GET /api/v1/orders/ord1": () =>
+        json({
+          ...DETAIL,
+          status: "DELIVERED_AWAITING_OTP",
+          total_paisa: 210000,
+          deposit_paisa: 21000,
+          delivery_code_expires_at: "2001-01-01T00:00:00Z",
+        }),
+    });
+    renderApp("/orders/ord1");
+    expect(await screen.findByText(/This code has expired/)).toBeVisible();
+    expect(screen.getByText("Pay Rs. 1,890 in cash")).toBeVisible();
+  });
   it("shows an order's progress, items and history", async () => {
     signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
 

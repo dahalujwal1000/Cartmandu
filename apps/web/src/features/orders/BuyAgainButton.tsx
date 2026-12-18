@@ -48,7 +48,11 @@ export function BuyAgainButton({
         type="button"
         onClick={() => buyAgain.mutate()}
         disabled={buyAgain.isPending}
-        className="btn-secondary"
+        className={
+          order.status === "CANCELLED"
+            ? "btn-ghost text-sm text-stone-600 underline"
+            : "btn-secondary"
+        }
       >
         {t("orders.buyAgain.button")}
       </button>

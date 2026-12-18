@@ -116,7 +116,7 @@ describe("sign in page", () => {
     // Home page, not the other site. React Router 7 navigates in a transition, so wait for it.
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(router.state.location.search).toBe("");
-    expect(await screen.findByRole("link", { name: "Hi, Sita, My account" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Hi, Sita, My account" })).toBeVisible();
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: "Sign in to Cartmandu" })).toBeNull(),
     );
@@ -269,17 +269,39 @@ describe("session", () => {
     });
     const user = userEvent.setup();
 
-    renderApp("/");
+    const { queryClient } = renderApp("/");
+    queryClient.setQueryData(["chat", "thread", "test"], {});
+    queryClient.setQueryData(["reviews", "test", "mine"], {});
     expect(await screen.findByRole("heading", { name: "Picked for you" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Product 1" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Hi, Sita/ }));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Popular right now" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Product 10" })).toBeInTheDocument();
+    expect(queryClient.getQueryData(["chat", "thread", "test"])).toBeUndefined();
+    expect(queryClient.getQueryData(["reviews", "test", "mine"])).toBeUndefined();
     expect(screen.queryByRole("link", { name: "Product 1" })).toBeNull();
     expect(window.localStorage.getItem("cartmandu.recentlyViewed")).toBeNull();
   });
 
+  it("opens buyer shortcuts and restores focus on Escape", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi({ "GET /api/v1/auth/me": () => json(BUYER) });
+    const user = userEvent.setup();
+    renderApp("/");
+    const button = await screen.findByRole("button", { name: /Hi, Sita/ });
+    await user.click(button);
+    for (const route of ["/account", "/orders", "/wishlist", "/messages"]) {
+      expect(accountNav().querySelector(`a[href="${route}"]`)).toBeVisible();
+    }
+    await user.keyboard("{Escape}");
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    await user.click(document.body);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
   it("sends the CSRF cookie as a header on sign out", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     const { requests } = mockApi({
@@ -289,6 +311,7 @@ describe("session", () => {
     const user = userEvent.setup();
 
     renderApp("/");
+    await user.click(await screen.findByRole("button", { name: /Hi, Sita/ }));
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
 
     await waitFor(() =>

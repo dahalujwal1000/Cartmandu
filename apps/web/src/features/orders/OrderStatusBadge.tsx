@@ -19,6 +19,8 @@ const TONE: Record<OrderStatus, string> = {
   CANCELLED: "bg-stone-100 text-stone-700",
 };
 
+export const ORDER_STATUSES = Object.keys(TONE) as OrderStatus[];
+
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { t } = useTranslation();
   return (

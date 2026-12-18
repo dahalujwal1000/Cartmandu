@@ -21,13 +21,11 @@ describe("home page", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: "Cartmandu" }),
     ).toHaveAttribute("href", "/");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Sellers get paid only when it reaches you.",
+      "Shop with confidence. Pay securely.",
     );
     // One search, in the sticky header, on every page including home.
     expect(within(screen.getByRole("banner")).getAllByRole("search")).toHaveLength(1);
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("API online (v0.1.0)"),
-    );
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Online"));
   });
 
   it("shows an error status when the API is unreachable", async () => {
@@ -35,7 +33,9 @@ describe("home page", () => {
 
     renderApp("/");
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("API unreachable"));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Service unavailable"),
+    );
   });
 
   it("switches the interface to Nepali", async () => {
@@ -50,7 +50,7 @@ describe("home page", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: "कार्टमाण्डु" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "सामान तपाईंकहाँ पुगेपछि मात्र विक्रेताले पैसा पाउँछन्।",
+      "ढुक्कसँग किनमेल गर्नुहोस्। सुरक्षित भुक्तानी।",
     );
     expect(document.documentElement.lang).toBe("ne");
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("lang", "en");
@@ -65,6 +65,48 @@ describe("home hero", () => {
     children: [],
   });
 
+  it("shows three linked catalogue photos on desktop and omits the showcase on phones", async () => {
+    let desktop = true;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: desktop && query === "(width >= 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const slugs = [
+        "amazon-basics-volume-limited-wired-over-ear-headphones-for-kids-with-two-ports-for-sharing",
+        "solimo-25-ltrs-green-casual-backpack",
+        "symbol-mens-red-sneakers",
+      ];
+      mockApi(
+        Object.fromEntries(
+          slugs.map((slug, i) => [
+            "GET /api/v1/products/" + slug,
+            () =>
+              json({
+                slug,
+                name_en: i === 1 ? "Solimo 25 L backpack" : slug,
+                images: [{ source: "abo", thumb: slug + ".webp" }],
+                variants: [{ offers: [{ stock: 1 }] }],
+              }),
+          ]),
+        ),
+      );
+      const view = renderApp("/");
+      const image = await screen.findByRole("img", { name: "Solimo 25 L backpack" });
+      expect(image.closest("a")).toHaveAttribute(
+        "href",
+        "/products/solimo-25-ltrs-green-casual-backpack",
+      );
+      await waitFor(() => expect(document.querySelectorAll(".showcase a")).toHaveLength(3));
+      view.unmount();
+      desktop = false;
+      renderApp("/");
+      expect(document.querySelector(".showcase")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("links each category tile to a real list and skips categories that do not exist", async () => {
     mockApi({
       "GET /api/v1/categories": () =>
@@ -83,22 +125,27 @@ describe("home hero", () => {
     );
   });
 
-  it("shows the example order: money held, then the code read digit by digit", () => {
+  it("explains protection on demand from the hero and footer without a sample order", async () => {
     mockApi();
+    const user = userEvent.setup();
     renderApp("/");
-    const demo = screen.getByRole("region", { name: "Example order: how your money is held" });
-    expect(within(demo).getByText(/held safely/)).toBeVisible();
-    expect(
-      within(demo).getByRole("img", { name: "Example delivery code: 4 8 2 0 1 7" }),
-    ).toBeVisible();
+    expect(screen.queryByText("Not a real order")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("link", { name: "Start shopping" })).toHaveAttribute(
       "href",
       "/products",
     );
-    expect(screen.getByRole("link", { name: "How it works" })).toHaveAttribute(
-      "href",
-      "#how-it-works",
-    );
+    const trigger = screen.getByRole("button", { name: "How it works" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "How Cartmandu protects your purchase" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(dialog).getByText(/Only share your delivery code/)).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "How Cartmandu works" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   describe("hero order card", () => {
@@ -144,50 +191,28 @@ describe("home hero", () => {
       document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     });
 
-    it("follows the shopper's own order instead of the example, without any code", async () => {
-      signedIn([order("COMPLETED"), order("SHIPPED")]);
-      renderApp("/");
-      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
-      expect(within(card).getByText("Wireless Earbuds")).toBeVisible();
-      expect(within(card).getByText(/Rs\. 3,499 held by Cartmandu/)).toBeVisible();
-      expect(within(card).getByText(/we send a 6-digit code to your phone/)).toBeVisible();
-      expect(within(card).getByRole("link", { name: "Track order" })).toHaveAttribute(
-        "href",
-        "/orders/11111111-1111-4111-8111-111111111111",
-      );
-      expect(screen.queryByRole("img", { name: /Example delivery code/ })).toBeNull();
-      expect(screen.queryByText("Not a real order")).toBeNull();
-    });
+    it.each(["SHIPPED", "PAYMENT_PENDING", "DELIVERED_AWAITING_OTP"])(
+      "keeps shopping visible for %s and links to tracking without requesting cash",
+      async (status) => {
+        signedIn([{ ...order(status, "cod"), deposit_paisa: 20000 }]);
+        renderApp("/");
+        const tracking = await screen.findByRole("link", { name: "Track order" });
+        expect(tracking).toHaveAttribute("href", "/orders/11111111-1111-4111-8111-111111111111");
+        expect(screen.getByRole("link", { name: "Start shopping" })).toBeVisible();
+        expect(screen.queryByText(/3,499/)).toBeNull();
+        expect(screen.queryByRole("region", { name: /Your order CM/ })).toBeNull();
+      },
+    );
 
-    it("tells a cash buyer the rider is at the door and what to pay", async () => {
-      signedIn([order("DELIVERED_AWAITING_OTP", "cod")]);
-      renderApp("/");
-      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
-      expect(within(card).getByText("Your rider is at the door")).toBeVisible();
-      expect(
-        within(card).getByText(/code we sent to your phone.*Pay Rs\. 3,499 in cash/),
-      ).toBeVisible();
-    });
-
-    it("says plainly when the order is not paid yet", async () => {
-      signedIn([order("PAYMENT_PENDING")]);
-      renderApp("/");
-      const card = await screen.findByRole("region", { name: "Your order CM-001006-1" });
-      expect(within(card).getByText("Waiting for your payment of Rs. 3,499")).toBeVisible();
-      expect(within(card).getByText("Not paid yet · nothing is held")).toBeVisible();
-      expect(within(card).queryByText(/held by Cartmandu/)).toBeNull();
-    });
-
-    it("keeps the labelled example when no order is on its way", async () => {
+    it("omits the order card when no order is on its way", async () => {
       const { requests } = signedIn([order("COMPLETED")]);
       renderApp("/");
       await waitFor(() =>
         expect(requests.some((r) => new URL(r.url).pathname === "/api/v1/orders")).toBe(true),
       );
-      expect(
-        await screen.findByRole("region", { name: "Example order: how your money is held" }),
-      ).toBeVisible();
-      expect(screen.getByText("Not a real order")).toBeVisible();
+      expect(screen.queryByRole("region", { name: /Your order CM/ })).toBeNull();
+      expect(screen.queryByText("Not a real order")).toBeNull();
+      expect(screen.getByRole("button", { name: "How it works" })).toBeVisible();
     });
   });
 
@@ -286,6 +311,41 @@ describe("footer", () => {
     document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });
 
+  it("lets phone users expand and collapse footer links", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      mockApi();
+      renderApp("/products");
+      const user = userEvent.setup();
+      const footer = within(footerNav());
+      const button = footer.getByRole("button", { name: "Help and policies" });
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      await user.click(button);
+      expect(footer.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/terms");
+      await user.click(button);
+      expect(footer.queryByRole("link", { name: "Terms of use" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("shows version diagnostics only for administrators", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    try {
+      mockApi({ "GET /api/v1/auth/me": () => json({ ...BUYER, role: "admin" }) });
+      renderApp("/products");
+      await waitFor(() =>
+        expect(within(screen.getByRole("contentinfo")).getByRole("status")).toHaveTextContent(
+          "API online (v0.1.0)",
+        ),
+      );
+    } finally {
+      document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    }
+  });
   it("gives riders and sellers one line: the demo note and the API status", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     mockApi({ "GET /api/v1/auth/me": () => json({ ...BUYER, role: "rider" }) });
@@ -302,6 +362,7 @@ describe("footer", () => {
     // No second logo and no shopper's promise ("after you confirm delivery") for a rider.
     expect(within(footer).queryByRole("link")).not.toBeInTheDocument();
     expect(footer).not.toHaveTextContent("confirm delivery");
+    expect(footer).not.toHaveTextContent("v0.1.0");
     expect(within(footer).getByRole("status")).toBeInTheDocument();
     document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });

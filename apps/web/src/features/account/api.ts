@@ -19,7 +19,11 @@ export function useUpdateProfile() {
           },
         }),
       ),
-    onSuccess: (user) => queryClient.setQueryData(currentUserKey, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(currentUserKey, user);
+      // The settings response includes has_phone, which controls the SMS checkbox.
+      return queryClient.invalidateQueries({ queryKey: notificationsKey });
+    },
   });
 }
 

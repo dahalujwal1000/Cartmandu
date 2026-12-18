@@ -123,10 +123,14 @@ describe("admin users", () => {
       "GET /api/v1/admin/users": () => json({ items: [buyer], total: 1, next_offset: null }),
       "POST /api/v1/admin/users/u2/deactivate": () => json({ ...buyer, is_active: false }),
     });
-    vi.spyOn(window, "prompt").mockReturnValue("Abusive messages");
+
     const user = userEvent.setup();
     renderApp("/admin/users");
     expect(await screen.findByText("Maya Gurung")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Maya Gurung/ }));
+    await user.click(screen.getByRole("button", { name: "Deactivate" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter at least three characters.");
+    await user.type(screen.getByRole("textbox", { name: /Why deactivate/ }), "Abusive messages");
     await user.click(screen.getByRole("button", { name: "Deactivate" }));
     await waitFor(() =>
       expect(requests.some((r) => r.url.endsWith("/api/v1/admin/users/u2/deactivate"))).toBe(true),

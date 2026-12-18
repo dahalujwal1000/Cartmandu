@@ -21,14 +21,21 @@ export const ACTIVE_STATUSES: OrderStatus[] = [
   "DELIVERED_AWAITING_OTP",
 ];
 
-export function useOrders(enabled = true) {
+/** Keep the server order within each group, prioritising a rider at the door. */
+export function orderPriority(status: OrderStatus) {
+  return status === "DELIVERED_AWAITING_OTP" ? 0 : ACTIVE_STATUSES.includes(status) ? 1 : 2;
+}
+
+export function useOrders(enabled = true, q = "", status?: OrderStatus) {
   return useInfiniteQuery({
     enabled,
-    queryKey: [...ordersKey, "list"],
+    queryKey: [...ordersKey, "list", q, status],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       withSession(() =>
-        api.GET("/api/v1/orders", { params: { query: pageParam ? { cursor: pageParam } : {} } }),
+        api.GET("/api/v1/orders", {
+          params: { query: { cursor: pageParam, active_first: true, q: q || undefined, status } },
+        }),
       ),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
@@ -41,6 +48,8 @@ export function useOrder(orderId: string) {
       withSession(() =>
         api.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: orderId } } }),
       ),
+    refetchInterval: (query) =>
+      query.state.data?.status === "DELIVERED_AWAITING_OTP" ? 15000 : false,
     retry: false,
   });
 }

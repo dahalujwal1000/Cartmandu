@@ -46,7 +46,10 @@ export function Logo({
   const { t } = useTranslation();
   return (
     <span className="inline-flex items-center gap-2">
-      <LogoMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" onPaper={onPaper} />
+      <LogoMark
+        className={compact ? "size-10 shrink-0 sm:size-8" : "size-7 shrink-0 sm:size-8"}
+        onPaper={onPaper}
+      />
       <span
         className={`font-display text-[1.2rem] leading-none font-semibold tracking-[-0.01em] sm:text-[1.35rem] ${compact ? "max-sm:sr-only" : ""}`}
       >

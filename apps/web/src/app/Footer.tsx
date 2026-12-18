@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+import { BuyerProtection } from "../components/BuyerProtection";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { Icon } from "../components/icons";
+import { useState, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { SignInLink } from "../features/auth/login/LoginDialog";
@@ -18,44 +21,42 @@ const FOOTER_CATEGORIES = [
   "health-beauty",
 ];
 
-/**
- * The page's end, on lokta shade. Shoppers get the brand, its promise and the ways back in
- * (categories, cart, orders, account, selling); every link goes to a page that exists in this
- * build. Riders and sellers, who work here rather than shop, get one quiet line instead. Photo
- * credits sit under each product photo (ImageCredit), not here.
- */
+/** Staff pages do not need to fetch the shopping catalogue. */
 export function Footer({ working }: { working: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const user = useCurrentUser();
-  const categories = useCategories();
-  const signedIn = Boolean(user.data);
-  const offered = FOOTER_CATEGORIES.flatMap((slug) => {
-    const cat = categories.data?.find((c) => c.slug === slug);
-    return cat ? [cat] : [];
-  });
-
   if (working) {
-    // The header already carries the brand, and the shopper's promise ("after you confirm
-    // delivery") is not addressed to a rider or seller: only what this demo is, and the API.
     return (
       <footer className="border-t border-stone-200 bg-cream-200 text-stone-600 print:hidden">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-3 px-4 py-5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-6">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-6">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
-            <ApiStatus />
+            <ApiStatus diagnostics={user.data?.role === "admin"} />
           </div>
         </div>
       </footer>
     );
   }
 
+  return <ShopFooter signedIn={Boolean(user.data)} />;
+}
+
+function ShopFooter({ signedIn }: { signedIn: boolean }) {
+  const { t, i18n } = useTranslation();
+  const categories = useCategories();
+
+  const offered = FOOTER_CATEGORIES.flatMap((slug) => {
+    const cat = categories.data?.find((c) => c.slug === slug);
+    return cat ? [cat] : [];
+  });
+
   return (
     <footer className="border-t border-stone-200 bg-cream-200 text-stone-700 print:hidden">
-      <div className="mx-auto max-w-[1180px] px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-[1180px] px-4 py-5 sm:px-6 sm:py-9">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are
             only as wide as their links (beside the brand from 768px), so none is mostly empty. */}
-        <div className="grid gap-y-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-12 lg:grid-cols-4 lg:gap-x-6">
+        <div className="grid gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-12 lg:grid-cols-4 lg:gap-x-6">
           <div className="max-w-[26rem] lg:col-span-2">
             <Link to="/" className="inline-flex rounded-md text-brand-900">
               <Logo onPaper />
@@ -66,14 +67,14 @@ export function Footer({ working }: { working: boolean }) {
             <p className="mt-4 text-sm leading-relaxed text-pretty text-stone-600">
               {t("app.demoNote")}
             </p>
-            <div className="mt-5 text-xs text-stone-600">
+            <div className="mt-3 text-xs text-stone-600">
               <ApiStatus />
             </div>
           </div>
 
           <nav
             aria-label={t("footer.label")}
-            className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[auto_auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-3 lg:gap-x-6"
+            className="divide-y divide-stone-200 sm:grid sm:gap-y-4 sm:divide-y-0 sm:grid-cols-[auto_auto_auto] sm:justify-start sm:gap-x-16 md:pt-1 lg:col-span-2 lg:grid-cols-3 lg:gap-x-6"
           >
             <LinkColumn title={t("footer.shop")}>
               <FooterLink to="/products">{t("catalog.allProducts")}</FooterLink>
@@ -100,6 +101,9 @@ export function Footer({ working }: { working: boolean }) {
               )}
             </LinkColumn>
             <LinkColumn title={t("footer.helpLinks")}>
+              <li>
+                <BuyerProtection className={FOOTER_LINK}>{t("protection.footer")}</BuyerProtection>
+              </li>
               <FooterLink to="/help">{t("site.help.title")}</FooterLink>
               <FooterLink to="/returns-policy">{t("site.returns.title")}</FooterLink>
               <FooterLink to="/terms">{t("site.terms.title")}</FooterLink>
@@ -115,6 +119,29 @@ export function Footer({ working }: { working: boolean }) {
 }
 
 function LinkColumn({ title, children }: { title: string; children: ReactNode }) {
+  const small = useMediaQuery("(width < 40rem)", false);
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (small)
+    return (
+      <div>
+        <h2>
+          <button
+            type="button"
+            className="flex min-h-12 w-full items-center justify-between text-left font-sans text-base font-semibold text-stone-900"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
+            {title}
+            <Icon name="chevron" className={open ? "size-4 -rotate-90" : "size-4 rotate-90"} />
+          </button>
+        </h2>
+        <ul id={id} hidden={!open} className="pb-2">
+          {children}
+        </ul>
+      </div>
+    );
   return (
     <div>
       {/* A list heading: Hind, like everything people scan (The Two Voices Rule). */}

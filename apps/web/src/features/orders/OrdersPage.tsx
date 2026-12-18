@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -8,16 +9,28 @@ import { formatNpr } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
-import { useOrders } from "./api";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { orderPriority, useOrders } from "./api";
+import { ORDER_STATUSES, OrderStatusBadge } from "./OrderStatusBadge";
 
 export function OrdersPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const user = useCurrentUser();
-  const orders = useOrders();
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const orders = useOrders(
+    true,
+    term,
+    ORDER_STATUSES.find((s) => s === status),
+  );
   const placed = params.get("placed");
   const items = orders.data?.pages.flatMap((page) => page.items) ?? [];
+  items.sort((a, b) => orderPriority(a.status) - orderPriority(b.status));
   const isGuest = !user.isPending && !user.data;
 
   return (
@@ -51,6 +64,32 @@ export function OrdersPage() {
         {isGuest && <p className="mt-1 text-sm text-stone-600">{t("orders.guestNote")}</p>}
       </div>
 
+      {(items.length > 1 || search || term || status || orders.hasNextPage) && (
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="search"
+            className="field min-w-0 flex-[1_1_16rem]"
+            aria-label={t("shopUI.orders")}
+            placeholder={t("shopUI.orders")}
+            maxLength={160}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            className="field w-auto max-w-full"
+            aria-label={t("shopUI.state")}
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="">{t("shopUI.all")}</option>
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`orders.status.${s}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {orders.isPending ? (
         <div aria-busy="true" className="space-y-3">
           <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
@@ -61,7 +100,7 @@ export function OrdersPage() {
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(orders.error))}
         </p>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !term && !status ? (
         <div className="surface space-y-4 px-6 py-10 text-center">
           <p className="text-stone-600">{t("orders.empty")}</p>
           <Link to="/products" className="btn-primary">
@@ -69,11 +108,18 @@ export function OrdersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {items.map((order) => (
-            <OrderRow key={order.id} order={order} />
-          ))}
-        </ul>
+        <>
+          {(term || status) && (
+            <p role="status" className="text-sm text-stone-600">
+              {t("shopUI.found", { count: items.length })}
+            </p>
+          )}
+          <ul className="space-y-3">
+            {items.map((order) => (
+              <OrderRow key={order.id} order={order} />
+            ))}
+          </ul>
+        </>
       )}
 
       {orders.hasNextPage && (
@@ -97,11 +143,11 @@ function OrderRow({ order }: { order: OrderSummary }) {
   const lang = i18n.language;
 
   return (
-    <li className="surface relative flex gap-4 p-4 transition-colors hover:border-stone-300 focus-within:ring-2 focus-within:ring-brand-600 sm:p-5">
+    <li className="surface relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] transition-colors hover:border-stone-300 focus-within:ring-2 focus-within:ring-brand-600 sm:p-5">
       <ProductImage
         image={order.first_item?.image ?? null}
         size="thumb"
-        className="h-16 w-16 shrink-0 rounded-lg"
+        className="size-14 rounded-lg sm:size-16"
       />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -117,7 +163,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
           </h2>
           <OrderStatusBadge status={order.status} />
         </div>
-        <p className="line-clamp-1 text-sm text-stone-700">
+        <p className="line-clamp-2 text-sm text-stone-700">
           {order.first_item?.name_en}
           {order.item_count > 1 && (
             <span className="text-stone-500">
@@ -126,16 +172,24 @@ function OrderRow({ order }: { order: OrderSummary }) {
             </span>
           )}
         </p>
-        <p className="text-xs text-stone-500">
+        <p className="text-[0.8125rem] text-stone-600">
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
         {/* Above the row link's overlay, so it gets its own click. */}
-        <div className="relative z-10">
-          <BuyAgainButton order={order} />
-        </div>
       </div>
-      <p className="money shrink-0 font-semibold">{formatNpr(order.total_paisa, lang)}</p>
+      <div className="col-span-full flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 sm:col-span-1 sm:flex-col sm:items-end sm:justify-start sm:border-0 sm:pt-0">
+        <p className="money font-semibold">{formatNpr(order.total_paisa, lang)}</p>
+        {orderPriority(order.status) < 2 ? (
+          <span className="btn-primary" aria-hidden="true">
+            {t("home.yours.track")}
+          </span>
+        ) : (
+          <div className="relative z-10">
+            <BuyAgainButton order={order} />
+          </div>
+        )}
+      </div>
     </li>
   );
 }

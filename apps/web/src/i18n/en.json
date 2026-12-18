@@ -2,7 +2,7 @@
   "app": {
     "name": "Cartmandu",
     "tagline": "Many sellers, one marketplace. The seller is paid only after you confirm delivery.",
-    "demoNote": "A final-year project demo. No real money moves, delivery codes go to a test log rather than a real phone, and every seller and product is sample data."
+    "demoNote": "Demo with sample data. No real money moves. Delivery codes go to a test log."
   },
   "language": {
     "label": "Language",
@@ -93,9 +93,10 @@
   },
   "status": {
     "label": "System status",
-    "checking": "Checking API…",
+    "online": "Online",
+    "checking": "Checking connection…",
     "ok": "API online (v{{version}})",
-    "down": "API unreachable"
+    "down": "Service unavailable"
   },
   "notFound": {
     "title": "Page not found",
@@ -103,7 +104,8 @@
   },
   "common": {
     "loading": "Loading…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "retry": "Retry"
   },
   "auth": {
     "menu": {
@@ -284,28 +286,26 @@
       "rejected": "Your seller verification was not approved. Contact support."
     },
     "myOrders": "My orders",
-    "myOrdersBody": "Track deliveries and cancel orders that have not shipped.",
-    "inProgress": "In progress: {{number}}",
     "save": "Save",
     "saved": "Saved.",
     "profile": {
       "title": "Profile",
       "phone": "Contact number",
       "phoneHint": "10 digits starting with 9. Sellers and riders see it only on your orders.",
-      "noEmail": "No email (you sign in with a phone code)"
+      "noEmail": "You sign in by phone"
     },
     "password": {
       "title": "Password",
-      "intro": "Changing your password signs you out on every other phone and computer.",
+      "intro": "Changing your password signs you out on other devices.",
       "current": "Current password",
       "new": "New password",
-      "hint": "At least 8 characters; avoid your name or email.",
-      "submit": "Change password",
+      "hint": "Use at least 8 characters. Avoid your name or email.",
+      "submit": "Update password",
       "done": "Password changed. Other devices are signed out."
     },
     "notifications": {
       "title": "Notifications",
-      "intro": "Everything shows in your Cartmandu notifications. Choose what is also sent to your email or phone.",
+      "intro": "Choose which updates to get by email or text. You’ll still see every update in the app.",
       "kinds": {
         "order_confirmed": "Order confirmed",
         "payment_received": "Payment received",
@@ -326,16 +326,26 @@
         "question_answered": "Someone answers my question",
         "new_question": "A shopper asks about my product"
       },
-      "sms": "Also text order updates to my phone",
-      "smsHint": "Placed, shipped, delivered and refunded. Delivery codes always come by text.",
-      "smsNoPhone": "Add a contact number above to get texts."
+      "sms": "Text me order updates",
+      "smsHint": "Get texts for orders, shipments, deliveries and refunds. Delivery codes always come by text.",
+      "smsNoPhone": "Add a contact number to get texts.",
+      "groups": {
+        "orders": "Orders and payments",
+        "returns": "Returns and disputes",
+        "shopping": "Products and questions"
+      },
+      "orderEmail": "Order updates by email",
+      "orderHint": "Order status, delivery and payments",
+      "price": "Wishlist price drops",
+      "priceHint": "When a saved item gets cheaper",
+      "manage": "Choose individual alerts"
     },
     "privacy": {
       "title": "Privacy",
-      "exportIntro": "Download what Cartmandu stores about you: profile, addresses, orders, reviews and notifications, as one file. Once an hour.",
+      "exportIntro": "You can download your profile, addresses, orders, reviews and notifications in one file once an hour.",
       "export": "Download my data",
       "deleteTitle": "Delete my account",
-      "deleteIntro": "Your name, email, phone, addresses and sign-in methods are erased and you are signed out everywhere. Orders and reviews stay for the sellers' records and the escrow ledger, shown as \"Deleted user\". This cannot be undone.",
+      "deleteIntro": "This permanently removes your name, email, phone number and sign-in details. You’ll be signed out everywhere. Orders and reviews stay on record under “Deleted user”.",
       "delete": "Delete my account…",
       "password": "Password",
       "passwordHint": "Leave empty if you sign in with Google or a phone code.",
@@ -359,7 +369,19 @@
       "verified": "Verified",
       "pending": "Waiting for verification",
       "rejected": "Not approved"
-    }
+    },
+    "shortcuts": "Shopping shortcuts",
+    "track": "Track order",
+    "details": "Personal details",
+    "detailsHint": "Your name and number appear on orders and delivery slips.",
+    "mobile": "Mobile number",
+    "saveChanges": "Save changes",
+    "latestOrder": "Latest order",
+    "activeOrder": "Order in progress",
+    "security": "Password & security",
+    "detailsShort": "Shown on orders and delivery slips.",
+    "inbox": "View notifications",
+    "codShort": "Confirmed · COD"
   },
   "catalog": {
     "allProducts": "All products",
@@ -544,12 +566,20 @@
     "default": "Default address",
     "makeDefault": "Make default",
     "edit": "Edit",
-    "delete": "Delete",
+    "delete": "Remove",
     "add": "Add address",
     "save": "Save address",
     "cancel": "Cancel",
     "bookTitle": "Saved addresses",
-    "none": "No saved addresses yet."
+    "none": "No saved addresses yet.",
+    "loadError": "Could not load your saved addresses.",
+    "retry": "Retry",
+    "confirmPrompt": "Delete this address for {{name}}?",
+    "confirmDelete": "Delete address",
+    "bookHint": "A nearby landmark helps riders find you.",
+    "shortAdd": "Add",
+    "addAnother": "Add another address",
+    "addHint": "Tole, ward and landmark"
   },
   "checkout": {
     "editCart": "Edit cart",
@@ -1876,6 +1906,32 @@
       "marketplace": "Marketplace",
       "operations": "Operations",
       "records": "Records"
+    },
+    "ui": {
+      "close": "Close",
+      "management": "Management",
+      "delivery": "Orders & delivery",
+      "moderation": "Moderation",
+      "marketing": "Marketing",
+      "insights": "Insights & system",
+      "activity": "Marketplace activity",
+      "period": "Reporting period",
+      "days": "Last {{n}} days",
+      "sales": "Delivered sales",
+      "placed": "Orders placed",
+      "verified": "Verified sellers",
+      "accounts": "Registered users",
+      "summary": "{{n}} placed · {{d}} delivered · {{amount}} gross sales",
+      "details": "View {{name}}",
+      "active": "Active",
+      "short": "Enter at least three characters.",
+      "updated": "Account updated for {{name}}.",
+      "status": "Status",
+      "joined": "Joined",
+      "shop": "Business",
+      "user": "Account",
+      "export": "Export CSV",
+      "loaded": "Showing {{n}} of {{total}}"
     }
   },
   "footer": {
@@ -2352,5 +2408,53 @@
     "sendReport": "Send report",
     "reported": "Reported. Cartmandu will look at it.",
     "message": "Message {{seller}}"
+  },
+  "protection": {
+    "label": "Buyer protection",
+    "footer": "How Cartmandu works",
+    "title": "How Cartmandu protects your purchase",
+    "order": "Place your order",
+    "orderNote": "Choose a payment method at checkout. Cartmandu holds any advance payment until you confirm delivery.",
+    "receive": "Receive your order",
+    "receiveNote": "Wait until you have your parcel. For cash on delivery, pay the amount due when you receive it.",
+    "confirm": "Confirm delivery",
+    "confirmNote": "Only share your delivery code (OTP) with the rider once you have your parcel. This confirms delivery and releases payment to the seller."
+  },
+  "shopUI": {
+    "recent": "Recently viewed",
+    "option": "Choose an option",
+    "requestNew": "Request a fresh code or contact support if no attempts remain.",
+    "help": "Search help",
+    "noHelp": "No matching topics.",
+    "delivered": "Including delivery to {{district}}",
+    "pending": "Estimated price. District delivery charge not confirmed.",
+    "photo": "Photo {{n}}",
+    "subtotal": "Item subtotal",
+    "explore": "Explore this category",
+    "deals": "How we check deals",
+    "rates": "How shop performance is measured",
+    "orders": "Order number, seller or product",
+    "state": "Order status",
+    "all": "All statuses",
+    "found": "Matching orders shown · {{count}}",
+    "month": "View last 30 days",
+    "listings": "Review listings",
+    "open": "Open delivery",
+    "expired": "Code expired",
+    "buyerExpired": "This code has expired. Ask the rider for a new one. Share it only after you receive the parcel.",
+    "shopping": "Shopping",
+    "home": "Home",
+    "browse": "Browse",
+    "estimated": "Estimated total",
+    "clearQueues": "Queues with no pending items ({{count}})",
+    "current": "Current total",
+    "sellerSales": "Sales · 30 days",
+    "sellerOrders": "Delivered · 30 days",
+    "balance": "Payout balance",
+    "checkViews": "Check product views and cart activity",
+    "sort": "Sort products by",
+    "reverse": "Reverse sort order",
+    "buyNow": "Buy now",
+    "shoe": "Formal shoe illustration"
   }
 }

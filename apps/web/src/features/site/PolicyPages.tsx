@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -61,28 +62,79 @@ function Para({ k, values = {} }: { k: string; values?: Record<string, unknown> 
 
 export function HelpPage() {
   const { t } = useTranslation();
+  const [query, setQuery] = useState("");
   return (
     <Page name="help">
-      {(p) => (
-        <>
-          <h2>{t("site.help.buyingTitle")}</h2>
-          <Para k="site.help.buying" />
-          <h2>{t("site.help.codTitle")}</h2>
-          <Para k="site.help.cod" />
-          <h2>{t("site.help.paymentTitle")}</h2>
-          <Para k="site.help.payment" values={{ minutes: p.payment_timeout_minutes }} />
-          <h2>{t("site.help.returnsTitle")}</h2>
-          <p>
-            {t("site.help.returns", { days: p.return_window_days })}{" "}
-            <Link to="/returns-policy" className="underline">
-              {t("site.returns.title")}
-            </Link>
-          </p>
-          <h2>{t("site.help.deliveryTitle")}</h2>
-          <Para k="site.help.delivery" />
-          <DeliveryTable p={p} />
-        </>
-      )}
+      {(p) => {
+        const topics = ["buying", "cod", "payment", "returns", "delivery"].map((key) => ({
+          key,
+          title: t("site.help." + key + "Title"),
+          answer: t("site.help." + key, {
+            minutes: p.payment_timeout_minutes,
+            days: p.return_window_days,
+          }),
+        }));
+        const term = query.trim().toLowerCase();
+        const matching = topics.filter(
+          (topic) =>
+            (topic.title + " " + topic.answer).toLowerCase().includes(term) ||
+            (topic.key === "delivery" &&
+              p.delivery_zones.some((zone) =>
+                t("site.zone." + zone.zone)
+                  .toLowerCase()
+                  .includes(term),
+              )),
+        );
+        return (
+          <>
+            <nav className="flex flex-wrap gap-2">
+              <Link className="btn-secondary" to="/orders">
+                {t("orders.title")}
+              </Link>
+              <a className="btn-secondary" href="#delivery-code" onClick={() => setQuery("")}>
+                {t("site.help.codTitle")}
+              </a>
+              <Link className="btn-secondary" to="/returns-policy">
+                {t("site.help.returnsTitle")}
+              </Link>
+            </nav>{" "}
+            <input
+              type="search"
+              value={query}
+              className="field w-full"
+              aria-label={t("shopUI.help")}
+              placeholder={t("shopUI.help")}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {!matching.length && (
+              <p role="status">
+                {t("shopUI.noHelp")}{" "}
+                <Link to="/contact" className="underline">
+                  {t("site.contact.title")}
+                </Link>
+              </p>
+            )}
+            {matching.map((topic) => (
+              <section
+                key={topic.key}
+                id={topic.key === "cod" ? "delivery-code" : undefined}
+                className="space-y-2 scroll-mt-36"
+              >
+                <h2>{topic.title}</h2>
+                <p>
+                  {topic.answer}{" "}
+                  {topic.key === "returns" && (
+                    <Link to="/returns-policy" className="underline">
+                      {t("site.returns.title")}
+                    </Link>
+                  )}
+                </p>
+                {topic.key === "delivery" && <DeliveryTable p={p} />}
+              </section>
+            ))}
+          </>
+        );
+      }}
     </Page>
   );
 }

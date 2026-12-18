@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -61,6 +61,22 @@ export function OrderPage() {
   return <OrderView order={order.data} />;
 }
 
+function DeliveryCodeNote({ expires }: { expires?: string | null }) {
+  const { t } = useTranslation();
+  const [now, setNow] = useState(Date.now);
+  const remaining = expires ? Date.parse(expires) - now : Infinity;
+  useEffect(() => {
+    if (!Number.isFinite(remaining) || remaining <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(remaining, 60000));
+    return () => clearTimeout(timer);
+  }, [remaining]);
+  return (
+    <p className="max-w-xl text-pretty text-brand-100">
+      {t(remaining <= 0 ? "shopUI.buyerExpired" : "orders.atDoorNote")}
+    </p>
+  );
+}
+
 function OrderView({ order }: { order: OrderDetail }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -119,7 +135,7 @@ function OrderView({ order }: { order: OrderDetail }) {
                 {t("orders.atDoorCash", { amount: formatNpr(cashDue, lang) })}
               </p>
             )}
-            <p className="max-w-xl text-pretty text-brand-100">{t("orders.atDoorNote")}</p>
+            <DeliveryCodeNote expires={order.delivery_code_expires_at} />
           </div>
         </section>
       )}

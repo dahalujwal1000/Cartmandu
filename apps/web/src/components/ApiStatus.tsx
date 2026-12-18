@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { useApiHealth } from "../hooks/useApiHealth";
 
-export function ApiStatus() {
+export function ApiStatus({ diagnostics = false }: { diagnostics?: boolean }) {
   const { t } = useTranslation();
   const { data, isPending, isError } = useApiHealth();
 
@@ -13,7 +13,7 @@ export function ApiStatus() {
     text = t("status.down");
   } else if (!isPending) {
     dot = "bg-juniper-600";
-    text = t("status.ok", { version: data.version });
+    text = diagnostics ? t("status.ok", { version: data.version }) : t("status.online");
   }
 
   return (

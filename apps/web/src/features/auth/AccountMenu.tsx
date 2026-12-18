@@ -1,40 +1,33 @@
+import { useEffect, useRef, useState, useId } from "react";
+import { Icon } from "../../components/icons";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { Avatar } from "../../components/Panel";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { SignInLink } from "./login/LoginDialog";
 
 import { useCurrentUser, useLogout } from "./api";
 
-function PersonIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="8" r="3.5" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </svg>
-  );
-}
-
-/** The one place each role works from, linked in the header (always, for riders and sellers). */
-export const WORK_LINKS: Partial<Record<string, { to: string; label: string }>> = {
-  buyer: { to: "/orders", label: "orders.nav" },
-  seller: { to: "/seller", label: "seller.nav" },
-  rider: { to: "/rider", label: "rider.nav" },
-  admin: { to: "/admin", label: "admin.nav" },
-};
-
 export function AccountMenu() {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location]);
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: user, isPending } = useCurrentUser();
   const logout = useLogout();
+  const mobile = useMediaQuery("(width < 64rem)", false);
 
   if (isPending) return null;
   const hi = user ? t("auth.menu.hi", { name: user.full_name.split(" ")[0] }) : "";
@@ -45,7 +38,7 @@ export function AccountMenu() {
         <SignInLink className="inline-flex min-h-11 items-center justify-center rounded-full font-medium text-white hover:bg-brand-800 max-sm:w-11 sm:rounded-lg sm:px-2.5">
           {/* Phones show the person icon to keep the header on one row; the name stays. */}
           <span className="sm:hidden">
-            <PersonIcon />
+            <Icon name="person" />
           </span>
           <span className="max-sm:sr-only">{t("auth.login.link")}</span>
         </SignInLink>
@@ -60,47 +53,91 @@ export function AccountMenu() {
     );
   }
 
+  const row =
+    "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[0.95rem] font-medium hover:bg-stone-100 focus-visible:bg-stone-100";
   return (
     <nav
       aria-label={t("auth.menu.label")}
-      className="flex items-center gap-1 text-[0.95rem] sm:gap-2"
-    >
-      {WORK_LINKS[user.role] && (
-        <NavLink
-          to={WORK_LINKS[user.role]!.to}
-          className={({ isActive }) =>
-            // Riders and sellers live on this link, so it stays visible on phones too.
-            `${user.role === "buyer" ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center rounded-md px-2 font-medium ${
-              isActive ? "text-brass-200" : "text-brand-100 hover:text-white"
-            }`
-          }
-        >
-          {t(WORK_LINKS[user.role]!.label)}
-        </NavLink>
-      )}
-      {/* An icon on phones, "Hi, Sita" on wider screens. Either way the link's name starts with
-          those words, so voice control can say what it sees, then says where the link goes. */}
-      <NavLink
-        to="/account"
-        aria-label={`${hi}, ${t("account.title")}`}
-        className={({ isActive }) =>
-          `inline-flex h-11 items-center justify-center rounded-full max-sm:w-11 hover:bg-brand-800 sm:rounded-lg sm:px-2.5 ${
-            isActive ? "text-brass-200" : "text-white"
-          }`
+      ref={root}
+      className="relative"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.preventDefault();
+          setOpen(false);
+          toggle.current?.focus();
         }
-      >
-        <span className="sm:hidden">
-          <PersonIcon />
-        </span>
-        <span className="hidden max-w-[10rem] truncate font-medium sm:inline">{hi}</span>
-      </NavLink>
+      }}
+    >
       <button
         type="button"
-        onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/") })}
-        className="hidden min-h-11 items-center px-1 text-brand-200 underline hover:text-white sm:inline-flex"
+        ref={toggle}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={`${
+          mobile
+            ? user.full_name
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((n) => n[0]?.toUpperCase())
+                .join("") + ", "
+            : ""
+        }${hi}, ${t("account.title")}`}
+        onClick={() => setOpen(!open)}
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full hover:bg-brand-800 aria-expanded:bg-brand-800 lg:pr-2 lg:pl-1 [&>span:first-child]:size-8"
       >
-        {t("auth.logout")}
+        <Avatar name={user.full_name} />
+        <span className="hidden max-w-28 truncate text-sm font-medium lg:block">{hi}</span>
+        <Icon
+          name="chevron"
+          className={`hidden size-4 lg:block ${open ? "-rotate-90" : "rotate-90"}`}
+        />
       </button>
+      {open && (
+        <div
+          id={id}
+          className="absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-6rem)] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg"
+        >
+          <p className="mx-2 mb-1 border-b border-stone-200 px-1 py-2 text-sm font-semibold wrap-anywhere">
+            {user.full_name}
+          </p>
+          <Link to="/account" className={row}>
+            <Icon name="person" />
+            {t("account.title")}
+          </Link>
+          {user.role === "buyer" && (
+            <>
+              <Link to="/orders" className={row}>
+                <Icon name="box" />
+                {t("orders.title")}
+              </Link>
+              <Link to="/wishlist" className={row}>
+                <Icon name="heart" />
+                {t("wishlist.title")}
+              </Link>
+              {!user.is_guest && (
+                <Link to="/messages" className={row}>
+                  <Icon name="chat" />
+                  {t("chat.title")}
+                </Link>
+              )}
+            </>
+          )}
+          <div className="mt-1 border-t border-stone-200 pt-1">
+            <button
+              type="button"
+              disabled={logout.isPending}
+              className={row + " text-red-700"}
+              onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/") })}
+            >
+              {t("auth.logout")}
+            </button>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

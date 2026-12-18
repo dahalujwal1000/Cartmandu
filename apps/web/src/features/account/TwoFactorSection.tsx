@@ -56,11 +56,7 @@ export function TwoFactorSection() {
   }
 
   return (
-    <section
-      id="two-step"
-      aria-labelledby="twofa-heading"
-      className="surface scroll-mt-24 space-y-4 p-5 sm:p-6"
-    >
+    <section id="two-step" aria-labelledby="twofa-heading" className="surface space-y-4 p-5 sm:p-6">
       <div className="space-y-1">
         <h2 id="twofa-heading" className="panel-title">
           {t("auth.twoFactor.title")}

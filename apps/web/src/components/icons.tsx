@@ -3,6 +3,19 @@
  * word (never the only label), so they are hidden from screen readers.
  */
 const PATHS = {
+  chart: "M4 3v18h17M9 16v-5m5 5V5m5 11V8",
+  undo: "M9 4 3 10l6 6M3 10h12a6 6 0 0 1 6 6v4",
+  layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
+  edit: "M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z",
+  menu: "M3 5h18M3 12h18M3 19h18",
+  heart:
+    "M20.8 5.8a5.4 5.4 0 0 0-7.6 0L12 7l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+  bell: "M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20a2.5 2.5 0 0 0 4 0",
+  globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20",
+  plus: "M12 5v14M5 12h14",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  home: "M3 10l9-7 9 7v11h-7v-7h-4v7H3z",
   chevron: "m9 6 6 6-6 6",
   box: "M21 8 12 3 3 8m18 0v8l-9 5m9-13-9 5m0 8-9-5V8m9 13v-8M3 8l9 5",
   store:

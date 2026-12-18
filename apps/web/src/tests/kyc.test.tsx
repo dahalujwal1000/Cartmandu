@@ -135,6 +135,7 @@ describe("admin verification screen", () => {
     });
     renderApp("/admin/sellers");
 
+    await userEvent.click(await screen.findByRole("button", { name: /^Pokhara Lokta Crafts/ }));
     const link = await screen.findByRole("link", {
       name: "Open the PAN/VAT certificate of Pokhara Lokta Crafts (PDF)",
     });
