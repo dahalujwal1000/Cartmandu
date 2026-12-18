@@ -78,6 +78,7 @@ class IssueRequest(BaseModel):
 
 
 class OrderDetail(OrderSummary):
+    delivery_code_expires_at: datetime | None = None
     items: list[OrderItemResponse]
     subtotal_paisa: int
     delivery_fee_paisa: int

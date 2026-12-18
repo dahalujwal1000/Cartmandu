@@ -10,6 +10,7 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
+from app.modules.escrow.service import OrderStatus
 from app.modules.orders import service
 from app.modules.orders.schemas import (
     BuyAgainResult,
@@ -30,10 +31,21 @@ LIMITED = [Depends(orders_limiter.dependency())]
 def list_orders(
     shopper: CurrentShopper,
     session: DbSession,
+    q: Annotated[str, Query(max_length=160)] = "",
+    status: OrderStatus | None = None,
+    active_first: bool = False,
     cursor: str | None = None,
     checkout_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> OrderList:
-    return service.list_orders(session, shopper, cursor=cursor, checkout_id=checkout_id)
+    return service.list_orders(
+        session,
+        shopper,
+        cursor=cursor,
+        checkout_id=checkout_id,
+        q=q.strip(),
+        status=status,
+        active_first=active_first,
+    )
 
 
 @router.get("/{order_id}", dependencies=LIMITED, summary="One order with its tracking timeline")

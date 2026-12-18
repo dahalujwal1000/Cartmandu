@@ -285,6 +285,13 @@ def arrived(
     return _view(session, task)
 
 
+def code_expiry(session: Session, order_id: uuid.UUID) -> datetime | None:
+    """Only expose the expiry to the buyer, never the code or its hash."""
+    tasks = repository.tasks_for_order(session, order_id)
+    otp = repository.get_otp(session, tasks[-1].id) if tasks else None
+    return otp.expires_at if otp else None
+
+
 def resend(
     session: Session,
     rider_id: uuid.UUID,

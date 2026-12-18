@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -43,6 +43,7 @@ __all__ = [
     "get_seller_summaries",
     "link_google",
     "mark_seller_verified",
+    "matching_seller_ids",
     "normalize_email",
     "set_password",
     "update_password_hash",
@@ -237,6 +238,13 @@ def set_password(user: User, password: str) -> None:
     """Replace the password and end every existing session (the token version changes)."""
     user.password_hash = hash_password(password)
     user.token_version += 1
+
+
+def matching_seller_ids(term: str) -> Select[uuid.UUID]:
+    """A subquery for filtering a caller's own records by shop name."""
+    return select(SellerProfile.user_id).where(
+        SellerProfile.business_name.icontains(term, autoescape=True)
+    )
 
 
 def get_seller_summaries(

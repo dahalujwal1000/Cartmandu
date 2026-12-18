@@ -559,6 +559,9 @@ def list_orders(
     buyer_id: uuid.UUID | None = None,
     guest_token_hash: str | None = None,
     checkout_id: uuid.UUID | None = None,
+    q: str = "",
+    status: OrderStatus | None = None,
+    active_first: bool = False,
     seller_id: uuid.UUID | None = None,
     limit: int = 20,
     offset: int = 0,
@@ -569,6 +572,9 @@ def list_orders(
         buyer_id=buyer_id,
         guest_token_hash=guest_token_hash,
         checkout_id=checkout_id,
+        q=q,
+        status=status,
+        active_first=active_first,
         limit=limit,
         offset=offset,
     )
@@ -694,6 +700,16 @@ def daily_units_by_offer(
 def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderStatus, int]:
     counts = repository.seller_status_counts(session, seller_id)
     return {status: counts.get(status, 0) for status in OrderStatus}
+
+
+def marketplace_activity(session: Session) -> list[tuple[date, int, int, int]]:
+    """Last 30 Kathmandu days including days without orders."""
+    zone = catalog_service.KATHMANDU
+    first = datetime.now(zone).date() - timedelta(days=29)
+    since = datetime.combine(first, datetime.min.time(), tzinfo=zone)
+    counts = repository.marketplace_activity(session, since, KATHMANDU_TZ)
+    days = (first + timedelta(days=i) for i in range(30))
+    return [(day, *counts.get(day, (0, 0, 0))) for day in days]
 
 
 def seller_sales(

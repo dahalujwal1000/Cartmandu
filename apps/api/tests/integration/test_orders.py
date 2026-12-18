@@ -234,6 +234,19 @@ class TestViewingAndCancelling:
         assert [e["status"] for e in detail["events"]] == ["PLACED", "COD_PENDING"]
         assert detail["can_cancel"] is True
 
+    def test_order_search_and_status(
+        self, client: TestClient, offers: dict[str, uuid.UUID]
+    ) -> None:
+        add(client, offers["O1"])
+        order = place(client).json()["orders"][0]
+        for q in ("kETTle", order["number"], order["seller_name"]):
+            rows = client.get(
+                f"{API}/orders", params={"q": q, "status": "COD_PENDING", "active_first": True}
+            ).json()["items"]
+            assert [r["id"] for r in rows] == [order["id"]]
+        for params in ({"q": "%"}, {"status": "COMPLETED"}):
+            assert client.get(f"{API}/orders", params=params).json()["items"] == []
+
     def test_other_people_cannot_see_my_order(
         self, client: TestClient, app: Any, db_session: Session, offers: dict[str, uuid.UUID]
     ) -> None:
@@ -243,6 +256,7 @@ class TestViewingAndCancelling:
         with TestClient(app) as stranger:
             assert stranger.get(f"{API}/orders/{order_id}").status_code == 404
             assert stranger.get(f"{API}/orders").json()["items"] == []
+            assert stranger.get(f"{API}/orders?q=Kettle&active_first=true").json()["items"] == []
             login(stranger, make_user(db_session))
             assert stranger.get(f"{API}/orders/{order_id}").status_code == 404
 

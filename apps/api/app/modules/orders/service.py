@@ -14,6 +14,7 @@ from app.modules.cart import service as cart_service
 from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot
+from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import (
     ActorRole,
@@ -77,6 +78,9 @@ def list_orders(
     *,
     cursor: str | None = None,
     checkout_id: uuid.UUID | None = None,
+    q: str = "",
+    status: OrderStatus | None = None,
+    active_first: bool = False,
 ) -> OrderList:
     offset = catalog_service.decode_cursor(cursor)
     rows = escrow_service.list_orders(
@@ -88,6 +92,9 @@ def list_orders(
             else None
         ),
         checkout_id=checkout_id,
+        q=q,
+        status=status,
+        active_first=active_first,
         limit=PAGE + 1,
         offset=offset,
     )
@@ -350,6 +357,9 @@ def detail(session: Session, order: Order) -> OrderDetail:
     base = summary(order, _seller_names(session, [order]))
     return OrderDetail(
         **base.model_dump(),
+        delivery_code_expires_at=delivery_service.code_expiry(session, order.id)
+        if order.status == OrderStatus.DELIVERED_AWAITING_OTP
+        else None,
         items=[item_response(i) for i in order.items],
         subtotal_paisa=order.subtotal_paisa,
         delivery_fee_paisa=order.delivery_fee_paisa,

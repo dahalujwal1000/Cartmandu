@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, Date, and_, case, cast, exists, func, or_, select
+from sqlalchemy import ColumnElement, Date, String, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.escrow.models import (
@@ -18,6 +18,7 @@ from app.modules.escrow.models import (
     OrderStatus,
     RiskLevel,
 )
+from app.modules.users.service import matching_seller_ids
 
 
 def lock_order(session: Session, order_id: uuid.UUID) -> Order | None:
@@ -77,6 +78,9 @@ def list_orders(
     buyer_id: uuid.UUID | None = None,
     guest_token_hash: str | None = None,
     checkout_id: uuid.UUID | None = None,
+    q: str = "",
+    status: OrderStatus | None = None,
+    active_first: bool = False,
     seller_id: uuid.UUID | None = None,
     limit: int,
     offset: int,
@@ -92,6 +96,43 @@ def list_orders(
         return []
     if checkout_id is not None:
         query = query.where(Order.checkout_id == checkout_id)
+    if status is not None:
+        query = query.where(Order.status == status)
+    if q:
+        digits = cast(Checkout.number, String)
+        number = func.concat(
+            "CM-", func.lpad(digits, func.greatest(6, func.length(digits)), "0"), "-", Order.seq
+        )
+        query = query.where(
+            or_(
+                number.icontains(q, autoescape=True),
+                Order.seller_id.in_(matching_seller_ids(q)),
+                Order.items.any(
+                    or_(
+                        OrderItem.name_en.icontains(q, autoescape=True),
+                        OrderItem.name_ne.icontains(q, autoescape=True),
+                    )
+                ),
+            )
+        )
+    if active_first:
+        query = query.order_by(
+            case(
+                (Order.status == OrderStatus.DELIVERED_AWAITING_OTP, 0),
+                (
+                    Order.status.in_(
+                        [
+                            OrderStatus.PAYMENT_PENDING,
+                            OrderStatus.PAID_HELD,
+                            OrderStatus.COD_PENDING,
+                            OrderStatus.SHIPPED,
+                        ]
+                    ),
+                    1,
+                ),
+                else_=2,
+            )
+        )
     return session.scalars(
         query.order_by(Checkout.number.desc(), Order.seq).limit(limit).offset(offset)
     ).all()
@@ -157,6 +198,33 @@ def seller_status_counts(session: Session, seller_id: uuid.UUID) -> dict[OrderSt
         .group_by(Order.status)
     ).all()
     return {status: int(n) for status, n in rows}
+
+
+def marketplace_activity(
+    session: Session, since: datetime, tz: str
+) -> dict[date, tuple[int, int, int]]:
+    """Orders by placement date, gross sales by confirmation date, across all shops."""
+    placed_day = cast(func.timezone(tz, Order.created_at), Date)
+    sale_day = cast(func.timezone(tz, Order.completed_at), Date)
+    placed = {
+        day: int(n)
+        for day, n in session.execute(
+            select(placed_day, func.count()).where(Order.created_at >= since).group_by(placed_day)
+        )
+    }
+    sales = {
+        day: (int(n), int(total))
+        for day, n, total in session.execute(
+            select(
+                sale_day, func.count(), func.sum(Order.subtotal_paisa + Order.delivery_fee_paisa)
+            )
+            .where(_counts_as_sale(), Order.completed_at >= since)
+            .group_by(sale_day)
+        )
+    }
+    return {
+        day: (placed.get(day, 0), *sales.get(day, (0, 0))) for day in placed.keys() | sales.keys()
+    }
 
 
 def seller_sales_by_day(

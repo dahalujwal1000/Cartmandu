@@ -218,6 +218,8 @@ class TestCashOnDelivery:
         assert r.json()["status"] == "arrived"
         assert r.json()["otp"]["attempts_left"] == 5 and r.json()["otp"]["reissues_left"] == 3
         assert status(w, order["id"]) == "DELIVERED_AWAITING_OTP"
+        detail = w["buyer"].get(f"{API}/orders/{order['id']}").json()
+        assert detail["delivery_code_expires_at"] == r.json()["otp"]["expires_at"]
         [code] = codes(outbox)
         assert outbox.sent[0][:2] == ("9800000033", order["number"])  # the address phone
 
