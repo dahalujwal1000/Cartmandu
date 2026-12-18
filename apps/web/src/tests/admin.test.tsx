@@ -111,6 +111,53 @@ const FLAGGED = {
 };
 
 describe("admin overview", () => {
+  it("shows grouped destinations on phones and restores focus on Escape", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      mockApi(signedIn());
+      const user = userEvent.setup();
+      renderApp("/admin");
+      const menu = within(await screen.findByRole("navigation", { name: "Admin panel" }));
+      const toggle = menu.getByRole("button", { name: /Admin panel.*Overview/ });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(menu.queryByRole("link")).toBeNull();
+      await user.click(toggle);
+      expect(menu.getByRole("link", { name: "Sellers 1 waiting" })).toBeVisible();
+      const cash = menu.getByRole("link", { name: "Rider cash" });
+      cash.focus();
+      await user.keyboard("{Escape}");
+      expect(toggle).toHaveFocus();
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("switches reporting periods without filtering account totals", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/activity": () =>
+        json({
+          users: 97,
+          verified_sellers: 4,
+          days: Array.from({ length: 30 }, (_, i) => ({
+            day: "2026-11-" + String(i + 1).padStart(2, "0"),
+            gross_paisa: i === 0 ? 220001 : 0,
+            placed: i === 29 ? 1 : 0,
+            delivered: i === 0 ? 1 : 0,
+          })),
+        }),
+    });
+    renderApp("/admin");
+    expect(await screen.findByText("Rs. 2,200.01")).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("Reporting period"), "7");
+    expect(screen.getByText("Rs. 0")).toBeVisible();
+    expect(screen.getByText("97")).toBeVisible();
+  });
   it("lists what waits, with counts on the tabs", async () => {
     mockApi(signedIn());
 
@@ -122,13 +169,19 @@ describe("admin overview", () => {
       "href",
       "/admin/disputes",
     );
+    const links = within(waiting).getAllByRole("link");
+    expect(links.slice(0, 3).map((link) => link.getAttribute("href"))).toEqual([
+      "/admin/disputes",
+      "/admin/reviews",
+      "/admin/sellers",
+    ]);
     const tabs = screen.getByRole("navigation", { name: "Admin panel" });
     expect(within(tabs).getByRole("link", { name: "Sellers 1 waiting" })).toBeVisible();
   });
 });
 
 describe("seller verification", () => {
-  it("verifies an applicant in one click", async () => {
+  it("reviews the applicant and certificate before confirming verification", async () => {
     const { requests } = mockApi({
       ...signedIn(),
       "GET /api/v1/admin/sellers": () => json(SELLERS),
@@ -138,10 +191,17 @@ describe("seller verification", () => {
     const user = userEvent.setup();
 
     renderApp("/admin/sellers");
+    await user.click(await screen.findByRole("button", { name: /^Pokhara Lokta Crafts/ }));
     expect(await screen.findByRole("heading", { name: "Pokhara Lokta Crafts" })).toBeVisible();
     expect(screen.getByText("600000901")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Verify Pokhara Lokta Crafts" }));
 
+    expect(screen.getByText("Verify Pokhara Lokta Crafts without a certificate?")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Confirm verification" }));
     expect(
       await screen.findByText("Pokhara Lokta Crafts is verified. They can list products now."),
     ).toHaveAttribute("role", "status");
@@ -159,6 +219,7 @@ describe("seller verification", () => {
     const user = userEvent.setup();
 
     renderApp("/admin/sellers");
+    await user.click(await screen.findByRole("button", { name: /^Pokhara Lokta Crafts/ }));
     await user.click(await screen.findByRole("button", { name: "Reject Pokhara Lokta Crafts" }));
     expect(screen.getByText(/Their 3 listings will be hidden from buyers/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Reject seller" }));

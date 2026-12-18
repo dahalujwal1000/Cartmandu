@@ -1357,7 +1357,7 @@
     "overview": {
       "title": "Admin",
       "needsYou": "Waiting for a decision",
-      "allClear": "Nothing is waiting. New disputes, failed deliveries, held reviews and seller applications appear here.",
+      "allClear": "No pending decisions in these five queues.",
       "disputes": "Orders in dispute",
       "flagged": "Orders to review",
       "sellers": "Sellers waiting for verification",
@@ -1365,7 +1365,8 @@
       "reviews": "Reviews held by the fake-review check",
       "returns": "Returns waiting",
       "recent": "Recent decisions",
-      "openAudit": "Open the audit log"
+      "openAudit": "Open the audit log",
+      "other": "Review separately"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1417,7 +1418,10 @@
       "kycOpen": "Open the PAN/VAT certificate of {{name}} ({{kind}})",
       "kycPhoto": "photo",
       "kycNone": "No certificate yet",
-      "statusLabel": "Show sellers"
+      "statusLabel": "Show sellers",
+      "review": "Verify {{name}}? A certificate is on file.",
+      "reviewMissing": "Verify {{name}} without a certificate?",
+      "confirmVerify": "Confirm verification"
     },
     "case": {
       "since": "{{status}} since {{at}}",
@@ -1544,7 +1548,8 @@
         "pickup_point_created": "Added pickup point {{label}}",
         "pickup_point_updated": "Changed pickup point {{label}}",
         "chat_message_kept": "Kept a reported chat message",
-        "chat_message_removed": "Removed a reported chat message"
+        "chat_message_removed": "Removed a reported chat message",
+        "sale_updated": "Updated sale {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason",
@@ -1711,7 +1716,7 @@
     },
     "ads": {
       "title": "Ads",
-      "intro": "Every campaign, with impressions, clicks and what the clicks would cost. Spend is counted, never charged: no money moves in this demo. Only the first click per visitor and day counts. Pausing is recorded in the audit log.",
+      "intro": "Spend is an estimate. No money is charged. Only the first click per visitor each day counts. Pauses appear in the audit log.",
       "empty": "No campaigns yet. Run make seed to add the demo ones.",
       "campaign": "Campaign",
       "slot": "Slot",
@@ -1772,8 +1777,9 @@
     },
     "riderCash": {
       "title": "Rider cash",
-      "intro": "Cash riders collected at the door on delivered orders, less what they handed to the hub. Record each handover here. The money is already in the ledger from delivery; this only tracks the notes and coins.",
+      "intro": "Cash collected on delivery, less handovers to the hub. Record only cash you’ve received.",
       "empty": "No riders yet.",
+      "settled": "No cash due",
       "tableLabel": "Cash each rider carries",
       "rider": "Rider",
       "inHand": "Cash in hand",
@@ -1790,7 +1796,10 @@
         "exceeds": "That is more than the cash this rider is carrying.",
         "notFound": "That rider no longer exists. Reload the page.",
         "reused": "This handover was already recorded with a different amount. Reload the page."
-      }
+      },
+      "amount": "Amount (Rs.)",
+      "review": "Record {{amount}} from {{name}}?",
+      "confirm": "Confirm handover"
     },
     "sales": {
       "title": "Festival sales",

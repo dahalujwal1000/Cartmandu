@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { EmptyState, PageHeader } from "../../components/Panel";
-import { formatNumber } from "../../lib/money";
+import { EmptyState } from "../../components/Panel";
+import { QueueList } from "../../components/QueueList";
+import { Activity } from "./Activity";
 import { useAdminOverview, useAuditLog } from "./api";
 import { AuditLine } from "./AuditLogPage";
 import { adminErrorKey } from "./errors";
@@ -11,7 +12,7 @@ const RECENT = 6;
 
 /** What waits for an admin, queue by queue, most urgent first; then the latest decisions. */
 export function AdminOverviewPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const overview = useAdminOverview();
   const rows = overview.data
     ? [
@@ -38,59 +39,59 @@ export function AdminOverviewPage() {
         },
       ]
     : [];
+  // Preserve priority within the active and empty queues.
+  rows.sort((a, b) => Number(b.count > 0) - Number(a.count > 0));
   const clear = rows.length > 0 && rows.every((row) => row.count === 0);
 
+  const urgent = rows.some((row) => row.count > 0);
+  const queue = overview.isPending ? (
+    <div aria-busy="true" className="h-32 animate-pulse rounded-xl bg-stone-200">
+      <p className="sr-only">{t("common.loading")}</p>
+    </div>
+  ) : overview.isError ? (
+    <p role="alert" className="text-red-700">
+      {t(adminErrorKey(overview.error))}
+    </p>
+  ) : (
+    <section aria-labelledby="waiting" className="surface overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-5">
+        <h2 id="waiting" className="panel-title">
+          {t("admin.overview.needsYou")}
+        </h2>
+        {clear && <p className="text-sm text-stone-600">{t("admin.overview.allClear")}</p>}
+      </div>
+      {urgent && <QueueList rows={rows.filter((row) => row.count > 0)} />}
+      {rows.some((row) => !row.count) && (
+        <details className="border-t border-stone-100">
+          <summary className="cursor-pointer px-5 py-3 text-sm text-stone-600">
+            {t("shopUI.clearQueues", { count: rows.filter((row) => !row.count).length })}
+          </summary>
+          <QueueList rows={rows.filter((row) => !row.count)} />
+        </details>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 border-t border-stone-200 px-4 py-2 text-sm sm:px-5">
+        <p className="text-stone-600">{t("admin.overview.other")}</p>
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+          to="/admin/chat-reports"
+        >
+          {t("admin.tabs.chat")}
+        </Link>
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+          to="/admin/ads"
+        >
+          {t("admin.tabs.ads")}
+        </Link>
+      </div>
+    </section>
+  );
   return (
     <div className="space-y-5">
-      <PageHeader title={t("admin.overview.title")} lead={t("admin.overview.note")} />
-      {overview.isPending ? (
-        <div aria-busy="true" className="h-32 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
-      ) : overview.isError ? (
-        <p role="alert" className="text-red-700">
-          {t(adminErrorKey(overview.error))}
-        </p>
-      ) : (
-        <section aria-labelledby="waiting" className="surface overflow-hidden">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-5">
-            <h2 id="waiting" className="panel-title">
-              {t("admin.overview.needsYou")}
-            </h2>
-            {clear && <p className="text-sm text-stone-600">{t("admin.overview.allClear")}</p>}
-          </div>
-          {/* Each queue is a door: the label first (it names the link), the count above it. */}
-          <ul className="mt-3 border-t border-stone-100 lg:grid lg:grid-cols-5">
-            {rows.map((row) => (
-              <li
-                key={row.to}
-                className="border-stone-100 max-lg:border-b max-lg:last:border-b-0 lg:border-l lg:first:border-l-0"
-              >
-                <Link
-                  to={row.to}
-                  className="group flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-stone-50 sm:px-5 lg:h-full lg:flex-col-reverse lg:items-start lg:justify-end lg:gap-1 lg:py-4"
-                >
-                  <span
-                    className={`text-[0.9375rem] leading-snug group-hover:text-stone-900 ${
-                      row.count > 0 ? "font-medium text-stone-900" : "text-stone-600"
-                    }`}
-                  >
-                    {t(row.label)}
-                  </span>
-                  <span
-                    className={`money text-xl leading-none font-semibold lg:text-[1.75rem] ${
-                      row.count > 0 ? "text-brand-700" : "text-stone-400"
-                    }`}
-                  >
-                    {formatNumber(row.count, i18n.language)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <RecentDecisions />
+      <Activity priority={queue} />
+      <div>
+        <RecentDecisions />
+      </div>
     </div>
   );
 }
@@ -102,8 +103,8 @@ function RecentDecisions() {
   const items = (log.data?.pages[0]?.items ?? []).slice(0, RECENT);
 
   return (
-    <section aria-labelledby="recent" className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
+    <section aria-labelledby="recent" className="surface overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-1">
         <h2 id="recent" className="panel-title">
           {t("admin.overview.recent")}
         </h2>
@@ -123,7 +124,7 @@ function RecentDecisions() {
       ) : items.length === 0 ? (
         <EmptyState title={t("admin.audit.empty")} />
       ) : (
-        <ul className="surface divide-y divide-stone-100 overflow-hidden">
+        <ul className="divide-y divide-stone-100 border-t border-stone-100">
           {items.map((entry) => (
             <AuditLine key={entry.id} entry={entry} compact />
           ))}

@@ -118,10 +118,10 @@ export function PickupPointsPage() {
       ) : points.data.length === 0 ? (
         <EmptyState title={t("admin.pickup.empty")} />
       ) : (
-        <div className="surface overflow-x-auto">
+        <div className="surface @container">
           <table
             aria-label={t("admin.pickup.tableLabel")}
-            className="w-full min-w-[720px] text-left text-sm"
+            className="panel-table w-full text-left text-sm"
           >
             <thead className="border-b border-stone-200 text-stone-600">
               <tr>
@@ -160,12 +160,18 @@ function Row({ point }: { point: PickupPoint }) {
   return (
     <tr className={point.is_active ? "" : "text-stone-500"}>
       <td className="p-3 font-medium">{point.name}</td>
-      <td className="p-3">{point.district}</td>
-      <td className="p-3">
-        {point.address}
-        <span className="block text-stone-600">{point.phone}</span>
+      <td data-label={t("admin.pickup.district")} className="p-3">
+        {point.district}
       </td>
-      <td className="p-3">{point.opening_hours}</td>
+      <td data-label={t("admin.pickup.address")} className="p-3">
+        <div>
+          {point.address}
+          <span className="block text-stone-600">{point.phone}</span>
+        </div>
+      </td>
+      <td data-label={t("admin.pickup.hours")} className="p-3">
+        {point.opening_hours}
+      </td>
       <td className="p-3">
         <span className="mr-3">
           {point.is_active ? t("admin.pickup.active") : t("admin.pickup.hidden")}
@@ -174,7 +180,7 @@ function Row({ point }: { point: PickupPoint }) {
           type="button"
           disabled={toggle.isPending}
           onClick={() => toggle.mutate()}
-          className="btn-secondary min-h-10 px-3"
+          className="btn-secondary min-h-11 px-3"
         >
           {point.is_active ? t("admin.pickup.hide") : t("admin.pickup.show")}
         </button>

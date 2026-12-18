@@ -9,7 +9,9 @@ import {
   StatusChip,
   type ChipTone,
 } from "../../components/Panel";
-import { formatDay } from "../../lib/dates";
+import { Drawer } from "../../components/Drawer";
+import { Records, RecordButton } from "./Records";
+import { formatDay, kathmanduIsoDay } from "../../lib/dates";
 import { useCurrentUser } from "../auth/api";
 import { cartErrorKey } from "../cart/errors";
 import { useAdminUsers, useSetUserActive } from "./api";
@@ -32,13 +34,17 @@ export function UsersPage() {
   const items = users.data?.pages.flatMap((p) => p.items) ?? [];
   const total = users.data?.pages[0]?.total ?? 0;
 
-  function toggle(id: string, active: boolean, name: string) {
-    const reason = window.prompt(
-      t(active ? "admin.users.reactivateReason" : "admin.users.deactivateReason", { name }),
-    );
-    if (reason && reason.trim().length >= 3) change.mutate({ id, active, reason: reason.trim() });
+  const [selected, setSelected] = useState<string>();
+  const [reason, setReason] = useState("");
+  const [notice, setNotice] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const account = items.find((u) => u.id === selected);
+  function close() {
+    setSelected(undefined);
+    setReason("");
+    setInvalid(false);
+    change.reset();
   }
-
   const changeError =
     change.error instanceof ApiError &&
     ["cannot_deactivate_self", "last_admin"].includes(change.error.problem.code)
@@ -49,7 +55,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("admin.users.title")} lead={t("admin.users.intro")} />
+      <PageHeader title={t("admin.users.title")} />
       <form
         role="search"
         onSubmit={(e) => {
@@ -58,7 +64,7 @@ export function UsersPage() {
         }}
         className="flex flex-wrap items-end gap-3"
       >
-        <label className="min-w-0 flex-1 space-y-1 text-sm font-medium text-stone-900 sm:max-w-sm">
+        <label className="min-w-0 flex-1 space-y-1 max-sm:basis-full text-sm font-medium text-stone-900 sm:max-w-sm">
           <span className="block">{t("admin.users.search")}</span>
           <input
             type="search"
@@ -85,9 +91,9 @@ export function UsersPage() {
           {t("admin.users.find")}
         </button>
       </form>
-      {changeError && (
-        <p role="alert" className="text-sm text-red-700">
-          {changeError}
+      {notice && (
+        <p role="status" className="text-juniper-800">
+          {notice}
         </p>
       )}
       {users.isPending ? (
@@ -98,57 +104,151 @@ export function UsersPage() {
         </p>
       ) : (
         <>
-          <p className="text-sm text-stone-600">{t("admin.users.count", { count: total })}</p>
-          <ul className="surface divide-y divide-stone-100 overflow-hidden">
+          <Records
+            file="accounts"
+            total={total}
+            columns={[
+              t("admin.ui.user"),
+              t("admin.users.role"),
+              t("admin.ui.status"),
+              t("admin.ui.joined"),
+            ]}
+            rows={items.map((u) => [
+              u.full_name,
+              u.role,
+              u.is_active ? "active" : "inactive",
+              kathmanduIsoDay(u.created_at),
+            ])}
+          >
             {items.map((u) => (
-              <li
-                key={u.id}
-                className={`flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3 sm:px-5 ${
-                  u.is_active ? "" : "bg-stone-50"
-                }`}
-              >
-                <Avatar name={u.full_name} />
-                <div className="min-w-0 flex-1 basis-64">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-semibold text-stone-900">{u.full_name}</span>
-                    {u.business_name && u.business_name !== u.full_name && (
-                      <span className="text-stone-600" lang="en">
-                        {u.business_name}
-                      </span>
-                    )}
-                    <StatusChip tone={ROLE_TONE[u.role] ?? "neutral"}>
-                      {t(`auth.roles.${u.role}`)}
+              <li key={u.id}>
+                <RecordButton
+                  name={u.full_name}
+                  subtitle={u.email ?? u.phone ?? ""}
+                  open={() => {
+                    setNotice("");
+                    setSelected(u.id);
+                  }}
+                >
+                  <span>{t(`auth.roles.${u.role}`)}</span>
+                  <span>
+                    <StatusChip tone={u.is_active ? "green" : "red"}>
+                      {t(u.is_active ? "admin.ui.active" : "admin.users.inactive")}
                     </StatusChip>
-                    {!u.is_active && (
-                      <StatusChip tone="red">{t("admin.users.inactive")}</StatusChip>
-                    )}
-                  </p>
-                  <p className="text-sm break-all text-stone-600">
-                    {u.email ?? u.phone} ·{" "}
-                    {t("admin.users.joined", {
-                      date: formatDay(u.created_at.slice(0, 10), i18n.language),
-                    })}
-                    {u.role === "admin" &&
-                      ` · ${u.two_factor ? t("admin.users.twoFactorOn") : t("admin.users.twoFactorOff")}`}
-                  </p>
-                </div>
-                {u.id !== me?.id && (
-                  <button
-                    type="button"
-                    disabled={change.isPending}
-                    onClick={() => toggle(u.id, !u.is_active, u.full_name)}
-                    className={`btn px-3 ${
-                      u.is_active
-                        ? "text-stone-600 hover:bg-red-50 hover:text-red-800"
-                        : "text-brand-700 hover:bg-brand-50"
-                    }`}
-                  >
-                    {u.is_active ? t("admin.users.deactivate") : t("admin.users.reactivate")}
-                  </button>
-                )}
+                  </span>
+                  <span className="text-stone-600 @max-[43rem]:hidden">
+                    {formatDay(kathmanduIsoDay(u.created_at), i18n.language)}
+                  </span>
+                </RecordButton>
               </li>
             ))}
-          </ul>
+          </Records>
+          {account && (
+            <Drawer title={account.full_name} busy={change.isPending} close={close}>
+              <div className="space-y-5 p-5">
+                <div className="flex items-center gap-3">
+                  <Avatar name={account.full_name} />
+                  <StatusChip tone={ROLE_TONE[account.role] ?? "neutral"}>
+                    {t(`auth.roles.${account.role}`)}
+                  </StatusChip>
+                  {!account.is_active && (
+                    <StatusChip tone="red">{t("admin.users.inactive")}</StatusChip>
+                  )}
+                </div>
+                <div className="space-y-2 wrap-anywhere">
+                  {account.business_name && <p>{account.business_name}</p>}
+                  <p>{account.email}</p>
+                  <p>{account.phone}</p>
+                  <p>
+                    {t("admin.users.joined", {
+                      date: formatDay(kathmanduIsoDay(account.created_at), i18n.language),
+                    })}
+                  </p>
+                  {account.role === "admin" && (
+                    <p>
+                      {t(
+                        account.two_factor ? "admin.users.twoFactorOn" : "admin.users.twoFactorOff",
+                      )}
+                    </p>
+                  )}
+                </div>
+                {account.id !== me?.id && (
+                  <form
+                    className="space-y-4 border-t border-stone-200 pt-5"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (change.isPending) return;
+                      if (reason.trim().length < 3) {
+                        setInvalid(true);
+                        return;
+                      }
+                      change.mutate(
+                        { id: account.id, active: !account.is_active, reason: reason.trim() },
+                        {
+                          onSuccess: () => {
+                            setNotice(t("admin.ui.updated", { name: account.full_name }));
+                            close();
+                          },
+                        },
+                      );
+                    }}
+                  >
+                    <label className="block space-y-2 font-medium">
+                      <span>
+                        {t(
+                          account.is_active
+                            ? "admin.users.deactivateReason"
+                            : "admin.users.reactivateReason",
+                          { name: account.full_name },
+                        )}
+                      </span>
+                      <textarea
+                        className="field font-normal"
+                        rows={4}
+                        maxLength={500}
+                        value={reason}
+                        aria-invalid={invalid}
+                        onChange={(e) => {
+                          setReason(e.target.value);
+                          setInvalid(false);
+                        }}
+                      />
+                    </label>
+                    {invalid && (
+                      <p role="alert" className="text-red-700">
+                        {t("admin.ui.short")}
+                      </p>
+                    )}
+                    {changeError && (
+                      <p role="alert" className="text-red-700">
+                        {changeError}
+                      </p>
+                    )}
+                    {account.is_active && (
+                      <p className="text-sm text-stone-600">{t("admin.users.intro")}</p>
+                    )}
+                    <div className="sticky bottom-0 flex flex-wrap gap-2 bg-white py-3">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={change.isPending}
+                        onClick={close}
+                      >
+                        {t("common.cancel")}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={change.isPending}
+                        className={account.is_active ? "btn-danger" : "btn-primary"}
+                      >
+                        {t(account.is_active ? "admin.users.deactivate" : "admin.users.reactivate")}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </Drawer>
+          )}
           {users.hasNextPage && (
             <button
               type="button"

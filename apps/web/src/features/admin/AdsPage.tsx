@@ -69,8 +69,8 @@ export function AdsPage() {
       ) : ads.data.length === 0 ? (
         <EmptyState title={t("admin.ads.empty")} />
       ) : (
-        <div className="surface overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+        <div className="surface @container">
+          <table className="panel-table w-full text-left text-sm">
             <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
               <tr>
                 <th className="px-4 py-2.5 font-semibold sm:px-5">{t("admin.ads.campaign")}</th>
@@ -100,23 +100,35 @@ export function AdsPage() {
                       {c.is_house ? t("ads.label.house") : t("admin.ads.paid")}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5">{t(`admin.ads.slots.${c.slot}`)}</td>
-                  <td className="money px-4 py-2.5 text-right">{n(c.impressions)}</td>
-                  <td className="money px-4 py-2.5 text-right">
-                    {n(c.clicks)}
-                    {c.clicks !== c.billable_clicks && (
-                      <span className="block text-xs text-stone-600">
-                        {t("admin.ads.billable", { count: c.billable_clicks })}
-                      </span>
-                    )}
+                  <td data-label={t("admin.ads.slot")} className="px-4 py-2.5">
+                    {t(`admin.ads.slots.${c.slot}`)}
                   </td>
-                  <td className="money px-4 py-2.5 text-right">
+                  <td
+                    data-label={t("admin.ads.impressions")}
+                    className="money px-4 py-2.5 text-right"
+                  >
+                    {n(c.impressions)}
+                  </td>
+                  <td data-label={t("admin.ads.clicks")} className="money px-4 py-2.5 text-right">
+                    <div>
+                      {n(c.clicks)}
+                      {c.clicks !== c.billable_clicks && (
+                        <span className="block text-xs text-stone-600">
+                          {t("admin.ads.billable", { count: c.billable_clicks })}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td data-label={t("admin.ads.bid")} className="money px-4 py-2.5 text-right">
                     {c.is_house ? "—" : formatNpr(c.bid_paisa, i18n.language)}
                   </td>
-                  <td className="money px-4 py-2.5 text-right">
+                  <td data-label={t("admin.ads.spend")} className="money px-4 py-2.5 text-right">
                     {c.is_house ? "—" : formatNpr(c.spend_paisa, i18n.language)}
                   </td>
-                  <td className="px-4 py-1 text-right sm:pr-4">
+                  <td
+                    data-label={t("admin.ads.on")}
+                    className="row-start-3 px-4 py-1 text-right sm:pr-4"
+                  >
                     <Switch
                       checked={c.active}
                       label={t("admin.ads.showCampaign", { name: c.headline || c.brand })}

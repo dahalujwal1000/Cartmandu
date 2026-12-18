@@ -52,10 +52,10 @@ export function CategoriesPage() {
       ) : (
         <>
           <AddForm tops={rows.data.filter((r) => r.parent_slug === null)} {...report} />
-          <div className="surface overflow-x-auto">
+          <div className="surface @container">
             <table
               aria-label={t("admin.categories.tableLabel")}
-              className="w-full min-w-[760px] text-left text-sm"
+              className="panel-table w-full text-left text-sm"
             >
               <thead className="border-b border-stone-200 bg-stone-50/60 text-stone-600">
                 <tr>
@@ -168,7 +168,7 @@ function Row({
       <td className="py-2 pr-3 pl-4">
         <form
           onSubmit={save}
-          className={`flex items-center gap-2 ${row.parent_slug ? "pl-6" : ""}`}
+          className={`flex items-center gap-2 @max-[52rem]:flex-wrap ${row.parent_slug ? "pl-6" : ""}`}
         >
           <input
             aria-label={t("admin.categories.nameEnOf", { name })}
@@ -203,7 +203,7 @@ function Row({
         })}
       </td>
       <td className="py-2 pr-4 pl-3">
-        <span className="flex items-center justify-end gap-0.5 whitespace-nowrap">
+        <span className="flex flex-wrap items-center justify-end gap-0.5">
           <button
             type="button"
             disabled={busy || index <= 0}

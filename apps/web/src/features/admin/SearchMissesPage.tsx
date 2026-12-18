@@ -57,10 +57,10 @@ export function SearchMissesPage() {
         ) : misses.data.length === 0 ? (
           <EmptyState title={t("admin.searches.empty")} />
         ) : (
-          <div className="surface overflow-x-auto">
+          <div className="surface @container">
             <table
               aria-label={t("admin.searches.tableLabel")}
-              className="w-full min-w-[640px] text-left text-sm"
+              className="panel-table w-full text-left text-sm"
             >
               <thead className="border-b border-stone-200 text-stone-600">
                 <tr>
@@ -74,8 +74,12 @@ export function SearchMissesPage() {
                 {misses.data.map((m) => (
                   <tr key={m.query}>
                     <td className="p-3 font-medium">{m.query}</td>
-                    <td className="money p-3 text-right">{formatNumber(m.count, lang)}</td>
-                    <td className="p-3 text-stone-600">{formatDateTime(m.last_seen, lang)}</td>
+                    <td data-label={t("admin.searches.count")} className="money p-3 text-right">
+                      {formatNumber(m.count, lang)}
+                    </td>
+                    <td data-label={t("admin.searches.lastSeen")} className="p-3 text-stone-600">
+                      {formatDateTime(m.last_seen, lang)}
+                    </td>
                     <td className="p-3">
                       <AddSynonym term={m.query} onAdded={refresh} />
                     </td>
