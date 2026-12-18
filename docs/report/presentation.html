@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartmandu · Project walkthrough</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-snap-type:y mandatory;background:#11122d;color:#24244f;font-family:Arial,sans-serif}
+body,h1,h2,p,figure{margin:0}
+section{height:100dvh;display:grid;place-items:center;scroll-snap-align:start;counter-increment:slide}
+article{width:min(100vw,177.77778dvh);aspect-ratio:16/9;background:#f7f4eb;container-type:inline-size;position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 4%}
+article:before,article:after{position:absolute;top:3.6cqw;font:bold 1.2cqw Arial;letter-spacing:.1em;text-transform:uppercase}
+article:before{content:"Cartmandu";border-left:.4cqw solid #edae49;padding-left:1cqw}
+article:after{content:counter(slide,decimal-leading-zero) "  /  07";right:4cqw}
+header{width:32cqw}
+h1,h2{font:bold 4cqw/1.05 Georgia,serif;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:5.1cqw}
+p{margin-top:2cqw;line-height:1.48;font-size:1.65cqw;text-wrap:pretty}
+figure{display:flex;gap:1.5cqw;justify-content:center;width:56cqw}
+img{width:100%;border-radius:.75cqw;box-shadow:0 1.2cqw 3cqw #08092029}
+.phones img{width:17.5cqw}
+.dark{color:white;background:#24244f}
+.dark h1,.dark strong{color:#f2b650}
+small{display:block;margin-top:2cqw;font-size:1.2cqw;line-height:1.5}
+table{width:54cqw;font-size:1.7cqw;border-collapse:collapse}
+td,th{text-align:right;padding:1.6cqw .7cqw;border-bottom:1px solid #9494ae}
+td:first-child,th:first-child{text-align:left}
+th{color:#f2b650}
+@page{size:1280px 720px;margin:0}
+@media print{html{scroll-snap-type:none;print-color-adjust:exact}section{height:720px;break-after:page}article{width:1280px}}
+</style>
+<section><article class="dark">
+<header><h1>Cartmandu</h1><p>A marketplace for Nepal, from comparing sellers to confirming delivery.</p><small>BIT Honours · Final year project<br>Phoenix College of Management</small></header>
+<figure><img src="screens/home1366.jpg" alt="Cartmandu homepage with shopping categories and products"></figure>
+</article></section>
+<section><article>
+<header><h2>What will I pay?</h2><p>Buyers compare offers, check the cart estimate and see the delivery charge for their address.</p><p>Checkout waits for any coupon adjustment before accepting an order.</p></header>
+<figure class="phones"><img src="screens/detail360.jpg" alt="Product details"><img src="screens/bag360.jpg" alt="Shopping cart"><img src="screens/checkout360.jpg" alt="Checkout"></figure>
+</article></section>
+<section><article>
+<header><h2>Which orders need work?</h2><p>Sellers can review open orders, check stock and update listings from the shop workspace.</p><p>Separate sales and payout figures help reconcile earnings.</p></header>
+<figure><img src="screens/seller1366.jpg" alt="Seller dashboard"></figure>
+</article></section>
+<section><article>
+<header><h2>How much cash is due?</h2><p>The rider checks the remaining balance after any deposit. The buyer confirms handover with a time-limited code.</p><p>If the code expires, the rider can request another.</p></header>
+<figure><img src="screens/riderdetail1366.jpg" alt="Rider delivery task with handover controls"></figure>
+</article></section>
+<section><article>
+<header><h2>Where does the team need to act?</h2><p>Admins can compare orders and delivered sales for a chosen period, then open the queues that need attention today.</p></header>
+<figure><img src="screens/admin1366.jpg" alt="Administrator metrics and operational queues"></figure>
+</article></section>
+<section><article class="dark">
+<header><h2>Offline model results</h2><p>Higher scores are better for the first three tasks. Lower error is better for forecasting.</p><small>Synthetic data: shows the method works, not real-world accuracy</small></header>
+<table><thead><tr><th>Measure</th><th>Baseline</th><th>Candidate</th></tr></thead>
+<tbody><tr><td>COD flag recall</td><td>0.7955</td><td>0.8291</td></tr><tr><td>Precision at 10</td><td>0.0740</td><td>0.0831</td></tr><tr><td>Review fraud F1</td><td>0.8000</td><td>0.8583</td></tr><tr><td>Forecast MAE</td><td>1.9174</td><td>1.4900</td></tr></tbody></table>
+</article></section>
+<section><article>
+<header><h2>Can a buyer complete the journey?</h2><p>Local browser tests cover ordering, dispatch and delivery. Accessibility checks cover all four roles.</p><p>The next step is to observe whether shoppers can find the balance and delivery code unaided.</p></header>
+<figure class="phones"><img src="screens/bag360.jpg" alt="Cart"><img src="screens/checkout360.jpg" alt="Address form"><img src="screens/ordersdetail360.jpg" alt="Buyer order tracking"></figure>
+</article></section>
+<script>
+const slides = [...document.querySelectorAll("section")];
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  const index = Math.round(scrollY / slides[0].offsetHeight);
+  const target = {ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:slides.length-1}[event.key];
+  if (slides[target]) {
+    event.preventDefault();
+    slides[target].scrollIntoView();
+  }
+});
+</script>
+</html>

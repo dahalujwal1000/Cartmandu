@@ -15,26 +15,41 @@ Switch between English and Nepali with the language switcher in the header. Deve
 show in two places: `make otp` prints delivery codes, sign-in codes and reset links, and
 http://localhost:8025 (Mailpit) shows every email.
 
+## Navigation
+
+Select your initials in the header to open **My account** or **Sign out**. Press Escape to close the menu.
+Buyers can also open their orders, wishlist and messages here. On phones, tap a footer heading to see its links.
+Sellers, riders and admins can return to their overview by selecting the panel name beside the logo.
+
 ## Buyer
 
 1. **Find a product.** Type in the search box in English, Romanized Nepali or Devanagari:
    `juta` and `जुत्ता` both find shoes. Narrow the list by category, price, rating and brand,
-   then sort it. Each card shows the rating and the lowest landed price, which is item plus
-   delivery.
+   then sort it. On a phone, open **Filters**, enter a price range and tap **Show results**.
+   Remove a filter by tapping its chip. Cards show ratings when available and an estimated total including base delivery.
+   The home page shows up to four recently viewed items from this browser. Use **How it works** for an explanation of buyer protection. On phones, the bottom bar links to shopping, orders and your account. Sign out to clear viewing history.
+   **Deals and festival sales.** From Deals, open a running or upcoming festival or browse
+   discounts against each seller's 30-day median. Use the category and price filters to narrow
+   the selection. Festival offers show the seller's regular price crossed out. Prices exclude
+   delivery. Opening the product selects the advertised seller and variant when available.
+   Preview prices apply only after the sale starts. Expired sales link back to current deals.
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
-   stock, a delivery estimate for your area and 30 days of price history. "Lowest in 30 days"
+   stock, a delivery estimate for your area and 30 days of price history.
+   Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest in 30 days"
    marks a real low. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
-3. **Cart and checkout.** Add to cart and open the cart. Checkout works without an account. Give
+3. **Cart and checkout.** Add to cart and open the cart. **Buy now** takes a single product to checkout when your cart is empty. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
    landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
    (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
    step you can choose **Collect from a pickup point** instead of delivery to the address:
    points in your district come first, and each parcel's delivery costs Rs. 50 less. You get an
    SMS when the parcel is at the counter; give your delivery code there to collect it.
-4. **Track the order.** The order page shows a timeline, the 6-digit delivery code to give the
-   rider, and a printable receipt with VAT for VAT-registered sellers. Your money stays in escrow
-   until the rider enters that code.
+4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
+   Search your history by order number, seller or product. Status filters apply before pagination.
+   Open an order for its timeline, cash due after any deposit and printable receipt.
+   Give the rider your six-digit code only after you have the parcel. If the code expires,
+   ask the rider to send another. The delivery message contains the code.
 5. **After delivery.** Review the product (only verified purchases can be reviewed), or report a
    problem. Within the return window (7 days) you can ask for a return. The seller refunds or
    rejects it, and an admin settles a dispute.
@@ -44,22 +59,36 @@ http://localhost:8025 (Mailpit) shows every email.
    pay outside Cartmandu.
 7. **Wishlist and alerts.** Saved products are under Wishlist. You get a notification when one
    drops in price or comes back in stock.
-8. **Account.** Manage saved addresses, your password, which notifications you get, a copy of
-   your data (download) and account deletion.
+8. **My account.** Open your name or the person icon. Orders, Wishlist and Messages are
+   in the sidebar on desktop and below your name on phones. Track the most recent active
+   order or view your latest order once all are settled.
+   - **Personal details** lets you change your name and mobile number. Enter the ten digits
+     after +977. Save changes or use Cancel to discard edits. Your sign-in email is read-only.
+   - **Saved addresses** lets you add, edit or set a default address. Select Remove and
+     confirm with Delete address to remove one. If loading fails, tap Retry.
+   - **Notifications** lets you change order and price alerts. Choose individual alerts to
+     adjust a single event. **Privacy** includes data download and account deletion.
+   - On phones, tap Password & security, Notifications or Privacy to expand each section.
+     The language selector and Sign out are at the bottom.
 
 Signing in by mobile number: enter any 10-digit number starting with 9, press "Send code", then
 read the code with `make otp`. No real SMS is sent.
 
 ## Seller
 
-The menu of the seller panel is on the left (on phones, a row along the top that scrolls
-sideways), grouped into Orders, Shoppers, Catalogue, Grow and Money.
+On a phone, tap **Seller panel** above the page title to open the grouped menu. On larger
+screens the menu stays on the left. Select Overview to return to your shop summary. When the seven-day analytics view is empty, switch to 30 days or open your listings. Tap **Products**, **Low stock**
+or **Hidden** in the summary to open that inventory view.
 
-1. **Overview and orders.** My shop opens on Overview (sales and what needs doing). Under
-   Orders, print a packing slip for each order. It shows the
+1. **Overview and orders.** Low stock appears first when the order queue is clear.
+   Edit the quantity there and tap **Save stock** to update just that quantity. Tap an order count
+   to open that group. The order list filters the latest 50 orders. Choose **All orders**
+   to clear the filter. Returns and disputes open under Returns.
+   Under Orders, print a packing slip for each order. It shows the
    cash to collect for cash-on-delivery orders. Mark the order shipped when it leaves.
 2. **Products and stock.** Edit prices and stock, upload product photos (checked, resized and
-   stripped of location data), or import and export a CSV in bulk.
+   stripped of location data), or import and export a CSV in bulk. Use **Find an existing product**
+   before creating a new listing. For a match, use its SKU in the CSV with your price and stock.
 3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies
    show under the review. Buyers' messages are under Messages (the speech-bubble icon, with the
    unread count). Reply there; contact details and links are hidden in both directions.
@@ -89,7 +118,11 @@ application before the shop can sell.
 
 1. Sign in. Deliveries lists the orders assigned to you, with the address, landmark and, for cash
    orders, the amount to collect.
-2. At the door, ask the buyer for the 6-digit code and enter it. The right code completes the
+   Cash in hand shows collections less cash handed to the hub. If a refresh fails, check
+   the time of the last balance and tap Retry.
+2. At the door, check the cash amount and hand over the parcel. Ask for the six-digit code. If it expired, press **Send the buyer a new code**. Enter English or Nepali digits. For a cash order,
+   collect the amount shown and tick the cash box before confirming. Open **Address and parcel**
+   to check the destination or items again. The right code completes the
    delivery, and escrow releases the money to the seller. After 5 wrong tries the order goes to
    an admin as a dispute.
 3. A task marked "To pickup point" goes to the counter shown, not the buyer's door. Press
@@ -101,26 +134,55 @@ application before the shop can sell.
 
 ## Admin
 
-The menu of the admin panel is on the left (on phones, a row along the top), grouped into
-Decisions, Marketplace, Operations and Records. Decisions show how many items are waiting.
+On phones, tap **Admin panel** to open the menu. On larger screens it stays on the left.
+The drawer groups management, delivery, moderation, marketing and system tools.
+Select a user or seller to review details and act on the record. Escape closes the drawer.
+Export CSV downloads the rows currently loaded. Use More to load additional records first.
 
-1. **Overview.** Counts of what is waiting: seller applications, disputes, flagged orders, held
-   reviews and returns, each linking to its list, then your latest decisions from the audit log.
+1. **Overview.** Select 7, 14 or 30 Kathmandu days. Orders use their placement date.
+   Delivered sales use the confirmation date, include delivery fees and exclude refunded
+   orders. Gross amounts precede coupon discounts. User and verified seller counts are
+   current totals. Use the arrow keys on the chart to inspect adjacent dates.
+   Queues with pending decisions appear first. Check Chat reports and Ads
+   separately. The latest decisions come from the audit log.
 2. **Sellers.** Approve or reject applications after checking the business name and PAN/VAT
    number. Filter by Waiting, Verified or Rejected, or search; "No certificate yet" shows when
-   the seller has not uploaded one.
+   the seller has not uploaded one. Verify opens a check of the shop name and certificate
+   status. Choose Confirm verification or Cancel.
 3. **Disputes and returns.** Decide to refund the buyer or release the money to the seller. The
    escrow ledger records each decision.
 4. **Orders to review and reviews.** Cash orders the risk model marked high, with its reasons.
    Reviews the fake-review detector held back, to publish or remove. You can also hide a question
    or an answer, with a reason.
 5. **Coupons.** Create and end coupons.
+   **Festival sales.** In Marketing → Sales, search the latest 50 campaigns or select a status.
+   Counts include enrolled offers even after they sell out. Choose Create sale to schedule
+   up to 31 days in Nepal time. Manage opens a buyer preview and actions for the current
+   status. Upcoming sales can be renamed, rescheduled or cancelled. Running sales can end
+   early. Editing keeps the original link and enrolled offers. Changes appear in the audit log.
+
+   **Festival themes.** Choose artwork in Create sale or Edit sale. To change just the artwork,
+   open Manage → Change theme, check the preview and choose Apply theme. Use Classic to restore
+   the standard design. Each event keeps its own selection. The campaign page and Deals
+   link preview the design in advance. The home page uses the earliest-starting running sale,
+   switches at the scheduled boundaries and returns to its default colours when none remain.
+   Use the Nepal-time start and end fields for the festival dates each year. A theme does
+   not add products or change prices. Sellers still opt in their offers.
+
+   The selected preview, campaign banner and homepage hero use seasonal motion. The
+   thumbnail grid stays still. Use the pause button on any animated area to pause all
+   festival motion in this browser. The button remembers your choice when local storage
+   is available. Devices set to reduce motion show still artwork. The sale clock keeps
+   tracking the scheduled end time either way.
    **Chat reports.** Messages a buyer or seller reported, with the messages before them. Remove
    or keep each one; the reason goes in the audit log.
    **Ads.** Sellers' campaigns waiting for approval are at the top. Check the headline, products
    and link, then approve, or reject with a reason the seller sees. Both are audited. Below,
    every campaign with impressions, clicks and spend (never charged); its switch turns any
    campaign off or back on.
+   **Rider cash.** Enter the rupees received from the rider and an optional note. Choose
+   Record handover, check the rider and amount, then confirm or cancel. The cash balance
+   updates separately from the order ledger.
    **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
    to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an

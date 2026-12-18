@@ -117,7 +117,8 @@ Tests after the redesign: 1083 API, 233 web, e2e buy flow and accessibility chec
 | `docs/deployment.md` | Done 2026-12-10 | Development and production-style stacks, jobs, logs, backups, the restore drill, release checks |
 | `docs/user-guide.md` | Done 2026-12-10 | Walkthroughs for buyer, seller, rider and admin with the demo accounts |
 | Production-style stack | Done 2026-12-10 | `make prod-up`: nginx build, worker, nightly backups, Mailpit, JSON logs (ADR 0031). Checked live: headers and CSP, secure-cookie sign-in through nginx, seeded catalogue, reset email in Mailpit |
-| Final report, demo script, slides, `v1.0.0` tag | Not started | Owner |
+| [Report](report/implementation.md), [demo script](report/demo.md), [slides](report/presentation.html) | Drafts ready | Participant results and academic review pending |
+| `v1.0.0` tag | Pending | Owner release decision |
 
 ## Open decisions for the owner
 

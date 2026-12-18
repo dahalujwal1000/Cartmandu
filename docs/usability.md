@@ -9,7 +9,7 @@ not help; note where people hesitate, ask, or go wrong. Fix what blocks a task; 
 | # | Role | Task | Done when |
 |---|---|---|---|
 | B1 | Buyer (guest) | Find a pair of shoes under Rs 3,000 that can be paid in cash, using "juta" | Product page open |
-| B2 | Buyer (guest) | Buy it with cash on delivery to a Kathmandu address with a landmark | Order page shows the code |
+| B2 | Buyer (guest) | Buy it with cash on delivery to a Kathmandu address with a landmark | Order page shows delivery status and explains when to share the code |
 | B3 | Buyer | Sign in and see what was spent and on what | Orders list read correctly |
 | B4 | Buyer | Return a delivered order that arrived damaged | "Return requested" shown |
 | B5 | Buyer | Write a review with a photo | Review shown with photo |
@@ -20,6 +20,9 @@ not help; note where people hesitate, ask, or go wrong. Fix what blocks a task; 
 | A1 | Admin | Verify a waiting seller | Seller shown as verified |
 | A2 | Admin | Settle a dispute and find it in the audit log | Audit entry found |
 | R1 | Rider | Deliver an order with the buyer's code | Order completed |
+| B7 | Buyer | Apply a coupon and compare estimated and final delivery charges | Explains the difference and waits for repricing |
+| B8 | Buyer | Find an older order by product name | Correct order opens without paging through unrelated orders |
+| R2 | Rider | Recover an expired delivery code | Sends a replacement and identifies the remaining cash due |
 
 ## Results
 

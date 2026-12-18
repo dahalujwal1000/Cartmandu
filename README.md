@@ -6,7 +6,22 @@ released only after an OTP-verified delivery. Supports COD, eSewa and Khalti (**
 real money**), landmark-based addresses, and Nepali plus Romanized search, with four ML trust
 features compared against honest baselines.
 
-> Status: **Phases 1 to 4 done; Phase 5 hardening and the real-world feature roadmap (M1 to M10a, M13) done, waiting for the owner's usability walkthrough.** See `docs/phase-status.md`, and `AGENTS.md` for the full plan, rules and phase gates.
+## Project progress · 17 December 2026
+
+**59 of 59 tracked requirements are marked done** in the [requirements matrix](docs/requirements-traceability.md).
+That count covers implementation and linked tests. Final validation and submission work remain.
+
+| Area | Current state |
+| --- | --- |
+| Shopping and fulfilment | Search, multi-seller checkout, sandbox payments, OTP delivery, returns and the buyer, seller, rider and admin panels are implemented. |
+| Machine learning | All four features have [evaluation reports](services/ml/reports/) and [model documentation](docs/ml/). Synthetic results demonstrate the method and cannot establish real-world accuracy. |
+| Testing and hardening | The [phase log](docs/phase-status.md) records security, performance and fresh-clone checks. The [usability walkthrough](docs/usability.md), final defect review and release checks remain open. |
+| Final submission | The [user guide](docs/user-guide.md) and [deployment guide](docs/deployment.md) are available. The report, slides and demo script are drafted. Participant feedback, supervisor review, rehearsal and release sign-off remain open. |
+
+See the [implementation report](docs/report/implementation.md), [presentation](docs/report/presentation.html)
+and [demo script](docs/report/demo.md). Open the presentation locally in a browser.
+
+![Cartmandu shopping homepage](docs/report/screens/home1366.jpg)
 
 ## Quick start
 
@@ -106,11 +121,11 @@ CSV import and export, sales and payouts (ADR 0010).
 real SMS is sent. After "Send code", run `make otp` to read the code from the API log. A new
 number asks for a name and becomes a buyer. Password reset links appear in `make otp` too.
 
-**Sign in with Google (optional, ADR 0012).** Shoppers and sellers can use "Continue with
-Google" once `GOOGLE_CLIENT_ID` is set in `.env`: in Google Cloud Console create an OAuth client
-ID of type "Web application" with `http://localhost:5173` as an authorised JavaScript origin,
-paste the ID, and restart the API (`make up`). Without it the button stays hidden. Admins and
-riders always sign in with email and password.
+**Google sign-in (optional, ADR 0012).** Register the exact web origin with Google.
+For Compose, set `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_ORIGINS=http://localhost:5173` in
+the root `.env`, then run `make up`. For standalone Vite, set the origins in
+`apps/web/.env.local` and restart Vite. Separate origins with commas. The development
+button stays hidden on unlisted origins. Admins and riders use email and password.
 
 `admin@example.com` (same demo password) opens the admin panel: seller applications to verify
 (two synthetic ones are seeded), disputes, failed deliveries to close, and the audit log
