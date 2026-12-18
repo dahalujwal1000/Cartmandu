@@ -870,10 +870,13 @@
     "cash": {
       "heading": "Cash in hand",
       "breakdown": "Collected {{collected}} · handed over {{handed}}",
-      "overLimit": "You carry more than {{limit}}. Hand the cash over at the hub today."
+      "overLimit": "You carry more than {{limit}}. Hand the cash over at the hub today.",
+      "stale": "Couldn’t refresh. Balance as of {{time}}.",
+      "unavailable": "Balance unavailable"
     },
     "pickupPoint": "Take it to the pickup point",
-    "toPoint": "To pickup point: {{name}}"
+    "toPoint": "To pickup point: {{name}}",
+    "details": "Address and parcel"
   },
   "seller": {
     "nav": "My shop",

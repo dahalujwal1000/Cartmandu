@@ -54,7 +54,7 @@ function TaskCard({ task }: { task: RiderTask }) {
             to={`/rider/tasks/${task.id}`}
             className="after:absolute after:inset-0 focus:outline-none"
           >
-            {a.tole}, {a.municipality}
+            {[a.tole, a.municipality].filter(Boolean).join(", ")}
           </Link>
         </h2>
         <span
@@ -89,6 +89,12 @@ function TaskCard({ task }: { task: RiderTask }) {
           <span className="text-juniper-700">{t("rider.prepaid")}</span>
         )}
       </p>
+      <span
+        aria-hidden="true"
+        className="btn-primary flex min-h-12 w-full items-center justify-center"
+      >
+        {t("shopUI.open")}
+      </span>
     </li>
   );
 }

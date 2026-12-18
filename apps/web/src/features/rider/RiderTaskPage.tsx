@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -34,7 +34,7 @@ export function RiderTaskPage() {
       </div>
     );
   }
-  return <TaskView task={task.data} />;
+  return <TaskView key={task.data.id} task={task.data} />;
 }
 
 function TaskView({ task }: { task: RiderTask }) {
@@ -43,7 +43,7 @@ function TaskView({ task }: { task: RiderTask }) {
   const open = task.status === "assigned" || task.status === "arrived";
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-3">
       <div className="space-y-1">
         <Link
           to="/rider"
@@ -74,59 +74,83 @@ function TaskView({ task }: { task: RiderTask }) {
         )}
       </p>
 
-      {task.address.pickup_point && (
-        <div className="surface border-l-4 border-brass-500 p-4 text-[1.05rem] sm:p-5">
-          <PickupSummary point={task.address.pickup_point} heading={t("rider.pickupPoint")} />
-        </div>
-      )}
-      <section className="surface space-y-4 p-4 sm:p-5">
-        <div className="text-[1.05rem]">
-          <AddressSummary address={task.address} />
-        </div>
-        <a href={`tel:${task.address.phone}`} className="btn-secondary min-h-12 w-full text-base">
-          <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
-            <path
-              d="M5.5 3h2.2l1.1 3.6-1.6 1.2a9.5 9.5 0 0 0 5 5l1.2-1.6 3.6 1.1v2.2A1.5 1.5 0 0 1 15.5 16 12.5 12.5 0 0 1 4 4.5 1.5 1.5 0 0 1 5.5 3Z"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {t("rider.call", { phone: task.address.phone })}
-        </a>
-        <ul className="space-y-1 border-t border-stone-100 pt-3 text-stone-700">
-          {task.items.map((item, i) => (
-            <li key={i}>
-              {item.name_en}{" "}
-              <span className="whitespace-nowrap">× {formatNumber(item.quantity, lang)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid items-start gap-3 md:grid-cols-2 md:gap-6">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold">{task.address.recipient_name}</p>
+            <a
+              href={`tel:${task.address.phone}`}
+              className="btn-secondary min-h-12 max-sm:w-full text-base"
+            >
+              <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 3h2.2l1.1 3.6-1.6 1.2a9.5 9.5 0 0 0 5 5l1.2-1.6 3.6 1.1v2.2A1.5 1.5 0 0 1 15.5 16 12.5 12.5 0 0 1 4 4.5 1.5 1.5 0 0 1 5.5 3Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {t("rider.call", { phone: task.address.phone })}
+            </a>
+          </div>
 
-      {task.status === "assigned" && <ArriveButton taskId={task.id} />}
-      {task.status === "arrived" && <CodeForm task={task} />}
-      {task.status === "delivered" && (
-        <p role="status" className="rounded-xl bg-juniper-50 p-4 font-semibold text-juniper-800">
-          {t("rider.delivered")}
-        </p>
-      )}
-      {task.status === "failed" && (
-        <p role="status" className="rounded-xl bg-stone-100 p-4 text-stone-800">
-          {t("rider.failedDone")}
-        </p>
-      )}
-      {task.status === "disputed" && (
-        <p role="status" className="rounded-xl bg-amber-50 p-4 text-amber-900">
-          {t("rider.disputed")}
-        </p>
-      )}
-      {/* Failure sits apart from the main path, so it is never pressed by mistake. */}
-      {open && (
-        <div className="border-t border-stone-200 pt-6">
-          <FailedForm taskId={task.id} />
+          <div className="surface px-4 pt-3 sm:px-5">
+            <div className="space-y-3 pb-4">
+              {task.address.pickup_point && (
+                <div className="surface border-l-4 border-brass-500 p-4 text-[1.05rem] sm:p-5">
+                  <PickupSummary
+                    point={task.address.pickup_point}
+                    heading={t("rider.pickupPoint")}
+                  />
+                </div>
+              )}
+              <AddressSummary address={task.address} showContact={false} />
+              <details open={task.status !== "arrived"}>
+                <summary className="cursor-pointer py-2 font-medium">{t("rider.details")}</summary>
+                <ul className="space-y-1 border-t border-stone-100 pt-3 text-stone-700">
+                  {task.items.map((item, i) => (
+                    <li key={i}>
+                      {item.name_en}{" "}
+                      <span className="whitespace-nowrap">
+                        × {formatNumber(item.quantity, lang)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          </div>
         </div>
-      )}
+        <div className="space-y-3">
+          {task.status === "arrived" && <CodeForm task={task} />}
+          {task.status === "assigned" && <ArriveButton taskId={task.id} />}
+
+          {task.status === "delivered" && (
+            <p
+              role="status"
+              className="rounded-xl bg-juniper-50 p-4 font-semibold text-juniper-800"
+            >
+              {t("rider.delivered")}
+            </p>
+          )}
+          {task.status === "failed" && (
+            <p role="status" className="rounded-xl bg-stone-100 p-4 text-stone-800">
+              {t("rider.failedDone")}
+            </p>
+          )}
+          {task.status === "disputed" && (
+            <p role="status" className="rounded-xl bg-amber-50 p-4 text-amber-900">
+              {t("rider.disputed")}
+            </p>
+          )}
+          {/* Failure sits apart from the main path, so it is never pressed by mistake. */}
+          {open && (
+            <div className="border-t border-stone-200 pt-6">
+              <FailedForm taskId={task.id} />
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -163,16 +187,45 @@ function CodeForm({ task }: { task: RiderTask }) {
   const [cash, setCash] = useState(false);
   const cod = task.cod_to_collect_paisa > 0;
   const otp = task.otp;
+  const expires = otp?.expires_at;
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (!expires) {
+      setExpired(false);
+      return;
+    }
+    const remaining = Date.parse(expires) - Date.now();
+    setExpired(remaining <= 0);
+    if (remaining > 0 && remaining < 2147483647) {
+      const timer = setTimeout(() => setExpired(true), remaining);
+      return () => clearTimeout(timer);
+    }
+  }, [expires]);
   const error = verify.error ?? resend.error;
-  const ready = code.length === 6 && (!cod || cash);
+  const resendButton = otp && otp.reissues_left > 0 && (
+    <button
+      type="button"
+      disabled={resend.isPending || verify.isPending}
+      onClick={() => resend.mutate(undefined, { onSuccess: () => setCode("") })}
+      className={
+        expired
+          ? "btn-primary min-h-12 w-full"
+          : "btn min-h-12 w-full font-medium text-brand-700 underline disabled:opacity-60"
+      }
+    >
+      {t("rider.resend", { n: formatNumber(otp.reissues_left, lang) })}
+    </button>
+  );
+  const ready = !expired && !resend.isPending && code.length === 6 && (!cod || cash);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (!ready || verify.isPending) return;
         verify.mutate({ code, cash_collected: cash }, { onError: () => setCode("") });
       }}
-      className="surface space-y-4 p-4 sm:p-5"
+      className="surface space-y-3 p-4 sm:space-y-4 sm:p-5"
     >
       <div className="space-y-1.5">
         <label htmlFor="delivery-code" className="block text-lg font-semibold">
@@ -181,11 +234,18 @@ function CodeForm({ task }: { task: RiderTask }) {
         <input
           id="delivery-code"
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          onChange={(e) =>
+            setCode(
+              e.target.value
+                .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x0966))
+                .replace(/\D/g, "")
+                .slice(0, 6),
+            )
+          }
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="\d{6}"
-          maxLength={6}
+          disabled={verify.isPending || expired || resend.isPending}
           required
           aria-describedby="code-help"
           className="field money h-16 text-center font-display text-3xl tracking-[0.4em]"
@@ -195,15 +255,25 @@ function CodeForm({ task }: { task: RiderTask }) {
             <>
               <span>{t("rider.attemptsLeft", { n: formatNumber(otp.attempts_left, lang) })}</span>
               {" · "}
-              <span>{t("rider.codeExpires", { time: formatDateTime(otp.expires_at, lang) })}</span>
+              {expired ? (
+                <strong role="status" className="text-red-700">
+                  {t("shopUI.expired")}
+                </strong>
+              ) : (
+                <span>
+                  {t("rider.codeExpires", { time: formatDateTime(otp.expires_at, lang) })}
+                </span>
+              )}
             </>
           )}
         </p>
       </div>
+      {expired && resendButton}
       {cod && (
         <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-brass-200 bg-brass-50 px-4 py-3 text-brass-900">
           <input
             type="checkbox"
+            disabled={verify.isPending}
             checked={cash}
             onChange={(e) => setCash(e.target.checked)}
             className="h-6 w-6 shrink-0"
@@ -229,19 +299,14 @@ function CodeForm({ task }: { task: RiderTask }) {
       {!ready && (
         // A disabled button that does not say why reads as broken.
         <p id="confirm-why" className="-mt-2 text-center text-sm text-stone-600">
-          {cod ? t("rider.confirmNeedsCash") : t("rider.confirmNeedsCode")}
+          {expired
+            ? t("shopUI.requestNew")
+            : cod
+              ? t("rider.confirmNeedsCash")
+              : t("rider.confirmNeedsCode")}
         </p>
       )}
-      {otp && otp.reissues_left > 0 && (
-        <button
-          type="button"
-          disabled={resend.isPending}
-          onClick={() => resend.mutate(undefined, { onSuccess: () => setCode("") })}
-          className="btn min-h-12 w-full font-medium text-brand-700 underline disabled:opacity-60"
-        >
-          {t("rider.resend", { n: formatNumber(otp.reissues_left, lang) })}
-        </button>
-      )}
+      {!expired && resendButton}
     </form>
   );
 }

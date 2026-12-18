@@ -55,7 +55,12 @@ const TASK = {
 const ARRIVED = {
   ...TASK,
   status: "arrived",
-  otp: { status: "issued", expires_at: "2026-12-07T15:10:00Z", attempts_left: 5, reissues_left: 3 },
+  otp: {
+    status: "issued",
+    expires_at: new Date(Date.now() + 600000).toISOString(),
+    attempts_left: 5,
+    reissues_left: 3,
+  },
 };
 
 function asRider(extra: Parameters<typeof mockApi>[0] = {}) {
@@ -121,6 +126,18 @@ describe("rider", () => {
     expect(await verify.json()).toEqual({ code: "123456", cash_collected: true });
   });
 
+  it("flags an expired delivery code", async () => {
+    asRider({
+      "GET /api/v1/rider/tasks/t1": () =>
+        json({ ...ARRIVED, otp: { ...ARRIVED.otp, expires_at: "2001-01-01T00:00:00Z" } }),
+    });
+    renderApp("/rider/tasks/t1");
+    expect(await screen.findByText("Code expired")).toBeVisible();
+    expect(screen.getByLabelText("Buyer's 6-digit code")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Send the buyer a new code/ })).toHaveClass(
+      "btn-primary",
+    );
+  });
   it("only accepts digits in the code box", async () => {
     asRider({
       "GET /api/v1/rider/tasks/t1": () =>
@@ -133,6 +150,9 @@ describe("rider", () => {
     await user.type(code, "12ab34-56789");
 
     expect(code).toHaveValue("123456");
+    await user.clear(code);
+    await user.paste("०१२ ३४५");
+    expect(code).toHaveValue("012345");
     expect(screen.getByText("Paid online: collect nothing")).toBeInTheDocument();
     expect(screen.queryByLabelText(/collected/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm delivery" })).toBeEnabled();
@@ -192,6 +212,47 @@ describe("seller orders", () => {
     can_ship: true,
     delivery_attempts: 0,
   };
+
+  it("filters the seller's order list from an overview link and lets them clear the filter", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    const statuses = [
+      "COD_PENDING",
+      "PAID_HELD",
+      "SHIPPED",
+      "DELIVERED_AWAITING_OTP",
+      "PLACED",
+      "PAYMENT_PENDING",
+      "FAILED_DELIVERY",
+      "COMPLETED",
+    ];
+    mockApi({
+      "GET /api/v1/auth/me": () => json(SELLER),
+      "GET /api/v1/seller/orders": () =>
+        json({
+          items: statuses.map((status, i) => ({
+            ...ORDER,
+            id: String(i),
+            number: "CM-" + i,
+            status,
+          })),
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/seller/orders?view=to_ship");
+    await screen.findByRole("heading", { name: "Order CM-0" });
+    const numbers = () =>
+      screen.getAllByRole("heading", { name: /Order CM-/ }).map((node) => node.textContent);
+    expect(numbers()).toEqual(["Order CM-0", "Order CM-1"]);
+    const filter = screen.getByRole("combobox", { name: "Filter orders" });
+    await user.selectOptions(filter, "on_the_way");
+    expect(numbers()).toEqual(["Order CM-2", "Order CM-3"]);
+    await user.selectOptions(filter, "awaiting_payment");
+    expect(numbers()).toEqual(["Order CM-4", "Order CM-5"]);
+    await user.selectOptions(filter, "failed_delivery");
+    expect(numbers()).toEqual(["Order CM-6"]);
+    await user.selectOptions(filter, "");
+    expect(numbers()).toHaveLength(statuses.length);
+  });
 
   it("ships an order with a fresh request key", async () => {
     let order: object = ORDER;

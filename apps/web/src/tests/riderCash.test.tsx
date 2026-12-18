@@ -62,9 +62,27 @@ describe("rider cash card", () => {
     renderApp("/rider");
 
     const card = await screen.findByRole("region", { name: "Cash in hand" });
+    await within(card).findByText("Rs. 2,500");
     expect(card).toHaveTextContent("Rs. 2,500");
     expect(card).toHaveTextContent("Collected Rs. 3,500 · handed over Rs. 1,000");
     expect(within(card).queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a retry available when the balance fails", async () => {
+    let fail = true;
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi({
+      "GET /api/v1/auth/me": () => json(RIDER),
+      "GET /api/v1/rider/tasks": () => json({ items: [] }),
+      "GET /api/v1/rider/cash": () => (fail ? problem(503, "unavailable") : json(ROWS[1])),
+    });
+    renderApp("/rider");
+    const card = within(await screen.findByRole("region", { name: "Cash in hand" }));
+    expect(await card.findByRole("alert")).toHaveTextContent("Balance unavailable");
+    expect(card.queryByText(/Rs. 0/)).toBeNull();
+    fail = false;
+    await userEvent.click(card.getByRole("button", { name: "Retry" }));
+    expect(await card.findByText("Rs. 2,500")).toBeVisible();
   });
 
   it("asks the rider to hand over cash past Rs. 20,000", async () => {
@@ -78,7 +96,7 @@ describe("rider cash card", () => {
     renderApp("/rider");
 
     const card = await screen.findByRole("region", { name: "Cash in hand" });
-    expect(within(card).getByRole("alert")).toHaveTextContent(
+    expect(await within(card).findByRole("alert")).toHaveTextContent(
       "You carry more than Rs. 20,000. Hand the cash over at the hub today.",
     );
   });
@@ -125,11 +143,39 @@ describe("admin rider cash", () => {
     await user.type(within(ram).getByRole("textbox", { name: "Note for Ram Rider" }), "Evening");
     await user.click(within(ram).getByRole("button", { name: "Record handover" }));
 
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    expect(ram).toHaveTextContent("Record Rs. 1,500 from Ram Rider?");
+    await user.click(within(ram).getByRole("button", { name: "Cancel" }));
+    await user.click(within(ram).getByRole("button", { name: "Record handover" }));
+    await user.click(within(ram).getByRole("button", { name: "Confirm handover" }));
     await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
     const post = requests.find((r) => r.method === "POST")!;
     expect(await post.json()).toEqual({ amount_paisa: 150_000, note: "Evening" });
     expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(await screen.findByText("Recorded Rs. 1,500 from Ram Rider.")).toBeInTheDocument();
+  });
+
+  it("keeps the same key and exact paisa when retrying a failed handover", async () => {
+    let fail = true;
+    const { requests } = admin({
+      "POST /api/v1/admin/rider-cash/r1/handovers": () =>
+        fail ? problem(503, "unavailable") : json({ amount_paisa: 1001 }, 201),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/rider-cash");
+    const table = await screen.findByRole("table");
+    const ram = within(within(table).getAllByRole("row")[2]!);
+    await user.type(ram.getByRole("spinbutton"), "10.01");
+    await user.click(ram.getByRole("button", { name: "Record handover" }));
+    await user.click(ram.getByRole("button", { name: "Confirm handover" }));
+    await ram.findByRole("alert");
+    fail = false;
+    await user.click(ram.getByRole("button", { name: "Confirm handover" }));
+    expect(await screen.findByText("Recorded Rs. 10.01 from Ram Rider.")).toBeVisible();
+    const posts = requests.filter((r) => r.method === "POST");
+    expect(posts).toHaveLength(2);
+    expect(posts[0]!.headers.get("Idempotency-Key")).toBe(posts[1]!.headers.get("Idempotency-Key"));
+    expect(await posts[1]!.json()).toEqual({ amount_paisa: 1001, note: null });
   });
 
   it("explains a handover larger than the cash in hand", async () => {
@@ -145,8 +191,15 @@ describe("admin rider cash", () => {
       within(ram).getByRole("spinbutton", { name: "Amount for Ram Rider (Rs.)" }),
       "9999",
     );
+    expect(within(ram).getByRole("button", { name: "Record handover" })).toBeDisabled();
+    expect(within(ram).getByRole("alert")).toHaveTextContent(
+      "That is more than the cash this rider is carrying.",
+    );
+    const amount = within(ram).getByRole("spinbutton");
+    await user.clear(amount);
+    await user.type(amount, "2000");
     await user.click(within(ram).getByRole("button", { name: "Record handover" }));
-
+    await user.click(within(ram).getByRole("button", { name: "Confirm handover" }));
     expect(await within(ram).findByRole("alert")).toHaveTextContent(
       "That is more than the cash this rider is carrying.",
     );

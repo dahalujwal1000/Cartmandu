@@ -30,6 +30,8 @@ function useTaskAction<V>(taskId: string, run: (vars: V) => Promise<RiderTask>) 
   return useMutation({
     mutationFn: run,
     onSuccess: (task) => {
+      if (task.status === "delivered")
+        void queryClient.invalidateQueries({ queryKey: [...riderKey, "cash"] });
       queryClient.setQueryData([...riderKey, "task", taskId], task);
       void queryClient.invalidateQueries({ queryKey: [...riderKey, "tasks"] });
     },
