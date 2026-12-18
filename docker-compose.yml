@@ -78,6 +78,7 @@ services:
       dockerfile: ../../infra/docker/web.Dockerfile
     environment:
       VITE_API_PROXY_TARGET: http://api:8000
+      VITE_GOOGLE_ORIGINS: "${VITE_GOOGLE_ORIGINS:-}"
       VITE_WATCH_POLLING: "1"
     depends_on:
       - api

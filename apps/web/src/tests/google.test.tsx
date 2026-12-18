@@ -23,6 +23,7 @@ const SELLER = {
 /** A stand-in for Google Identity Services: its button hands over a fixed ID token. */
 let initOptions: { client_id: string; context?: string } | null = null;
 beforeEach(() => {
+  vi.stubEnv("VITE_GOOGLE_ORIGINS", window.location.origin);
   initOptions = null;
   let callback: (response: { credential: string }) => void = () => {};
   window.google = {
@@ -45,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   delete window.google;
   document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   vi.restoreAllMocks();
@@ -55,6 +57,15 @@ const CONFIGURED = {
 };
 
 describe("continue with Google", () => {
+  it("omits the provider on an unregistered development origin", async () => {
+    vi.stubEnv("VITE_GOOGLE_ORIGINS", "http://localhost:8080");
+    const { requests } = mockApi(CONFIGURED);
+    renderApp("/login");
+    await waitFor(() =>
+      expect(requests.some((r) => r.url.endsWith("/auth/google/config"))).toBe(true),
+    );
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
+  });
   it("is hidden when the server has no client ID", async () => {
     mockApi();
 
@@ -79,7 +90,7 @@ describe("continue with Google", () => {
     await user.click(await screen.findByRole("button", { name: "Continue with Google" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: "Hi, Maya, My account" })).toBeVisible(),
+      expect(screen.getByRole("button", { name: "Hi, Maya, My account" })).toBeVisible(),
     );
     expect(initOptions?.client_id).toBe("test.apps.googleusercontent.com");
     const post = requests.find((r) => r.method === "POST")!;

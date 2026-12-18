@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Cart, toApiError } from "../../api/client";
-import { currentUserKey } from "../auth/api";
+import { clearSession } from "../auth/api";
 
 export const cartKey = ["cart"] as const;
 
@@ -49,7 +49,7 @@ export function useCart() {
     queryFn: () =>
       withSession(
         () => api.GET("/api/v1/cart"),
-        () => queryClient.setQueryData(currentUserKey, null),
+        () => clearSession(queryClient, true),
       ),
     staleTime: 30_000,
   });
@@ -61,7 +61,7 @@ function useCartMutation<V>(request: (vars: V) => Promise<Result<Cart>>) {
     mutationFn: (vars: V) =>
       withSession(
         () => request(vars),
-        () => queryClient.setQueryData(currentUserKey, null),
+        () => clearSession(queryClient),
       ),
     onSuccess: (cart) => queryClient.setQueryData(cartKey, cart),
   });

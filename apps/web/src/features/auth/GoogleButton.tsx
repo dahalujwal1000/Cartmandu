@@ -72,7 +72,11 @@ export function GoogleButton({
 }) {
   const { t, i18n } = useTranslation();
   const config = useGoogleConfig();
-  const clientId = config.data?.client_id ?? null;
+  const origins = import.meta.env.VITE_GOOGLE_ORIGINS?.split(",").map((origin: string) =>
+    origin.trim(),
+  );
+  const allowed = origins?.includes(window.location.origin) ?? import.meta.env.PROD;
+  const clientId = allowed ? config.data?.client_id : null;
   const box = useRef<HTMLDivElement>(null);
   const latest = useRef(onCredential);
   const [failed, setFailed] = useState(false);
@@ -81,6 +85,7 @@ export function GoogleButton({
   useEffect(() => {
     if (!clientId || !box.current) return;
     let cancelled = false;
+    let observer: ResizeObserver | undefined;
     loadGoogle()
       .then(() => {
         const id = window.google?.accounts.id;
@@ -91,20 +96,33 @@ export function GoogleButton({
           ux_mode: "popup",
           context,
         });
-        box.current.replaceChildren();
-        id.renderButton(box.current, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: context === "signup" ? "signup_with" : "continue_with",
-          shape: "pill",
-          // Google's button is 200 to 400px wide; match the form on phones.
-          width: Math.max(200, Math.min(400, Math.floor(box.current.clientWidth || 320))),
-          locale: i18n.language.startsWith("ne") ? "ne" : "en",
-        });
+        const host = box.current;
+        let last = 0;
+        const draw = () => {
+          const width = Math.max(200, Math.min(400, Math.floor(host.clientWidth || 320)));
+          if (width === last || cancelled) return;
+          last = width;
+          host.replaceChildren();
+          id.renderButton(host, {
+            type: "standard",
+            theme: "outline",
+            size: "large",
+            text: context === "signup" ? "signup_with" : "continue_with",
+            shape: "pill",
+            // Google's button is 200 to 400px wide; match the form on phones.
+            width,
+            locale: i18n.language.startsWith("ne") ? "ne" : "en",
+          });
+        };
+        draw();
+        if (typeof ResizeObserver !== "undefined") {
+          observer = new ResizeObserver(draw);
+          observer.observe(host);
+        }
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
+      observer?.disconnect();
       cancelled = true;
     };
   }, [clientId, context, i18n.language]);
@@ -117,7 +135,10 @@ export function GoogleButton({
           {t("auth.google.loadFailed")}
         </p>
       ) : (
-        <div ref={box} className="flex min-h-11 justify-center" />
+        <div
+          ref={box}
+          className="flex w-full min-w-0 min-h-11 justify-center [contain:inline-size]"
+        />
       )}
       {divider && (
         <div className="flex items-center gap-3 text-sm text-stone-500" aria-hidden="true">

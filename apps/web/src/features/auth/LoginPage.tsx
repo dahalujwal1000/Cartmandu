@@ -22,10 +22,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid gap-10 min-[1081px]:grid-cols-[minmax(0,500px)_minmax(0,1fr)] min-[1081px]:gap-16">
+    <div className="grid grid-cols-1 gap-10 min-[1081px]:grid-cols-[minmax(0,500px)_minmax(0,1fr)] min-[1081px]:gap-16">
       <BrandPanel />
-      <div className="flex items-center justify-center">
-        <div className="w-full max-w-[420px] sm:py-4">
+      <div className="flex min-w-0 items-center justify-center">
+        <div className="min-w-0 w-full max-w-[420px] sm:py-4">
           <LoginPanel headingId="login-title" onSignedIn={onSignedIn} />
         </div>
       </div>

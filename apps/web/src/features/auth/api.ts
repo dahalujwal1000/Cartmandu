@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   api,
@@ -21,6 +21,8 @@ const PER_USER_KEYS = [
   ["cart"],
   ["addresses"],
   ["orders"],
+  ["chat"],
+  ["reviews"],
   ["rider"],
   ["seller"],
   ["admin"],
@@ -31,6 +33,23 @@ const PER_USER_KEYS = [
   ["ads"],
   ["auth", "2fa"],
 ] as const;
+
+export function clearSession(client: QueryClient, refreshingCart = false) {
+  client.setQueryData(currentUserKey, null);
+  // Let the in-flight guest cart retry deliver its result to the mounted cart.
+  PER_USER_KEYS.forEach((queryKey) => {
+    if (!refreshingCart || queryKey[0] !== "cart") client.removeQueries({ queryKey });
+  });
+  forgetViewed();
+}
+
+function startSession(client: QueryClient, user: User) {
+  const previous = client.getQueryData<User | null>(currentUserKey);
+  if (previous && previous.id !== user.id) forgetViewed();
+  PER_USER_KEYS.forEach((queryKey) => client.removeQueries({ queryKey, type: "inactive" }));
+  client.setQueryData(currentUserKey, user);
+  PER_USER_KEYS.forEach((queryKey) => void client.resetQueries({ queryKey, type: "active" }));
+}
 
 /** The signed-in user, or null. Silently refreshes an expired access token once. */
 async function fetchCurrentUser(): Promise<User | null> {
@@ -64,8 +83,7 @@ export function useLogin() {
       return data;
     },
     onSuccess: (user) => {
-      queryClient.setQueryData(currentUserKey, user);
-      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+      startSession(queryClient, user);
     },
   });
 }
@@ -93,8 +111,7 @@ export function useVerifyCode() {
       return data;
     },
     onSuccess: ({ user }) => {
-      queryClient.setQueryData(currentUserKey, user);
-      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+      startSession(queryClient, user);
     },
   });
 }
@@ -141,8 +158,7 @@ export function useGoogleSignIn() {
       return data;
     },
     onSuccess: ({ user }) => {
-      queryClient.setQueryData(currentUserKey, user);
-      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+      startSession(queryClient, user);
     },
   });
 }
@@ -156,8 +172,7 @@ export function useRegister() {
       return data;
     },
     onSuccess: (user) => {
-      queryClient.setQueryData(currentUserKey, user);
-      PER_USER_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+      startSession(queryClient, user);
     },
   });
 }
@@ -168,10 +183,6 @@ export function useLogout() {
     mutationFn: async () => {
       await api.POST("/api/v1/auth/logout");
     },
-    onSettled: () => {
-      queryClient.setQueryData(currentUserKey, null);
-      PER_USER_KEYS.forEach((queryKey) => queryClient.removeQueries({ queryKey }));
-      forgetViewed();
-    },
+    onSettled: () => clearSession(queryClient),
   });
 }
