@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 
 import { cartErrorKey } from "../cart/errors";
-import { useDeals } from "./api";
-import { DealNote } from "./DealNote";
-import { ProductCard } from "./ProductCard";
+import { useDeals, useCategories, type DealSort } from "./api";
+import { DealCard } from "./DealCard";
+import { useState } from "react";
+import { CampaignLinks, OfferFilters } from "../sales/OfferFilters";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
 
@@ -11,15 +12,31 @@ const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid
  * median. A discount from the printed MRP alone never counts. */
 export function DealsPage() {
   const { t } = useTranslation();
-  const deals = useDeals();
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<DealSort>("discount");
+  const categories = useCategories();
+  const deals = useDeals(undefined, category || undefined, sort);
   const items = deals.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-6 px-4 py-6 sm:px-6">
+    <div className="space-y-4">
       <div className="space-y-1">
         <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">{t("deals.title")}</h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("deals.intro")}</p>
+        <details>
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-700">
+            {t("shopUI.deals")}
+          </summary>
+          <p className="max-w-[65ch] text-pretty text-stone-700">{t("deals.intro")}</p>
+        </details>
       </div>
+      <CampaignLinks />
+      <OfferFilters
+        categories={categories.data ?? []}
+        category={category}
+        onCategory={setCategory}
+        sort={sort}
+        onSort={setSort}
+      />
       {deals.isPending ? (
         <div aria-busy="true" className="h-60 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
@@ -30,13 +47,13 @@ export function DealsPage() {
         </p>
       ) : items.length === 0 ? (
         <p className="surface px-6 py-10 text-center text-pretty text-stone-600">
-          {t("deals.empty")}
+          {t(category ? "sale.noCategory" : "deals.empty")}
         </p>
       ) : (
         <>
           <ul className={GRID}>
             {items.map((d) => (
-              <ProductCard key={d.product.id} product={d.product} footer={<DealNote deal={d} />} />
+              <DealCard key={d.offer_id} deal={d} />
             ))}
           </ul>
           {deals.hasNextPage && (

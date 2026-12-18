@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, queryOptions } from "@tanstack/react-query";
 
 import {
   api,
@@ -66,7 +66,10 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE) {
 }
 
 export function useProduct(slug: string) {
-  return useQuery<ProductDetail>({
+  return useQuery(productQuery(slug));
+}
+export function productQuery(slug: string) {
+  return queryOptions<ProductDetail>({
     queryKey: ["product", slug],
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/products/{slug}", {
@@ -88,14 +91,15 @@ export function categoryName(
 
 /** Real deals (N8): offers at least 10% below their own 30-day median price; optionally only
  * in one category and its subcategories (N10). */
-export function useDeals(limit = PAGE_SIZE, category?: string) {
+export type DealSort = "discount" | "price_asc" | "price_desc";
+export function useDeals(limit = PAGE_SIZE, category?: string, sort: DealSort = "discount") {
   return useInfiniteQuery<DealPage>({
-    queryKey: ["deals", limit, category ?? null],
+    queryKey: ["deals", limit, category ?? null, sort],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const { data, error, response } = await api.GET("/api/v1/deals", {
         params: {
-          query: { cursor: (pageParam as string | null) ?? undefined, limit, category },
+          query: { cursor: (pageParam as string | null) ?? undefined, limit, category, sort },
         },
       });
       if (error || !data) throw toApiError(error, response.status);

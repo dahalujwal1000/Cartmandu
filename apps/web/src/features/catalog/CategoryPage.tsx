@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
-import { DealNote } from "./DealNote";
+import { DealCard } from "./DealCard";
 import { ProductCard } from "./ProductCard";
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
@@ -103,7 +103,7 @@ function Deals({ slug }: { slug: string }) {
     <Section id="category-deals" title={t("deals.title")} viewAll="/deals">
       <ul className={GRID}>
         {items.map((d) => (
-          <ProductCard key={d.product.id} product={d.product} footer={<DealNote deal={d} />} />
+          <DealCard key={d.offer_id} deal={d} />
         ))}
       </ul>
     </Section>
@@ -125,7 +125,15 @@ function Products({
   const query = useProducts({ category: slug, sort }, 8);
   const items = query.data?.pages[0]?.items ?? [];
   return (
-    <Section id={id} title={title} viewAll={`/products?category=${slug}&sort=${sort}`}>
+    <Section
+      id={id}
+      title={
+        sort === "rating" && items.some((p) => !p.rating_count || p.rating_average == null)
+          ? t("shopUI.explore")
+          : title
+      }
+      viewAll={`/products?category=${slug}&sort=${sort}`}
+    >
       {query.isPending ? (
         <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
           <span className="sr-only">{t("common.loading")}</span>

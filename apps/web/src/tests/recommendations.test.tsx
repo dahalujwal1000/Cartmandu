@@ -95,6 +95,16 @@ describe("recommendations on a product page", () => {
 });
 
 describe("picked for you on the home page", () => {
+  it("links back to products viewed in this browser", async () => {
+    rememberViewed("item-1");
+    mockApi({ "GET /api/v1/products/item-1": () => json(DETAIL) });
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "Recently viewed" });
+    expect(within(section).getByRole("link", { name: /Item 1/ })).toHaveAttribute(
+      "href",
+      "/products/item-1",
+    );
+  });
   it("sends recently viewed products and names the product behind each pick", async () => {
     rememberViewed("item-9");
     rememberViewed("item-1");

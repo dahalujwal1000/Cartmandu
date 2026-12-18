@@ -120,7 +120,7 @@ describe("home page ads", () => {
     // House ads say so instead of "Ad".
     expect(screen.getAllByText("From Cartmandu").length).toBeGreaterThan(0);
     expect(screen.getByText("Winter warmers")).toBeVisible();
-    const hero = screen.getByRole("region", { name: /Sellers get paid/ });
+    const hero = screen.getByRole("region", { name: /Shop with confidence/ });
     expect(within(hero).queryByText("Ad")).toBeNull();
     expect(within(hero).queryByText("Sponsored")).toBeNull();
     expect(within(hero).queryByRole("button", { name: "Why this ad?" })).toBeNull();

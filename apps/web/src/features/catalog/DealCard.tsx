@@ -1,0 +1,27 @@
+import { useTranslation } from "react-i18next";
+import type { DealItem } from "../../api/client";
+import { formatNumber } from "../../lib/money";
+import { ProductCard } from "./ProductCard";
+
+export function DealCard({ deal }: { deal: DealItem }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <ProductCard
+      product={deal.product}
+      promotion={{
+        offerId: deal.offer_id,
+        price: deal.price_paisa,
+        usual: deal.usual_price_paisa,
+        badge: (
+          <>
+            <span aria-hidden="true">−{formatNumber(deal.drop_percent, i18n.language)}%</span>
+            <span className="sr-only">
+              {t("deals.drop", { percent: formatNumber(deal.drop_percent, i18n.language) })}
+            </span>
+          </>
+        ),
+        seller: deal.seller_name,
+      }}
+    />
+  );
+}

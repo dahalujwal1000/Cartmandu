@@ -15,6 +15,7 @@ export function Countdown({ to, className = "" }: { to: string; className?: stri
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLSpanElement>(null);
   const still = useMediaQuery("(prefers-reduced-motion: reduce)", false);
+  const compact = useMediaQuery("(width < 40rem)", false) && i18n.language.startsWith("ne");
   const now = useTicking(ref, still ? MINUTE : SECOND);
   const left = Math.max(0, Date.parse(to) - now);
   const two = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en", {
@@ -31,9 +32,19 @@ export function Countdown({ to, className = "" }: { to: string; className?: stri
     m: two.format(Math.floor((left % HOUR) / MINUTE)),
     s: two.format(Math.floor((left % MINUTE) / SECOND)),
   };
+  const label =
+    left < DAY
+      ? still
+        ? "sale.shortMinutes"
+        : "sale.short"
+      : still
+        ? "sale.leftMinutes"
+        : "sale.left";
+  const clock = still ? `${parts.h}:${parts.m}` : `${parts.h}:${parts.m}:${parts.s}`;
+  const short = left < DAY ? clock : t("sale.dayClock", { d: parts.d, clock });
   return (
     <span ref={ref} role="timer" className={`money tabular-nums ${className}`}>
-      {t(still ? "sale.leftMinutes" : "sale.left", parts)}
+      {left === 0 ? t("sale.refreshing") : compact ? short : t(label, parts)}
     </span>
   );
 }

@@ -1,98 +1,177 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
-
+import { Link, useParams } from "react-router-dom";
 import { ApiError, type SaleItem } from "../../api/client";
-import { formatNpr, formatNumber } from "../../lib/money";
+import { formatNumber } from "../../lib/money";
+import { formatDateTime } from "../../lib/dates";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { ProductCard } from "../catalog/ProductCard";
+import { ProductImage } from "../catalog/ProductImage";
+import type { DealSort } from "../catalog/api";
 import { saleName, useSale } from "./api";
 import { Countdown } from "./Countdown";
+import { FestivalMotion } from "./FestivalMotion";
+import { themes } from "./FestivalArt";
+import { OfferFilters } from "./OfferFilters";
 
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
-
-/** One festival sale (N9): its countdown and every offer at its sale price. */
 export function SalePage() {
   const { t, i18n } = useTranslation();
   const { slug = "" } = useParams();
   const sale = useSale(slug);
-
-  if (sale.isPending) {
+  usePageTitle(sale.data && saleName(sale.data.event, i18n.language));
+  if (sale.isPending)
     return (
-      <div
-        aria-busy="true"
-        className="mx-auto h-60 max-w-[1180px] animate-pulse rounded-xl bg-stone-200"
-      >
+      <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
         <p className="sr-only">{t("common.loading")}</p>
       </div>
     );
-  }
   if (sale.isError) {
     const missing = sale.error instanceof ApiError && sale.error.problem.status === 404;
     return (
-      <p role="alert" className="surface mx-auto max-w-[1180px] p-6 text-stone-700">
-        {missing ? t("sale.notFound") : t(cartErrorKey(sale.error))}
-      </p>
+      <div className="surface space-y-4 p-6">
+        <p role="alert">{missing ? t("sale.notFound") : t(cartErrorKey(sale.error))}</p>
+        <Link className="btn-secondary" to="/deals">
+          {t("sale.explore")}
+        </Link>
+      </div>
     );
   }
-
   const { event, items } = sale.data;
+  const title = saleName(event, i18n.language);
+  if (event.status === "ended")
+    return (
+      <section className="surface mx-auto max-w-2xl space-y-4 px-6 py-12 text-center">
+        <h1 className="page-title wrap-anywhere">{title}</h1>
+        <p className="text-stone-700">
+          {t(
+            Date.parse(event.ends_at) < Date.parse(event.starts_at)
+              ? "sale.cancelled"
+              : "sale.ended",
+          )}{" "}
+          <time dateTime={event.ends_at}>{formatDateTime(event.ends_at, i18n.language)}</time>
+        </p>
+        <Link to="/deals" className="btn-primary">
+          {t("sale.explore")}
+        </Link>
+      </section>
+    );
+  const live = event.status === "running";
+  const theme = event.theme ?? "classic";
+  const decorated = theme !== "classic";
+  const available = items.filter((i) => i.units_left > 0 && i.product.in_stock);
+  const photos = [
+    ...new Map(
+      available.filter((i) => i.product.image).map((i) => [i.product.id, i.product]),
+    ).values(),
+  ].slice(0, 3);
   return (
-    <div className="mx-auto max-w-[1180px] space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">
-          {saleName(event, i18n.language)}
-        </h1>
-        {event.status === "ended" ? (
-          <p className="text-stone-700">{t("sale.ended")}</p>
-        ) : (
-          <p className="flex flex-wrap items-baseline gap-x-2 text-stone-700">
-            <span>{t(event.status === "running" ? "sale.endsIn" : "sale.startsIn")}</span>
+    <div className="space-y-3 sm:space-y-5">
+      <Link
+        to="/deals"
+        className="inline-flex items-center py-1 text-sm font-medium text-brand-800 hover:underline max-sm:sr-only max-sm:focus:not-sr-only"
+      >
+        ← {t("nav.deals")}
+      </Link>
+      <header
+        data-theme={theme}
+        style={decorated ? { backgroundColor: themes[theme] } : undefined}
+        className={
+          (decorated ? "festival-scene " : "") +
+          "flex min-h-28 items-center justify-between gap-4 rounded-2xl bg-brand-900 p-4 text-white sm:min-h-44 sm:px-8"
+        }
+      >
+        <FestivalMotion theme={theme} />
+        <div className={"min-w-0 space-y-2 " + (decorated ? "festival-copy" : "")}>
+          <h1 className="font-display text-2xl font-bold wrap-anywhere sm:text-4xl">{title}</h1>
+          <p className="flex flex-wrap items-baseline gap-x-3 text-brand-100">
+            {t(live ? "sale.endsIn" : "sale.startsIn")}{" "}
             <Countdown
-              to={event.status === "running" ? event.ends_at : event.starts_at}
-              className="font-display text-xl font-semibold text-stone-900"
+              to={live ? event.ends_at : event.starts_at}
+              className="text-lg font-semibold text-brass-200"
             />
           </p>
+          {!live && <p className="text-sm text-brand-100">{t("sale.upcomingNote")}</p>}
+        </div>
+        {!decorated && photos.length > 0 && (
+          <div aria-hidden="true" className="flex shrink-0 gap-2 max-sm:hidden">
+            {photos.map((p, index) => (
+              <div
+                key={p.id}
+                className={
+                  "overflow-hidden rounded-xl bg-stone-50 " + (index === 2 ? "max-lg:hidden" : "")
+                }
+              >
+                <ProductImage image={p.image} size="thumb" className="size-24 lg:size-32" />
+              </div>
+            ))}
+          </div>
         )}
-        {event.status === "upcoming" && <p className="text-stone-600">{t("sale.upcomingNote")}</p>}
-      </div>
-      {items.length === 0 ? (
-        <p className="surface px-6 py-10 text-center text-stone-600">{t("sale.empty")}</p>
+      </header>
+      {available.length ? (
+        <SaleOffers key={slug} items={available} live={live} />
       ) : (
-        <ul className={GRID}>
-          {items.map((item) => (
-            <ProductCard
-              key={item.offer_id}
-              product={item.product}
-              footer={<SaleNote item={item} />}
-            />
-          ))}
-        </ul>
+        <div className="surface space-y-3 p-6 text-center">
+          <p>{t("sale.empty")}</p>
+          <Link to="/deals" className="btn-secondary">
+            {t("sale.explore")}
+          </Link>
+        </div>
       )}
     </div>
   );
 }
 
-function SaleNote({ item }: { item: SaleItem }) {
+function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
   const { t, i18n } = useTranslation();
-  const lang = i18n.language;
-  const off = Math.floor(
-    ((item.regular_price_paisa - item.sale_price_paisa) * 100) / item.regular_price_paisa,
-  );
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<DealSort>("discount");
+  const categories = [
+    ...new Map(items.map((i) => [i.product.category.slug, i.product.category])).values(),
+  ];
+  const current = categories.some((c) => c.slug === category) ? category : "";
+  const visible = items.filter((i) => !current || i.product.category.slug === current);
+  if (sort !== "discount")
+    visible.sort(
+      (a, b) => (a.sale_price_paisa - b.sale_price_paisa) * (sort === "price_asc" ? 1 : -1),
+    );
   return (
-    <div className="space-y-0.5 text-[0.8125rem]">
-      <p className="font-semibold text-juniper-700">
-        {t("sale.off", { percent: formatNumber(off, lang) })}
-      </p>
-      <p className="text-stone-600">
-        {t("sale.was", {
-          price: formatNpr(item.sale_price_paisa, lang),
-          seller: item.seller_name,
-          usual: formatNpr(item.regular_price_paisa, lang),
+    <>
+      <OfferFilters
+        categories={categories}
+        category={current}
+        onCategory={setCategory}
+        sort={sort}
+        onSort={setSort}
+      />
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+        {visible.map((item) => {
+          const percent = Math.floor(
+            ((item.regular_price_paisa - item.sale_price_paisa) * 100) / item.regular_price_paisa,
+          );
+          return (
+            <ProductCard
+              key={item.offer_id}
+              product={item.product}
+              promotion={{
+                offerId: item.offer_id,
+                preview: !live,
+                price: item.sale_price_paisa,
+                usual: item.regular_price_paisa,
+                seller: item.seller_name,
+                badge: t("sale.off", { percent: formatNumber(percent, i18n.language) }),
+                remaining:
+                  live && item.units_left <= 5
+                    ? t("sale.unitsLeft", {
+                        count: item.units_left,
+                        n: formatNumber(item.units_left, i18n.language),
+                      })
+                    : undefined,
+              }}
+            />
+          );
         })}
-      </p>
-      <p className="text-stone-600">
-        {t("sale.unitsLeft", { count: item.units_left, n: formatNumber(item.units_left, lang) })}
-      </p>
-    </div>
+      </ul>
+    </>
   );
 }

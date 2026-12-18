@@ -25,11 +25,21 @@ export function ProductCard({
   note,
   footer,
   sponsored,
+  promotion,
 }: {
   product: ProductSummary;
   note?: string;
   footer?: ReactNode;
   sponsored?: Sponsorship;
+  promotion?: {
+    offerId: string;
+    price: number;
+    usual: number;
+    badge: ReactNode;
+    seller: string;
+    preview?: boolean;
+    remaining?: string;
+  };
 }) {
   const { t, i18n } = useTranslation();
   const price = product.best_price_paisa;
@@ -41,7 +51,7 @@ export function ProductCard({
     <li
       ref={box}
       data-sponsored={sponsored ? "true" : undefined}
-      className="group relative flex flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50"
+      className="group relative flex min-w-0 flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50"
     >
       <div className="overflow-hidden rounded-xl bg-stone-100">
         <ProductImage
@@ -56,19 +66,26 @@ export function ProductCard({
           <AdChip kind="sponsored" tone="sponsored" />
         </span>
       )}
+      {promotion && (
+        <span className="pointer-events-none absolute left-2 top-2 max-w-[calc(100%-3.5rem)] rounded-md bg-brand-900 px-2 py-1 text-xs font-semibold text-white">
+          {promotion.badge}
+        </span>
+      )}
       <SaveButton
         slug={product.slug}
         name={product.name_en}
         className="absolute top-2 right-2 z-10"
       />
       <div className="flex flex-1 flex-col pt-3">
-        <p className="text-[0.8125rem] text-stone-600">
-          {categoryName(product.category, i18n.language)}
-        </p>
-        <h3 className="mt-0.5 line-clamp-2 text-[0.95rem] leading-snug font-medium text-balance text-stone-900">
+        {!promotion && (
+          <p className="text-[0.8125rem] text-stone-600">
+            {categoryName(product.category, i18n.language)}
+          </p>
+        )}
+        <h3 className="mt-0.5 line-clamp-2 min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
-            to={`/products/${product.slug}`}
+            to={`/products/${product.slug}${promotion ? "?offer=" + encodeURIComponent(promotion.offerId) : ""}`}
             onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >
@@ -96,31 +113,55 @@ export function ProductCard({
           </p>
         )}
         <div className="mt-auto pt-2">
-          {price != null ? (
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="money text-[1.0625rem] font-semibold text-stone-900">
-                {formatNpr(price, i18n.language)}
-              </span>
-              {off != null && product.mrp_paisa != null && (
-                <>
-                  <span className="text-[0.8125rem] text-stone-600">
-                    {t("catalog.mrp")} <s>{formatNpr(product.mrp_paisa, i18n.language)}</s>
-                  </span>
-                  <span className="text-[0.8125rem] font-semibold text-madder-700">
-                    {t("catalog.percentOff", { percent: off })}
-                  </span>
-                </>
+          {promotion ? (
+            <>
+              {promotion.preview && (
+                <p className="text-xs font-semibold text-brand-800">{t("sale.previewPrice")}</p>
               )}
-            </p>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <strong className="money text-lg">
+                  {formatNpr(promotion.price, i18n.language)}
+                </strong>
+                <s className="money text-sm text-stone-600">
+                  {formatNpr(promotion.usual, i18n.language)}
+                </s>
+              </p>
+              <p className="truncate text-sm text-stone-700" title={promotion.seller}>
+                {promotion.seller}
+              </p>
+              {promotion.remaining && (
+                <p className="mt-1 text-xs font-semibold text-madder-700">{promotion.remaining}</p>
+              )}
+            </>
           ) : (
-            <p className="text-sm text-stone-500">{t("catalog.unavailable")}</p>
+            <>
+              {price != null ? (
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="money text-[1.0625rem] font-semibold text-stone-900">
+                    {formatNpr(price, i18n.language)}
+                  </span>
+                  {off != null && product.mrp_paisa != null && (
+                    <>
+                      <span className="text-[0.8125rem] text-stone-600">
+                        {t("catalog.mrp")} <s>{formatNpr(product.mrp_paisa, i18n.language)}</s>
+                      </span>
+                      <span className="rounded bg-madder-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold text-madder-700">
+                        {t("catalog.percentOff", { percent: off })}
+                      </span>
+                    </>
+                  )}
+                </p>
+              ) : (
+                <p className="text-sm text-stone-500">{t("catalog.unavailable")}</p>
+              )}
+              <p className="mt-1 text-[0.8125rem] font-medium text-stone-700">
+                {product.in_stock
+                  ? t("catalog.sellers", { count: product.offer_count })
+                  : t("catalog.outOfStock")}
+                {product.cod_available && product.in_stock && ` · ${t("catalog.cod")}`}
+              </p>
+            </>
           )}
-          <p className="mt-0.5 text-[0.8125rem] text-stone-600">
-            {product.in_stock
-              ? t("catalog.sellers", { count: product.offer_count })
-              : t("catalog.outOfStock")}
-            {product.cod_available && product.in_stock && ` · ${t("catalog.cod")}`}
-          </p>
           {note && !sponsored && (
             <p className="mt-1 text-[0.8125rem] font-medium text-brand-700">{note}</p>
           )}

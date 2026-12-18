@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -38,13 +39,17 @@ describe("deals page", () => {
     renderApp("/deals");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Real deals" })).toBeVisible();
+    await userEvent.setup().click(screen.getByText("How we check deals"));
     expect(
       screen.getByText(/at least 10% below its own usual price over the last 30 days/),
     ).toBeVisible();
     const cards = await within(screen.getByRole("main")).findAllByRole("listitem");
     expect(cards[0]).toHaveTextContent("Product 1");
     expect(cards[0]).toHaveTextContent("30% below usual");
-    expect(cards[0]).toHaveTextContent("Rs. 700 from Patan Mart, usually Rs. 1,000");
+    expect(cards[0]?.querySelector("strong")).toHaveTextContent("Rs. 700");
+    expect(cards[0]?.querySelector("s")).toHaveTextContent("Rs. 1,000");
+    expect(cards[0]).toHaveTextContent("Patan Mart");
+    expect(cards[0]).not.toHaveTextContent("Rs. 900");
     expect(cards[1]).toHaveTextContent("10% below usual");
   });
 

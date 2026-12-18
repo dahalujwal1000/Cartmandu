@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -12,8 +13,40 @@ import { withSession } from "../cart/api";
 
 /** Festival sales (Nepal roadmap N9, ADR 0034). */
 
+// Keep price and status changes independent of countdown visibility and reduced motion.
+export function useSaleBoundary(dates: (string | null | undefined)[]) {
+  const client = useQueryClient();
+  const deadline = Math.min(...dates.filter((date): date is string => !!date).map(Date.parse));
+  useEffect(() => {
+    if (!Number.isFinite(deadline)) return;
+    let timer: number;
+    const check = () => {
+      const delay = deadline - Date.now();
+      if (delay > 0) {
+        timer = window.setTimeout(check, Math.min(delay + 50, 2_000_000_000));
+        return;
+      }
+      void client.invalidateQueries(
+        {
+          predicate: (q) =>
+            ["sales", "product", "products", "deals", "cart"].includes(String(q.queryKey[0])) ||
+            q.queryKey[1] === "sales",
+          refetchType: "active",
+        },
+        { cancelRefetch: false },
+      );
+    };
+    check();
+    return () => window.clearTimeout(timer);
+  }, [deadline, client]);
+}
+
+function boundary(e: SaleEventOut) {
+  return e.status === "running" ? e.ends_at : e.status === "upcoming" ? e.starts_at : null;
+}
+
 export function useCurrentSales() {
-  return useQuery<SaleEventOut[]>({
+  const result = useQuery<SaleEventOut[]>({
     queryKey: ["sales", "current"],
     queryFn: async () => {
       // This endpoint declares no error body, so there is no problem detail to convert.
@@ -22,11 +55,14 @@ export function useCurrentSales() {
       return data;
     },
     staleTime: 60 * 1000,
+    refetchInterval: 60000,
   });
+  useSaleBoundary(result.data?.map(boundary) ?? []);
+  return result;
 }
 
 export function useSale(slug: string) {
-  return useQuery<SalePageOut>({
+  const result = useQuery<SalePageOut>({
     queryKey: ["sales", "page", slug],
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/sales/{slug}", {
@@ -36,16 +72,21 @@ export function useSale(slug: string) {
       return data;
     },
     retry: false,
+    refetchInterval: (q) => (q.state.data?.event.status === "ended" ? false : 60000),
   });
+  useSaleBoundary(result.data ? [boundary(result.data.event)] : []);
+  return result;
 }
 
 const sellerSalesKey = ["seller", "sales"] as const;
 
 export function useSellerSales() {
-  return useQuery({
+  const result = useQuery({
     queryKey: sellerSalesKey,
     queryFn: () => withSession(() => api.GET("/api/v1/seller/sales")),
   });
+  useSaleBoundary(result.data?.map((s) => boundary(s.event)) ?? []);
+  return result;
 }
 
 export function useOptIn(eventId: string) {
@@ -65,19 +106,48 @@ export function useOptIn(eventId: string) {
 const adminSalesKey = ["admin", "sales"] as const;
 
 export function useAdminSales() {
-  return useQuery({
+  const result = useQuery({
     queryKey: adminSalesKey,
     queryFn: () => withSession(() => api.GET("/api/v1/admin/sales")),
   });
+  useSaleBoundary(result.data?.map(boundary) ?? []);
+  return result;
 }
 
-export function useCreateSale() {
+export function useSaveSale(eventId?: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: SaleEventIn) => withSession(() => api.POST("/api/v1/admin/sales", { body })),
+    mutationFn: (body: SaleEventIn) =>
+      withSession(() =>
+        eventId
+          ? api.PATCH("/api/v1/admin/sales/{event_id}", {
+              params: { path: { event_id: eventId } },
+              body,
+            })
+          : api.POST("/api/v1/admin/sales", { body }),
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminSalesKey });
       void queryClient.invalidateQueries({ queryKey: ["sales"] });
+      void queryClient.invalidateQueries({ queryKey: sellerSalesKey });
+      void queryClient.invalidateQueries({ queryKey: ["product"] });
+    },
+  });
+}
+
+export function useSetTheme(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (theme: SaleEventOut["theme"]) =>
+      withSession(() =>
+        api.PATCH("/api/v1/admin/sales/{event_id}/theme", {
+          params: { path: { event_id: eventId } },
+          body: { theme },
+        }),
+      ),
+    onSuccess: () => {
+      for (const queryKey of [adminSalesKey, sellerSalesKey, ["sales"]])
+        void client.invalidateQueries({ queryKey });
     },
   });
 }
@@ -94,6 +164,8 @@ export function useEndSale() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminSalesKey });
       void queryClient.invalidateQueries({ queryKey: ["sales"] });
+      void queryClient.invalidateQueries({ queryKey: sellerSalesKey });
+      void queryClient.invalidateQueries({ queryKey: ["product"] });
     },
   });
 }

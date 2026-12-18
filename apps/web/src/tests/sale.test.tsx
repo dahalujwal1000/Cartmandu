@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -59,6 +59,72 @@ afterEach(() => {
 });
 
 describe("festival sale on the home page", () => {
+  it("features available sale photos ahead of the desktop collection", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(width >= 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const product = { ...ITEM.product, image: { source: "abo", thumb: "/kettle.webp" } };
+      const fallback = (slug: string, stock: number) =>
+        json({
+          slug,
+          name_en: slug,
+          images: [{ source: "abo", thumb: slug + ".webp" }],
+          variants: [{ offers: [{ stock }] }],
+        });
+      mockApi({
+        "GET /api/v1/products/solimo-25-ltrs-green-casual-backpack": () => fallback("backpack", 2),
+        "GET /api/v1/products/symbol-mens-red-sneakers": () => fallback("sneakers", 3),
+        "GET /api/v1/products/amazon-basics-volume-limited-wired-over-ear-headphones-for-kids-with-two-ports-for-sharing":
+          () => fallback("sold-out", 0),
+        "GET /api/v1/sales/current": () => json([RUNNING]),
+        "GET /api/v1/sales/dashain-sale": () =>
+          json({
+            event: RUNNING,
+            items: [
+              { ...ITEM, product, units_left: 0 },
+              { ...ITEM, product },
+              { ...ITEM, product },
+            ],
+          }),
+      });
+      renderApp("/");
+      const photo = await screen.findByRole("img", { name: "Electric Kettle" });
+      expect(photo.closest("a")).toHaveAttribute("href", "/products/kettle?offer=of1");
+      await waitFor(() => expect(document.querySelectorAll(".showcase a")).toHaveLength(3));
+      expect(screen.queryByRole("img", { name: "sold-out" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("applies the running theme and keeps upcoming artwork out of the homepage", async () => {
+    mockApi({
+      "GET /api/v1/sales/current": () =>
+        json([
+          { ...UPCOMING, theme: "christmas" },
+          { ...RUNNING, theme: "dashain" },
+        ]),
+    });
+    renderApp("/");
+    expect(await screen.findByRole("region", { name: "Dashain Sale" })).toHaveAttribute(
+      "data-theme",
+      "dashain",
+    );
+    expect(document.querySelector('[data-theme="christmas"]')).toBeNull();
+  });
+  it("pauses festival motion across the homepage and resumes from either control", async () => {
+    mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]) });
+    const user = userEvent.setup();
+    renderApp("/");
+    const banner = await screen.findByRole("region", { name: "Dashain Sale" });
+    await user.click(within(banner).getByRole("button", { name: "Pause festival animations" }));
+    const play = screen.getAllByRole("button", { name: "Play festival animations" });
+    expect(play).toHaveLength(2);
+    await user.click(play[0]!);
+    expect(within(banner).getByRole("button", { name: "Pause festival animations" })).toBeVisible();
+  });
   it("shows a countdown banner, not an ad, that links to the sale", async () => {
     mockApi({ "GET /api/v1/sales/current": () => json([RUNNING, UPCOMING]) });
     renderApp("/");
@@ -96,9 +162,81 @@ describe("sale page", () => {
     const card = (await screen.findAllByRole("listitem")).find((li) =>
       li.textContent?.includes("Electric Kettle"),
     )!;
-    expect(card).toHaveTextContent("Rs. 1,800 from Patan Mart, was Rs. 2,000");
+    expect(card.querySelector("strong")).toHaveTextContent("Rs. 1,800");
+    expect(card.querySelector("s")).toHaveTextContent("Rs. 2,000");
+    expect(card).toHaveTextContent("Patan Mart");
+    expect(within(card).getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
+      "href",
+      "/products/kettle?offer=of1",
+    );
     expect(card).toHaveTextContent("10% off");
     expect(card).toHaveTextContent("2 left at this price");
+  });
+
+  it("removes expired pricing even if the API still includes offers", async () => {
+    mockApi({
+      "GET /api/v1/sales/dashain-sale": () =>
+        json({ event: { ...RUNNING, status: "ended" }, items: [ITEM] }),
+    });
+    renderApp("/sale/dashain-sale");
+    expect(await screen.findByRole("link", { name: "Explore current deals" })).toHaveAttribute(
+      "href",
+      "/deals",
+    );
+    expect(screen.queryByText("Electric Kettle")).toBeNull();
+  });
+  it("refreshes an open page when the sale expires", async () => {
+    let calls = 0;
+    mockApi({
+      "GET /api/v1/sales/dashain-sale": () =>
+        json({
+          event: { ...RUNNING, ends_at: at(200), status: ++calls === 1 ? "running" : "ended" },
+          items: [ITEM],
+        }),
+    });
+    renderApp("/sale/dashain-sale");
+    expect(await screen.findByText("Electric Kettle")).toBeVisible();
+    expect(await screen.findByText("Explore current deals")).toBeVisible();
+    expect(screen.queryByText("Electric Kettle")).toBeNull();
+  });
+  it("labels upcoming prices without suggesting scarcity", async () => {
+    mockApi({ "GET /api/v1/sales/tihar-sale": () => json({ event: UPCOMING, items: [ITEM] }) });
+    renderApp("/sale/tihar-sale");
+    expect(await screen.findByText("Upcoming price")).toBeVisible();
+    expect(screen.queryByText(/left at this price/)).toBeNull();
+  });
+  it("filters participating products and sorts by the actual sale price", async () => {
+    const product = {
+      ...ITEM.product,
+      id: "p2",
+      name_en: "Lamp",
+      slug: "lamp",
+      category: { slug: "lighting", name_en: "Lighting", name_ne: null },
+    };
+    mockApi({
+      "GET /api/v1/sales/dashain-sale": () =>
+        json({
+          event: RUNNING,
+          items: [
+            ITEM,
+            {
+              ...ITEM,
+              product,
+              offer_id: "second",
+              sale_price_paisa: 95000,
+              regular_price_paisa: 100000,
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/sale/dashain-sale");
+    const main = within(screen.getByRole("main"));
+    await user.selectOptions(await main.findByRole("combobox", { name: "Sort by" }), "price_asc");
+    expect(main.getAllByRole("listitem")[0]).toHaveTextContent("Lamp");
+    await user.selectOptions(main.getByRole("combobox", { name: "All categories" }), "kitchen");
+    expect(main.queryByText("Lamp")).toBeNull();
+    expect(main.getByText("Electric Kettle")).toBeVisible();
   });
 
   it("says so when the sale does not exist", async () => {
@@ -248,21 +386,62 @@ describe("admin sales", () => {
     const user = userEvent.setup();
     renderApp("/admin/sales");
 
+    expect(screen.queryByLabelText("Name (English)")).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Create sale" }));
     await user.type(await screen.findByRole("textbox", { name: "Name (English)" }), "Tihar Sale");
     await user.type(screen.getByRole("textbox", { name: "Name (Nepali, optional)" }), "तिहार सेल");
-    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2026-12-20T06:00" } });
-    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2026-12-25T23:00" } });
-    await user.click(screen.getByRole("button", { name: "Create sale" }));
+    await user.click(screen.getByRole("radio", { name: "Tihar" }));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2035-12-20T06:00" } });
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2035-12-25T23:00" } });
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Create sale" }),
+    );
 
     await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
     const post = requests.find((r) => r.method === "POST")!;
     expect(await post.json()).toEqual({
       name_en: "Tihar Sale",
+      theme: "tihar",
       name_ne: "तिहार सेल",
-      starts_at: new Date("2026-12-20T06:00").toISOString(),
-      ends_at: new Date("2026-12-25T23:00").toISOString(),
+      starts_at: new Date("2035-12-20T06:00+05:45").toISOString(),
+      ends_at: new Date("2035-12-25T23:00+05:45").toISOString(),
     });
     expect(await screen.findByText("Created Tihar Sale.")).toBeVisible();
+  });
+
+  it("applies artwork to a running sale without resubmitting dates", async () => {
+    const { requests } = admin({
+      "PATCH /api/v1/admin/sales/e1/theme": () => json({ ...RUNNING, theme: "dashain" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.click(await screen.findByRole("button", { name: "Manage Dashain Sale" }));
+    await user.click(screen.getByText("Change theme"));
+    expect(screen.getAllByRole("radio")).toHaveLength(10);
+    await user.click(screen.getByRole("radio", { name: "Dashain" }));
+    expect(document.querySelector('[data-theme="dashain"] svg')).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Apply theme" }));
+    expect(await screen.findByText("Theme saved for Dashain Sale.")).toBeVisible();
+    expect(await requests.find((r) => r.method === "PATCH")?.json()).toEqual({ theme: "dashain" });
+  });
+  it("searches and edits an upcoming event", async () => {
+    const { requests } = admin({
+      "GET /api/v1/admin/sales": () => json([RUNNING, UPCOMING]),
+      "PATCH /api/v1/admin/sales/e2": () => json({ ...UPCOMING, name_en: "Updated sale" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.type(await screen.findByRole("searchbox", { name: "Search sales" }), "Tihar");
+    expect(screen.queryByText("Dashain Sale")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Manage Tihar Sale" }));
+    expect(screen.getByText("Cancel sale")).toBeVisible();
+    await user.click(screen.getByText("Edit sale"));
+    const name = screen.getByLabelText("Name (English)");
+    await user.clear(name);
+    await user.type(name, "Updated sale");
+    await user.click(screen.getByText("Save changes"));
+    expect(await screen.findByText("Updated Updated sale.")).toBeVisible();
+    expect(requests.filter((r) => r.method === "PATCH")).toHaveLength(1);
   });
 
   it("ends a running sale after a confirmation", async () => {
@@ -276,9 +455,10 @@ describe("admin sales", () => {
     const row = within(table).getAllByRole("row")[1]!;
     expect(row).toHaveTextContent("Dashain Sale");
     expect(row).toHaveTextContent("Running");
-    await user.click(within(row).getByRole("button", { name: "End now: Dashain Sale" }));
+    await user.click(within(row).getByRole("button", { name: "Manage Dashain Sale" }));
+    await user.click(screen.getByRole("button", { name: "End now" }));
     expect(requests.some((r) => r.method === "POST")).toBe(false);
-    await user.click(within(row).getByRole("button", { name: "Yes, end it" }));
+    await user.click(screen.getByRole("button", { name: "Yes, end it" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
     expect(await screen.findByText("Ended Dashain Sale. Prices are back to normal.")).toBeVisible();

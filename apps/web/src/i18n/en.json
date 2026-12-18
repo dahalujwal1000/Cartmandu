@@ -11,7 +11,7 @@
   },
   "home": {
     "headline": "Sellers get paid only when it <accent>reaches you.</accent>",
-    "lede": "Shop from many sellers in one place, from electronics to groceries.",
+    "lede": "We pay the seller once you confirm delivery with your code.",
     "browseAll": "Browse all",
     "howTitle": "How every order works",
     "steps": {
@@ -42,7 +42,7 @@
     },
     "hero": {
       "pill": "Payment held until delivery · every order",
-      "title": "Sellers get paid only when it <accent>reaches you.</accent>",
+      "title": "Shop with confidence. <accent>Pay securely.</accent>",
       "sub": "Shop thousands of products from many sellers. Your money waits safely until you give the rider your 6-digit code.",
       "start": "Start shopping",
       "how": "How it works",
@@ -51,24 +51,6 @@
         "compare": "Compare every seller",
         "cod": "Cash on delivery"
       }
-    },
-    "demo": {
-      "heading": "Example order: how your money is held",
-      "product": "Waterproof trekking shoes",
-      "sold": "{{price}} · sold by Everest Sports Nepal",
-      "step1": "You ordered · {{price}} held safely",
-      "step2": "Rider is at your door",
-      "step3": "Give your code",
-      "step4": "Then the seller is paid",
-      "held": "Money held by Cartmandu",
-      "codeLabel": "Example delivery code",
-      "state": {
-        "done": "Done:",
-        "now": "Now:",
-        "next": "Next:"
-      },
-      "example": "Example",
-      "notReal": "Not a real order"
     },
     "tilesLabel": "Shop by category",
     "picked": "Picked for you",
@@ -88,7 +70,14 @@
       "step3": "Rider brings it: give your code",
       "notPaid": "Not paid yet · nothing is held",
       "step1Pending": "Waiting for your payment of {{price}}",
-      "pendingNote": "If the payment does not go through, the order is cancelled and nothing is charged."
+      "pendingNote": "If the payment does not go through, the order is cancelled and nothing is charged.",
+      "step1": "You ordered · {{price}} held safely",
+      "step4": "Then the seller is paid",
+      "state": {
+        "done": "Done:",
+        "now": "Now:",
+        "next": "Next:"
+      }
     }
   },
   "status": {
@@ -1806,7 +1795,7 @@
     },
     "sales": {
       "title": "Festival sales",
-      "intro": "Set a sale's dates here. Sellers then put their own listings in at their own sale price, at least 5% below today's price, and are paid that price. Every change is in the audit log.",
+      "intro": "Sellers choose their offers and set prices at least 5% below the regular price. Sales can run for up to 31 days.",
       "empty": "No festival sales yet.",
       "tableLabel": "Festival sales",
       "name": "Name",
@@ -1817,7 +1806,8 @@
       "statuses": {
         "upcoming": "Upcoming",
         "running": "Running",
-        "ended": "Ended"
+        "ended": "Ended",
+        "all": "All"
       },
       "new": "New sale",
       "nameEn": "Name (English)",
@@ -1830,7 +1820,27 @@
       "endLabel": "End now: {{name}}",
       "confirmEnd": "Yes, end it",
       "keep": "Keep it",
-      "ended": "Ended {{name}}. Prices are back to normal."
+      "ended": "Ended {{name}}. Prices are back to normal.",
+      "search": "Search sales",
+      "noMatches": "No sales match these filters.",
+      "zone": "All times are in Nepal time (UTC+05:45).",
+      "offers_one": "{{count}} offer",
+      "offers_other": "{{count}} offers",
+      "manage": "Manage",
+      "manageLabel": "Manage {{name}}",
+      "preview": "View buyer page",
+      "cancel": "Cancel sale",
+      "cancelNote": "Cancel {{name}} before it starts? Its offers will never go live.",
+      "endNote": "End {{name}} now? Its sale prices will stop immediately.",
+      "confirmCancel": "Yes, cancel sale",
+      "cancelled": "Cancelled {{name}}.",
+      "edit": "Edit sale",
+      "save": "Save changes",
+      "updated": "Updated {{name}}.",
+      "past": "Choose a future end time. Edited sales must also start in the future.",
+      "tooLong": "A sale can last up to 31 days.",
+      "cancelledOn": "Cancelled on",
+      "cancelledStatus": "Cancelled"
     },
     "categories": {
       "title": "Categories",
@@ -2380,14 +2390,29 @@
     "shop": "Shop the sale",
     "ended": "This sale has ended.",
     "upcomingNote": "Sale prices apply from the moment the sale starts.",
-    "empty": "No listings in this sale yet. Sellers are adding theirs.",
+    "empty": "No offers are available in this sale right now.",
     "notFound": "This sale doesn't exist or has been removed.",
     "off": "{{percent}}% off",
     "was": "{{price}} from {{seller}}, was {{usual}}",
     "unitsLeft_one": "{{n}} left at this price",
     "unitsLeft_other": "{{n}} left at this price",
     "offerNote_one": "price {{price}}, usually {{usual}}. {{n}} left at this price.",
-    "offerNote_other": "price {{price}}, usually {{usual}}. {{n}} left at this price."
+    "offerNote_other": "price {{price}}, usually {{usual}}. {{n}} left at this price.",
+    "previewPrice": "Upcoming price",
+    "selected": "Selected offer from",
+    "noOffer": "That offer is no longer available. Check the current sellers below.",
+    "short": "{{h}}h {{m}}m {{s}}s",
+    "shortMinutes": "{{h}}h {{m}}m",
+    "refreshing": "Updating…",
+    "preview": "Preview sale",
+    "explore": "Explore current deals",
+    "highest": "Top savings",
+    "noCategory": "No deals in this category today. Try another category.",
+    "lowFirst": "Lowest price",
+    "highFirst": "Highest price",
+    "cancelled": "This sale was cancelled.",
+    "delivery": "Prices exclude delivery.",
+    "dayClock": "{{d}}d {{clock}}"
   },
   "categoryPage": {
     "notFound": "We couldn't find that category.",
@@ -2468,5 +2493,27 @@
     "reverse": "Reverse sort order",
     "buyNow": "Buy now",
     "shoe": "Formal shoe illustration"
+  },
+  "festival": {
+    "label": "Festival theme",
+    "preview": "Banner preview",
+    "change": "Change theme",
+    "apply": "Apply theme",
+    "hint": "The homepage uses this theme while the sale is running. Buyers can preview the artwork on the sale page before it starts.",
+    "saved": "Theme saved for {{name}}.",
+    "names": {
+      "classic": "Classic",
+      "dashain": "Dashain",
+      "tihar": "Tihar",
+      "nepali_new_year": "Nepali New Year",
+      "holi": "Holi",
+      "chhath": "Chhath",
+      "losar": "Lhosar",
+      "eid": "Eid",
+      "christmas": "Christmas",
+      "new_year": "New Year"
+    },
+    "pause": "Pause festival animations",
+    "play": "Play festival animations"
   }
 }
