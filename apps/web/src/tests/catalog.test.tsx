@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
 import { discountPercent, formatNpr } from "../lib/money";
@@ -96,6 +96,14 @@ const DETAIL = {
   ],
   lowest_in_30_days: true,
 };
+
+it("selects the linked seller without calling it the cheapest", async () => {
+  mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
+  renderApp("/products/shoe-1?offer=o2");
+  expect((await screen.findByText("Selected offer from")).parentElement).toHaveTextContent(
+    "New Pasal",
+  );
+});
 
 describe("money formatting", () => {
   it("formats paisa as rupees with South Asian digit grouping", () => {
@@ -220,6 +228,35 @@ describe("ratings and brands", () => {
     expect(await screen.findByLabelText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
     const second = screen.getByRole("link", { name: "Running Shoe 2" }).closest("li")!;
     expect(within(second).queryByLabelText(/Rated/)).not.toBeInTheDocument();
+  });
+
+  it("applies a mobile price range alongside a rating and closes the filter drawer", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const { requests } = mockApi({
+        "GET /api/v1/categories": () => json(CATEGORIES),
+        "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null, brands: [] }),
+      });
+      const user = userEvent.setup();
+      renderApp("/products");
+      await user.click(await screen.findByRole("button", { name: /Filters/ }));
+      const drawer = within(screen.getByRole("dialog"));
+      await user.type(drawer.getAllByRole("spinbutton")[0]!, "100");
+      await user.click(drawer.getByRole("checkbox", { name: "4 stars and up" }));
+      await user.click(drawer.getByRole("button", { name: "Show results" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await waitFor(() =>
+        expect(
+          requests.some((r) => r.url.includes("min_rating=4") && r.url.includes("min_price=10000")),
+        ).toBe(true),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("filters by 4 stars and up, brands, and sorts by top rated", async () => {
@@ -373,6 +410,37 @@ describe("product page", () => {
     expect(screen.queryByText(/Illustrative photo/)).not.toBeInTheDocument();
   });
 
+  it("switches variants, seller and photo without mixing prices", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/v1/products/shoe-1": () =>
+        json({
+          ...DETAIL,
+          images: [IMAGE, { ...IMAGE, alt: "Side view", url: "/side.jpg" }],
+          variants: [
+            ...DETAIL.variants,
+            {
+              id: "v2",
+              sku: "SKU-2",
+              attributes: { size: "42" },
+              offers: [offer("o3", "Big Shoes", 310000, 0)],
+            },
+          ],
+        }),
+    });
+    renderApp("/products/shoe-1");
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: "Choose an option" }),
+      "v2",
+    );
+    expect(screen.getAllByText("Rs. 3,100")[0]).toHaveClass("text-3xl");
+    expect(screen.queryByText("Patan Mart")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Photo 2" }));
+    expect(document.querySelector('article img[loading="eager"]')).toHaveAttribute(
+      "src",
+      "/side.jpg",
+    );
+  });
   it("falls back to the placeholder when a photo fails to load", async () => {
     mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
 

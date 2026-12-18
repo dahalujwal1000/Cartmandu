@@ -153,6 +153,29 @@ async function toReview() {
 }
 
 describe("coupons at checkout", () => {
+  it("blocks submission until the coupon quote settles", async () => {
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    signedIn({
+      "POST /api/v1/checkout/quote": async (request) => {
+        if ((await request.clone().json()).coupon_code) await hold;
+        return quoteHandler(request);
+      },
+    });
+    const { user, review } = await toReview();
+    await user.type(within(review).getByLabelText("Coupon code"), "DASHAIN10");
+    await user.click(within(review).getByRole("button", { name: "Apply" }));
+    const place = within(review).getByRole("button", { name: "Place order" });
+    try {
+      expect(place).toBeDisabled();
+    } finally {
+      release();
+    }
+    await waitFor(() => expect(place).toBeEnabled());
+  });
+
   it("applies a code, shows the saving and sends it with the order", async () => {
     const { requests } = signedIn({
       "POST /api/v1/checkout": () =>

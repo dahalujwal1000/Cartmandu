@@ -32,7 +32,42 @@ export function ProductImage({ image, size, className = "" }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = image ? (size === "thumb" ? image.thumb : image.url) : null;
 
-  if (!image || !src || failed === src) return <Placeholder className={className} />;
+  const { t } = useTranslation();
+  // The stock image for P0138 shows a trainer. Use a labelled illustration instead.
+  if (image && mismatched(image))
+    return (
+      <div className={`grid place-items-center bg-stone-100 ${className}`}>
+        <svg
+          role="img"
+          aria-label={t("shopUI.shoe")}
+          viewBox="0 0 240 160"
+          className="size-full max-h-full p-[7%]"
+        >
+          <ellipse cx="119" cy="121" rx="101" ry="6" fill="#d6d1c9" />
+          <path fill="#211f21" d="M18 101h199q7 8-5 12c-25 8-82 8-111 0l-33-7-2 10H19Z" />
+          <path
+            fill="#49352c"
+            d="M18 100q-3-25 6-46c9-9 20 15 45 7 14-5 20-20 34-17l43 29c27 13 72 5 74 29-17 11-87 14-119 5-35-11-55-2-83-7Z"
+          />
+          <path fill="#64483a" d="M93 50q-15 16-41 18l19 28 37 7 34-28Z" />
+          <path
+            fill="none"
+            stroke="#231c18"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            d="m112 54-14 6m23 0-14 6m23 0-14 6m23 0-14 6"
+          />
+          <path
+            stroke="#ac8670"
+            strokeWidth="1.5"
+            fill="none"
+            d="M22 96c58-9 79 19 177 7m-37-20q-8 9-7 20m15-14 27 1"
+          />
+        </svg>
+      </div>
+    );
+  if (!image || !src || failed === src)
+    return <Placeholder full={size === "full"} className={className} />;
 
   const img = (
     <img
@@ -57,13 +92,16 @@ export function ProductImage({ image, size, className = "" }: Props) {
   return image.source === "abo" ? <div className={`bg-stone-100 ${className}`}>{img}</div> : img;
 }
 
-function Placeholder({ className }: { className: string }) {
+export function mismatched(image: Image) {
+  return image.url.includes("photo-1552346154-21d32810aba3");
+}
+function Placeholder({ className, full }: { className: string; full: boolean }) {
   const { t } = useTranslation();
   return (
     <div
       role="img"
       aria-label={t("catalog.noImage")}
-      className={`flex items-center justify-center bg-stone-100 text-stone-400 ${className}`}
+      className={`flex flex-col gap-2 items-center justify-center bg-stone-100 text-stone-400 ${className}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -76,6 +114,7 @@ function Placeholder({ className }: { className: string }) {
         <circle cx="9" cy="10" r="2" strokeWidth="1.5" />
         <path d="m21 16-5-5-9 9" strokeWidth="1.5" />
       </svg>
+      {full && <span className="text-sm text-stone-600">{t("catalog.noImage")}</span>}
     </div>
   );
 }
@@ -87,6 +126,8 @@ function Placeholder({ className }: { className: string }) {
  */
 export function ImageCredit({ image }: { image: Image | null | undefined }) {
   const { t } = useTranslation();
+  if (image && mismatched(image))
+    return <p className="text-xs text-stone-600">{t("shopUI.shoe")}</p>;
   if (!image?.credit_name) return null;
 
   if (image.source === "abo") {

@@ -114,6 +114,25 @@ async function offerRow(seller: string) {
 }
 
 describe("product page", () => {
+  it("takes a single new item to checkout and preserves an existing cart", async () => {
+    const cart = cartWith([item({ quantity: 1 })]);
+    mockApi({
+      "GET /api/v1/products/shoe-1": () => json(DETAIL),
+      "POST /api/v1/cart/items": () => json(cart, 201),
+    });
+    const view = renderApp("/products/shoe-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Buy now" }));
+    await waitFor(() => expect(view.router.state.location.pathname).toBe("/checkout"));
+    view.unmount();
+    mockApi({
+      "GET /api/v1/products/shoe-1": () => json(DETAIL),
+      "GET /api/v1/cart": () => json(cart),
+    });
+    renderApp("/products/shoe-1");
+    await screen.findByText("Best offer from");
+    expect(screen.queryByRole("button", { name: "Buy now" })).toBeNull();
+  });
+
   it("adds the best offer from the buy box under the price", async () => {
     const { requests } = mockApi({
       "GET /api/v1/products/shoe-1": () => json(DETAIL),
@@ -124,6 +143,10 @@ describe("product page", () => {
     renderApp("/products/shoe-1");
     const buyBox = (await screen.findByText("Best offer from")).closest("div") as HTMLElement;
     expect(buyBox).toHaveTextContent("Patan Mart");
+    expect(within(buyBox).getByRole("button", { name: "Buyer protection" })).toHaveAttribute(
+      "type",
+      "button",
+    );
     await user.click(within(buyBox).getByRole("button", { name: "Add to cart" }));
 
     expect(await within(buyBox).findByText("Added to your cart.")).toBeInTheDocument();
@@ -176,6 +199,41 @@ describe("product page", () => {
     expect(await within(row).findByText("Not enough stock for that quantity.")).toBeInTheDocument();
   });
 
+  it("reorders in-stock sellers by delivered cost for the chosen district", async () => {
+    mockApi({
+      "GET /api/v1/products/shoe-1": () =>
+        json({
+          ...DETAIL,
+          variants: [
+            {
+              ...DETAIL.variants[0],
+              offers: [offer("o1", "Patan Mart", 250000, 0), offer("o2", "Hill Shop", 260000, 0)],
+            },
+          ],
+        }),
+      "GET /api/v1/delivery/estimate": () =>
+        json({
+          district: "Kaski",
+          estimates: ["o1", "o2"].map((offer_id, i) => ({
+            offer_id,
+            zone: "city",
+            days_min: 2,
+            days_max: 3,
+            fee_paisa: i ? 0 : 25000,
+            cod_available: true,
+          })),
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/products/shoe-1");
+    const picker = await screen.findByRole("combobox", { name: "Deliver to" });
+    await within(picker).findByRole("option", { name: "Kaski" });
+    await user.selectOptions(picker, "Kaski");
+    await waitFor(() =>
+      expect(screen.getByText("Best price").closest("li")).toHaveTextContent("Hill Shop"),
+    );
+    expect(screen.getAllByText("Rs. 2,600").length).toBeGreaterThanOrEqual(3);
+  });
   it("estimates delivery for the chosen district and remembers it", async () => {
     const { requests } = mockApi({
       "GET /api/v1/products/shoe-1": () => json(DETAIL),
@@ -206,6 +264,8 @@ describe("product page", () => {
       await within(row).findByText("Delivery in 3–4 days · Rs. 50 delivery · Cash on delivery"),
     ).toBeInTheDocument();
     expect(within(row).getByText("Rs. 2,550")).toBeInTheDocument(); // price + area fee
+    expect(screen.queryByText("Rs. 2,500", { selector: "span.money" })).toBeNull();
+    expect(screen.getAllByText("Rs. 2,550").length).toBeGreaterThanOrEqual(3);
     const sent = new URL(requests.find((r) => r.url.includes("/delivery/estimate"))!.url);
     expect(sent.searchParams.get("district")).toBe("Kaski");
     expect(sent.searchParams.getAll("offer_id")).toEqual(["o1", "o2"]);

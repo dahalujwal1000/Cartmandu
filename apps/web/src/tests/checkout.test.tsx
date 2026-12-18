@@ -159,6 +159,10 @@ describe("guest checkout", () => {
     expect(within(review).getByText("Rs. 2,150")).toBeInTheDocument();
     expect(within(review).getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
     expect(within(review).getByRole("radio", { name: /eSewa/ })).toBeDisabled();
+    expect(within(review).getByRole("button", { name: "Buyer protection" })).toHaveAttribute(
+      "type",
+      "button",
+    );
     expect(within(review).getByRole("button", { name: "Place order" })).toBeEnabled();
     expect(within(review).getByText("You pay in cash when the order arrives.")).toBeInTheDocument();
   });
@@ -287,7 +291,24 @@ describe("address book", () => {
     expect(within(book).getByText("Add a nearby landmark.")).toBeInTheDocument();
   });
 
-  it("deletes an address", async () => {
+  it("retries a failed address read instead of showing an empty book", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    let fail = true;
+    mockApi({
+      "GET /api/v1/auth/me": () => json(BUYER),
+      "GET /api/v1/addresses": () => (fail ? problem(503, "unavailable") : json([SAVED])),
+    });
+    const user = userEvent.setup();
+    renderApp("/account");
+    const book = await screen.findByRole("region", { name: "Saved addresses" });
+    expect(await within(book).findByText("Could not load your saved addresses.")).toBeVisible();
+    expect(within(book).queryByText("No saved addresses yet.")).toBeNull();
+    fail = false;
+    await user.click(within(book).getByRole("button", { name: "Retry" }));
+    expect(await within(book).findByText("Default address")).toBeVisible();
+  });
+
+  it("only deletes a saved address after confirmation", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     let deleted = false;
     mockApi({
@@ -301,8 +322,18 @@ describe("address book", () => {
     const user = userEvent.setup();
 
     renderApp("/account");
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
-
+    const trigger = await screen.findByRole("button", { name: "Remove" });
+    await user.click(trigger);
+    expect(deleted).toBe(false);
+    await user.click(
+      within(screen.getByRole("region", { name: "Saved addresses" })).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Delete address" })).toBeNull();
+    expect(deleted).toBe(false);
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "Delete address" }));
     expect(await screen.findByText("No saved addresses yet.")).toBeInTheDocument();
   });
 });

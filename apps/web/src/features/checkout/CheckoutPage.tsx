@@ -1,3 +1,4 @@
+import { BuyerProtection } from "../../components/BuyerProtection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -96,6 +97,20 @@ export function CheckoutPage() {
       <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
         {t("checkout.title")}
       </h1>
+      <ol aria-label={t("checkout.title")} className="grid grid-cols-3 gap-2 text-sm font-medium">
+        {(["cart", "delivery", "review"] as const).map((step, index) => {
+          const current = shown ? 2 : 1;
+          return (
+            <li
+              key={step}
+              aria-current={current === index ? "step" : undefined}
+              className={`border-t-[3px] pt-2 ${index === current ? "border-brand-700 font-semibold text-brand-900" : index < current ? "border-juniper-700 text-juniper-800" : "border-stone-200 text-stone-600"}`}
+            >
+              {t("checkout.steps." + step)}
+            </li>
+          );
+        })}
+      </ol>
       <PhoneSummary cart={cart.data} quote={shown} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
@@ -209,9 +224,10 @@ export function CheckoutPage() {
           {shown && shownTarget && (
             <Review
               key={quote.submittedAt}
+              estimatedFee={cart.data.delivery_fee_paisa}
               quote={shown}
               target={shownTarget}
-              busy={quote.isPending}
+              busy={quote.isPending || couponQuote.isPending}
               onPickup={choosePickup}
               onRequote={() =>
                 withCoupon?.variables
@@ -247,7 +263,7 @@ function OrderAside({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefi
   return (
     <aside
       aria-labelledby="order-heading"
-      className="surface hidden space-y-3 p-5 lg:sticky lg:top-6 lg:block"
+      className="surface hidden space-y-3 p-5 lg:sticky lg:top-24 lg:block"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="order-heading" className="text-lg font-semibold">
@@ -274,10 +290,15 @@ function PhoneSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | unde
     <details className="surface group lg:hidden">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="font-medium">
-          {t("cart.summary")}{" "}
+          {quote ? t("cart.summary") : t("shopUI.subtotal")}{" "}
           <span className="text-sm font-normal text-stone-600">
             {t("cart.itemCount", { count: cart.item_count })}
           </span>
+          {!quote && (
+            <span className="block pb-2 text-xs font-normal text-stone-600">
+              {t("checkout.deliveryAtReview")}
+            </span>
+          )}
         </span>
         <span className="flex items-center gap-2">
           <span className="money font-display text-lg font-semibold">
@@ -296,7 +317,6 @@ function PhoneSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | unde
       <div className="space-y-3 border-t border-stone-200 px-4 py-3">
         <SummaryItems cart={cart} />
         <SummaryTotals cart={cart} quote={quote} />
-        {!quote && <p className="text-xs text-stone-600">{t("checkout.deliveryAtReview")}</p>}
       </div>
     </details>
   );
@@ -440,6 +460,7 @@ type QuoteTarget = Pick<
 >;
 
 function Review({
+  estimatedFee,
   quote,
   target,
   busy,
@@ -447,6 +468,7 @@ function Review({
   onRequote,
   coupon,
 }: {
+  estimatedFee: number;
   quote: CheckoutQuote;
   target: QuoteTarget;
   busy: boolean;
@@ -466,9 +488,18 @@ function Review({
   const codOption = quote.payment_options.find((o) => o.method === "cod");
   const deposit = codOption?.deposit_paisa ?? 0;
   const depositReasons = codOption?.deposit_reasons ?? [];
-  const gateways = quote.payment_options.filter((o) => o.method !== "cod" && o.available);
+  const gateways = useMemo(
+    () => quote.payment_options.filter((o) => o.method !== "cod" && o.available),
+    [quote],
+  );
   const [depositMethod, setDepositMethod] = useState(gateways[0]?.method ?? "");
   const needsDeposit = method === "cod" && deposit > 0;
+  useEffect(() => {
+    if (!quote.payment_options.some((option) => option.method === method && option.available))
+      setMethod(firstAvailable ?? "");
+    if (!gateways.some((option) => option.method === depositMethod))
+      setDepositMethod(gateways[0]?.method ?? "");
+  }, [quote, firstAvailable, method, depositMethod, gateways]);
   const [gift, setGift] = useState<GiftState>({ gift: false, message: "" });
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -488,7 +519,7 @@ function Review({
         id="review-heading"
         ref={heading}
         tabIndex={-1}
-        className="scroll-mt-4 text-xl font-semibold focus:outline-none"
+        className="scroll-mt-28 text-xl font-semibold focus:outline-none"
       >
         {t("checkout.reviewStep")}
       </h2>
@@ -499,6 +530,17 @@ function Review({
         {!quote.address.pickup_point && <QualityHints flags={quote.address.quality_flags} />}
       </div>
 
+      {quote.delivery_fee_paisa !== estimatedFee && (
+        <p
+          role="status"
+          className="rounded-lg border-l-4 border-brass-400 bg-brass-50 px-4 py-3 text-sm text-stone-800"
+        >
+          {t("checkout.changedFee", {
+            before: formatNpr(estimatedFee, lang),
+            after: formatNpr(quote.delivery_fee_paisa, lang),
+          })}
+        </p>
+      )}
       <DeliveryChoice quote={quote} busy={busy} onChoose={onPickup} />
       {quote.address.pickup_point && (
         <PickupSummary point={quote.address.pickup_point} heading={t("checkout.pickup.at")} />
@@ -661,7 +703,13 @@ function Review({
         )}
         <button
           type="button"
-          disabled={!method || place.isPending || place.isSuccess}
+          disabled={
+            busy ||
+            !quote.payment_options.some((option) => option.method === method && option.available) ||
+            (needsDeposit && !gateways.some((option) => option.method === depositMethod)) ||
+            place.isPending ||
+            place.isSuccess
+          }
           aria-describedby="place-order-note"
           onClick={() =>
             place.mutate(
@@ -707,14 +755,19 @@ function Review({
           )}
         </button>
         <p id="place-order-note" className="text-center text-sm text-pretty text-stone-600">
-          {needsDeposit
-            ? null
-            : method === "cod"
-              ? t("checkout.codNote")
-              : method
-                ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
-                : null}
+          {busy
+            ? t("checkout.coupon.checking")
+            : needsDeposit
+              ? null
+              : method === "cod"
+                ? t("checkout.codNote")
+                : method
+                  ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
+                  : null}
         </p>
+        <div className="text-center">
+          <BuyerProtection />
+        </div>
       </div>
     </section>
   );

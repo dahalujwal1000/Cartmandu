@@ -411,7 +411,7 @@
     "backToProducts": "Back to all products",
     "breadcrumb": "Breadcrumb",
     "madeInNepal": "Made in Nepal",
-    "landedNote": "Lowest price including delivery, across all sellers.",
+    "landedNote": "Estimated total with base delivery. Choose your district for a local quote.",
     "lowestIn30Days": "Lowest price in 30 days",
     "deliveryDays": "Delivery in {{min}}–{{max}} days",
     "priceHistory": "Price over the last 30 days",
@@ -441,7 +441,10 @@
     "sku": "SKU",
     "fourUp": "4 stars and up",
     "brand": "Brand",
-    "ratingLabel": "Rated {{average}} out of 5 from {{count}} reviews"
+    "ratingLabel": "Rated {{average}} out of 5 from {{count}} reviews",
+    "filters": "Filters",
+    "unfilter": "Remove {{label}}",
+    "showResults": "Show results"
   },
   "search": {
     "label": "Search products",
@@ -472,7 +475,7 @@
     "subtotal": "Items",
     "delivery": "Delivery",
     "total": "Total",
-    "deliveryNote": "Delivery shown is each seller's base fee. The fee for your area is worked out at checkout.",
+    "deliveryNote": "Delivery uses the seller’s base rate. Your address determines the final fee at checkout.",
     "checkout": "Proceed to checkout",
     "fixIssues": "Fix the items marked above to continue to checkout.",
     "fromSeller": "Items from {{seller}}",
@@ -670,7 +673,13 @@
       "howItWorks": "We send an SMS when the parcel is at the counter. Show your delivery code there to collect it; for cash on delivery, pay at the counter.",
       "hours": "Open {{hours}}",
       "at": "Collect from"
-    }
+    },
+    "steps": {
+      "cart": "Cart",
+      "delivery": "Delivery",
+      "review": "Review & pay"
+    },
+    "changedFee": "Delivery for this address is {{after}}. The cart estimate was {{before}}."
   },
   "orders": {
     "title": "My orders",
@@ -2280,7 +2289,8 @@
     "stockAlert": "Tell me when it is back in stock",
     "remove": "Remove",
     "removeNamed": "Remove {{name}} from your wishlist",
-    "droppedFrom": "Was {{price}} when you saved it"
+    "droppedFrom": "Was {{price}} when you saved it",
+    "alertHelp": "How price and stock alerts work"
   },
   "questions": {
     "title": "Questions and answers",

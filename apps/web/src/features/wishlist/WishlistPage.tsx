@@ -20,7 +20,12 @@ export function WishlistPage() {
         <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
           {t("wishlist.title")}
         </h1>
-        <p className="max-w-[65ch] text-pretty text-stone-700">{t("wishlist.intro")}</p>
+        <details className="max-w-[65ch] text-sm text-stone-600">
+          <summary className="cursor-pointer py-3 font-medium text-brand-700">
+            {t("wishlist.alertHelp")}
+          </summary>
+          {t("wishlist.intro")}
+        </details>
       </div>
       {wishlist.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
@@ -33,7 +38,7 @@ export function WishlistPage() {
       ) : wishlist.data.items.length === 0 ? (
         <div className="surface space-y-3 px-6 py-10 text-center text-stone-700">
           <p>{t("wishlist.empty")}</p>
-          <Link to="/products" className="btn-secondary">
+          <Link to="/products" className="btn-primary">
             {t("catalog.allProducts")}
           </Link>
         </div>
@@ -66,7 +71,7 @@ export function WishlistPage() {
                     <button
                       type="button"
                       onClick={() => toggle.mutate({ slug: item.product.slug, saved: true })}
-                      className="self-start text-sm text-stone-600 underline hover:text-madder-700"
+                      className="min-h-11 self-start text-sm text-stone-600 underline hover:text-madder-700"
                       aria-label={t("wishlist.removeNamed", { name: item.product.name_en })}
                     >
                       {t("wishlist.remove")}

@@ -114,14 +114,19 @@ export function ShopPage() {
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {facts.map((f) => (
+          {(s.on_time_rate || s.cancellation_rate ? facts : facts.slice(0, 2)).map((f) => (
             <div key={f.label}>
               <dt className="text-sm text-stone-500">{f.label}</dt>
               <dd className="font-medium">{f.value}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-stone-600">{t("shops.ratesNote")}</p>
+        <details className="text-sm text-stone-600">
+          <summary className="cursor-pointer py-2 font-medium text-brand-700">
+            {t("shopUI.rates")}
+          </summary>
+          {t("shops.ratesNote")}
+        </details>
       </section>
       <section aria-labelledby="shop-products" className="space-y-3">
         <h2 id="shop-products" className="font-sans text-lg font-semibold tracking-normal">

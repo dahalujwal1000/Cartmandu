@@ -70,7 +70,14 @@ export function CartPage() {
         </span>
       </h1>
       <BuyAgainNotice />
-
+      {data.can_checkout && lines.length > 1 && (
+        <a
+          className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 lg:hidden"
+          href="#summary-heading"
+        >
+          {t("cart.summary")} <span>{formatNpr(data.total_paisa, lang)} ↓</span>
+        </a>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-4">
           <SelectAll lines={lines} />
@@ -82,9 +89,9 @@ export function CartPage() {
 
         <aside
           aria-labelledby="summary-heading"
-          className="surface space-y-3 p-5 lg:sticky lg:top-6"
+          className="surface space-y-3 p-5 lg:sticky lg:top-24"
         >
-          <h2 id="summary-heading" className="text-lg font-semibold">
+          <h2 id="summary-heading" className="scroll-mt-28 text-lg font-semibold">
             {t("cart.summary")}
           </h2>
           <dl className="space-y-1.5 text-sm [&_dd]:money">
@@ -97,15 +104,20 @@ export function CartPage() {
               <dd>{formatNpr(data.delivery_fee_paisa, lang)}</dd>
             </div>
             <div className="flex justify-between border-t border-stone-200 pt-2.5 text-lg font-semibold">
-              <dt>{t("cart.total")}</dt>
+              <dt>{t("shopUI.estimated")}</dt>
               <dd>{formatNpr(data.total_paisa, lang)}</dd>
             </div>
           </dl>
-          <p className="text-xs text-stone-600">{t("cart.deliveryNote")}</p>
+          <p className="text-sm text-stone-600">{t("cart.deliveryNote")}</p>
           {data.can_checkout ? (
-            <Link to="/checkout" className="btn-primary w-full">
-              {t("cart.checkout")}
-            </Link>
+            <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-stone-200 max-sm:bg-white max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <Link to="/checkout" className="btn-primary w-full gap-2">
+                {t("cart.checkout")}{" "}
+                <span aria-hidden="true" className="sm:hidden">
+                  · {formatNpr(data.total_paisa, lang)}
+                </span>
+              </Link>
+            </div>
           ) : (
             <p role="status" className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
               {t(noneTicked ? "cart.tickOne" : "cart.fixIssues")}
@@ -206,48 +218,55 @@ function CartLine({ item }: { item: CartItem }) {
   const quantityId = `qty-${item.id}`;
 
   return (
-    <li className="flex gap-3 p-4 sm:gap-4 sm:px-5" aria-busy={busy || undefined}>
+    <li
+      className="grid grid-cols-[auto_3.5rem_minmax(0,1fr)] gap-2 p-3 sm:flex sm:gap-4 sm:p-5"
+      aria-busy={busy || undefined}
+    >
       <input
         type="checkbox"
         checked={ticked}
         disabled={busy}
         onChange={() => update.mutate({ itemId: item.id, selected: !ticked })}
         aria-label={t("cart.include", { name: item.name_en })}
-        className="mt-7 h-5 w-5 shrink-0 accent-brand-700"
+        className="mt-4 sm:mt-7 h-5 w-5 shrink-0 accent-brand-700"
       />
       <Link to={`/products/${item.product_slug}`} className="shrink-0">
-        <ProductImage image={item.image} size="thumb" className="h-20 w-20 rounded-lg" />
+        <ProductImage image={item.image} size="thumb" className="size-14 sm:size-20 rounded-lg" />
       </Link>
-      <div className="min-w-0 flex-1 space-y-1">
-        <Link
-          to={`/products/${item.product_slug}`}
-          className="line-clamp-2 font-medium text-stone-900 hover:underline"
-        >
-          {item.name_en}
-        </Link>
-        {attrs.length > 0 && (
-          <p className="text-xs text-stone-600">{attrs.map(([k, v]) => `${k}: ${v}`).join(", ")}</p>
-        )}
-        <p className="text-sm text-stone-700">
-          {formatNpr(item.unit_price_paisa, lang)}
-          {item.cod_available && (
-            <span className="text-xs text-stone-500"> · {t("catalog.cod")}</span>
+      <div className="min-w-0 flex-1 space-y-1 max-sm:contents">
+        <div className="min-w-0 space-y-1">
+          <Link
+            to={`/products/${item.product_slug}`}
+            className="line-clamp-2 font-medium text-stone-900 hover:underline"
+          >
+            {item.name_en}
+          </Link>
+          {attrs.length > 0 && (
+            <p className="text-xs text-stone-600">
+              {attrs.map(([k, v]) => `${k}: ${v}`).join(", ")}
+            </p>
           )}
-        </p>
-        {item.issue && (
-          <p className="text-sm font-medium text-amber-800">
-            {t(ISSUE_KEYS[item.issue], { count: item.max_quantity })}
+          <p className="text-sm text-stone-700">
+            {formatNpr(item.unit_price_paisa, lang)}
+            {item.cod_available && (
+              <span className="text-xs text-stone-500"> · {t("catalog.cod")}</span>
+            )}
           </p>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {t(cartErrorKey(error))}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+          {item.issue && (
+            <p className="text-sm font-medium text-amber-800">
+              {t(ISSUE_KEYS[item.issue], { count: item.max_quantity })}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {t(cartErrorKey(error))}
+            </p>
+          )}
+        </div>
+        <div className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           {item.issue !== "unavailable" && item.issue !== "out_of_stock" && (
             <>
-              <label htmlFor={quantityId} className="text-sm text-stone-700">
+              <label htmlFor={quantityId} className="max-sm:sr-only text-sm text-stone-700">
                 {t("cart.quantity")}
               </label>
               <select
@@ -287,7 +306,9 @@ function CartLine({ item }: { item: CartItem }) {
           </button>
         </div>
       </div>
-      <p className={`money shrink-0 font-semibold ${ticked ? "" : "text-stone-400"}`}>
+      <p
+        className={`money col-span-full text-right shrink-0 font-semibold ${ticked ? "" : "text-stone-400"}`}
+      >
         {formatNpr(item.line_total_paisa, lang)}
       </p>
     </li>

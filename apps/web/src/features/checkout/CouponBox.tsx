@@ -51,7 +51,7 @@ export function CouponBox({ result, busy, failed, onApply, onRemove }: Props) {
       onSubmit={(event) => {
         event.preventDefault();
         const typed = code.trim();
-        if (typed) onApply(typed);
+        if (!busy && typed) onApply(typed);
       }}
     >
       <label htmlFor="coupon-code" className="block text-sm font-semibold text-stone-600">
@@ -60,6 +60,7 @@ export function CouponBox({ result, busy, failed, onApply, onRemove }: Props) {
       <div className="flex gap-2">
         <input
           id="coupon-code"
+          disabled={busy}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           autoComplete="off"

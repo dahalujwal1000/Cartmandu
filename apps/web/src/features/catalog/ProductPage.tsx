@@ -1,12 +1,13 @@
+import { BuyerProtection } from "../../components/BuyerProtection";
 import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { SaveButton } from "../wishlist/SaveButton";
 import { ChatButton } from "../chat/ChatButton";
 import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
 import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
-import { useAddToCart } from "../cart/api";
+import { useAddToCart, useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
 import { DistrictSelect } from "../checkout/DistrictSelect";
@@ -16,10 +17,11 @@ import { RatingLine } from "../reviews/RatingLine";
 import { QuestionsSection } from "../questions/QuestionsSection";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
-import { saleName } from "../sales/api";
+import { saleName, useSaleBoundary } from "../sales/api";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ImageCredit, ProductImage } from "./ProductImage";
 import { usePageTitle } from "../../hooks/usePageTitle";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ShareButton } from "./ShareButton";
 
 /** Seller analytics (N16): one daily count per opening, nothing about the shopper.
@@ -34,11 +36,23 @@ function countView(slug: string) {
   );
 }
 
+function delivered(offer: Offer, estimate?: DeliveryEstimate) {
+  return (
+    (offer.sale_price_paisa ?? offer.price_paisa) +
+    (estimate?.fee_paisa ?? offer.delivery_fee_paisa)
+  );
+}
+
 export function ProductPage() {
+  const phone = useMediaQuery("(width < 48rem)", false);
   const { slug = "" } = useParams();
   const { t, i18n } = useTranslation();
   const query = useProduct(slug);
   usePageTitle(query.data?.name_en);
+  const [params, setParams] = useSearchParams();
+  const offerId = params.get("offer");
+  const variantId = params.get("variant");
+  useSaleBoundary(query.data?.variants.flatMap((v) => v.offers.map((o) => o.sale?.ends_at)) ?? []);
   const [district, setDistrict] = useDeliveryDistrict();
   const offerIds = query.data?.variants.flatMap((v) => v.offers.map((o) => o.id)) ?? [];
   const estimates = useDeliveryEstimates(district, offerIds);
@@ -79,15 +93,23 @@ export function ProductPage() {
 
   const product = query.data;
   const lang = i18n.language;
-  const offers = product.variants.flatMap((v) => v.offers);
-  const best = offers[0];
-  const off =
-    product.best_price_paisa != null
-      ? discountPercent(product.best_price_paisa, product.mrp_paisa)
-      : null;
-
+  const selected =
+    product.variants.find((v) => v.offers.some((o) => o.id === offerId)) ??
+    product.variants.find((v) => v.id === variantId) ??
+    product.variants.find((v) => v.offers.some((o) => o.stock > 0)) ??
+    product.variants[0];
+  const offers = [...(selected?.offers ?? [])];
+  const quoted = !!district && offers.every((o) => o.stock <= 0 || estimates.data?.has(o.id));
+  const price = (o: Offer) => delivered(o, estimates.data?.get(o.id));
+  offers.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || price(a) - price(b));
+  const cheapest = offers.find((o) => o.stock > 0);
+  const requested = offers.find((o) => o.id === offerId && o.stock > 0);
+  const best = requested ?? cheapest;
+  const total = best ? price(best) : null;
+  const off = total != null ? discountPercent(total, product.mrp_paisa) : null;
+  const low = product.lowest_in_30_days && total === product.best_price_paisa;
   return (
-    <article className="space-y-10 max-sm:pb-24">
+    <article className="space-y-5 md:space-y-8 max-sm:pb-24">
       <nav aria-label={t("catalog.breadcrumb")} className="text-sm text-stone-600">
         <ol className="flex flex-wrap gap-1">
           <li>
@@ -122,34 +144,31 @@ export function ProductPage() {
         </ol>
       </nav>
 
-      <div className="grid gap-7 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-2 md:sticky md:top-6 md:self-start">
-          <ProductImage
-            image={product.images[0]}
-            size="full"
-            className="aspect-square w-full rounded-2xl"
-          />
-          <ImageCredit image={product.images[0]} />
-        </div>
-
+      {phone && (
+        <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{product.name_en}</h1>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <Gallery key={product.id} product={product} />
         <div className="space-y-6">
           <div className="space-y-2">
             {product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
-                {product.name_en}
-              </h1>
+              {!phone && (
+                <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
+                  {product.name_en}
+                </h1>
+              )}
               <div className="mt-1 flex shrink-0 items-start gap-2">
                 <ShareButton slug={product.slug} name={product.name_en} />
                 <SaveButton slug={product.slug} name={product.name_en} />
               </div>
             </div>
             <RatingLine slug={product.slug} />
-            {(product.is_local_product || product.lowest_in_30_days) && (
+            {(product.is_local_product || low) && (
               // One quiet line of facts instead of a pile of badges.
               <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium text-stone-700">
                 {product.is_local_product && <span>{t("catalog.madeInNepal")}</span>}
-                {product.lowest_in_30_days && (
+                {low && (
                   <span className="inline-flex items-center gap-1 text-juniper-700">
                     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
                       <path
@@ -167,11 +186,29 @@ export function ProductPage() {
             )}
           </div>
 
-          {product.best_price_paisa != null ? (
+          {product.variants.length > 1 && (
+            <label className="block text-sm font-medium">
+              {t("shopUI.option")}
+              <select
+                className="field mt-1 w-full"
+                value={selected?.id}
+                onChange={(event) => setParams({ variant: event.target.value }, { replace: true })}
+              >
+                {product.variants.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {Object.entries(v.attributes)
+                      .map(([k, val]) => k + " · " + val)
+                      .join(", ") || v.sku}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {total != null ? (
             <div className="space-y-1.5">
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="money font-display text-3xl font-semibold text-stone-900 sm:text-[2.6rem]">
-                  {formatNpr(product.best_price_paisa, lang)}
+                  {formatNpr(total, lang)}
                 </span>
                 {off != null && product.mrp_paisa != null && (
                   <>
@@ -184,14 +221,27 @@ export function ProductPage() {
                   </>
                 )}
               </p>
-              <p className="text-sm text-stone-600">{t("catalog.landedNote")}</p>
+              <p className="text-sm text-stone-600">
+                {quoted
+                  ? t("shopUI.delivered", { district })
+                  : district
+                    ? t("shopUI.pending")
+                    : t("catalog.landedNote")}
+              </p>
             </div>
           ) : (
             <p className="text-stone-600">{t("catalog.unavailable")}</p>
           )}
 
+          {offerId && !requested && (
+            <p role="status" className="text-sm text-madder-700">
+              {t("sale.noOffer")}
+            </p>
+          )}
           {best && (
             <BuyBox
+              key={best.id}
+              selected={!!requested}
               offer={best}
               district={district}
               onDistrict={setDistrict}
@@ -199,13 +249,21 @@ export function ProductPage() {
             />
           )}
 
-          <AboutItem product={product} />
+          {offers.length > 1 && (
+            <a
+              href="#offers-heading"
+              className="inline-flex min-h-11 items-center rounded-lg border border-brand-100 bg-brand-50 px-4 text-sm font-semibold text-brand-800 hover:underline"
+            >
+              {t("catalog.compareSellers", { count: offers.length })} ↓
+            </a>
+          )}
+          <AboutItem product={product} variant={selected} />
         </div>
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
         <section aria-labelledby="offers-heading" className="space-y-3">
-          <h2 id="offers-heading" className="text-2xl font-semibold">
+          <h2 id="offers-heading" className="scroll-mt-36 text-2xl font-semibold">
             {t("catalog.compareSellers", { count: offers.length })}
           </h2>
           {offers.length === 0 ? (
@@ -213,11 +271,11 @@ export function ProductPage() {
           ) : (
             <>
               <ul className="surface divide-y divide-stone-200">
-                {offers.map((offer, index) => (
+                {offers.map((offer) => (
                   <OfferRow
                     key={offer.id}
                     offer={offer}
-                    best={index === 0}
+                    best={offer === cheapest}
                     estimate={estimates.data?.get(offer.id)}
                     productSlug={product.slug}
                   />
@@ -251,11 +309,48 @@ export function ProductPage() {
   );
 }
 
+function Gallery({ product }: { product: ProductDetail }) {
+  const [index, setIndex] = useState(0);
+  const { t } = useTranslation();
+  const image = product.images[index] ?? product.images[0];
+  return (
+    <div className="min-w-0 space-y-2 md:sticky md:top-24 md:self-start">
+      <ProductImage
+        image={image}
+        size="full"
+        className="aspect-square w-full rounded-2xl max-md:max-h-[34svh] md:max-h-[32rem]"
+      />
+      <ImageCredit image={image} />
+      {product.images.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto py-1">
+          {product.images.map((item, i) => (
+            <button
+              type="button"
+              key={item.url}
+              aria-pressed={index === i}
+              aria-label={t("shopUI.photo", { n: i + 1 })}
+              onClick={() => setIndex(i)}
+              className="shrink-0 overflow-hidden rounded-lg border-2 border-transparent aria-pressed:border-brand-700"
+            >
+              <ProductImage image={item} size="thumb" className="size-16" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 /**
  * "About this item": colour, material and SKU, then the feature bullets (one per line of the
  * description). They come from the source listing in English, so they are marked lang="en".
  */
-function AboutItem({ product }: { product: ProductDetail }) {
+function AboutItem({
+  product,
+  variant,
+}: {
+  product: ProductDetail;
+  variant?: ProductDetail["variants"][number];
+}) {
   const { t } = useTranslation();
   const bullets = (product.description ?? "")
     .split("\n")
@@ -264,8 +359,9 @@ function AboutItem({ product }: { product: ProductDetail }) {
   const facts = [
     { label: t("catalog.colour"), value: product.colour },
     { label: t("catalog.material"), value: product.material },
+    ...Object.entries(variant?.attributes ?? {}).map(([label, value]) => ({ label, value })),
     // Sellers quote the SKU to start selling a product the catalogue already has (CSV import).
-    { label: t("catalog.sku"), value: product.variants.map((v) => v.sku).join(", ") },
+    { label: t("catalog.sku"), value: variant?.sku },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 
   if (bullets.length === 0 && facts.length === 0) return null;
@@ -278,7 +374,7 @@ function AboutItem({ product }: { product: ProductDetail }) {
       {facts.length > 0 && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
           {facts.map((fact) => (
-            <Fragment key={fact.label}>
+            <Fragment key={fact.label + fact.value}>
               <dt className="text-stone-500">{fact.label}</dt>
               <dd lang="en" className="text-stone-800">
                 {fact.value}
@@ -306,11 +402,13 @@ function AboutItem({ product }: { product: ProductDetail }) {
  * bottom of the screen, where a thumb reaches it; wider screens keep it in place.
  */
 function BuyBox({
+  selected,
   offer,
   district,
   onDistrict,
   estimate,
 }: {
+  selected: boolean;
   offer: Offer;
   district: string;
   onDistrict: (district: string) => void;
@@ -319,16 +417,17 @@ function BuyBox({
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const add = useAddToCart();
+  const cart = useCart();
+  const navigate = useNavigate();
   const [added, setAdded] = useState(false);
   const inStock = offer.stock > 0;
-  const unit = offer.sale_price_paisa ?? offer.price_paisa; // a running festival sale (N9)
-  const total = unit + (estimate ? estimate.fee_paisa : offer.delivery_fee_paisa);
+  const total = delivered(offer, estimate);
 
   return (
     // gap, not space-y: the live message below collapses when empty and must leave no margin.
     <div className="surface flex flex-col gap-4 p-4 sm:p-5">
       <p className="text-sm text-stone-700">
-        {t("catalog.bestOfferFrom")}{" "}
+        {t(selected ? "sale.selected" : "catalog.bestOfferFrom")}{" "}
         <ShopLink offer={offer} className="font-semibold text-stone-900" />
         {offer.seller_verified && (
           <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
@@ -348,12 +447,14 @@ function BuyBox({
         </p>
       )}
       <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
-      <div className="flex items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:bg-white max-sm:px-4 max-sm:py-3 max-sm:shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
+      <div className="flex items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:bg-white max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-sm:shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
         <p className="min-w-0 flex-1 sm:hidden">
           <span className="money block font-display text-xl font-semibold text-stone-900">
             {formatNpr(total, lang)}
           </span>
-          <span className="block truncate text-xs text-stone-600">{offer.seller_name}</span>
+          <span className="block text-xs text-stone-600">
+            {estimate ? t("shopUI.delivered", { district }) : t("shopUI.estimated")}
+          </span>
         </p>
         {added && !add.isError ? (
           <Link to="/cart" className="btn-secondary max-sm:shrink-0 sm:w-full">
@@ -370,10 +471,33 @@ function BuyBox({
           </button>
         )}
       </div>
+      {inStock && cart.data?.item_count === 0 && !added && (
+        <button
+          type="button"
+          disabled={add.isPending}
+          className="btn-secondary w-full"
+          onClick={() =>
+            add.mutate(
+              { offerId: offer.id },
+              {
+                onSuccess: (updated) => {
+                  setAdded(true);
+                  navigate(
+                    updated.item_count === 1 && updated.can_checkout ? "/checkout" : "/cart",
+                  );
+                },
+              },
+            )
+          }
+        >
+          {t("shopUI.buyNow")}
+        </button>
+      )}
       <p aria-live="polite" className="text-sm empty:hidden">
         {added && !add.isError && <span className="text-juniper-700">{t("cart.added")}</span>}
         {add.isError && <span className="text-red-700">{t(cartErrorKey(add.error))}</span>}
       </p>
+      <BuyerProtection />
     </div>
   );
 }
@@ -489,9 +613,7 @@ function OfferRow({
       <div className="flex items-center gap-4">
         <div className="text-right">
           {/* With a district chosen, the total uses that area's delivery fee. */}
-          <p className="money font-semibold">
-            {formatNpr(unit + (estimate ? estimate.fee_paisa : offer.delivery_fee_paisa), lang)}
-          </p>
+          <p className="money font-semibold">{formatNpr(delivered(offer, estimate), lang)}</p>
           {best && (
             <p className="text-xs font-semibold text-juniper-700">{t("catalog.bestPrice")}</p>
           )}

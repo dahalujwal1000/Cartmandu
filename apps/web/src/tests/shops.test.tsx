@@ -123,6 +123,13 @@ describe("policy pages", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Remote district")).toBeVisible();
     expect(within(table).getByText("+4 to 6 days")).toBeVisible();
+    const search = screen.getByRole("searchbox", { name: "Search help" });
+    const user = userEvent.setup();
+    await user.type(search, "zzzz");
+    expect(screen.getByText(/No matching topics/)).toBeVisible();
+    await user.clear(search);
+    await user.type(search, "remote");
+    expect(screen.getByRole("table")).toBeVisible();
     const footer = screen.getByRole("navigation", { name: "More of Cartmandu" });
     expect(within(footer).getByRole("link", { name: "Terms of use" })).toHaveAttribute(
       "href",

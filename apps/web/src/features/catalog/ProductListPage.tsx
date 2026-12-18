@@ -5,6 +5,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { Category, ProductSort } from "../../api/client";
 import { categoryName, type ProductFilters, useCategories, useProducts } from "./api";
 import { formatNumber } from "../../lib/money";
+import { Drawer } from "../../components/Drawer";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ProductGrid } from "./ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
 
@@ -46,8 +48,8 @@ export function ProductListPage() {
     brands: params.getAll("brand").filter(Boolean),
   };
   const hasPrice = Boolean(params.get("min") || params.get("max"));
-  // Phones open the price filter on demand; wider screens always show it.
-  const [priceOpen, setPriceOpen] = useState(hasPrice);
+  const phone = useMediaQuery("(width < 64rem)", false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const selected = useMemo(
     () => findCategory(categories.data ?? [], filters.category),
     [categories.data, filters.category],
@@ -84,6 +86,7 @@ export function ProductListPage() {
   function applyPrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setFilterOpen(false);
     update({ min: String(form.get("min") ?? ""), max: String(form.get("max") ?? "") });
   }
 
@@ -93,140 +96,213 @@ export function ProductListPage() {
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   usePageTitle(q || selected ? title : undefined);
   const chip = (active: boolean) =>
-    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-[0.95rem] ${
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-[0.95rem] lg:w-full lg:rounded-lg lg:min-h-9 lg:whitespace-normal lg:px-2 lg:py-1 lg:text-sm ${
       active
         ? "border-brand-800 bg-brand-800 font-medium text-white"
-        : "border-stone-300 bg-white text-stone-800 hover:border-brand-600 hover:text-brand-800"
+        : "border-stone-300 bg-white lg:border-transparent lg:bg-transparent text-stone-800 hover:border-brand-600 hover:text-brand-800"
     }`;
 
+  const categoriesNav = (
+    <nav aria-label={t("catalog.categories")} className="space-y-2">
+      <ul className="flex flex-wrap gap-2 pb-1 [scrollbar-width:none] lg:grid lg:gap-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <li>
+          <Link
+            to={categoryHref()}
+            className={chip(!selected)}
+            aria-current={!selected ? "page" : undefined}
+          >
+            {t("catalog.all")}
+          </Link>
+        </li>
+        {(categories.data ?? []).map((cat) => (
+          <li key={cat.slug}>
+            <Link
+              to={categoryHref(cat.slug)}
+              className={chip(selected?.top.slug === cat.slug)}
+              aria-current={selected?.current.slug === cat.slug ? "page" : undefined}
+            >
+              {categoryName(cat, i18n.language)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {selected && (selected.top.children?.length ?? 0) > 0 && (
+        <ul
+          className="flex flex-wrap gap-2 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          aria-label={t("catalog.subcategories")}
+        >
+          {selected.top.children?.map((sub) => (
+            <li key={sub.slug}>
+              <Link
+                to={categoryHref(sub.slug)}
+                className={`${chip(selected.current.slug === sub.slug)} min-h-10 text-sm`}
+                aria-current={selected.current.slug === sub.slug ? "page" : undefined}
+              >
+                {categoryName(sub, i18n.language)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </nav>
+  );
+  const priceForm = (
+    <form
+      id="price-filter"
+      key={`${params.get("min")}-${params.get("max")}`}
+      onSubmit={applyPrice}
+      className="flex flex-wrap items-end gap-2"
+    >
+      <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-1">
+        <span className="text-stone-600">{t("catalog.minPrice")}</span>
+        <input
+          name="min"
+          type="number"
+          min={0}
+          inputMode="numeric"
+          defaultValue={params.get("min") ?? ""}
+          className="field mt-1 sm:w-32 lg:w-full"
+        />
+      </label>
+      <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-1">
+        <span className="text-stone-600">{t("catalog.maxPrice")}</span>
+        <input
+          name="max"
+          type="number"
+          min={0}
+          inputMode="numeric"
+          defaultValue={params.get("max") ?? ""}
+          className="field mt-1 sm:w-32 lg:w-full"
+        />
+      </label>
+      <button type="submit" className="btn-primary max-sm:hidden lg:w-full">
+        {t("catalog.apply")}
+      </button>
+      {hasPrice && (
+        <button
+          type="button"
+          onClick={() => update({ min: undefined, max: undefined })}
+          className="btn px-2 font-medium text-stone-600 underline"
+        >
+          {t("catalog.clear")}
+        </button>
+      )}
+    </form>
+  );
+  const refine = (
+    <RefineRow
+      filters={filters}
+      onRating={(on) => update({ rating: on ? "4" : undefined })}
+      onBrand={toggleBrand}
+    />
+  );
+  const applied = [
+    ...(selected ? [{ label: categoryTitle, remove: () => update({ category: undefined }) }] : []),
+    ...(hasPrice
+      ? [
+          {
+            label:
+              t("catalog.priceFilter") +
+              " · " +
+              (params.get("min") || "0") +
+              "–" +
+              (params.get("max") || "∞"),
+            remove: () => update({ min: undefined, max: undefined }),
+          },
+        ]
+      : []),
+    ...(filters.minRating
+      ? [{ label: t("catalog.fourUp"), remove: () => update({ rating: undefined }) }]
+      : []),
+    ...(filters.brands ?? []).map((brand) => ({ label: brand, remove: () => toggleBrand(brand) })),
+  ];
   return (
     <div className="space-y-5">
       <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-4xl">
         {title}
       </h1>
 
-      <nav aria-label={t("catalog.categories")} className="space-y-2">
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <li>
-            <Link
-              to={categoryHref()}
-              className={chip(!selected)}
-              aria-current={!selected ? "page" : undefined}
-            >
-              {t("catalog.all")}
-            </Link>
-          </li>
-          {(categories.data ?? []).map((cat) => (
-            <li key={cat.slug}>
-              <Link
-                to={categoryHref(cat.slug)}
-                className={chip(selected?.top.slug === cat.slug)}
-                aria-current={selected?.current.slug === cat.slug ? "page" : undefined}
-              >
-                {categoryName(cat, i18n.language)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {selected && (selected.top.children?.length ?? 0) > 0 && (
-          <ul
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-            aria-label={t("catalog.subcategories")}
-          >
-            {selected.top.children?.map((sub) => (
-              <li key={sub.slug}>
-                <Link
-                  to={categoryHref(sub.slug)}
-                  className={`${chip(selected.current.slug === sub.slug)} min-h-10 text-sm`}
-                  aria-current={selected.current.slug === sub.slug ? "page" : undefined}
-                >
-                  {categoryName(sub, i18n.language)}
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
+        {!phone && (
+          <aside className="space-y-4 lg:row-span-2 lg:border-r lg:border-stone-200 lg:pr-4">
+            <h2 className="hidden font-sans font-semibold lg:block">{t("catalog.filters")}</h2>
+            {priceForm}
+            {refine}
+            {categoriesNav}
+          </aside>
         )}
-      </nav>
-
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 border-y border-stone-200 py-3">
-        <label className="flex flex-col text-sm max-sm:flex-1">
-          <span className="text-stone-600">{t("catalog.sortBy")}</span>
-          <select
-            value={filters.sort}
-            onChange={(e) =>
-              update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
-            }
-            className="field mt-1 text-[0.95rem] sm:w-auto"
-          >
-            {sorts.map((sort) => (
-              <option key={sort} value={sort}>
-                {t(`catalog.sort.${sort}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          aria-expanded={priceOpen}
-          aria-controls="price-filter"
-          onClick={() => setPriceOpen((open) => !open)}
-          className="btn-secondary sm:hidden"
-        >
-          {t("catalog.priceFilter")}
-          {hasPrice && <span className="h-2 w-2 rounded-full bg-brand-700" aria-hidden="true" />}
-        </button>
-        {/* key resets the inputs when the URL changes (e.g. "Clear"). */}
-        <form
-          id="price-filter"
-          key={`${params.get("min")}-${params.get("max")}`}
-          onSubmit={applyPrice}
-          className={`${priceOpen ? "flex" : "hidden"} flex-wrap items-end gap-2 max-sm:w-full sm:flex`}
-        >
-          <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
-            <span className="text-stone-600">{t("catalog.minPrice")}</span>
-            <input
-              name="min"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              defaultValue={params.get("min") ?? ""}
-              className="field mt-1 sm:w-32"
-            />
-          </label>
-          <label className="flex min-w-0 flex-col text-sm max-sm:flex-1">
-            <span className="text-stone-600">{t("catalog.maxPrice")}</span>
-            <input
-              name="max"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              defaultValue={params.get("max") ?? ""}
-              className="field mt-1 sm:w-32"
-            />
-          </label>
-          <button type="submit" className="btn-primary max-sm:flex-1">
-            {t("catalog.apply")}
-          </button>
-          {hasPrice && (
-            <button
-              type="button"
-              onClick={() => update({ min: undefined, max: undefined })}
-              className="btn px-2 font-medium text-stone-600 underline"
-            >
-              {t("catalog.clear")}
-            </button>
-          )}
-        </form>
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-end gap-3 sm:justify-end max-sm:sticky max-sm:top-[7.5rem] max-sm:z-20 max-sm:bg-stone-50 max-sm:py-2">
+            <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-row lg:items-center lg:gap-3">
+              <span className="text-stone-600 max-sm:sr-only">{t("catalog.sortBy")}</span>
+              <select
+                value={filters.sort}
+                onChange={(e) =>
+                  update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
+                }
+                className="field sm:mt-1 text-[0.95rem] sm:w-auto"
+              >
+                {sorts.map((sort) => (
+                  <option key={sort} value={sort}>
+                    {t(`catalog.sort.${sort}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {phone ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="btn-secondary"
+                onClick={() => setFilterOpen(true)}
+              >
+                {t("catalog.filters")}
+                {applied.length > 0 && " (" + formatNumber(applied.length, i18n.language) + ")"}
+              </button>
+            ) : null}
+          </div>
+          {phone ? (
+            <>
+              {applied.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {applied.map(({ label, remove }, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={remove}
+                      className="chip max-w-full whitespace-normal"
+                      aria-label={t("catalog.unfilter", { label })}
+                    >
+                      {label} ×
+                    </button>
+                  ))}
+                </div>
+              )}
+              {filterOpen && (
+                <Drawer title={t("catalog.filters")} close={() => setFilterOpen(false)}>
+                  <div
+                    className="space-y-5 p-4"
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a")) setFilterOpen(false);
+                    }}
+                  >
+                    {categoriesNav}
+                    {priceForm}
+                    {refine}
+                  </div>
+                  <div className="sticky bottom-0 border-t border-stone-200 bg-white p-4">
+                    <button type="submit" form="price-filter" className="btn-primary w-full">
+                      {t("catalog.showResults")}
+                    </button>
+                  </div>
+                </Drawer>
+              )}
+            </>
+          ) : null}
+          <h2 className="sr-only">{t("catalog.results")}</h2>
+          <ProductGrid filters={filters} />
+        </div>
       </div>
-
-      <RefineRow
-        filters={filters}
-        onRating={(on) => update({ rating: on ? "4" : undefined })}
-        onBrand={toggleBrand}
-      />
-
-      <h2 className="sr-only">{t("catalog.results")}</h2>
-      <ProductGrid filters={filters} />
     </div>
   );
 }
@@ -265,8 +341,8 @@ function RefineRow({
         {t("catalog.fourUp")}
       </label>
       {shown.length > 0 && (
-        <details className="group" open={chosen.length > 0}>
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+        <details className="group min-w-0 lg:w-full" open={chosen.length > 0}>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium after:content-['＋'] group-open:after:content-['−']">
             {t("catalog.brand")}
             {chosen.length > 0 && (
               <span className="rounded-full bg-brand-800 px-2 text-xs text-white">
@@ -274,7 +350,7 @@ function RefineRow({
               </span>
             )}
           </summary>
-          <fieldset className="mt-1 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+          <fieldset className="mt-1 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1 lg:max-h-60 lg:overflow-y-auto">
             <legend className="sr-only">{t("catalog.brand")}</legend>
             {shown.map(({ brand, count }) => (
               <label key={brand} className="flex min-h-10 items-center gap-2.5">
@@ -284,7 +360,9 @@ function RefineRow({
                   onChange={() => onBrand(brand)}
                   className="h-5 w-5 accent-brand-700"
                 />
-                <span lang="en">{brand}</span>
+                <span className="min-w-0 wrap-anywhere" lang="en">
+                  {brand}
+                </span>
                 {count > 0 && (
                   <span className="text-sm text-stone-500">
                     {formatNumber(count, i18n.language)}
