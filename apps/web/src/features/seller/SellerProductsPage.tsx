@@ -7,7 +7,7 @@ import { FormField } from "../../components/FormField";
 import { EmptyState, PageHeader, SkeletonRows, StatusChip } from "../../components/Panel";
 import { formatNpr, formatNumber, nprInput } from "../../lib/money";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
-import { ProductImage } from "../catalog/ProductImage";
+import { ProductImage, mismatched } from "../catalog/ProductImage";
 import { useListings, useUpdateListing } from "./api";
 import { sellerErrorKey } from "./errors";
 import { offerEditSchema, type OfferEditForm } from "./schemas";
@@ -60,9 +60,16 @@ export function SellerProductsPage() {
             <Link to="/seller/products/new" className="btn-primary">
               {t("seller.products.add")}
             </Link>
-            <Link to="/seller/products/import" className="btn-secondary">
-              {t("seller.products.importExport")}
-            </Link>
+            <details className="relative max-sm:max-w-fit">
+              <summary className="btn-secondary cursor-pointer">
+                {t("seller.quick.tools")} ▾
+              </summary>
+              <div className="surface absolute right-0 top-full z-20 mt-1 p-2 shadow-md">
+                <Link to="/seller/products/import" className="btn-ghost whitespace-nowrap">
+                  {t("seller.products.importExport")}
+                </Link>
+              </div>
+            </details>
           </>
         }
       />
@@ -140,11 +147,21 @@ export function SellerProductsPage() {
         )
       ) : (
         // A table in all but name: every row shares the columns, so prices line up.
-        <ul className="surface divide-y divide-stone-100 lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-5">
-          {items.map((item) => (
-            <ListingRow key={item.offer_id} item={item} />
-          ))}
-        </ul>
+        <div className="surface @container">
+          <div
+            aria-hidden="true"
+            className="hidden grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem] gap-x-3 rounded-t-xl border-b border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-600 @min-[49rem]:grid"
+          >
+            <span className="col-span-2">{t("seller.products.title")}</span>
+            <span>{t("seller.products.fields.stock")}</span>
+            <span className="text-right">{t("seller.products.fields.price")}</span>
+          </div>
+          <ul className="divide-y divide-stone-100">
+            {items.map((item) => (
+              <ListingRow key={item.offer_id} item={item} />
+            ))}
+          </ul>
+        </div>
       )}
       {listings.hasNextPage && (
         <button
@@ -177,11 +194,11 @@ function ListingRow({ item }: { item: SellerListing }) {
 
   return (
     // Up to 1024px: picture and name on top, actions and price under them. Then one line.
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 lg:col-span-4 lg:grid-cols-subgrid lg:px-5">
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 @min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem]">
       <div className="row-start-1 h-12 w-12 overflow-hidden rounded-lg bg-stone-100 ring-1 ring-stone-200/70 ring-inset">
         <ProductImage image={item.image} size="thumb" className="h-full w-full" />
       </div>
-      <div className="col-span-2 row-start-1 min-w-0 lg:col-span-1">
+      <div className="col-span-2 row-start-1 min-w-0 @min-[49rem]:col-span-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h2
             lang="en"
@@ -189,6 +206,9 @@ function ListingRow({ item }: { item: SellerListing }) {
           >
             {item.name_en}
           </h2>
+          {(!item.image || mismatched(item.image)) && (
+            <span className="text-xs font-semibold text-amber-800">{t("catalog.noImage")}</span>
+          )}
           {!item.is_active && <StatusChip>{t("seller.products.hidden")}</StatusChip>}
           {saved && (
             <span
@@ -201,8 +221,7 @@ function ListingRow({ item }: { item: SellerListing }) {
         </div>
         <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-stone-600">
           <span className="money">{t("seller.products.sku", { sku: item.sku })}</span>
-          <span aria-hidden="true">·</span>
-          <StockNote stock={item.stock} low={item.low_stock} />
+
           <span aria-hidden="true" className="max-sm:hidden">
             ·
           </span>
@@ -217,11 +236,14 @@ function ListingRow({ item }: { item: SellerListing }) {
           </span>
         </p>
       </div>
-      <p className="money col-start-3 row-start-2 text-right font-bold text-stone-900 lg:row-start-1">
+      <div className="col-span-2 row-start-2 text-sm @min-[49rem]:col-span-1 @min-[49rem]:col-start-3 @min-[49rem]:row-start-1">
+        <StockNote stock={item.stock} low={item.low_stock} />
+      </div>
+      <p className="money col-start-3 row-start-2 text-right font-bold text-stone-900 @min-[49rem]:col-start-4 @min-[49rem]:row-start-1">
         {formatNpr(item.price_paisa, lang)}
       </p>
       {editing === null && (
-        <div className="col-start-2 row-start-2 -ml-3 flex flex-wrap items-center lg:col-start-4 lg:row-start-1 lg:ml-0 lg:justify-end">
+        <div className="col-span-full row-start-3 -ml-3 flex flex-wrap items-center @min-[49rem]:col-span-1 @min-[49rem]:col-start-5 @min-[49rem]:row-start-1 @min-[49rem]:ml-0 @min-[49rem]:justify-end">
           <button
             type="button"
             onClick={() => {
@@ -258,7 +280,7 @@ function ListingRow({ item }: { item: SellerListing }) {
         </div>
       )}
       {editing && (
-        <div className="col-span-full row-start-3 lg:row-start-2">
+        <div className="col-span-full row-start-3 @min-[49rem]:row-start-2">
           {editing === "offer" ? (
             <ListingEditor item={item} onClose={close} />
           ) : (

@@ -44,9 +44,10 @@ function whole(message: string, min: number, max: number) {
   });
 }
 
+export const quantitySchema = whole(`${V}.stock`, 0, MAX_STOCK);
 const offerFields = {
   price_paisa: money(`${V}.price`, 1, MAX_PRICE_PAISA),
-  stock: whole(`${V}.stock`, 0, MAX_STOCK),
+  stock: quantitySchema,
   delivery_fee_paisa: money(`${V}.fee`, 0, MAX_FEE_PAISA),
   delivery_days_min: whole(`${V}.days`, 0, MAX_DAYS),
   delivery_days_max: whole(`${V}.days`, 0, MAX_DAYS),

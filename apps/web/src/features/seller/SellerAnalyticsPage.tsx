@@ -76,7 +76,6 @@ export function SellerAnalyticsPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("seller.analytics.title")}
-        lead={t("seller.analytics.intro")}
         actions={
           <fieldset className="inline-flex rounded-xl border border-stone-300 bg-white p-0.5">
             <legend className="sr-only">{t("seller.analytics.window")}</legend>
@@ -98,6 +97,15 @@ export function SellerAnalyticsPage() {
           </fieldset>
         }
       />
+      <details>
+        <summary className="cursor-pointer py-2 text-sm font-medium text-brand-700">
+          {t("seller.quick.metrics")}
+        </summary>
+        {t("seller.analytics.intro")}
+        <p className="max-w-[78ch] text-xs leading-relaxed text-pretty text-stone-500">
+          {t("seller.analytics.notes")}
+        </p>
+      </details>
       {report.isPending ? (
         <div aria-busy="true" className="space-y-5">
           <p className="sr-only">{t("common.loading")}</p>
@@ -120,70 +128,136 @@ export function SellerAnalyticsPage() {
       ) : (
         <>
           {/* The window's totals, the figures a seller reads first. */}
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:grid-cols-3 xl:grid-cols-6">
-            {COLUMNS.map((c) => (
-              <div key={c.key} className="bg-white px-4 py-3.5 sm:px-5">
-                <dt className="text-sm text-stone-600">{t(`seller.analytics.${c.label}`)}</dt>
-                <dd className="money mt-1 text-xl font-semibold text-stone-900">
-                  {show(c.key, report.data.totals)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {idleCount !== report.data.rows.length && (
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:grid-cols-3 xl:grid-cols-6">
+              {COLUMNS.map((c) => (
+                <div key={c.key} className="bg-white px-4 py-3.5 sm:px-5">
+                  <dt className="text-sm text-stone-600">{t(`seller.analytics.${c.label}`)}</dt>
+                  <dd className="money mt-1 text-xl font-semibold text-stone-900">
+                    {show(c.key, report.data.totals)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div className="surface overflow-hidden">
             {sorted.length === 0 ? (
               <p className="px-4 py-6 text-center text-[0.95rem] text-stone-600 sm:px-5">
                 {t("seller.analytics.quiet", { count: days })}
+                <span className="mt-2 flex flex-wrap justify-center gap-x-4 font-medium text-brand-700">
+                  {days === 7 && (
+                    <button
+                      type="button"
+                      className="min-h-11 underline"
+                      onClick={() => setDays(30)}
+                    >
+                      {t("shopUI.month")}
+                    </button>
+                  )}
+                  <Link
+                    to="/seller/products"
+                    className="inline-flex min-h-11 items-center underline"
+                  >
+                    {t("shopUI.listings")}
+                  </Link>
+                </span>
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table
-                  aria-label={t("seller.analytics.tableLabel", { count: days })}
-                  className="w-full min-w-[760px] text-left text-sm"
-                >
-                  <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
-                    <tr>
-                      <SortHeader
-                        label={t("seller.analytics.product")}
-                        sortKey="name"
-                        sort={sort}
-                        onSort={sortBy}
-                        align="left"
-                      />
+              <>
+                <div className="md:hidden">
+                  <div className="flex gap-2 px-4 py-2">
+                    <select
+                      aria-label={t("shopUI.sort")}
+                      className="field min-w-0 flex-1"
+                      value={sort.key}
+                      onChange={(e) => sortBy(e.target.value as SortKey)}
+                    >
+                      <option value="name">{t("seller.analytics.product")}</option>
                       {COLUMNS.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {t("seller.analytics." + c.label)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      aria-label={t("shopUI.reverse")}
+                      onClick={() => sortBy(sort.key)}
+                    >
+                      {sort.desc ? "↓" : "↑"}
+                    </button>
+                  </div>
+                  <ul className="divide-y divide-stone-200">
+                    {sorted.map((r) => (
+                      <li key={r.product_slug} className="px-4 py-3">
+                        <Link
+                          className="font-semibold text-brand-800"
+                          to={"/products/" + r.product_slug}
+                        >
+                          {r.name}
+                        </Link>
+                        <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                          {COLUMNS.map((c) => (
+                            <div key={c.key}>
+                              <dt className="text-stone-600">{t("seller.analytics." + c.label)}</dt>
+                              <dd className="money font-medium">{show(c.key, r)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="hidden overflow-x-auto md:block">
+                  <table
+                    aria-label={t("seller.analytics.tableLabel", { count: days })}
+                    className="w-full min-w-[760px] text-left text-sm"
+                  >
+                    <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
+                      <tr>
                         <SortHeader
-                          key={c.key}
-                          label={t(`seller.analytics.${c.label}`)}
-                          sortKey={c.key}
+                          label={t("seller.analytics.product")}
+                          sortKey="name"
                           sort={sort}
                           onSort={sortBy}
-                          align="right"
+                          align="left"
                         />
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {sorted.map((r) => (
-                      <tr key={r.product_slug} className="hover:bg-stone-50/60">
-                        <th scope="row" className="max-w-[18rem] px-4 py-2.5 font-medium sm:px-5">
-                          <Link
-                            to={`/products/${r.product_slug}`}
-                            lang="en"
-                            className="line-clamp-1 text-stone-900 hover:text-brand-700 hover:underline"
-                          >
-                            {r.name}
-                          </Link>
-                        </th>
                         {COLUMNS.map((c) => (
-                          <td key={c.key} className="money px-4 py-2.5 text-right text-stone-800">
-                            {show(c.key, r)}
-                          </td>
+                          <SortHeader
+                            key={c.key}
+                            label={t(`seller.analytics.${c.label}`)}
+                            sortKey={c.key}
+                            sort={sort}
+                            onSort={sortBy}
+                            align="right"
+                          />
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {sorted.map((r) => (
+                        <tr key={r.product_slug} className="hover:bg-stone-50/60">
+                          <th scope="row" className="max-w-[18rem] px-4 py-2.5 font-medium sm:px-5">
+                            <Link
+                              to={`/products/${r.product_slug}`}
+                              lang="en"
+                              className="line-clamp-1 text-stone-900 hover:text-brand-700 hover:underline"
+                            >
+                              {r.name}
+                            </Link>
+                          </th>
+                          {COLUMNS.map((c) => (
+                            <td key={c.key} className="money px-4 py-2.5 text-right text-stone-800">
+                              {show(c.key, r)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
             {idleCount > 0 && (
               <label className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-stone-100 px-4 text-sm text-stone-700 sm:px-5">
@@ -198,9 +272,6 @@ export function SellerAnalyticsPage() {
           </div>
         </>
       )}
-      <p className="max-w-[78ch] text-xs leading-relaxed text-pretty text-stone-500">
-        {t("seller.analytics.notes")}
-      </p>
     </div>
   );
 }

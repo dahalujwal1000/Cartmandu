@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
 
+import type { IconName } from "../../components/icons";
 import { WorkLayout, type WorkNavGroup } from "../../components/WorkLayout";
 import { formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
@@ -13,30 +14,35 @@ export function SellerLayout() {
   const { data: user } = useCurrentUser();
   const alerts = useSellerDashboard().data?.restock_alerts ?? 0;
   const status = user?.seller_profile?.verification_status;
-  const item = (to: string, label: string, end = false) => ({ to, label: t(label), end });
+  const item = (to: string, label: string, icon: IconName, end = false) => ({
+    to,
+    icon,
+    label: t(label),
+    end,
+  });
 
   const groups: WorkNavGroup[] = [
-    { items: [item("/seller", "seller.tabs.overview", true)] },
+    { items: [item("/seller", "seller.tabs.overview", "home", true)] },
     {
       label: t("seller.groups.orders"),
       items: [
-        item("/seller/orders", "seller.tabs.orders"),
-        item("/seller/returns", "seller.tabs.returns"),
+        item("/seller/orders", "seller.tabs.orders", "box"),
+        item("/seller/returns", "seller.tabs.returns", "undo"),
       ],
     },
     {
       label: t("seller.groups.shoppers"),
       items: [
-        item("/seller/questions", "seller.tabs.questions"),
-        item("/seller/reviews", "seller.tabs.reviews"),
+        item("/seller/questions", "seller.tabs.questions", "chat"),
+        item("/seller/reviews", "seller.tabs.reviews", "star"),
       ],
     },
     {
       label: t("seller.groups.catalogue"),
       items: [
-        item("/seller/products", "seller.tabs.products"),
+        item("/seller/products", "seller.tabs.products", "layers"),
         {
-          ...item("/seller/restock", "seller.tabs.restock"),
+          ...item("/seller/restock", "seller.tabs.restock", "bolt"),
           count: alerts,
           countText: formatNumber(alerts, i18n.language),
           countLabel: t("seller.restock.toRestock"),
@@ -46,12 +52,15 @@ export function SellerLayout() {
     {
       label: t("seller.groups.grow"),
       items: [
-        item("/seller/sales", "seller.tabs.sales"),
-        item("/seller/ads", "seller.tabs.ads"),
-        item("/seller/analytics", "seller.tabs.analytics"),
+        item("/seller/sales", "seller.tabs.sales", "tag"),
+        item("/seller/ads", "seller.tabs.ads", "megaphone"),
+        item("/seller/analytics", "seller.tabs.analytics", "chart"),
       ],
     },
-    { label: t("seller.groups.money"), items: [item("/seller/payouts", "seller.tabs.payouts")] },
+    {
+      label: t("seller.groups.money"),
+      items: [item("/seller/payouts", "seller.tabs.payouts", "money")],
+    },
   ];
 
   return (

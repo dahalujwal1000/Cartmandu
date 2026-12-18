@@ -1,3 +1,4 @@
+import { signIn } from "./support";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -21,7 +22,10 @@ async function check(page: Page, name: string): Promise<void> {
   );
   if (lines.length) console.log(`axe on ${name}:\n  ${lines.join("\n  ")}`);
   const blocking = results.violations.filter(
-    (v) => v.impact === "serious" || v.impact === "critical",
+    (v) =>
+      v.impact === "serious" ||
+      v.impact === "critical" ||
+      v.id === "label-content-name-mismatch",
   );
   expect(
     blocking.map((v) => `${v.id}: ${v.help}`),
@@ -59,3 +63,25 @@ test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await check(page, "sign-in");
 });
+
+for (const [account, paths] of [
+  ["buyer", ["/", "/account", "/orders"]],
+  ["s001.seller", ["/seller", "/seller/products", "/seller/analytics"]],
+  ["admin", ["/admin", "/admin/users", "/admin/sellers"]],
+  ["rider1", ["/rider"]],
+] as const) {
+  test(`authenticated accessibility for ${account}`, async ({ page }) => {
+    await signIn(page, account + "@example.com");
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.locator("main h1").first()).toBeAttached();
+      expect(new URL(page.url()).pathname).toBe(path);
+      await check(page, path);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  });
+}

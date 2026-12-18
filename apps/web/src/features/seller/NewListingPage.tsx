@@ -6,7 +6,7 @@ import { ApiError, type Category } from "../../api/client";
 import { FormField } from "../../components/FormField";
 import { useCurrentUser } from "../auth/api";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
-import { categoryName, useCategories } from "../catalog/api";
+import { categoryName, useCategories, useProducts } from "../catalog/api";
 import type { Photo } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { useCreateListing } from "./api";
@@ -32,6 +32,7 @@ const EMPTY: NewListingForm = {
 /** A product the catalogue does not have yet, with the seller's offer for it. */
 export function NewListingPage() {
   const { t } = useTranslation();
+  const [existing, setExisting] = useState(false);
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
   const create = useCreateListing();
@@ -91,9 +92,32 @@ export function NewListingPage() {
       </Link>
       <div className="space-y-2">
         <h1 className="page-title">{t("seller.newProduct.title")}</h1>
-        <p className="text-pretty text-stone-700">{t("seller.newProduct.intro")}</p>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button
+            type="button"
+            className="chip max-sm:whitespace-normal max-sm:py-2 max-sm:leading-tight"
+            aria-pressed={!existing}
+            onClick={() => setExisting(false)}
+          >
+            {t("seller.quick.create")}
+          </button>
+          <button
+            type="button"
+            className="chip max-sm:whitespace-normal max-sm:py-2 max-sm:leading-tight"
+            aria-pressed={existing}
+            onClick={() => setExisting(true)}
+          >
+            {t("seller.quick.find")}
+          </button>
+        </div>
       </div>
-      <form noValidate onSubmit={onSubmit} className="surface space-y-6 p-4 sm:p-6">
+      {existing && <FindProduct />}
+      <form
+        hidden={existing}
+        noValidate
+        onSubmit={onSubmit}
+        className="surface space-y-6 p-4 sm:p-6"
+      >
         <fieldset className="space-y-4">
           <legend className="panel-title mb-3">{t("seller.newProduct.productDetails")}</legend>
           <FormField label={t("seller.products.fields.nameEn")} lang="en" {...text("name_en")} />
@@ -274,5 +298,65 @@ function TextArea({
         {hint}
       </p>
     </div>
+  );
+}
+
+function FindProduct() {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [term, setTerm] = useState("");
+  return (
+    <section className="surface space-y-4 p-4">
+      <p className="text-stone-700">{t("seller.quick.existing")}</p>
+      <form
+        role="search"
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setTerm(query.trim());
+        }}
+      >
+        <input
+          type="search"
+          className="field min-w-0 flex-1"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label={t("seller.quick.find")}
+          placeholder={t("search.label")}
+        />
+        <button type="submit" disabled={!query.trim()} className="btn-secondary">
+          {t("seller.products.search")}
+        </button>
+      </form>
+      {term && <Matches query={term} />}
+      <Link to="/seller/products/import" className="btn-primary">
+        {t("seller.products.importExport")}
+      </Link>
+    </section>
+  );
+}
+function Matches({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const matches = useProducts({ q: query, sort: "relevance" }, 8);
+  if (matches.isPending) return <p role="status">{t("common.loading")}</p>;
+  if (matches.isError) return <p role="alert">{t(sellerErrorKey(matches.error))}</p>;
+  const rows = matches.data.pages.flatMap((p) => p.items);
+  return rows.length ? (
+    <ul className="divide-y divide-stone-100">
+      {rows.map((p) => (
+        <li key={p.slug}>
+          <Link
+            className="inline-flex min-h-11 items-center py-2 text-brand-700 underline"
+            to={"/products/" + p.slug}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {p.name_en} ↗
+          </Link>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p role="status">{t("seller.quick.none")}</p>
   );
 }

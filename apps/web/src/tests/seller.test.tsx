@@ -105,13 +105,71 @@ function signedIn(user: object = SELLER) {
 }
 
 describe("seller overview", () => {
+  it("collapses empty queues and updates only the selected quantity", async () => {
+    const user = userEvent.setup();
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/dashboard": () =>
+        json({
+          ...DASHBOARD,
+          orders: { ...DASHBOARD.orders, to_ship: 0, returns_and_disputes: 0, on_the_way: 0 },
+        }),
+      "PATCH /api/v1/seller/offers/of2": () => json({ ...TIFFIN, stock: 17 }),
+    });
+    renderApp("/seller");
+    expect(await screen.findByText("No orders need action.")).toBeVisible();
+    expect(screen.queryByText("Orders to ship")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Tiffin box/ }));
+    const input = screen.getByLabelText("Stock");
+    await user.clear(input);
+    await user.type(input, "-1");
+    await user.click(screen.getByRole("button", { name: "Save stock" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number");
+    await user.clear(input);
+    await user.type(input, "17");
+    await user.click(screen.getByRole("button", { name: "Save stock" }));
+    expect(await screen.findByText("Stock updated for Tiffin box.")).toBeVisible();
+    const writes = requests.filter((r) => r.method === "PATCH");
+    expect(writes).toHaveLength(1);
+    expect(await writes[0]!.json()).toEqual({ stock: 17 });
+  });
+  it("keeps a new listing draft while finding a catalogue match", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/products": () =>
+        json({ items: [{ slug: "tea", name_en: "Tea" }], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+    renderApp("/seller/products/new");
+    await user.type(await screen.findByLabelText("Name in English"), "Tea");
+    await user.click(screen.getByRole("button", { name: "Find an existing product" }));
+    await user.type(screen.getByRole("searchbox"), "Tea{Enter}");
+    expect(await screen.findByRole("link", { name: /Tea/ })).toHaveAttribute(
+      "href",
+      "/products/tea",
+    );
+    await user.click(screen.getByRole("button", { name: "Create a product" }));
+    expect(screen.getByLabelText("Name in English")).toHaveValue("Tea");
+  });
   it("opens on what needs doing, 30 days of sales, best sellers and low stock", async () => {
     mockApi({ ...signedIn(), "GET /api/v1/seller/dashboard": () => json(DASHBOARD) });
 
     renderApp("/seller");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Patan Mart" })).toBeVisible();
-    const needs = await screen.findByRole("region", { name: "Needs you" });
+    const needs = await screen.findByRole("region", { name: "Order queue" });
+    expect(screen.getByRole("link", { name: "Hidden 1" })).toHaveAttribute(
+      "href",
+      "/seller/products?view=hidden",
+    );
+    expect(screen.getByRole("link", { name: "Low stock 1" })).toHaveAttribute(
+      "href",
+      "/seller/products?view=low_stock",
+    );
+    expect(within(needs).getByRole("link", { name: /Orders to ship/ })).toHaveAttribute(
+      "href",
+      "/seller/orders?view=to_ship",
+    );
     expect(within(needs).getByText("Orders to ship").nextSibling).toHaveTextContent("2");
     expect(within(needs).getByText("Returns and disputes").nextSibling).toHaveTextContent("1");
     expect(within(needs).queryByText(/Failed deliveries/)).not.toBeInTheDocument();

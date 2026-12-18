@@ -3,37 +3,38 @@ import { Link } from "react-router-dom";
 
 import type { SellerDashboard } from "../../api/client";
 import { PageHeader } from "../../components/Panel";
+import { QueueList } from "../../components/QueueList";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
-import { useSellerDashboard } from "./api";
+import { useState } from "react";
+import { quantitySchema } from "./schemas";
+import { Icon } from "../../components/icons";
+import { usePayouts, useSellerDashboard, useUpdateListing } from "./api";
 import { sellerErrorKey } from "./errors";
 import { SalesChart } from "./SalesChart";
 import { StockNote } from "./StockNote";
 
 const SECTION = "surface space-y-3 p-4 sm:p-5";
 
-/** What a seller checks first: orders waiting on them, then 30 days of sales, best sellers and
- *  stock. The work comes first, as one strip; the reports sit in two columns under it. */
 export function SellerDashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: user } = useCurrentUser();
   const dashboard = useSellerDashboard();
+  const balance = usePayouts().data?.pages[0]?.balance_paisa;
   const listings = dashboard.data?.listings;
+  const orders = dashboard.data?.orders;
+  const stockFirst = !!(
+    orders &&
+    listings?.low_stock &&
+    !orders.to_ship &&
+    !orders.failed_delivery &&
+    !orders.returns_and_disputes
+  );
 
   return (
     <div className="space-y-5">
       <PageHeader
         title={user?.seller_profile?.business_name ?? t("seller.overview.title")}
-        lead={
-          listings && (
-            <>
-              {t("seller.overview.listingsCount", { count: listings.all })}
-              {listings.hidden > 0 && (
-                <> · {t("seller.overview.hiddenCount", { count: listings.hidden })}</>
-              )}
-            </>
-          )
-        }
         actions={
           <>
             <Link to="/seller/products/new" className="btn-primary">
@@ -45,6 +46,41 @@ export function SellerDashboardPage() {
           </>
         }
       />
+      {listings && dashboard.data && !dashboard.isError && (
+        <div className="surface overflow-hidden">
+          <dl className="grid grid-cols-3 divide-x divide-stone-200 border-b border-stone-200 bg-white">
+            {[
+              [t("shopUI.sellerSales"), formatNpr(dashboard.data.sales_gross_paisa, i18n.language)],
+              [t("shopUI.sellerOrders"), formatNumber(dashboard.data.sales_orders, i18n.language)],
+              [t("shopUI.balance"), balance == null ? "—" : formatNpr(balance, i18n.language)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col justify-between gap-2 p-3 sm:p-5">
+                <dt className="text-xs text-stone-600 sm:text-sm">{label}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-brand-900 wrap-anywhere sm:text-2xl">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid grid-cols-3 divide-x divide-stone-200 bg-stone-50">
+            {(["all", "low_stock", "hidden"] as const).map((view) => (
+              <Link
+                key={view}
+                to={view === "all" ? "/seller/products" : `/seller/products?view=${view}`}
+                className="group flex min-w-0 flex-col justify-between gap-1 sm:flex-row sm:items-center px-3 py-3 text-sm text-stone-700 hover:bg-stone-50 focus-visible:-outline-offset-2 sm:px-5"
+              >
+                <span className="flex items-center justify-between gap-1 group-hover:underline">
+                  {view === "all" ? t("seller.products.title") : t(`seller.products.views.${view}`)}
+                  <Icon name="chevron" className="hidden size-4 text-stone-500 sm:block" />
+                </span>
+                <span className="money text-base font-semibold text-brand-900">
+                  {formatNumber(listings[view], i18n.language)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
       {dashboard.isPending ? (
         <div aria-busy="true" className="space-y-5">
           <p className="sr-only">{t("common.loading")}</p>
@@ -59,31 +95,41 @@ export function SellerDashboardPage() {
           {t(sellerErrorKey(dashboard.error))}
         </p>
       ) : (
-        <>
-          <NeedsYou orders={dashboard.data.orders} />
-          {/* Two columns that stack on their own, so a short card never leaves a hole. */}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-            <div className="space-y-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="max-lg:contents lg:space-y-5">
+            <NeedsYou orders={dashboard.data.orders} />
+            <div className="max-lg:order-3">
               <Sales dashboard={dashboard.data} />
-              <BestSellers items={dashboard.data.top_products} />
             </div>
-            <LowStock dashboard={dashboard.data} />
           </div>
-        </>
+          <div className={`max-lg:contents lg:space-y-5 ${stockFirst ? "lg:order-first" : ""}`}>
+            <LowStock dashboard={dashboard.data} first={stockFirst} />
+            {dashboard.data.top_products.length > 0 && (
+              <div className="max-lg:order-4">
+                <BestSellers items={dashboard.data.top_products} />
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-/**
- * The work strip: what needs the seller now (to ship, failed deliveries, returns), then what is
- * moving without them (on the way, waiting for payment). Each figure opens the list behind it.
- */
 function NeedsYou({ orders }: { orders: SellerDashboard["orders"] }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const actions = [
-    { label: "seller.overview.toShip", count: orders.to_ship, to: "/seller/orders", always: true },
-    { label: "seller.overview.failed", count: orders.failed_delivery, to: "/seller/orders" },
+    {
+      label: "seller.overview.toShip",
+      count: orders.to_ship,
+      to: "/seller/orders?view=to_ship",
+      always: true,
+    },
+    {
+      label: "seller.overview.failed",
+      count: orders.failed_delivery,
+      to: "/seller/orders?view=failed_delivery",
+    },
     {
       label: "seller.overview.returns",
       count: orders.returns_and_disputes,
@@ -91,52 +137,31 @@ function NeedsYou({ orders }: { orders: SellerDashboard["orders"] }) {
     },
   ].filter((cell) => cell.count > 0 || cell.always);
   const waiting = [
-    { label: "seller.overview.onTheWay", count: orders.on_the_way, to: "/seller/orders" },
+    {
+      label: "seller.overview.onTheWay",
+      count: orders.on_the_way,
+      to: "/seller/orders?view=on_the_way",
+    },
     {
       label: "seller.overview.awaitingPayment",
       count: orders.awaiting_payment,
-      to: "/seller/orders",
+      to: "/seller/orders?view=awaiting_payment",
     },
   ];
   const clear = actions.every((cell) => cell.count === 0);
+  const rows = [...actions, ...waiting.map((row) => ({ ...row, urgent: false }))].filter(
+    (row) => row.count > 0,
+  );
 
   return (
     <section aria-labelledby="needs-you" className="surface overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 pt-4 last:pb-4 sm:px-5">
         <h2 id="needs-you" className="panel-title">
           {t("seller.overview.needsYou")}
         </h2>
         {clear && <p className="text-sm text-stone-600">{t("seller.overview.allClear")}</p>}
       </div>
-      <ul className="mt-3 border-t border-stone-100 lg:grid lg:auto-cols-fr lg:grid-flow-col">
-        {[...actions, ...waiting].map((cell) => {
-          const urgent = actions.includes(cell) && cell.count > 0;
-          return (
-            <li
-              key={cell.label}
-              className="border-stone-100 max-lg:border-b max-lg:last:border-b-0 lg:border-l lg:first:border-l-0"
-            >
-              <Link
-                to={cell.to}
-                className="group flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-stone-50 sm:px-5 lg:h-full lg:flex-col-reverse lg:items-start lg:justify-end lg:gap-1 lg:py-4"
-              >
-                <span
-                  className={`text-[0.9375rem] leading-snug ${urgent ? "font-medium text-stone-900" : "text-stone-600"} group-hover:text-stone-900`}
-                >
-                  {t(cell.label)}
-                </span>
-                <span
-                  className={`money text-xl leading-none font-semibold lg:text-[1.75rem] ${
-                    urgent ? "text-brand-700" : "text-stone-800"
-                  }`}
-                >
-                  {formatNumber(cell.count, i18n.language)}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {rows.length > 0 && <QueueList rows={rows} />}
     </section>
   );
 }
@@ -161,11 +186,21 @@ function Sales({ dashboard }: { dashboard: SellerDashboard }) {
           <SalesChart days={dashboard.sales} />
         </>
       ) : (
-        <p className="text-stone-700">{t("seller.overview.noSales")}</p>
+        <div>
+          <p className="text-stone-700">{t("seller.overview.noSales")}</p>
+          <Link
+            to="/seller/analytics"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline"
+          >
+            {t("shopUI.checkViews")}
+          </Link>
+        </div>
       )}
-      <p className="text-xs leading-relaxed text-pretty text-stone-500">
-        {t("seller.overview.salesNote")}
-      </p>
+      {dashboard.sales_orders > 0 && (
+        <p className="text-xs leading-relaxed text-pretty text-stone-500">
+          {t("seller.overview.salesNote")}
+        </p>
+      )}
     </section>
   );
 }
@@ -179,57 +214,82 @@ function BestSellers({ items }: { items: SellerDashboard["top_products"] }) {
       <h2 id="best-sellers" className="panel-title">
         {t("seller.overview.bestSellers")}
       </h2>
-      {items.length === 0 ? (
-        <p className="text-stone-600">{t("seller.overview.noBestSellers")}</p>
-      ) : (
-        <ol className="divide-y divide-stone-100">
-          {items.map((item, index) => (
-            <li key={item.product_slug} className="flex items-center gap-3 py-2.5">
-              <span className="money w-5 shrink-0 text-sm font-semibold text-stone-500">
-                {formatNumber(index + 1, lang)}
+      <ol className="divide-y divide-stone-100">
+        {items.map((item, index) => (
+          <li key={item.product_slug} className="flex items-center gap-3 py-2.5">
+            <span className="money w-5 shrink-0 text-sm font-semibold text-stone-500">
+              {formatNumber(index + 1, lang)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <Link
+                to={`/products/${item.product_slug}`}
+                lang="en"
+                className="line-clamp-1 font-medium text-stone-900 hover:text-brand-700 hover:underline"
+              >
+                {item.name_en}
+              </Link>
+              <span className="block text-sm text-stone-600">
+                {t("seller.overview.sold", { count: item.units })}
               </span>
-              <span className="min-w-0 flex-1">
-                <Link
-                  to={`/products/${item.product_slug}`}
-                  lang="en"
-                  className="line-clamp-1 font-medium text-stone-900 hover:text-brand-700 hover:underline"
-                >
-                  {item.name_en}
-                </Link>
-                <span className="block text-sm text-stone-600">
-                  {t("seller.overview.sold", { count: item.units })}
-                </span>
-              </span>
-              <span className="money font-semibold text-stone-800">
-                {formatNpr(item.gross_paisa, lang)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+            </span>
+            <span className="money font-semibold text-stone-800">
+              {formatNpr(item.gross_paisa, lang)}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-function LowStock({ dashboard }: { dashboard: SellerDashboard }) {
+function LowStock({ dashboard, first }: { dashboard: SellerDashboard; first: boolean }) {
+  const [editing, setEditing] = useState<string>();
+  const [notice, setNotice] = useState("");
   const { t } = useTranslation();
   const { low_stock: items, listings } = dashboard;
 
   return (
-    <section aria-labelledby="low-stock" className={SECTION}>
+    <section aria-labelledby="low-stock" className={SECTION + (first ? " max-lg:order-first" : "")}>
       <h2 id="low-stock" className="panel-title">
         {t("seller.overview.lowStock")}
       </h2>
+      {notice && (
+        <p role="status" className="text-sm text-juniper-800">
+          {notice}
+        </p>
+      )}
       {items.length === 0 ? (
         <p className="text-stone-600">{t("seller.overview.noLowStock")}</p>
       ) : (
         <ul className="divide-y divide-stone-100">
           {items.map((item) => (
-            <li key={item.offer_id} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span lang="en" className="line-clamp-2 min-w-0 font-medium text-stone-900">
-                {item.name_en}
-              </span>
-              <StockNote stock={item.stock} low={item.low_stock} />
+            <li key={item.offer_id}>
+              <button
+                type="button"
+                aria-expanded={editing === item.offer_id}
+                title={t("seller.quick.edit", { name: item.name_en })}
+                onClick={() => {
+                  setNotice("");
+                  setEditing(editing === item.offer_id ? undefined : item.offer_id);
+                }}
+                className="flex min-h-12 w-full items-center gap-2 py-3 text-left hover:text-brand-700"
+              >
+                <span lang="en" className="line-clamp-2 min-w-0 flex-1 font-medium text-stone-900">
+                  {item.name_en}
+                </span>
+                <StockNote stock={item.stock} low={item.low_stock} />
+                <Icon name="edit" className="size-4 text-brand-700" />
+              </button>
+              {editing === item.offer_id && (
+                <QuantityEditor
+                  item={item}
+                  close={() => setEditing(undefined)}
+                  saved={() => {
+                    setEditing(undefined);
+                    setNotice(t("seller.quick.saved", { name: item.name_en }));
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -247,5 +307,75 @@ function LowStock({ dashboard }: { dashboard: SellerDashboard }) {
         </Link>
       )}
     </section>
+  );
+}
+
+function QuantityEditor({
+  item,
+  close,
+  saved,
+}: {
+  item: SellerDashboard["low_stock"][number];
+  close: () => void;
+  saved: () => void;
+}) {
+  const { t } = useTranslation();
+  const update = useUpdateListing();
+  const [value, setValue] = useState(String(item.stock));
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <form
+      className="space-y-2 pb-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (update.isPending) return;
+        const result = quantitySchema.safeParse(value);
+        if (!result.success) {
+          setInvalid(true);
+          return;
+        }
+        if (result.data === item.stock) {
+          close();
+          return;
+        }
+        update.mutate(
+          { offerId: item.offer_id, changes: { stock: result.data } },
+          { onSuccess: saved },
+        );
+      }}
+    >
+      <label className="block text-sm font-medium">
+        {t("seller.products.fields.stock")}
+        <input
+          className="field"
+          inputMode="numeric"
+          value={value}
+          disabled={update.isPending}
+          aria-invalid={invalid}
+          onChange={(event) => {
+            setInvalid(false);
+            setValue(event.target.value);
+          }}
+        />
+      </label>
+      {invalid && (
+        <p role="alert" className="text-sm text-red-700">
+          {t("seller.products.validation.stock")}
+        </p>
+      )}
+      {update.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {t(sellerErrorKey(update.error))}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="btn-primary" disabled={update.isPending}>
+          {t("seller.quick.save")}
+        </button>
+        <button type="button" className="btn-secondary" disabled={update.isPending} onClick={close}>
+          {t("common.cancel")}
+        </button>
+      </div>
+    </form>
   );
 }

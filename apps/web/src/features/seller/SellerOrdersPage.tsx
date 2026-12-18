@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import type { OrderStatus, SellerOrder } from "../../api/client";
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
@@ -9,25 +9,76 @@ import { cartErrorKey } from "../cart/errors";
 import { OrderStatusBadge } from "../orders/OrderStatusBadge";
 import { useSellerOrders, useShipOrder } from "./api";
 
-/** The seller's orders and the Ship button (Phase 3 slice 2), inside the seller panel. */
+// Match the dashboard buckets in the seller service.
+const views: { id: string; label: string; statuses: OrderStatus[] }[] = [
+  { id: "to_ship", label: "seller.overview.toShip", statuses: ["PAID_HELD", "COD_PENDING"] },
+  { id: "failed_delivery", label: "seller.overview.failed", statuses: ["FAILED_DELIVERY"] },
+  {
+    id: "on_the_way",
+    label: "seller.overview.onTheWay",
+    statuses: ["SHIPPED", "DELIVERED_AWAITING_OTP"],
+  },
+  {
+    id: "awaiting_payment",
+    label: "seller.overview.awaitingPayment",
+    statuses: ["PLACED", "PAYMENT_PENDING"],
+  },
+];
 export function SellerOrdersPage() {
   const { t } = useTranslation();
   const orders = useSellerOrders();
+  const [params, setParams] = useSearchParams();
+  const view = views.find((v) => v.id === params.get("view"));
+  const items = (orders.data?.items ?? []).filter(
+    (order) => !view || view.statuses.some((status) => status === order.status),
+  );
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("seller.ordersTitle")} />
+      <PageHeader
+        title={t("seller.ordersTitle")}
+        actions={
+          <select
+            className="field max-w-full sm:w-72"
+            aria-label={t("seller.filterOrders")}
+            value={view?.id ?? ""}
+            onChange={(event) => setParams(event.target.value ? { view: event.target.value } : {})}
+          >
+            <option value="">{t("seller.allOrders")}</option>
+            {views.map((option) => (
+              <option key={option.id} value={option.id}>
+                {t(option.label)}
+              </option>
+            ))}
+          </select>
+        }
+      />
+      {orders.data && orders.data.items.length >= 50 && (
+        <p className="text-sm text-stone-600">{t("seller.recentOrders")}</p>
+      )}
       {orders.isPending ? (
         <SkeletonRows label={t("common.loading")} rows={3} />
       ) : orders.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(orders.error))}
         </p>
-      ) : orders.data.items.length === 0 ? (
+      ) : !items.length && view ? (
+        <EmptyState
+          title={t("seller.emptyView")}
+          body={
+            <Link
+              to="/seller/orders"
+              className="inline-flex min-h-11 items-center text-brand-700 underline"
+            >
+              {t("seller.allOrders")}
+            </Link>
+          }
+        />
+      ) : items.length === 0 ? (
         <EmptyState title={t("seller.noOrders")} body={t("seller.noOrdersBody")} />
       ) : (
         <ul className="surface divide-y divide-stone-100 overflow-hidden">
-          {orders.data.items.map((order) => (
+          {items.map((order) => (
             <OrderRow key={order.id} order={order} />
           ))}
         </ul>

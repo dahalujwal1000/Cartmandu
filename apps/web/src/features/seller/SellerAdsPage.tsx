@@ -85,10 +85,10 @@ function Campaigns() {
       {ads.data.length === 0 ? (
         <EmptyState title={t("seller.ads.none")} body={t("seller.ads.noneBody")} />
       ) : (
-        <div className="surface overflow-x-auto">
+        <div className="surface @container">
           <table
             aria-label={t("seller.ads.yours")}
-            className="w-full min-w-[720px] text-left text-sm"
+            className="panel-table w-full text-left text-sm"
           >
             <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
               <tr>
@@ -118,24 +118,32 @@ function Campaigns() {
                         <span className="block text-xs text-stone-600">{c.headline}</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td data-label={t("seller.ads.statusLabel")} className="px-4 py-2.5">
                       {c.review_status === "rejected" ? (
                         <span className="text-red-700">{statusText(c, t)}</span>
                       ) : (
                         <StatusChip tone={statusTone(c)}>{statusText(c, t)}</StatusChip>
                       )}
                     </td>
-                    <td className="money px-4 py-2.5 text-right">
+                    <td
+                      data-label={t("admin.ads.impressions")}
+                      className="money px-4 py-2.5 text-right"
+                    >
                       {formatNumber(c.impressions, lang)}
                     </td>
-                    <td className="money px-4 py-2.5 text-right">
+                    <td data-label={t("admin.ads.clicks")} className="money px-4 py-2.5 text-right">
                       {formatNumber(c.billable_clicks, lang)}
                     </td>
-                    <td className="money px-4 py-2.5 text-right">{formatNpr(c.bid_paisa, lang)}</td>
-                    <td className="money px-4 py-2.5 text-right">
+                    <td data-label={t("admin.ads.bid")} className="money px-4 py-2.5 text-right">
+                      {formatNpr(c.bid_paisa, lang)}
+                    </td>
+                    <td data-label={t("admin.ads.spend")} className="money px-4 py-2.5 text-right">
                       {formatNpr(c.spend_paisa, lang)}
                     </td>
-                    <td className="px-4 py-1 text-right sm:pr-4">
+                    <td
+                      data-label={t("seller.ads.onOff")}
+                      className="row-start-3 px-4 py-1 text-right sm:pr-4"
+                    >
                       {c.review_status !== "rejected" && (
                         <Switch
                           checked={c.active}
