@@ -165,6 +165,7 @@ class SaleEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (CheckConstraint("ends_at > starts_at", name="ends_after_start"),)
 
     slug: Mapped[str] = mapped_column(String(140), unique=True)
+    theme: Mapped[str] = mapped_column(String(24), server_default="classic")
     name_en: Mapped[str] = mapped_column(String(80))
     name_ne: Mapped[str | None] = mapped_column(String(80))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

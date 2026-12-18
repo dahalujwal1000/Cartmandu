@@ -139,6 +139,8 @@ def test_deals_page_through_with_a_cursor(client: TestClient, db_session: Sessio
     assert first["next_cursor"]
     assert len(rest["items"]) == 1
     assert rest["next_cursor"] is None
+    assert deals(client, sort="price_desc", limit=1)[0]["price_paisa"] == 100_000
+    assert deals(client, sort="price_asc", limit=1)[0]["price_paisa"] == 98_000
 
 
 def test_deals_filter_by_category_and_its_subcategories(

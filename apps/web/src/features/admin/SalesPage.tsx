@@ -84,6 +84,7 @@ function CreateForm({ onDone }: { onDone: (message: string) => void }) {
     setProblem(null);
     create.mutate(
       {
+        theme: "classic",
         name_en: nameEn.trim(),
         name_ne: nameNe.trim() || null,
         starts_at: start.toISOString(),

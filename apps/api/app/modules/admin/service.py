@@ -14,6 +14,8 @@ from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.admin import repository
 from app.modules.admin.models import AuditLog
 from app.modules.admin.schemas import (
+    ActivityDay,
+    AdminActivity,
     AdminOverview,
     AdminUserOut,
     AdminUserPage,
@@ -53,6 +55,7 @@ from app.modules.catalog.schemas import (
     CategoryUpdate,
     SaleEventIn,
     SaleEventOut,
+    SaleThemeIn,
 )
 from app.modules.chat import service as chat_service
 from app.modules.checkout import service as checkout_service
@@ -132,6 +135,18 @@ def _record(
             request_id=request_id,
             idempotency_key=key,
         ),
+    )
+
+
+def activity(session: Session) -> AdminActivity:
+    _, users = users_service.search_users(session, q=None, role=None, limit=0, offset=0)
+    return AdminActivity(
+        users=users,
+        verified_sellers=users_service.seller_status_counts(session)[V.VERIFIED],
+        days=[
+            ActivityDay(day=day, placed=placed, delivered=delivered, gross_paisa=gross)
+            for day, placed, delivered, gross in escrow_service.marketplace_activity(session)
+        ],
     )
 
 
@@ -1005,9 +1020,59 @@ def create_sale(
         event.id,
         {
             "name": event.name_en,
+            "theme": event.theme,
             "starts_at": event.starts_at.isoformat(),
             "ends_at": event.ends_at.isoformat(),
         },
+        request_id=request_id,
+    )
+    session.commit()
+    return catalog_service.sale_out(event)
+
+
+def edit_sale(
+    session: Session,
+    admin_id: uuid.UUID,
+    event_id: uuid.UUID,
+    body: SaleEventIn,
+    *,
+    request_id: str | None = None,
+) -> SaleEventOut:
+    event = catalog_service.edit_sale(session, event_id, body)
+    _record(
+        session,
+        admin_id,
+        "sale_updated",
+        "sale_event",
+        event.id,
+        {
+            "name": event.name_en,
+            "theme": event.theme,
+            "starts_at": event.starts_at.isoformat(),
+            "ends_at": event.ends_at.isoformat(),
+        },
+        request_id=request_id,
+    )
+    session.commit()
+    return catalog_service.sale_out(event)
+
+
+def set_sale_theme(
+    session: Session,
+    admin_id: uuid.UUID,
+    event_id: uuid.UUID,
+    body: SaleThemeIn,
+    *,
+    request_id: str | None = None,
+) -> SaleEventOut:
+    event = catalog_service.set_sale_theme(session, event_id, body.theme)
+    _record(
+        session,
+        admin_id,
+        "sale_updated",
+        "sale_event",
+        event.id,
+        {"name": event.name_en, "theme": event.theme},
         request_id=request_id,
     )
     session.commit()

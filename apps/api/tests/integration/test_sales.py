@@ -204,6 +204,7 @@ def test_admins_create_and_end_sales_in_the_audit_log(
     r = admin.post(f"{API}/admin/sales/{running['id']}/end", headers=csrf_headers(admin))
     assert r.status_code == 200, r.text
 
+    assert client.get(f"{API}/sales/{running['slug']}").json()["items"] == []
     add(client, offers["O1"])
     assert cart_price(client) == 200_000
     actions = [
@@ -262,3 +263,67 @@ def test_the_product_page_shows_the_sale_price_beside_the_regular_one(
     [shown] = [o for v in detail["variants"] for o in v["offers"] if o["id"] == str(offer.id)]
     assert (shown["price_paisa"], shown["sale_price_paisa"]) == (200_000, 180_000)
     assert shown["sale"]["slug"] == running["slug"]
+
+
+def test_upcoming_sale_edits_keep_links_and_reject_live_changes(
+    admin: TestClient,
+    running: dict[str, Any],
+) -> None:
+    [live] = admin.get(f"{API}/admin/sales").json()
+    assert (live["offer_count"], live["seller_count"]) == (1, 1)
+    future = create_event(admin, NOW + timedelta(days=1), NOW + timedelta(days=2))
+    body = {
+        "name_en": "Updated festival",
+        "starts_at": iso(NOW + timedelta(days=4)),
+        "ends_at": iso(NOW + timedelta(days=5)),
+    }
+
+    def edit(event_id: str) -> Any:
+        return admin.patch(f"{API}/admin/sales/{event_id}", json=body, headers=csrf_headers(admin))
+
+    response = edit(future["id"])
+    assert response.status_code == 200, response.text
+    assert response.json()["slug"] == future["slug"]
+    assert response.json()["name_en"] == body["name_en"]
+    assert edit(running["id"]).status_code == 409
+    body["starts_at"] = iso(NOW - timedelta(hours=1))
+    assert edit(future["id"]).status_code == 409
+    log = admin.get(f"{API}/admin/audit-log", params={"entity_type": "sale_event"}).json()
+    assert [row["action"] for row in log["items"]].count("sale_updated") == 1
+
+
+def test_admin_changes_running_theme_without_changing_terms(
+    admin: TestClient,
+    running: dict[str, Any],
+    client: TestClient,
+) -> None:
+    path = f"{API}/admin/sales/{running['id']}/theme"
+    assert running["theme"] == "classic"
+    response = admin.patch(path, json={"theme": "dashain"}, headers=csrf_headers(admin))
+    assert response.status_code == 200
+    assert response.json() == {**running, "theme": "dashain"}
+    assert client.get(f"{API}/sales/current").json()[0]["theme"] == "dashain"
+    assert client.get(f"{API}/sales/{running['slug']}").json()["event"]["theme"] == "dashain"
+    assert (
+        admin.patch(path, json={"theme": "unknown"}, headers=csrf_headers(admin)).status_code == 422
+    )
+    admin.post(f"{API}/admin/sales/{running['id']}/end", headers=csrf_headers(admin))
+    assert (
+        admin.patch(path, json={"theme": "tihar"}, headers=csrf_headers(admin)).status_code == 409
+    )
+
+
+def test_scheduled_theme_survives_a_legacy_edit(admin: TestClient) -> None:
+    body = {
+        "name_en": "Tihar",
+        "starts_at": iso(NOW + timedelta(days=1)),
+        "ends_at": iso(NOW + timedelta(days=3)),
+    }
+    sale = admin.post(
+        f"{API}/admin/sales", json={**body, "theme": "tihar"}, headers=csrf_headers(admin)
+    ).json()
+    assert sale["theme"] == "tihar"
+    response = admin.patch(
+        f"{API}/admin/sales/{sale['id']}", json=body, headers=csrf_headers(admin)
+    )
+    assert response.json()["theme"] == "tihar"

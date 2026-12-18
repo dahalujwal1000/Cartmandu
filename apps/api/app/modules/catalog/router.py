@@ -85,8 +85,9 @@ def get_product(slug: str, session: DbSession) -> ProductDetail:
 )
 def list_deals(
     session: DbSession,
+    sort: service.DealSort = "discount",
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
     category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
 ) -> DealPage:
-    return service.list_deals(session, limit=limit, cursor=cursor, category=category)
+    return service.list_deals(session, limit=limit, cursor=cursor, category=category, sort=sort)

@@ -1090,6 +1090,21 @@
         "operationId": "list_deals_api_v1_deals_get",
         "parameters": [
           {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "discount",
+                "price_asc",
+                "price_desc"
+              ],
+              "type": "string",
+              "default": "discount",
+              "title": "Sort"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "required": false,
@@ -1514,7 +1529,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/SaleEventOut"
+                    "$ref": "#/components/schemas/AdminSaleOut"
                   },
                   "type": "array",
                   "title": "Response Admin Sales Api V1 Admin Sales Get"
@@ -1542,6 +1557,112 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/{event_id}": {
+      "patch": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Update the name and schedule of an upcoming sale (audited)",
+        "operationId": "edit_sale_api_v1_admin_sales__event_id__patch",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleEventIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/{event_id}/theme": {
+      "patch": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Set the artwork of a running or upcoming sale (audited)",
+        "operationId": "set_theme_api_v1_admin_sales__event_id__theme_patch",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleThemeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -2588,6 +2709,43 @@
         "summary": "Orders placed by this buyer or on this device",
         "operationId": "list_orders_api_v1_orders_get",
         "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrderStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "active_first",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Active First"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -5348,6 +5506,27 @@
         }
       }
     },
+    "/api/v1/admin/activity": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Marketplace orders and confirmed sales over 30 Kathmandu days",
+        "operationId": "activity_api_v1_admin_activity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActivity"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -7370,6 +7549,35 @@
         ],
         "title": "AccountExport"
       },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "placed": {
+            "type": "integer",
+            "title": "Placed"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "gross_paisa": {
+            "type": "integer",
+            "title": "Gross Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "placed",
+          "delivered",
+          "gross_paisa"
+        ],
+        "title": "ActivityDay"
+      },
       "ActorRole": {
         "type": "string",
         "enum": [
@@ -8015,6 +8223,32 @@
         ],
         "title": "AddressSnapshot"
       },
+      "AdminActivity": {
+        "properties": {
+          "verified_sellers": {
+            "type": "integer",
+            "title": "Verified Sellers"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verified_sellers",
+          "users",
+          "days"
+        ],
+        "title": "AdminActivity"
+      },
       "AdminCategory": {
         "properties": {
           "id": {
@@ -8111,6 +8345,92 @@
           "flagged_orders"
         ],
         "title": "AdminOverview"
+      },
+      "AdminSaleOut": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Theme"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "When it ends: earlier if an admin ended it"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "offer_count": {
+            "type": "integer",
+            "title": "Offer Count"
+          },
+          "seller_count": {
+            "type": "integer",
+            "title": "Seller Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme",
+          "id",
+          "slug",
+          "name_en",
+          "name_ne",
+          "starts_at",
+          "ends_at",
+          "status",
+          "offer_count",
+          "seller_count"
+        ],
+        "title": "AdminSaleOut"
       },
       "AdminUserOut": {
         "properties": {
@@ -12226,6 +12546,18 @@
               }
             ]
           },
+          "delivery_code_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Code Expires At"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemResponse"
@@ -15389,6 +15721,23 @@
       },
       "SaleEventIn": {
         "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Theme",
+            "default": "classic"
+          },
           "name_en": {
             "type": "string",
             "maxLength": 80,
@@ -15428,6 +15777,22 @@
       },
       "SaleEventOut": {
         "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Theme"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -15475,6 +15840,7 @@
         },
         "type": "object",
         "required": [
+          "theme",
           "id",
           "slug",
           "name_en",
@@ -15570,6 +15936,31 @@
           "items"
         ],
         "title": "SalePageOut"
+      },
+      "SaleThemeIn": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Theme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme"
+        ],
+        "title": "SaleThemeIn"
       },
       "SalesPoint": {
         "properties": {

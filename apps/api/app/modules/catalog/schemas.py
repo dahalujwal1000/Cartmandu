@@ -188,7 +188,26 @@ SALE_NAME_MAX = 80
 SALE_MAX_DAYS = 31
 
 
+SaleTheme = Literal[
+    "classic",
+    "dashain",
+    "tihar",
+    "nepali_new_year",
+    "holi",
+    "chhath",
+    "losar",
+    "eid",
+    "christmas",
+    "new_year",
+]
+
+
+class SaleThemeIn(BaseModel):
+    theme: SaleTheme
+
+
 class SaleEventIn(BaseModel):
+    theme: SaleTheme = "classic"
     name_en: str = Field(min_length=2, max_length=SALE_NAME_MAX)
     name_ne: str | None = Field(default=None, max_length=SALE_NAME_MAX)
     starts_at: AwareDatetime
@@ -211,6 +230,7 @@ class SaleEventIn(BaseModel):
 
 
 class SaleEventOut(BaseModel):
+    theme: SaleTheme
     id: uuid.UUID
     slug: str
     name_en: str
@@ -218,6 +238,11 @@ class SaleEventOut(BaseModel):
     starts_at: datetime
     ends_at: datetime = Field(description="When it ends: earlier if an admin ended it")
     status: SaleStatus
+
+
+class AdminSaleOut(SaleEventOut):
+    offer_count: int
+    seller_count: int
 
 
 class SaleItem(BaseModel):

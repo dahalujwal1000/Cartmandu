@@ -19,6 +19,12 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/search/suggest?q=` (rate limited, ADR 0004) | public | 2 (done) |
 | GET | `/locations` (7 provinces, 77 districts) | public | 2 (done) |
 | GET | `/delivery/estimate?district=&offer_id=` (repeat `offer_id`, up to 20; ADR 0005) | public | 2 (done) |
+| GET | `/deals` with optional category, cursor, limit and sort (`discount`, `price_asc`, `price_desc`) before pagination | public | N8 |
+| GET | `/sales/current`, `/sales/{slug}` (ended sales return no offers) | public | N9 |
+| GET / POST | `/admin/sales` (list with enrolled seller and offer counts, create with optional theme defaulting to classic) | admin | N9 |
+| PATCH | `/admin/sales/{event_id}` (name and schedule of upcoming events only, stable slug, audited) | admin | N9 |
+| PATCH | `/admin/sales/{event_id}/theme` (set a named theme on a running or upcoming sale, audited, no schedule or price changes) | admin | N9 |
+| POST | `/admin/sales/{event_id}/end` (cancel upcoming or end running, audited) | admin | N9 |
 | **Cart and checkout** | | | |
 | GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` (rate limited; guest cart cookie, ADR 0005) | buyer or guest | 2 (done) |
 | GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |
@@ -26,7 +32,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/coupons/validate` | buyer or guest | 3 |
 | POST | `/checkout` **(idem)** (`expected_total_paisa`; `deposit_method` when a high-risk COD deposit applies; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti or the deposit; ADR 0006, 0007) | buyer or guest | 3 (done) |
 | **Orders and payments** | | | |
-| GET | `/orders` (cursor pages), `/orders/{id}` (timeline, `can_cancel`) | buyer (own) or guest (this browser) | 3 (done) |
+| GET | `/orders` (cursor pages, optional `q`, `status`, `active_first`), `/orders/{id}` (timeline, `can_cancel`, nullable `delivery_code_expires_at`) | buyer (own) or guest (this browser) | 3 (done) |
 | POST | `/orders/{id}/cancel` **(idem)** (cancels, or refunds from escrow if money is held) | buyer or guest (own) | 3 (done) |
 | POST | `/payments/{payment_id}/confirm` (verifies with the gateway server-side, then T4 or T6 for each order) | buyer or guest (own checkout) | 3 (done, mock adapter) |
 | POST | `/payments/callback/esewa`, `/payments/callback/khalti` | gateway (verified) | 3 |

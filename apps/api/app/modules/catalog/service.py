@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -30,6 +30,7 @@ from app.modules.catalog.models import (
 )
 from app.modules.catalog.schemas import (
     AdminCategory,
+    AdminSaleOut,
     BrandCount,
     CategoryIn,
     CategoryPage,
@@ -52,6 +53,7 @@ from app.modules.catalog.schemas import (
     SaleOfferIn,
     SalePageOut,
     SaleStatus,
+    SaleTheme,
     SellerSaleOffer,
     SellerSaleOut,
     SuggestProduct,
@@ -1272,9 +1274,13 @@ def _all_deals(
     return sorted(best.values(), key=lambda d: (-d.drop_percent, d.price_paisa, str(d.offer_id)))
 
 
+DealSort = Literal["discount", "price_asc", "price_desc"]
+
+
 def list_deals(
     session: Session,
     *,
+    sort: DealSort = "discount",
     limit: int = 24,
     cursor: str | None = None,
     category: str | None = None,
@@ -1285,6 +1291,8 @@ def list_deals(
     limit = max(1, min(limit, MAX_PAGE_SIZE))
     category_ids = _category_ids(session, category) if category is not None else None
     found = _all_deals(session, now or datetime.now(UTC), category_ids)
+    if sort != "discount":
+        found.sort(key=lambda deal: deal.price_paisa, reverse=sort == "price_desc")
     page = found[offset : offset + limit]
     rows = {
         r.product.id: r for r in repository.products_by_ids(session, [d.product_id for d in page])
@@ -1422,6 +1430,7 @@ def _sale_status(event: SaleEvent, at: datetime) -> SaleStatus:
 def _sale_out(event: SaleEvent, at: datetime) -> SaleEventOut:
     end = min(event.ends_at, event.ended_at) if event.ended_at else event.ends_at
     return SaleEventOut(
+        theme=cast(SaleTheme, event.theme),
         id=event.id,
         slug=event.slug,
         name_en=event.name_en,
@@ -1444,6 +1453,7 @@ def create_sale(
     while repository.sale_slug_exists(session, slug):
         slug = f"{base}-{secrets.token_hex(2)}"
     event = SaleEvent(
+        theme=body.theme,
         slug=slug,
         name_en=body.name_en,
         name_ne=body.name_ne,
@@ -1452,6 +1462,36 @@ def create_sale(
         created_by=admin_id,
     )
     session.add(event)
+    session.flush()
+    return event
+
+
+def edit_sale(session: Session, event_id: uuid.UUID, body: SaleEventIn) -> SaleEvent:
+    """Preserve shared URLs and seller enrollments. Only future events can move."""
+    event = session.get(SaleEvent, event_id, with_for_update=True)
+    if event is None:
+        raise SaleNotFoundError()
+    now = datetime.now(UTC)
+    if _sale_status(event, now) != "upcoming" or body.starts_at <= now:
+        raise SaleClosedError()
+    if "theme" in body.model_fields_set:
+        event.theme = body.theme
+    event.name_en = body.name_en
+    event.name_ne = body.name_ne
+    event.starts_at = body.starts_at
+    event.ends_at = body.ends_at
+    session.flush()
+    return event
+
+
+def set_sale_theme(session: Session, event_id: uuid.UUID, theme: SaleTheme) -> SaleEvent:
+    """Theme changes never alter a live event's terms."""
+    event = session.get(SaleEvent, event_id, with_for_update=True)
+    if event is None:
+        raise SaleNotFoundError()
+    if _sale_status(event, datetime.now(UTC)) == "ended":
+        raise SaleClosedError()
+    event.theme = theme
     session.flush()
     return event
 
@@ -1472,9 +1512,19 @@ def sale_out(event: SaleEvent, now: datetime | None = None) -> SaleEventOut:
     return _sale_out(event, now or datetime.now(UTC))
 
 
-def list_sales_admin(session: Session) -> list[SaleEventOut]:
+def list_sales_admin(session: Session) -> list[AdminSaleOut]:
     at = datetime.now(UTC)
-    return [_sale_out(e, at) for e in repository.recent_sale_events(session)]
+    events = repository.recent_sale_events(session)
+    counts = repository.sale_counts(session, [event.id for event in events])
+    result = []
+    for event in events:
+        offers, sellers = counts.get(event.id, (0, 0))
+        result.append(
+            AdminSaleOut(
+                **_sale_out(event, at).model_dump(), offer_count=offers, seller_count=sellers
+            )
+        )
+    return result
 
 
 def current_sales(session: Session) -> list[SaleEventOut]:
@@ -1488,6 +1538,8 @@ def sale_page(session: Session, slug: str) -> SalePageOut:
     if event is None:
         raise SaleNotFoundError()
     at = datetime.now(UTC)
+    if _sale_status(event, at) == "ended":
+        return SalePageOut(event=_sale_out(event, at), items=[])
     rows = [
         (so, o)
         for so, o in repository.sale_offers_of(session, event.id)
@@ -1505,7 +1557,7 @@ def sale_page(session: Session, slug: str) -> SalePageOut:
             seller_name=shop.business_name if (shop := shops.get(o.seller_id)) else "",
             sale_price_paisa=so.sale_price_paisa,
             regular_price_paisa=o.price_paisa,
-            units_left=so.unit_cap - so.units_sold,
+            units_left=min(o.stock, so.unit_cap - so.units_sold),
         )
         for so, o in rows
         if o.variant.product_id in products

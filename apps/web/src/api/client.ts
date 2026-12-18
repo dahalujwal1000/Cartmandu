@@ -120,6 +120,7 @@ export type DealItem = components["schemas"]["DealItem"];
 export type DealPage = components["schemas"]["DealPage"];
 export type SaleEventIn = components["schemas"]["SaleEventIn"];
 export type SaleEventOut = components["schemas"]["SaleEventOut"];
+export type AdminSaleOut = components["schemas"]["AdminSaleOut"];
 export type SaleItem = components["schemas"]["SaleItem"];
 export type SalePageOut = components["schemas"]["SalePageOut"];
 export type SaleOfferIn = components["schemas"]["SaleOfferIn"];

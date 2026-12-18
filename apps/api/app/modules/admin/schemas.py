@@ -1,7 +1,7 @@
 """Admin panel bodies (Phase 3 slice 5, ADR 0011). Money is integer paisa."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
@@ -34,6 +34,19 @@ def _trimmed(value: str | None) -> str | None:
     if value is None:
         return None
     return " ".join(value.split()) or None
+
+
+class ActivityDay(BaseModel):
+    day: date
+    placed: int
+    delivered: int
+    gross_paisa: int
+
+
+class AdminActivity(BaseModel):
+    verified_sellers: int
+    users: int
+    days: list[ActivityDay]
 
 
 class AdminOverview(BaseModel):

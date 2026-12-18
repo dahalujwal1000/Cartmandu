@@ -11,10 +11,12 @@ from app.modules.admin import service as admin_service
 from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
+    AdminSaleOut,
     SaleEventIn,
     SaleEventOut,
     SaleOfferIn,
     SalePageOut,
+    SaleThemeIn,
     SellerSaleOffer,
     SellerSaleOut,
 )
@@ -65,7 +67,7 @@ def opt_in(
 
 
 @router.get("/admin/sales", summary="Festival sales, newest first")
-def admin_sales(session: DbSession, _: Admin) -> list[SaleEventOut]:
+def admin_sales(session: DbSession, _: Admin) -> list[AdminSaleOut]:
     return service.list_sales_admin(session)
 
 
@@ -79,6 +81,32 @@ def create_sale(
     session: DbSession, admin: Admin, body: SaleEventIn, request: Request
 ) -> SaleEventOut:
     return admin_service.create_sale(session, admin.id, body, request_id=request.state.request_id)
+
+
+@router.patch(
+    "/admin/sales/{event_id}",
+    dependencies=WRITES,
+    summary="Update the name and schedule of an upcoming sale (audited)",
+)
+def edit_sale(
+    session: DbSession, admin: Admin, event_id: uuid.UUID, body: SaleEventIn, request: Request
+) -> SaleEventOut:
+    return admin_service.edit_sale(
+        session, admin.id, event_id, body, request_id=request.state.request_id
+    )
+
+
+@router.patch(
+    "/admin/sales/{event_id}/theme",
+    dependencies=WRITES,
+    summary="Set the artwork of a running or upcoming sale (audited)",
+)
+def set_theme(
+    session: DbSession, admin: Admin, event_id: uuid.UUID, body: SaleThemeIn, request: Request
+) -> SaleEventOut:
+    return admin_service.set_sale_theme(
+        session, admin.id, event_id, body, request_id=request.state.request_id
+    )
 
 
 @router.post(

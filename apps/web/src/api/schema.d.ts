@@ -620,6 +620,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/sales/{event_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update the name and schedule of an upcoming sale (audited) */
+    patch: operations["edit_sale_api_v1_admin_sales__event_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/sales/{event_id}/theme": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Set the artwork of a running or upcoming sale (audited) */
+    patch: operations["set_theme_api_v1_admin_sales__event_id__theme_patch"];
+    trace?: never;
+  };
   "/api/v1/admin/sales/{event_id}/end": {
     parameters: {
       query?: never;
@@ -1931,6 +1965,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Marketplace orders and confirmed sales over 30 Kathmandu days */
+    get: operations["activity_api_v1_admin_activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/overview": {
     parameters: {
       query?: never;
@@ -2600,6 +2651,20 @@ export interface components {
         [key: string]: unknown;
       }[];
     };
+    /** ActivityDay */
+    ActivityDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Placed */
+      placed: number;
+      /** Delivered */
+      delivered: number;
+      /** Gross Paisa */
+      gross_paisa: number;
+    };
     /**
      * ActorRole
      * @enum {string}
@@ -2838,6 +2903,15 @@ export interface components {
       quality_flags: ("missing_ward" | "missing_tole" | "missing_landmark" | "short_landmark")[];
       pickup_point?: components["schemas"]["PickupPointSnapshot"] | null;
     };
+    /** AdminActivity */
+    AdminActivity: {
+      /** Verified Sellers */
+      verified_sellers: number;
+      /** Users */
+      users: number;
+      /** Days */
+      days: components["schemas"]["ActivityDay"][];
+    };
     /** AdminCategory */
     AdminCategory: {
       /**
@@ -2881,6 +2955,55 @@ export interface components {
        * @default 0
        */
       returns_waiting: number;
+    };
+    /** AdminSaleOut */
+    AdminSaleOut: {
+      /**
+       * Theme
+       * @enum {string}
+       */
+      theme:
+        | "classic"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description When it ends: earlier if an admin ended it
+       */
+      ends_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "upcoming" | "running" | "ended";
+      /** Offer Count */
+      offer_count: number;
+      /** Seller Count */
+      seller_count: number;
     };
     /** AdminUserOut */
     AdminUserOut: {
@@ -4581,6 +4704,8 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
+      /** Delivery Code Expires At */
+      delivery_code_expires_at?: string | null;
       /** Items */
       items: components["schemas"]["OrderItemResponse"][];
       /** Subtotal Paisa */
@@ -5899,6 +6024,22 @@ export interface components {
     };
     /** SaleEventIn */
     SaleEventIn: {
+      /**
+       * Theme
+       * @default classic
+       * @enum {string}
+       */
+      theme:
+        | "classic"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
       /** Name En */
       name_en: string;
       /** Name Ne */
@@ -5916,6 +6057,21 @@ export interface components {
     };
     /** SaleEventOut */
     SaleEventOut: {
+      /**
+       * Theme
+       * @enum {string}
+       */
+      theme:
+        | "classic"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
       /**
        * Id
        * Format: uuid
@@ -5981,6 +6137,24 @@ export interface components {
        * @description Biggest saving first
        */
       items: components["schemas"]["SaleItem"][];
+    };
+    /** SaleThemeIn */
+    SaleThemeIn: {
+      /**
+       * Theme
+       * @enum {string}
+       */
+      theme:
+        | "classic"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
     };
     /** SalesPoint */
     SalesPoint: {
@@ -7744,6 +7918,7 @@ export interface operations {
   list_deals_api_v1_deals_get: {
     parameters: {
       query?: {
+        sort?: "discount" | "price_asc" | "price_desc";
         cursor?: string | null;
         limit?: number;
         /** @description Category or subcategory slug */
@@ -8041,7 +8216,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["SaleEventOut"][];
+          "application/json": components["schemas"]["AdminSaleOut"][];
         };
       };
     };
@@ -8061,6 +8236,76 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edit_sale_api_v1_admin_sales__event_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaleEventIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SaleEventOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_theme_api_v1_admin_sales__event_id__theme_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaleThemeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
         headers: {
           [name: string]: unknown;
         };
@@ -8831,6 +9076,9 @@ export interface operations {
   list_orders_api_v1_orders_get: {
     parameters: {
       query?: {
+        q?: string;
+        status?: components["schemas"]["OrderStatus"] | null;
+        active_first?: boolean;
         cursor?: string | null;
         checkout_id?: string | null;
       };
@@ -10740,6 +10988,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Policies"];
+        };
+      };
+    };
+  };
+  activity_api_v1_admin_activity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminActivity"];
         };
       };
     };

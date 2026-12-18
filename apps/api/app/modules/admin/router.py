@@ -11,6 +11,7 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.admin import service
 from app.modules.admin.schemas import (
+    AdminActivity,
     AdminOverview,
     AdminUserOut,
     AdminUserPage,
@@ -50,6 +51,15 @@ admin_limiter = RateLimiter("admin", limit=60, window_seconds=60)
 LIMITED = [Depends(limit_per_user(admin_limiter))]
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
+
+
+@router.get(
+    "/activity",
+    dependencies=LIMITED,
+    summary="Marketplace orders and confirmed sales over 30 Kathmandu days",
+)
+def activity(admin: Admin, session: DbSession) -> AdminActivity:
+    return service.activity(session)
 
 
 @router.get("/overview", dependencies=LIMITED, summary="How many decisions are waiting")

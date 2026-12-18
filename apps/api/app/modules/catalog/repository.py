@@ -681,6 +681,17 @@ def recent_sale_events(session: Session, limit: int = 50) -> Sequence[SaleEvent]
     ).all()
 
 
+def sale_counts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
+    """Count enrolled offers, including those which have since sold out."""
+    rows = session.execute(
+        select(SaleOffer.event_id, func.count(), func.count(Offer.seller_id.distinct()))
+        .join(Offer, Offer.id == SaleOffer.offer_id)
+        .where(SaleOffer.event_id.in_(ids))
+        .group_by(SaleOffer.event_id)
+    )
+    return {event_id: (offers, sellers) for event_id, offers, sellers in rows}
+
+
 def sale_offers_of(session: Session, event_id: uuid.UUID) -> Sequence[tuple[SaleOffer, Offer]]:
     """An event's sale offers on active, in-stock offers of products not withdrawn."""
     rows = session.execute(

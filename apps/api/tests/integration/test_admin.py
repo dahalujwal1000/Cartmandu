@@ -216,10 +216,29 @@ class TestAccess:
         )
         c = as_user(user)
 
+        assert c.get(f"{API}/admin/activity").status_code == 403
         assert c.get(f"{API}/admin/overview").status_code == 403
         assert c.get(f"{API}/admin/sellers").status_code == 403
         r = post(c, f"/admin/sellers/{shop['SA'].id}/verification", {"decision": "rejected"})
         assert r.status_code == 403
+
+    def test_marketplace_activity(
+        self, admin: TestClient, shop: dict[str, Any], db_session: Session, outbox: FakeSender
+    ) -> None:
+        order = place(db_session, shop, cod=True)
+        place(db_session, shop, cod=False)
+        task = ship(db_session, shop, order)
+        delivery_service.arrived(db_session, task.rider_id, task.id)
+        delivery_service.verify(
+            db_session, task.rider_id, task.id, outbox.codes[-1], cash_collected=True
+        )
+        report = admin.get(f"{API}/admin/activity").json()
+        assert report["verified_sellers"] == 2
+        assert report["users"] == 5
+        assert len(report["days"]) == 30
+        assert sum(d["placed"] for d in report["days"]) == 2
+        assert sum(d["gross_paisa"] for d in report["days"]) == TOTAL
+        assert report["days"][-1]["delivered"] == 1
 
     def test_overview_counts_what_waits(
         self, admin: TestClient, shop: dict[str, Any], db_session: Session
