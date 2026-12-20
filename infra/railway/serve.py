@@ -1,11 +1,14 @@
 """Single-origin Railway storefront. Reuse the Compose site's browser policies."""
 
 import mimetypes
+import os
 import re
+from html import escape
 from pathlib import Path
 
 from app.main import app as api
 from starlette.exceptions import HTTPException
+from starlette.responses import HTMLResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
@@ -17,6 +20,27 @@ headers = re.findall(
     Path("security-headers.conf").read_text(),
     re.MULTILINE,
 )
+
+
+# Search engines index only the project pages; the demo catalogue is synthetic (README, ADR 0029).
+INDEXED = {".": "/", "about": "/about"}
+ORIGIN = os.environ.get("WEB_URL", "").rstrip("/")
+VERIFY = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
+INDEX_HTML = Path("public/index.html")
+
+
+def page(path: str) -> Response:
+    """The single-page app shell, with a canonical link on indexed pages only."""
+    extra = []
+    if path in INDEXED and ORIGIN:
+        extra.append(f'<link rel="canonical" href="{escape(ORIGIN + INDEXED[path])}" />')
+    if VERIFY:
+        extra.append(f'<meta name="google-site-verification" content="{escape(VERIFY)}" />')
+    html = INDEX_HTML.read_text().replace("</head>", "".join(extra) + "</head>", 1)
+    response = HTMLResponse(html)
+    if path not in INDEXED:
+        response.headers["X-Robots-Tag"] = "noindex"
+    return response
 
 
 class Storefront(StaticFiles):
@@ -32,7 +56,10 @@ class Storefront(StaticFiles):
                 or Path(path).suffix
             ):
                 raise
-            response = await super().get_response("index.html", scope)
+            response = page(path)
+        else:
+            if path in (".", "index.html"):
+                response = page(".")
         for name, value in headers:
             response.headers[name] = value
         response.headers["Cache-Control"] = (

@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     forecast_fresh_hours: int = 36
     cors_origins: str = "http://localhost:5173"
     web_base_url: str = "http://localhost:5173"  # where gateways send the buyer back
+    # Search engines: off lists only the project pages (home, /about) in the sitemap, so the
+    # synthetic demo catalogue stays out of real shopping searches. On lists every product.
+    seo_index_catalogue: bool = False
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.
     platform_commission_bps: int = 500
     return_window_days: int = 7

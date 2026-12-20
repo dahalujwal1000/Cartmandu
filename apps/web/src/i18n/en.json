@@ -2340,6 +2340,32 @@
       "choice": "Among the shops that want a place, the highest bid per click wins. A shop must be verified, sell the product and have it in stock, and each shop has a daily budget. You see the same ad at most 3 times a day.",
       "dataTitle": "What we keep",
       "data": "An anonymous cookie lets us count how often an ad was shown and clicked, so we can keep to the limit of 3. It holds a random number, not your name or account, and we store only a scrambled form of it. No other company's ads or trackers run on Cartmandu. This is a student project: no shop is charged real money."
+    },
+    "about": {
+      "title": "About Cartmandu",
+      "lede": "Cartmandu is a Nepal-first, multi-seller marketplace where the buyer's payment is held in escrow and released to the seller only after an OTP-verified delivery.",
+      "problemTitle": "The problem",
+      "problem": "Many shoppers in Nepal don't trust paying online: they worry the item won't arrive or won't match its photos, so most orders are cash on delivery, which sellers lose money on when parcels are refused. Cartmandu tests a fairer middle ground: pay through eSewa, Khalti or cash, and the money moves to the seller only when you hand the rider your delivery code.",
+      "featuresTitle": "What it does",
+      "features": {
+        "escrowTitle": "Escrow and OTP delivery",
+        "escrow": "A double-entry ledger holds every payment until the buyer confirms delivery with a one-time code. Returns, refunds and disputes go through the same ledger.",
+        "paymentsTitle": "Nepali payments (sandbox)",
+        "payments": "eSewa and Khalti test environments, Fonepay QR and ConnectIPS mocks, and cash on delivery with a small deposit for risky orders.",
+        "searchTitle": "Search in Nepali or English",
+        "search": "Devanagari and Romanized words find the same products, so juta and जुत्ता both find shoes, with typo-tolerant matching.",
+        "nepalTitle": "Made for Nepal",
+        "nepal": "Landmark-based addresses, delivery estimates by district, pickup points, Bikram Sambat dates and festival sales.",
+        "mlTitle": "Machine learning for trust",
+        "ml": "A COD risk scorer, a recommender, a fake-review detector and a demand forecaster, each compared against a simple baseline.",
+        "panelsTitle": "Four roles",
+        "panels": "Separate screens for shoppers, sellers, delivery riders and admins, with role checks on every request."
+      },
+      "stackTitle": "Built with",
+      "creditTitle": "Final Year Project",
+      "credit": "Built by Ujwal Dahal for the Bachelor of Information Technology (Honours) at Lincoln University College. The code is open source under the MIT licence.",
+      "code": "View the code on GitHub",
+      "tryIt": "Try the demo shop"
     }
   },
   "wishlist": {

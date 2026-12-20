@@ -13,12 +13,17 @@ from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.modules.catalog import service as catalog_service
 
 router = APIRouter(tags=["share"])
+
+# The pages search engines may index while the catalogue is synthetic (the web server sends
+# `X-Robots-Tag: noindex` on every other page; see infra/railway/serve.py and nginx).
+INDEXED_PAGES = ("/", "/about")
 
 
 def _absolute(url: str) -> str:
@@ -64,6 +69,7 @@ def share_product(slug: str, session: DbSession) -> HTMLResponse:
     <meta charset="utf-8">
     <title>{escape(title)}</title>
     <meta name="description" content="{escape(description)}">
+    <meta name="robots" content="noindex">
 {meta}
     <link rel="canonical" href="{escape(target)}">
     <meta http-equiv="refresh" content="0; url={escape(target)}">
@@ -79,13 +85,26 @@ def share_product(slug: str, session: DbSession) -> HTMLResponse:
 @router.get(
     "/sitemap.xml",
     response_class=Response,
-    summary="Products on sale and categories, for search engines",
+    summary="Project pages, plus products and categories when the catalogue is indexed",
 )
 def sitemap(session: DbSession) -> Response:
-    base = get_settings().web_base_url
+    settings = get_settings()
+    base = settings.web_base_url
+    urls = [f"  <url><loc>{xml_escape(f'{base}{path}')}</loc></url>" for path in INDEXED_PAGES]
+    if settings.seo_index_catalogue:
+        urls += _catalogue_urls(session, base)
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
+    return Response(body, media_type="application/xml")
+
+
+def _catalogue_urls(session: Session, base: str) -> list[str]:
     products, categories = catalog_service.sitemap(session)
-    urls = [f"  <url><loc>{xml_escape(base)}/</loc></url>"]
-    urls += [
+    urls = [
         f"  <url><loc>{xml_escape(f'{base}/products?category={quote(c)}')}</loc></url>"
         for c in categories
     ]
@@ -94,13 +113,7 @@ def sitemap(session: DbSession) -> Response:
         f"<lastmod>{updated.astimezone(UTC).date().isoformat()}</lastmod></url>"
         for slug, updated in products
     ]
-    body = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "\n".join(urls)
-        + "\n</urlset>\n"
-    )
-    return Response(body, media_type="application/xml")
+    return urls
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse, summary="Crawler rules")

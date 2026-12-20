@@ -108,6 +108,7 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
               <li>
                 <BuyerProtection className={FOOTER_LINK}>{t("protection.footer")}</BuyerProtection>
               </li>
+              <FooterLink to="/about">{t("site.about.title")}</FooterLink>
               <FooterLink to="/help">{t("site.help.title")}</FooterLink>
               <FooterLink to="/returns-policy">{t("site.returns.title")}</FooterLink>
               <FooterLink to="/terms">{t("site.terms.title")}</FooterLink>

@@ -45,6 +45,7 @@ import {
   AdChoicesPage,
   TermsPage,
 } from "../features/site/PolicyPages";
+import { AboutPage } from "../features/site/AboutPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { MockPayPage } from "../features/payments/MockPayPage";
 import { PaymentReturnPage } from "../features/payments/PaymentReturnPage";
@@ -78,6 +79,7 @@ export const routes: RouteObject[] = [
       { path: "/sale/:slug", element: <SalePage /> },
       { path: "/products/:slug", element: <ProductPage /> },
       { path: "/shops/:slug", element: <ShopPage /> },
+      { path: "/about", element: <AboutPage /> },
       { path: "/help", element: <HelpPage /> },
       { path: "/returns-policy", element: <ReturnsPolicyPage /> },
       { path: "/terms", element: <TermsPage /> },

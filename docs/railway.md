@@ -52,11 +52,21 @@ headers, missing assets and all four models. It removes its own pod on exit.
 | ML_SERVICE_URL | http://ml.railway.internal:8001 if the private service is named ml |
 | RUN_JOBS | false for idle sleep |
 | SEED_DEMO_PASSWORD | Private random value of at least 20 characters for initial demo seeding only |
+| GOOGLE_SITE_VERIFICATION | Optional: the `content` value of Google Search Console's HTML-tag verification; added to every page's head |
+| SEO_INDEX_CATALOGUE | Leave unset (false): search engines see only `/` and `/about`. Set true only when the catalogue is real |
 
 On a fresh demo database run `python start.py seed` once in the web service, then
 remove the seed variable. All seeded roles share this password. Keep it private
 and use a separate buyer account for visitors. Avoid public testing with real
 personal information. Leave payment providers off. Production rejects mocks.
+
+## Search engines
+
+Only the home page and `/about` are indexable. Every other page is sent with
+`X-Robots-Tag: noindex`, and the sitemap lists those two pages only, so the synthetic
+products and prices stay out of real shopping searches. After deploying, add the site to
+Google Search Console (URL-prefix property, HTML-tag method via `GOOGLE_SITE_VERIFICATION`)
+and Bing Webmaster Tools, then submit `/sitemap.xml`.
 
 ## Limitations to verify before public use
 
