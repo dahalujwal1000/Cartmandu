@@ -1,5 +1,7 @@
 # Deployment
 
+For a small Railway demonstration, see the [local packaging and verification guide](railway.md).
+
 Cartmandu runs as containers from two compose files. Both work with Docker Compose or Podman
 (`make` picks whichever is installed). No step in this guide moves real money or sends a real
 message: payments stay in sandbox or mock mode (AGENTS.md rule 1), and every email goes to a
@@ -9,6 +11,11 @@ local Mailpit inbox.
 | --- | --- | --- | --- |
 | Development | `docker-compose.yml` | `make up && make migrate && make seed` | http://localhost:5173 |
 | Production-style | `docker-compose.prod.yml` | `make prod-up` | http://localhost:8080 |
+
+The production API workers share a sliding window through `RATE_LIMIT_DB` in the
+container's shared memory directory (`/dev/shm`). SQLite serializes updates. Restarting
+the container resets limits. This works for one API container only. Multiple replicas
+require a shared external store. Development uses an in-memory window per process.
 
 ## 1. Development stack
 

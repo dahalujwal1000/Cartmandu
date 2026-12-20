@@ -7,12 +7,16 @@ import { themes } from "./FestivalArt";
 import { Countdown } from "./Countdown";
 
 /** The home page's festival sale banner (N9). Cartmandu's own event, never an ad slot. A running
- * sale comes before an upcoming one. */
-export function SaleBanner() {
+ * sale comes before an upcoming one, and only a sale with something to buy is shown. With
+ * `upcomingOnly` it stays away while such a sale runs: the home hero carries it itself. */
+export function SaleBanner({ upcomingOnly = false }: { upcomingOnly?: boolean }) {
   const { t, i18n } = useTranslation();
   const sales = useCurrentSales().data ?? [];
-  const sale = sales.find((s) => s.status === "running") ?? sales[0];
+  const open = sales.filter((s) => s.available_offers > 0);
+  const sale = open.find((s) => s.status === "running") ?? open[0];
   if (!sale || sale.status === "ended") return null;
+  // The hero carries a running sale with something to buy; an empty one leaves room for the next.
+  if (upcomingOnly && sale.status === "running") return null;
   const running = sale.status === "running";
   const name = saleName(sale, i18n.language);
   const theme = running ? (sale.theme ?? "classic") : "classic";

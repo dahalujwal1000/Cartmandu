@@ -1,7 +1,4 @@
-"""In-memory sliding-window rate limiter.
-
-Limits are per API process. That is enough for the single-process demo stack; a shared store
-(e.g. Redis) would be needed for several API replicas. See docs/adr/0003-auth-and-sessions.md.
+"""Sliding windows shared by workers in one container when RATE_LIMIT_DB is set.
 
 Keys: signed-in routes count per user (`app/modules/auth/dependencies.py: limit_per_user`), so
 one person cannot use up anyone else's allowance; public routes count per client address. Behind
@@ -9,17 +6,35 @@ a proxy every client shares the proxy's address unless the server is told to tru
 X-Forwarded-For (ADR 0021), so sign-in also counts failures per account.
 """
 
+import hashlib
 import math
+import os
+import sqlite3
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from functools import lru_cache
 
 from fastapi import Request
 
 from app.core.errors import TooManyRequestsError
 
 _registry: list["RateLimiter"] = []
+# Queue local writers before entering SQLite so threads do not contend in its busy handler.
+_writer = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _connection(path: str, pid: int) -> sqlite3.Connection:
+    """Reuse one connection per process. The caller holds _writer across the transaction."""
+    db = sqlite3.connect(path, check_same_thread=False)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=NORMAL")
+    db.execute("CREATE TABLE IF NOT EXISTS hits (bucket BLOB, expires REAL)")
+    db.execute("CREATE INDEX IF NOT EXISTS by_expiry ON hits(expires)")
+    db.execute("CREATE INDEX IF NOT EXISTS by_bucket ON hits(bucket)")
+    return db
 
 
 class RateLimiter:
@@ -34,12 +49,33 @@ class RateLimiter:
         self.limit = limit
         self.window_seconds = window_seconds
         self._clock = clock
+        self._database = os.getenv("RATE_LIMIT_DB")
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
         _registry.append(self)
 
+    def _shared(self, key: str, *, record: bool) -> float | None:
+        if not self._database:
+            raise RuntimeError("Missing shared rate limit database path")
+        # Do not store raw account identifiers. Serialize the count and insert across workers.
+        bucket = hashlib.sha256(f"{self.name}\0{key}".encode()).digest()
+        with _writer, _connection(self._database, os.getpid()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = time.time()
+            db.execute("DELETE FROM hits WHERE expires <= ?", (now,))
+            count, first = db.execute(
+                "SELECT COUNT(*), MIN(expires) FROM hits WHERE bucket = ?", (bucket,)
+            ).fetchone()
+            if count >= self.limit:
+                return float(first) - now
+            if record:
+                db.execute("INSERT INTO hits VALUES (?, ?)", (bucket, now + self.window_seconds))
+        return None
+
     def hit(self, key: str) -> float | None:
         """Record a request. Return seconds to wait if the limit is exceeded, else None."""
+        if self._database:
+            return self._shared(key, record=True)
         now = self._clock()
         with self._lock:
             hits = self._hits.setdefault(key, deque())
@@ -52,6 +88,8 @@ class RateLimiter:
 
     def retry_after(self, key: str) -> float | None:
         """Seconds to wait if `key` is already at the limit, without recording a request."""
+        if self._database:
+            return self._shared(key, record=False)
         now = self._clock()
         with self._lock:
             hits = self._hits.get(key)

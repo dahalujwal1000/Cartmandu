@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -72,7 +73,9 @@ export function WishlistPage() {
                       type="button"
                       onClick={() => toggle.mutate({ slug: item.product.slug, saved: true })}
                       className="min-h-11 self-start text-sm text-stone-600 underline hover:text-madder-700"
-                      aria-label={t("wishlist.removeNamed", { name: item.product.name_en })}
+                      aria-label={t("wishlist.removeNamed", {
+                        name: productName(item.product, i18n.language),
+                      })}
                     >
                       {t("wishlist.remove")}
                     </button>

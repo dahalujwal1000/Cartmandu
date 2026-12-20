@@ -533,7 +533,7 @@ function Review({
       {quote.delivery_fee_paisa !== estimatedFee && (
         <p
           role="status"
-          className="rounded-lg border-l-4 border-brass-400 bg-brass-50 px-4 py-3 text-sm text-stone-800"
+          className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800 ring-1 ring-brass-200"
         >
           {t("checkout.changedFee", {
             before: formatNpr(estimatedFee, lang),

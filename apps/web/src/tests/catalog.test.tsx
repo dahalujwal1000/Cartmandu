@@ -66,6 +66,21 @@ function offer(id: string, seller: string, price: number, fee: number) {
   };
 }
 
+it("shows the load error when a product summary arrives without variants", async () => {
+  mockApi({ "GET /api/v1/products/shoe-1": () => json(summary(1)) });
+  renderApp("/products/shoe-1");
+  expect(await screen.findByText("Could not load products. Please try again.")).toBeVisible();
+});
+
+it("keeps the model in the Nepali product heading and browser title", async () => {
+  await i18n.changeLanguage("ne");
+  mockApi({ "GET /api/v1/products/shoe-1": () => json(DETAIL) });
+  renderApp("/products/shoe-1");
+  const name = "जुत्ता · Running Shoe 1";
+  expect(await screen.findByRole("heading", { name, level: 1 })).toBeVisible();
+  await waitFor(() => expect(document.title).toContain(name));
+});
+
 const DETAIL = {
   id: "p1",
   slug: "shoe-1",

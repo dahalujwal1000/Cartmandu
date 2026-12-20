@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -239,7 +240,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
                 onClick={click}
                 className="after:absolute after:inset-0 focus:outline-none"
               >
-                {p.name_en}
+                {productName(p, i18n.language)}
               </Link>
             </p>
             {p.best_price_paisa != null && (

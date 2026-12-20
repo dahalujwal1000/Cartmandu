@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -66,30 +67,25 @@ export function ProductCard({
           <AdChip kind="sponsored" tone="sponsored" />
         </span>
       )}
-      {promotion && (
-        <span className="pointer-events-none absolute left-2 top-2 max-w-[calc(100%-3.5rem)] rounded-md bg-brand-900 px-2 py-1 text-xs font-semibold text-white">
-          {promotion.badge}
-        </span>
-      )}
       <SaveButton
         slug={product.slug}
-        name={product.name_en}
+        name={productName(product, i18n.language)}
         className="absolute top-2 right-2 z-10"
       />
       <div className="flex flex-1 flex-col pt-3">
         {!promotion && (
-          <p className="text-[0.8125rem] text-stone-600">
+          <p className="hidden sm:block text-[0.8125rem] text-stone-600">
             {categoryName(product.category, i18n.language)}
           </p>
         )}
-        <h3 className="mt-0.5 line-clamp-2 min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
+        <h3 className="mt-0.5 wrap-anywhere line-clamp-2 min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
             to={`/products/${product.slug}${promotion ? "?offer=" + encodeURIComponent(promotion.offerId) : ""}`}
             onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >
-            {product.name_en}
+            {productName(product, i18n.language)}
           </Link>
         </h3>
         {product.rating_average != null && (product.rating_count ?? 0) > 0 && (
@@ -100,7 +96,7 @@ export function ProductCard({
               count: product.rating_count,
             })}
           >
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-brass-400" aria-hidden="true">
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-brass-700" aria-hidden="true">
               <path
                 fill="currentColor"
                 d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"
@@ -118,13 +114,17 @@ export function ProductCard({
               {promotion.preview && (
                 <p className="text-xs font-semibold text-brand-800">{t("sale.previewPrice")}</p>
               )}
-              <p className="flex flex-wrap items-baseline gap-x-2">
+              <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
                 <strong className="money text-lg">
                   {formatNpr(promotion.price, i18n.language)}
                 </strong>
                 <s className="money text-sm text-stone-600">
                   {formatNpr(promotion.usual, i18n.language)}
                 </s>
+                {/* Madder means discount (DESIGN.md), and it sits with the price it explains. */}
+                <span className="rounded bg-madder-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold text-madder-700">
+                  {promotion.badge}
+                </span>
               </p>
               <p className="truncate text-sm text-stone-700" title={promotion.seller}>
                 {promotion.seller}
@@ -136,8 +136,8 @@ export function ProductCard({
           ) : (
             <>
               {price != null ? (
-                <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="money text-[1.0625rem] font-semibold text-stone-900">
+                <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
+                  <span className="money max-sm:w-full text-[1.0625rem] font-semibold text-stone-900">
                     {formatNpr(price, i18n.language)}
                   </span>
                   {off != null && product.mrp_paisa != null && (
@@ -163,7 +163,9 @@ export function ProductCard({
             </>
           )}
           {note && !sponsored && (
-            <p className="mt-1 text-[0.8125rem] font-medium text-brand-700">{note}</p>
+            <p className="mt-1 max-sm:line-clamp-2 text-[0.8125rem] font-medium text-brand-700">
+              {note}
+            </p>
           )}
           {sponsored && (
             <p className="mt-1 text-xs text-stone-600">

@@ -12,6 +12,7 @@ import type { DealSort } from "../catalog/api";
 import { saleName, useSale } from "./api";
 import { Countdown } from "./Countdown";
 import { FestivalMotion } from "./FestivalMotion";
+import { festivalOf, useFestivalPage } from "./festivalSkin";
 import { themes } from "./FestivalArt";
 import { OfferFilters } from "./OfferFilters";
 
@@ -19,6 +20,10 @@ export function SalePage() {
   const { t, i18n } = useTranslation();
   const { slug = "" } = useParams();
   const sale = useSale(slug);
+  // The page is the festival's: its decorations and motion dress the whole page, even before it
+  // runs. An ended sale's page goes back to whatever festival is running now.
+  const shown = sale.data?.event;
+  useFestivalPage(shown && shown.status !== "ended" ? festivalOf(shown.theme) : undefined);
   usePageTitle(sale.data && saleName(sale.data.event, i18n.language));
   if (sale.isPending)
     return (

@@ -15,6 +15,27 @@ Gate (AGENTS.md Phase 5): p95 under 500 ms on the key shopper endpoints.
   those limits: view the cart, add an item, quote a Kathmandu address; 8 of them placed a COD order.
   A 429 would be counted separately and left out of the latencies; none happened.
 
+## P0 verification (2026-12-20)
+
+The stock single-worker benchmark ran against the disposable database with
+`RATE_LIMIT_DB` pointing to a fresh SQLite file in `/dev/shm`. Search suggestions
+missed the 500 ms target at 596 ms when opening a connection for each request.
+With one reusable connection per process, all nine endpoints passed in a 49 s
+run with no errors or HTTP 429 responses. This measures one local API worker.
+An independent two-process check admitted 7 of 60 attempts under a shared limit of 7.
+
+| Endpoint | Requests | p95 ms |
+| --- | ---: | ---: |
+| Cart add | 20 | 47 |
+| Cart view | 20 | 10 |
+| Checkout quote | 20 | 31 |
+| Categories | 100 | 194 |
+| New arrivals | 100 | 261 |
+| Place COD order | 8 | 61 |
+| Product search | 100 | 318 |
+| Product page | 100 | 298 |
+| Search suggestions | 100 | 320 |
+
 ## Results (2026-12-10, after M3)
 
 | Endpoint | Requests | p50 ms | p95 ms | Max ms | 429 | Errors | Gate |

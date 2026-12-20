@@ -8,7 +8,9 @@ import { Countdown } from "./Countdown";
 
 export function CampaignLinks() {
   const { t, i18n } = useTranslation();
-  const events = useCurrentSales().data?.filter((e) => e.status !== "ended") ?? [];
+  // Only sales with something to buy: an empty sale page is a dead end.
+  const events =
+    useCurrentSales().data?.filter((e) => e.status !== "ended" && e.available_offers > 0) ?? [];
   if (!events.length) return null;
   return (
     <nav aria-label={t("admin.sales.title")} className="grid gap-2 text-white">

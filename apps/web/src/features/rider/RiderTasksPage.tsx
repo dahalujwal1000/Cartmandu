@@ -59,7 +59,8 @@ function TaskCard({ task }: { task: RiderTask }) {
         </h2>
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            task.status === "arrived" ? "bg-brass-100 text-brass-900" : "bg-brand-50 text-brand-800"
+            // Navy for in progress; gold stays with money (DESIGN.md).
+            task.status === "arrived" ? "bg-brand-100 text-brand-900" : "bg-brand-50 text-brand-800"
           }`}
         >
           {t(`rider.status.${task.status}`)}

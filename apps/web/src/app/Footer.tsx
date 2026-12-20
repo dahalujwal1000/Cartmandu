@@ -95,7 +95,11 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
                   <li>
                     <SignInLink className={FOOTER_LINK}>{t("auth.login.link")}</SignInLink>
                   </li>
-                  <FooterLink to="/register">{t("auth.register.link")}</FooterLink>
+                  <li>
+                    <SignInLink view="register" className={FOOTER_LINK}>
+                      {t("auth.register.link")}
+                    </SignInLink>
+                  </li>
                   <FooterLink to="/register?as=seller">{t("footer.sell")}</FooterLink>
                 </>
               )}

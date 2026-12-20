@@ -101,7 +101,7 @@ function Placeholder({ className, full }: { className: string; full: boolean }) 
     <div
       role="img"
       aria-label={t("catalog.noImage")}
-      className={`flex flex-col gap-2 items-center justify-center bg-stone-100 text-stone-400 ${className}`}
+      className={`flex flex-col gap-2 items-center justify-center bg-stone-100 text-stone-500 ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

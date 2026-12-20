@@ -8,34 +8,26 @@ export const loginSchema = z.object({
   password: z.string().min(1, "auth.validation.passwordRequired").max(128),
 });
 
-export const registerSchema = z
-  .object({
-    role: z.enum(["buyer", "seller"]),
-    full_name: z.string().trim().min(2, "auth.validation.fullName").max(120),
-    email,
-    password: z
-      .string()
-      .min(8, "auth.validation.passwordLength")
-      .max(128, "auth.validation.passwordLength"),
-    business_name: z.string().trim().optional(),
-    pan_vat_number: z.string().trim().optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.role !== "seller") return;
-    if (!value.business_name || value.business_name.length < 2) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["business_name"],
-        message: "auth.validation.businessName",
-      });
-    }
-    if (!/^\d{9}$/.test(value.pan_vat_number ?? "")) {
-      ctx.addIssue({ code: "custom", path: ["pan_vat_number"], message: "auth.validation.pan" });
-    }
-  });
+export const personalSchema = z.object({
+  role: z.enum(["buyer", "seller"]),
+  full_name: z.string().trim().min(2, "auth.validation.fullName").max(120),
+  email,
+  password: z
+    .string()
+    .min(8, "auth.validation.passwordLength")
+    .max(128, "auth.validation.passwordLength"),
+});
+
+export const businessSchema = z.object({
+  business_name: z.string().trim().min(2, "auth.validation.businessName"),
+  pan_vat_number: z
+    .string()
+    .trim()
+    .regex(/^\d{9}$/, "auth.validation.pan"),
+});
 
 export type LoginForm = z.infer<typeof loginSchema>;
-export type RegisterForm = z.infer<typeof registerSchema>;
+export type RegisterForm = z.infer<typeof personalSchema> & z.infer<typeof businessSchema>;
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
 export function fieldErrors<T>(error: z.ZodError<T>): FieldErrors<T> {

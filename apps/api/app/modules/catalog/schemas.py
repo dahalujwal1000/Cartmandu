@@ -240,6 +240,12 @@ class SaleEventOut(BaseModel):
     status: SaleStatus
 
 
+class CurrentSaleOut(SaleEventOut):
+    available_offers: int = Field(
+        description="Offers a buyer can buy in it now: exactly what its sale page lists"
+    )
+
+
 class AdminSaleOut(SaleEventOut):
     offer_count: int
     seller_count: int

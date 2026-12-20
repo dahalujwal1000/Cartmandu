@@ -20,7 +20,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/locations` (7 provinces, 77 districts) | public | 2 (done) |
 | GET | `/delivery/estimate?district=&offer_id=` (repeat `offer_id`, up to 20; ADR 0005) | public | 2 (done) |
 | GET | `/deals` with optional category, cursor, limit and sort (`discount`, `price_asc`, `price_desc`) before pagination | public | N8 |
-| GET | `/sales/current`, `/sales/{slug}` (ended sales return no offers) | public | N9 |
+| GET | `/sales/current` (running and upcoming, each with `available_offers`), `/sales/{slug}` (ended sales return no offers) | public | N9 |
 | GET / POST | `/admin/sales` (list with enrolled seller and offer counts, create with optional theme defaulting to classic) | admin | N9 |
 | PATCH | `/admin/sales/{event_id}` (name and schedule of upcoming events only, stable slug, audited) | admin | N9 |
 | PATCH | `/admin/sales/{event_id}/theme` (set a named theme on a running or upcoming sale, audited, no schedule or price changes) | admin | N9 |

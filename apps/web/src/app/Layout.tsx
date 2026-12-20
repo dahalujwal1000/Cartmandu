@@ -15,6 +15,13 @@ import { SearchBox } from "../features/search/SearchBox";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { categoryName, useCategories } from "../features/catalog/api";
 import { useOrders, orderPriority } from "../features/orders/api";
+import { useRunningSale } from "../features/sales/api";
+import type { FestivalTheme } from "../features/sales/festivalCalendar";
+import { FestivalGarland } from "../features/sales/FestivalGarland";
+import { FestivalToggle } from "../features/sales/FestivalMotion";
+import { PageWidePause } from "../features/sales/festivalPause";
+import { FestivalPage, festivalOf, skinMode } from "../features/sales/festivalSkin";
+import { FestivalSky } from "../features/sales/FestivalSky";
 import { Footer } from "./Footer";
 import { useRouteTitle } from "../hooks/usePageTitle";
 
@@ -58,6 +65,18 @@ export function Layout() {
     !user.isPending &&
     (!user.data || user.data.role === "buyer") &&
     /^\/(?:$|products\/?$|c\/|sale\/|deals|wishlist|account|orders\/?$)/.test(pathname);
+  // A running festival dresses the shop (DESIGN.md, Festival themes): in full on shopping
+  // pages, as a stripe where a shopper pays, tracks or chats, and never on staff screens. A sale
+  // page wears its own festival.
+  const shopper = !user.isPending && !working;
+  const running = useRunningSale(shopper);
+  const [pageFestival, setPageFestival] = useState<FestivalTheme>();
+  const festival = shopper ? (pageFestival ?? festivalOf(running?.theme)) : undefined;
+  const skin = festival && skinMode(pathname);
+  const festive = skin === "festive";
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
+  // Phones fix purchase actions to the bottom of these pages.
+  const purchaseBar = pathname === "/cart" || /^\/products\/[^/]+/.test(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const search = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -69,87 +88,100 @@ export function Layout() {
 
   return (
     <LoginDialogProvider>
-      <div
-        className={`flex min-h-screen flex-col ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
-      >
-        {/* Row 1 stays on screen while scrolling, so search is always one tap away. */}
-        <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
-          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 max-[360px]:gap-x-1 max-[360px]:px-2 sm:px-6 lg:gap-x-5">
-            <Link
-              to={panel?.to ?? "/"}
-              aria-label={panel ? t(panel.label) : undefined}
-              className="inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
-            >
-              <Logo compact />
-              {panel && (
-                <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
-                  {t(panel.label)}
-                </span>
-              )}
-            </Link>
-            {!working && (
-              <div
-                id="header-search"
-                ref={search}
-                onKeyDown={(event) => {
-                  if (searchOpen && event.key === "Escape" && !event.defaultPrevented) {
-                    setSearchOpen(false);
-                    toggle.current?.focus();
-                  }
-                }}
-                className={
-                  compact
-                    ? `order-last w-full lg:order-none lg:block lg:w-auto lg:min-w-0 lg:flex-1 ${searchOpen ? "" : "hidden"}`
-                    : "order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:flex-1"
-                }
-              >
-                <SearchBox variant="header" />
-              </div>
-            )}
-            <div className="ml-auto flex items-center gap-1 max-[360px]:gap-0 sm:gap-1.5">
-              <LanguageSwitcher />
-              {!working && user.data?.role === "buyer" && !phone && <OrderLink />}
-              {!user.isPending && !working && !phone && <WishlistLink />}
-              {(!phone || working || !compact) && <MessagesLink />}
-              {compact && (
-                <button
-                  type="button"
-                  ref={toggle}
-                  aria-label={t("search.label")}
-                  aria-controls="header-search"
-                  aria-expanded={searchOpen}
-                  onClick={() => setSearchOpen(!searchOpen)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300 lg:hidden"
-                >
-                  <Icon name={searchOpen ? "cross" : "search"} className="h-6 w-6" />
-                </button>
-              )}
-              <NotificationBell />
-              {/* Wait for the role: riders and sellers have no cart to ask for. */}
-              {!user.isPending && !working && <CartLink />}
-              <AccountMenu />
-            </div>
-          </div>
-        </header>
-        {!working && !compact && <CategoryNav signedBuyer={user.data?.role === "buyer"} />}
-        <main
-          className={
-            home
-              ? "flex-1"
-              : `mx-auto w-full max-w-[1180px] flex-1 px-4 pb-12 sm:px-6 ${buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
-          }
-        >
-          <Outlet />
-        </main>
-        <Footer working={working} />
-        {(pathname === "/cart" || /^\/products\/[^/]+/.test(pathname)) && (
+      <FestivalPage.Provider value={setPageFestival}>
+        <PageWidePause.Provider value={festive}>
           <div
-            aria-hidden="true"
-            className="h-[calc(6rem+env(safe-area-inset-bottom))] sm:hidden"
-          />
-        )}
-        {bottomNav && <MobileNav buyer={user.data?.role === "buyer"} />}
-      </div>
+            className={`flex min-h-screen flex-col ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
+          >
+            {/* Row 1 stays on screen while scrolling, so search is always one tap away. */}
+            <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
+              <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 max-[360px]:gap-x-1 max-[360px]:px-2 sm:px-6 lg:gap-x-5">
+                <Link
+                  to={panel?.to ?? "/"}
+                  aria-label={panel ? t(panel.label) : undefined}
+                  className="inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
+                >
+                  <Logo compact />
+                  {panel && (
+                    <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
+                      {t(panel.label)}
+                    </span>
+                  )}
+                </Link>
+                {!working && (
+                  <div
+                    id="header-search"
+                    ref={search}
+                    onKeyDown={(event) => {
+                      if (searchOpen && event.key === "Escape" && !event.defaultPrevented) {
+                        setSearchOpen(false);
+                        toggle.current?.focus();
+                      }
+                    }}
+                    className={
+                      compact
+                        ? `order-last w-full lg:order-none lg:block lg:w-auto lg:min-w-0 lg:flex-1 ${searchOpen ? "" : "hidden"}`
+                        : "order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:flex-1"
+                    }
+                  >
+                    <SearchBox variant="header" />
+                  </div>
+                )}
+                <div className="ml-auto flex items-center gap-1 max-[360px]:gap-0 sm:gap-1.5">
+                  <LanguageSwitcher />
+                  {!working && user.data?.role === "buyer" && !phone && <OrderLink />}
+                  {!user.isPending && !working && !phone && <WishlistLink />}
+                  {(!phone || working || !compact) && <MessagesLink />}
+                  {compact && (
+                    <button
+                      type="button"
+                      ref={toggle}
+                      aria-label={t("search.label")}
+                      aria-controls="header-search"
+                      aria-expanded={searchOpen}
+                      onClick={() => setSearchOpen(!searchOpen)}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300 lg:hidden"
+                    >
+                      <Icon name={searchOpen ? "cross" : "search"} className="h-6 w-6" />
+                    </button>
+                  )}
+                  <NotificationBell />
+                  {/* Wait for the role: riders and sellers have no cart to ask for. */}
+                  {!user.isPending && !working && <CartLink />}
+                  <AccountMenu />
+                </div>
+              </div>
+              {skin && (
+                <span aria-hidden="true" className="festival-stripe" data-festival={festival} />
+              )}
+            </header>
+            {!working && !compact && <CategoryNav signedBuyer={user.data?.role === "buyer"} />}
+            {festival && festive && (
+              <FestivalGarland theme={festival}>
+                {!reduced && <FestivalToggle page />}
+              </FestivalGarland>
+            )}
+            <main
+              className={
+                home
+                  ? "flex-1"
+                  : `mx-auto w-full max-w-[1180px] flex-1 px-4 pb-12 sm:px-6 ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
+              }
+            >
+              <Outlet />
+            </main>
+            <Footer working={working} />
+            {purchaseBar && (
+              <div
+                aria-hidden="true"
+                className="h-[calc(6rem+env(safe-area-inset-bottom))] sm:hidden"
+              />
+            )}
+            {bottomNav && <MobileNav buyer={user.data?.role === "buyer"} />}
+            {festival && festive && <FestivalSky theme={festival} />}
+          </div>
+        </PageWidePause.Provider>
+      </FestivalPage.Provider>
     </LoginDialogProvider>
   );
 }

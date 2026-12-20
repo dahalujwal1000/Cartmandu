@@ -46,6 +46,8 @@ describe("deals page", () => {
     const cards = await within(screen.getByRole("main")).findAllByRole("listitem");
     expect(cards[0]).toHaveTextContent("Product 1");
     expect(cards[0]).toHaveTextContent("30% below usual");
+    // The visible chip gives the saving in rupees, next to the price it explains.
+    expect(cards[0]).toHaveTextContent("Save Rs. 300");
     expect(cards[0]?.querySelector("strong")).toHaveTextContent("Rs. 700");
     expect(cards[0]?.querySelector("s")).toHaveTextContent("Rs. 1,000");
     expect(cards[0]).toHaveTextContent("Patan Mart");

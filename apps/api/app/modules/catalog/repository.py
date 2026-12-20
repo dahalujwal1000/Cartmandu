@@ -692,6 +692,30 @@ def sale_counts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple
     return {event_id: (offers, sellers) for event_id, offers, sellers in rows}
 
 
+def available_sale_offer_counts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Per event, the sale offers its public page lists: `sale_offers_of` plus the page's own
+    rules (still below the regular price, units left under the cap). Events with none are
+    missing from the result."""
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(SaleOffer.event_id, func.count())
+        .join(Offer, Offer.id == SaleOffer.offer_id)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(
+            SaleOffer.event_id.in_(ids),
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+            Product.deleted_at.is_(None),
+            SaleOffer.sale_price_paisa < Offer.price_paisa,
+            SaleOffer.units_sold < SaleOffer.unit_cap,
+        )
+        .group_by(SaleOffer.event_id)
+    )
+    return {event_id: count for event_id, count in rows}
+
+
 def sale_offers_of(session: Session, event_id: uuid.UUID) -> Sequence[tuple[SaleOffer, Offer]]:
     """An event's sale offers on active, in-stock offers of products not withdrawn."""
     rows = session.execute(

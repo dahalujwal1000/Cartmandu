@@ -1,0 +1,74 @@
+# Cartmandu on Railway
+
+This profile targets a short demonstration with three services in one project. Confirm
+the account's current allowance, sleep behaviour and usage cap before publishing.
+Local tests cannot establish the eventual monthly cost. Keep the Compose stack for
+full demonstrations with background processing.
+
+## Prepare locally
+
+Use Node 22, the installed web dependencies, the downloaded ABO photos and the four
+trusted models built by this project. Run from the repository root.
+
+```sh
+bash infra/railway/package.sh
+```
+
+The script builds the current working tree and prints a new temporary folder. Only
+its two service directories are deployment roots. Their contents include ignored
+photos and models that a Git checkout alone cannot reproduce. Regenerate after
+edits or a reboot. Keep the packages outside Git. Never include real user data,
+private uploads or environment files. Review the public Vite settings before building.
+
+Set `PACKAGE` to the printed folder and verify locally with Podman.
+
+```sh
+podman build -t localhost/cartmandu-railway-web:preview "$PACKAGE/web"
+podman build -t localhost/cartmandu-railway-ml:preview "$PACKAGE/ml"
+podman pull docker.io/library/postgres:16-alpine
+bash infra/railway/smoke.sh
+```
+
+The test creates an isolated temporary pod, migrates a fresh database, seeds synthetic
+accounts with a random password and checks readiness, catalogue, SPA routing, security
+headers, missing assets and all four models. It removes its own pod on exit.
+
+## When publication is approved
+
+1. Create PostgreSQL with persistent storage. Verify that the migration role can
+   enable pg_trgm. Keep the database private.
+2. Use the staged ml directory as a private Dockerfile service. Set PORT to 8001.
+   The health path is /health. Use a private network with IPv4 support.
+3. Use the staged web directory as a single Dockerfile service with one replica.
+   Configure the variables below before starting the deployment. Only web needs
+   a public HTTPS domain. The pre-deploy command migrates the database and
+   /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
+
+| Web variable | Value |
+| --- | --- |
+| DATABASE_URL | Reference the private PostgreSQL connection URL |
+| JWT_SECRET | Generate a fresh private random secret with at least 32 bytes of entropy |
+| PUBLIC_ORIGIN | Exact HTTPS site origin without a trailing slash, or use the automatic RAILWAY_PUBLIC_DOMAIN |
+| ML_SERVICE_URL | http://ml.railway.internal:8001 if the private service is named ml |
+| RUN_JOBS | false for idle sleep |
+| SEED_DEMO_PASSWORD | Private random value of at least 20 characters for initial demo seeding only |
+
+On a fresh demo database run `python start.py seed` once in the web service, then
+remove the seed variable. All seeded roles share this password. Keep it private
+and use a separate buyer account for visitors. Avoid public testing with real
+personal information. Leave payment providers off. Production rejects mocks.
+
+## Limitations to verify before public use
+
+- Uploaded photos and seller documents use local disk and disappear on redeployment.
+  Arrange durable private storage before accepting important uploads. The catalogue
+  images bundled at build time are unaffected.
+- With jobs off, review checks, forecasts, payment expiry, media cleanup and wishlist
+  notifications do not run automatically. Enabling polling can consume the allowance.
+- Email and SMS remain simulated. Secure delivery-code access for a hosted demonstration
+  has to be arranged separately. Keep development logs and credentials private.
+- Test proxy client addresses, login cookies, cold starts, migrations, model inference,
+  private DNS and memory under realistic usage before distributing the URL.
+  A sleeping ML service may trigger the API's existing fallback behaviour.
+- Monitor usage and database storage. Stop the demo before reaching the allowance.
+  Back up PostgreSQL separately. This profile omits the Compose backup container.

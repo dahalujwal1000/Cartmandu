@@ -44,6 +44,28 @@ function codeBoxes() {
 }
 
 describe("sign-in popup", () => {
+  it("switches forms in place and keeps the draft until the dialog closes", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp("/products");
+    const panel = within(await openPopup(user));
+    await user.click(panel.getByRole("link", { name: "Create an account" }));
+    expect(panel.getByRole("heading", { name: "Create an account" })).toHaveFocus();
+    await user.type(panel.getByLabelText("Full name"), "Maya Gurung");
+    await user.type(panel.getByLabelText("Email"), "maya@example.com");
+    await user.type(panel.getByLabelText("Password"), "my-draft");
+    await user.click(panel.getByRole("link", { name: "Sign in" }));
+    expect(panel.getByLabelText("Email address")).toHaveValue("maya@example.com");
+    expect(panel.getByLabelText("Password")).toHaveValue("");
+    await user.click(panel.getByRole("link", { name: "Create an account" }));
+    expect(panel.getByLabelText("Full name")).toHaveValue("Maya Gurung");
+    expect(router.state.location.pathname).toBe("/products");
+    await user.keyboard("{Escape}");
+    const fresh = within(await openPopup(user));
+    await user.click(fresh.getByRole("link", { name: "Create an account" }));
+    expect(fresh.getByLabelText("Password")).toHaveValue("");
+  });
+
   it("opens over the page from the header and closes with Escape", async () => {
     mockApi();
     const user = userEvent.setup();

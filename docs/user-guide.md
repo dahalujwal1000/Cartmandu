@@ -33,6 +33,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    the selection. Festival offers show the seller's regular price crossed out. Prices exclude
    delivery. Opening the product selects the advertised seller and variant when available.
    Preview prices apply only after the sale starts. Expired sales link back to current deals.
+   While a festival sale runs, shopping pages carry its decorations: snow and candy canes for
+   Christmas, kites for Dashain. The pause button at the right end of the decorations stops
+   their motion in this browser. Checkout, payment, order tracking and messages stay calm.
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
    stock, a delivery estimate for your area and 30 days of price history.
    Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest in 30 days"
@@ -161,19 +164,28 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    status. Upcoming sales can be renamed, rescheduled or cancelled. Running sales can end
    early. Editing keeps the original link and enrolled offers. Changes appear in the audit log.
 
-   **Festival themes.** Choose artwork in Create sale or Edit sale. To change just the artwork,
+   **Festival themes.** Choose artwork in Create sale or Edit sale. Once both dates are set,
+   festivals near them show their date, and a new sale takes the nearest one until you pick.
+   If you choose a festival that isn't near the dates, a note says when it next falls and
+   offers the nearest one. To change just the artwork,
    open Manage → Change theme, check the preview and choose Apply theme. Use Classic to restore
    the standard design. Each event keeps its own selection. The campaign page and Deals
    link preview the design in advance. The home page uses the earliest-starting running sale,
    switches at the scheduled boundaries and returns to its default colours when none remain.
+   It shows the sale's name and link once sellers have at least one offer in it. While the
+   sale runs, its theme also dresses every shopping page: a stripe along the header,
+   decorations hanging under it and light motion over the page. Checkout, payment, order
+   tracking and messages keep only the stripe, and seller, admin and rider screens stay
+   plain. A campaign page wears its own theme, even before the sale starts.
    Use the Nepal-time start and end fields for the festival dates each year. A theme does
    not add products or change prices. Sellers still opt in their offers.
 
-   The selected preview, campaign banner and homepage hero use seasonal motion. The
-   thumbnail grid stays still. Use the pause button on any animated area to pause all
-   festival motion in this browser. The button remembers your choice when local storage
-   is available. Devices set to reduce motion show still artwork. The sale clock keeps
-   tracking the scheduled end time either way.
+   Shopping pages, the selected preview, campaign banner and homepage hero use seasonal
+   motion. The thumbnail grid stays still. On shopping pages one pause button, at the right
+   end of the decorations, pauses all festival motion in this browser; the admin preview has
+   its own. The button remembers your choice when local storage is available. Devices set
+   to reduce motion show still artwork and decorations, without the moving layer. The sale
+   clock keeps tracking the scheduled end time either way.
    **Chat reports.** Messages a buyer or seller reported, with the messages before them. Remove
    or keep each one; the reason goes in the audit log.
    **Ads.** Sellers' campaigns waiting for approval are at the top. Check the headline, products

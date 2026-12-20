@@ -251,6 +251,50 @@ def test_the_public_sale_page_lists_its_offers(
     assert client.get(f"{API}/sales/no-such-sale").status_code == 404
 
 
+def test_current_sales_count_only_what_the_sale_page_lists(
+    client: TestClient,
+    db_session: Session,
+    admin: TestClient,
+    running: dict[str, Any],
+    as_seller: Callable[[uuid.UUID], TestClient],
+    offers: dict[str, uuid.UUID],
+) -> None:
+    """The home hero hides "Shop the sale" when this is 0, so it must agree with the page."""
+    from app.modules.catalog.models import SaleOffer
+
+    joined = opt_in(as_seller(offers["O2"]), running["id"], offers["O2"], 450_000, cap=1)
+    assert joined.status_code == 201, joined.text
+    empty = create_event(admin, NOW + timedelta(days=1), NOW + timedelta(days=2), name="Tihar")
+    [upcoming] = [s for s in client.get(f"{API}/sales/current").json() if s["id"] == empty["id"]]
+    assert upcoming["available_offers"] == 0
+    shawl = db_session.get(Offer, offers["O2"])
+    assert shawl is not None
+    [entry] = db_session.query(SaleOffer).filter(SaleOffer.offer_id == shawl.id).all()
+
+    def counts() -> tuple[int, int]:
+        db_session.flush()
+        [sale] = [
+            s for s in client.get(f"{API}/sales/current").json() if s["slug"] == running["slug"]
+        ]
+        page = client.get(f"{API}/sales/{running['slug']}").json()
+        return sale["available_offers"], len(page["items"])
+
+    assert counts() == (2, 2)
+    shawl.stock = 0
+    assert counts() == (1, 1)
+    shawl.stock = 1
+    shawl.is_active = False
+    assert counts() == (1, 1)
+    shawl.is_active = True
+    entry.units_sold = entry.unit_cap
+    assert counts() == (1, 1)
+    entry.units_sold = 0
+    shawl.price_paisa = 450_000
+    assert counts() == (1, 1)
+    shawl.price_paisa = 500_000
+    assert counts() == (2, 2)
+
+
 def test_the_product_page_shows_the_sale_price_beside_the_regular_one(
     client: TestClient, db_session: Session, running: dict[str, Any], offers: dict[str, uuid.UUID]
 ) -> None:

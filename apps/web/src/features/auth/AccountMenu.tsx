@@ -43,12 +43,12 @@ export function AccountMenu() {
           <span className="max-sm:sr-only">{t("auth.login.link")}</span>
         </SignInLink>
         {/* Phones reach sign-up from the sign-in popup; the header has no room for both. */}
-        <Link
-          to="/register"
+        <SignInLink
+          view="register"
           className="hidden min-h-10 items-center rounded-lg bg-stone-50 px-3.5 font-semibold text-brand-900 hover:bg-white sm:inline-flex"
         >
           {t("auth.register.link")}
-        </Link>
+        </SignInLink>
       </nav>
     );
   }

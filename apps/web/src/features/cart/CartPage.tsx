@@ -307,7 +307,7 @@ function CartLine({ item }: { item: CartItem }) {
         </div>
       </div>
       <p
-        className={`money col-span-full text-right shrink-0 font-semibold ${ticked ? "" : "text-stone-400"}`}
+        className={`money col-span-full text-right shrink-0 font-semibold ${ticked ? "" : "text-stone-500"}`}
       >
         {formatNpr(item.line_total_paisa, lang)}
       </p>

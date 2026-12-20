@@ -2,15 +2,15 @@ import { useTranslation } from "react-i18next";
 
 import type { OrderStatus } from "../../api/client";
 
-// Colour carries meaning only with the words beside it: juniper done, brass money held or
-// awaiting the code, amber needs attention, stone closed, indigo in progress.
+// Colour carries meaning only with the words beside it: juniper done, brass money held,
+// amber needs attention, stone closed, indigo in progress.
 const TONE: Record<OrderStatus, string> = {
   PLACED: "bg-brand-50 text-brand-800",
   PAYMENT_PENDING: "bg-amber-50 text-amber-900",
   PAID_HELD: "bg-brass-100 text-brass-900",
   COD_PENDING: "bg-brand-50 text-brand-800",
   SHIPPED: "bg-brand-50 text-brand-800",
-  DELIVERED_AWAITING_OTP: "bg-brass-100 text-brass-900",
+  DELIVERED_AWAITING_OTP: "bg-brand-100 text-brand-900",
   COMPLETED: "bg-juniper-50 text-juniper-800",
   FAILED_DELIVERY: "bg-amber-50 text-amber-900",
   RETURN_REQUESTED: "bg-amber-50 text-amber-900",

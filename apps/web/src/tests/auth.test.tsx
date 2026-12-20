@@ -135,11 +135,16 @@ describe("register", () => {
     await user.type(screen.getByLabelText("Full name"), "Hari Seller");
     await user.type(screen.getByLabelText("Email"), "hari@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.type(screen.getByLabelText("Business name"), "Hamro Juta Pasal");
     await user.type(screen.getByLabelText("PAN / VAT number"), "12AB");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(screen.getByText("PAN / VAT number must be 9 digits")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Hari Seller");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByLabelText("Business name")).toHaveValue("Hamro Juta Pasal");
     expect(requests.some((r) => r.url.endsWith("/auth/register"))).toBe(false);
   });
 
@@ -149,7 +154,8 @@ describe("register", () => {
     renderApp("/register?as=seller");
 
     expect(screen.getByLabelText("Seller")).toBeChecked();
-    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Business name")).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeVisible();
   });
 
   it("registers a seller and shows the pending verification notice", async () => {
@@ -161,6 +167,7 @@ describe("register", () => {
     await user.type(screen.getByLabelText("Full name"), "Hari Seller");
     await user.type(screen.getByLabelText("Email"), "hari@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.type(screen.getByLabelText("Business name"), "Hamro Juta Pasal");
     await user.type(screen.getByLabelText("PAN / VAT number"), "123456789");
     await user.click(screen.getByRole("button", { name: "Create account" }));

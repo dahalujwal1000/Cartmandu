@@ -212,7 +212,7 @@ function Summary({
                 <span className="text-left">{t("reviews.starsShort", { count: star })}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-stone-200" aria-hidden="true">
                   <span
-                    className="block h-full rounded-full bg-brass-400"
+                    className="block h-full rounded-full bg-brass-700"
                     style={{ width: `${share}%` }}
                   />
                 </span>
@@ -244,7 +244,7 @@ export function Stars({
   const rounded = Math.round(value * 2) / 2;
   const box = size === "sm" ? "h-4 w-4" : "h-5 w-5";
   return (
-    <span role="img" aria-label={label} className="inline-flex text-brass-400">
+    <span role="img" aria-label={label} className="inline-flex text-brass-700">
       {[1, 2, 3, 4, 5].map((n) => {
         const fill = rounded >= n ? 1 : rounded >= n - 0.5 ? 0.5 : 0;
         return (
@@ -559,7 +559,7 @@ function ReviewForm({
               <svg
                 viewBox="0 0 20 20"
                 aria-hidden="true"
-                className={`h-11 w-11 rounded-md p-1.5 peer-focus-visible:outline-3 peer-focus-visible:outline-brand-700 ${n <= rating ? "text-brass-400" : "text-stone-300"}`}
+                className={`h-11 w-11 rounded-md p-1.5 peer-focus-visible:outline-3 peer-focus-visible:outline-brand-700 ${n <= rating ? "text-brass-700" : "text-stone-500"}`}
               >
                 <path
                   fill="currentColor"

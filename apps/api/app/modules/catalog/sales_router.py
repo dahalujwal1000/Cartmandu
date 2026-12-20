@@ -12,6 +12,7 @@ from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
     AdminSaleOut,
+    CurrentSaleOut,
     SaleEventIn,
     SaleEventOut,
     SaleOfferIn,
@@ -36,7 +37,7 @@ WRITES = [Depends(limit_per_user(write_limiter))]
     dependencies=[Depends(page_limiter.dependency())],
     summary="Running and upcoming festival sales, soonest first (home countdown)",
 )
-def current_sales(session: DbSession) -> list[SaleEventOut]:
+def current_sales(session: DbSession) -> list[CurrentSaleOut]:
     return service.current_sales(session)
 
 

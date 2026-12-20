@@ -2,17 +2,19 @@ import type { SaleEventOut } from "../../api/client";
 import "./festival.css";
 
 export type Theme = SaleEventOut["theme"];
+/** Each theme's ground. Every one keeps white text at 7:1 or more and is told apart from every
+ * other by colour alone (CIEDE2000 of 9 or more): see tests/festival.test.ts. */
 export const themes = {
   classic: "#24244f",
   dashain: "#811e33",
   tihar: "#441754",
   nepali_new_year: "#14475c",
   holi: "#562186",
-  chhath: "#84283f",
+  chhath: "#83360f", // dusk orange, apart from Dashain's red
   losar: "#123e72",
   eid: "#00534e",
-  christmas: "#084734",
-  new_year: "#131d54",
+  christmas: "#14532d", // pine green, apart from Eid's teal
+  new_year: "#080b24", // night sky, apart from Cartmandu's navy
 } satisfies Record<Theme, string>;
 
 function Stars() {
@@ -341,8 +343,9 @@ function Chhath() {
         <circle cx="240" cy="102" r="63" fill="#ff973f" />
         <circle cx="240" cy="102" r="50" fill="#ffea93" />
       </g>
-      <path fill="#572142" d="M0 99Q90 68 174 116H310L460 84V134H0Z" />
-      <path fill="#cc5350" d="M0 120H460V200H0Z" />
+      {/* Tuned to the dusk-orange ground: brown far bank, sunlit water. */}
+      <path fill="#43190b" d="M0 99Q90 68 174 116H310L460 84V134H0Z" />
+      <path fill="#b04a1e" d="M0 120H460V200H0Z" />
       {[57, 40, 50, 22, 37, 22, 12, 21, 7].map((w, i) => (
         <rect
           className="fest-water"
@@ -366,7 +369,7 @@ function Chhath() {
           />
         </g>
       ))}
-      <ellipse cx="363" cy="179" rx="79" ry="8" fill="#893140" />
+      <ellipse cx="363" cy="179" rx="79" ry="8" fill="#6c290c" />
       <ellipse cx="350" cy="123" rx="21" ry="36" transform="rotate(-29 350 123)" fill="#a9522e" />
       <circle cx="383" cy="132" r="22" fill="#f76c1e" />
       <path fill="#ffc940" d="M312 108Q327 143 378 119Q343 179 312 108Z" />

@@ -15,6 +15,7 @@
   --color-stone-50: #f6f3ec;
   --color-stone-100: #eeebe4;
   --color-stone-200: #e2ddd0;
+  --color-control: #817c72;
   --color-stone-300: #d3cdbf;
   --color-stone-400: #a9a597;
   --color-stone-500: #5f5f73;
@@ -149,6 +150,16 @@
     height: 1.125rem;
   }
 
+  :where(input[type="checkbox"], input[type="radio"]):not(:checked):not(:focus-visible):not(
+      .sr-only
+    ) {
+    outline: 1px solid var(--color-control);
+    outline-offset: -1px;
+  }
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+
   /* One keyboard focus ring everywhere; mouse clicks do not show it. */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
@@ -179,14 +190,14 @@
   @apply btn bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:bg-stone-200 disabled:text-stone-600;
 }
 @utility btn-secondary {
-  @apply btn border border-stone-300 bg-white text-stone-800 hover:border-stone-400 hover:bg-stone-50 disabled:text-stone-500;
+  @apply btn border border-control bg-white text-stone-800 hover:border-brand-700 hover:bg-stone-50 disabled:text-stone-500;
 }
 @utility btn-danger {
-  @apply btn bg-red-700 text-white hover:bg-red-800 disabled:bg-stone-200 disabled:text-stone-600;
+  @apply btn bg-madder-700 text-white hover:bg-red-800 disabled:bg-stone-200 disabled:text-stone-600;
 }
 
 @utility field {
-  @apply min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-600;
+  @apply min-h-11 w-full rounded-lg border border-control bg-white px-3 text-base text-stone-900 placeholder:text-stone-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none aria-[invalid=true]:border-red-600;
 }
 
 /* A grouped surface on the paper ground. Not everything needs one. */
@@ -220,7 +231,7 @@
 
 /* "Show only" filters: one look on every page. The selected one is filled navy. */
 @utility chip {
-  @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-[0.95rem] font-medium whitespace-nowrap text-stone-800 transition-colors duration-150 hover:border-stone-400 aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white;
+  @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-white px-4 text-[0.95rem] font-medium whitespace-nowrap text-stone-800 transition-colors duration-150 hover:border-brand-700 aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white;
 }
 
 /* A quiet button for secondary row actions: text until hovered, still a 44px target. */

@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { BuyerProtection } from "../../components/BuyerProtection";
 import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,7 +49,7 @@ export function ProductPage() {
   const { slug = "" } = useParams();
   const { t, i18n } = useTranslation();
   const query = useProduct(slug);
-  usePageTitle(query.data?.name_en);
+  usePageTitle(query.data ? productName(query.data, i18n.language) : undefined);
   const [params, setParams] = useSearchParams();
   const offerId = params.get("offer");
   const variantId = params.get("variant");
@@ -119,7 +120,7 @@ export function ProductPage() {
           </li>
           {product.parent_category && (
             <li>
-              <span aria-hidden="true" className="text-stone-400">
+              <span aria-hidden="true" className="text-stone-500">
                 /{" "}
               </span>
               <Link
@@ -131,7 +132,7 @@ export function ProductPage() {
             </li>
           )}
           <li>
-            <span aria-hidden="true" className="text-stone-400">
+            <span aria-hidden="true" className="text-stone-500">
               /{" "}
             </span>
             <Link
@@ -145,7 +146,9 @@ export function ProductPage() {
       </nav>
 
       {phone && (
-        <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{product.name_en}</h1>
+        <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">
+          {productName(product, i18n.language)}
+        </h1>
       )}
       <div className="grid gap-4 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
         <Gallery key={product.id} product={product} />
@@ -155,12 +158,12 @@ export function ProductPage() {
             <div className="flex items-start justify-between gap-3">
               {!phone && (
                 <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
-                  {product.name_en}
+                  {productName(product, i18n.language)}
                 </h1>
               )}
               <div className="mt-1 flex shrink-0 items-start gap-2">
-                <ShareButton slug={product.slug} name={product.name_en} />
-                <SaveButton slug={product.slug} name={product.name_en} />
+                <ShareButton slug={product.slug} name={productName(product, i18n.language)} />
+                <SaveButton slug={product.slug} name={productName(product, i18n.language)} />
               </div>
             </div>
             <RatingLine slug={product.slug} />
@@ -386,7 +389,7 @@ function AboutItem({
       {bullets.length > 0 && (
         <ul
           lang="en"
-          className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-400"
+          className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-500"
         >
           {bullets.map((line) => (
             <li key={line}>{line}</li>

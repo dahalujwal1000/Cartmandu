@@ -79,7 +79,7 @@
     },
     "hero": {
       "pill": "Payment held until delivery · every order",
-      "title": "Shop with confidence. <accent>Pay securely.</accent>",
+      "title": "Your money waits until it <accent>reaches you.</accent>",
       "sub": "Shop thousands of products from many sellers. Your money waits safely until you give the rider your 6-digit code.",
       "start": "Start shopping",
       "how": "How it works",
@@ -166,7 +166,13 @@
       "submit": "Create account",
       "submitting": "Creating account…",
       "link": "Create account",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "subtitle": "Save your details for faster checkout and order tracking.",
+      "shop": "Your business details",
+      "stepOne": "Step 1 of 2 · Enter your personal details.",
+      "stepTwo": "Step 2 of 2 · Use the details on your PAN or VAT certificate.",
+      "next": "Continue",
+      "back": "Back"
     },
     "validation": {
       "email": "Enter a valid email address",
@@ -174,7 +180,10 @@
       "passwordLength": "Use 8 to 128 characters",
       "fullName": "Enter your full name",
       "businessName": "Enter your business name",
-      "pan": "PAN / VAT number must be 9 digits"
+      "pan": "PAN / VAT number must be 9 digits",
+      "guessable": "Easy to guess. Try a few unrelated words.",
+      "longer": "A longer password is harder to guess.",
+      "passphrase": "Use a unique password you don’t use elsewhere."
     },
     "errors": {
       "invalidCredentials": "Email or password is incorrect.",
@@ -261,6 +270,7 @@
     "brand": {
       "label": "About Cartmandu",
       "eyebrow": "Welcome back",
+      "welcome": "Welcome to Cartmandu",
       "headline": "Shop sellers across Nepal. Pay with peace of mind.",
       "perk1Title": "Escrow-protected payments",
       "perk1Text": "Your money is held safely and released to the seller only after delivery is confirmed with a code.",
@@ -2442,7 +2452,8 @@
     "intro": "Each of these is at least 10% below its own usual price over the last 30 days (the median of its daily price), with at least a week of price history. A discount from the printed MRP alone never counts.",
     "empty": "No real deals right now. Prices are checked against their own history every day.",
     "drop": "{{percent}}% below usual",
-    "was": "{{price}} from {{seller}}, usually {{usual}}"
+    "was": "{{price}} from {{seller}}, usually {{usual}}",
+    "save": "Save {{amount}}"
   },
   "sale": {
     "endsIn": "Ends in",
@@ -2539,6 +2550,11 @@
       "new_year": "New Year"
     },
     "pause": "Pause festival animations",
-    "play": "Play festival animations"
+    "play": "Play festival animations",
+    "nearHint": "Festivals near these dates show their date.",
+    "misfit": "{{theme}} isn't near these dates.",
+    "next": "Next {{theme}}: {{date}}.",
+    "use": "Use {{theme}}",
+    "uncovered": "The festival calendar runs to {{date}}, so it can't suggest a theme for these dates."
   }
 }

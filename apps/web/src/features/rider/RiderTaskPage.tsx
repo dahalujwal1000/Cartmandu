@@ -97,7 +97,7 @@ function TaskView({ task }: { task: RiderTask }) {
           <div className="surface px-4 pt-3 sm:px-5">
             <div className="space-y-3 pb-4">
               {task.address.pickup_point && (
-                <div className="surface border-l-4 border-brass-500 p-4 text-[1.05rem] sm:p-5">
+                <div className="surface p-4 text-[1.05rem] ring-1 ring-brand-200 sm:p-5">
                   <PickupSummary
                     point={task.address.pickup_point}
                     heading={t("rider.pickupPoint")}
@@ -145,7 +145,7 @@ function TaskView({ task }: { task: RiderTask }) {
           )}
           {/* Failure sits apart from the main path, so it is never pressed by mistake. */}
           {open && (
-            <div className="border-t border-stone-200 pt-6">
+            <div className="mt-8 border-t border-stone-300 pt-8">
               <FailedForm taskId={task.id} />
             </div>
           )}
@@ -323,7 +323,7 @@ function FailedForm({ taskId }: { taskId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-secondary min-h-12 w-full text-stone-700 hover:border-red-300 hover:text-red-800"
+        className="btn-secondary min-h-12 w-full text-stone-700 hover:border-red-300 hover:text-madder-700"
       >
         {t("rider.cannotDeliver")}
       </button>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Drawer } from "../../components/Drawer";
@@ -8,6 +8,7 @@ import { formatTime, kathmanduIsoDay } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ThemePicker } from "../sales/ThemePicker";
+import { suggestTheme } from "../sales/festivalCalendar";
 import { type Theme } from "../sales/FestivalArt";
 import { useSetTheme, saleName, useAdminSales, useSaveSale, useEndSale } from "../sales/api";
 
@@ -318,7 +319,12 @@ function ThemeForm({ sale, close, complete }: DialogProps & { sale: AdminSaleOut
   return (
     <Drawer title={t("festival.change")} close={close} busy={save.isPending}>
       <div className="p-5">
-        <ThemePicker value={theme} onChange={setTheme} title={title} />
+        <ThemePicker
+          value={theme}
+          onChange={setTheme}
+          title={title}
+          period={{ start: kathmanduIsoDay(sale.starts_at), end: kathmanduIsoDay(sale.ends_at) }}
+        />
       </div>
       <div className="sticky bottom-0 z-10 border-t border-stone-200 bg-white p-4">
         {save.isError && (
@@ -348,14 +354,35 @@ function ThemeForm({ sale, close, complete }: DialogProps & { sale: AdminSaleOut
   );
 }
 
+/** A timestamp as a datetime-local value in Nepal time. The hour needs two digits ("06:00"):
+ * "6:00" is not a valid value, and the field would show nothing. */
 function nepalInput(iso?: string) {
-  return iso ? kathmanduIsoDay(iso) + "T" + formatTime(iso, "en") : "";
+  return iso ? kathmanduIsoDay(iso) + "T" + formatTime(iso, "en").padStart(5, "0") : "";
+}
+/** The sale's first and last Nepal day from the two fields, once both hold a valid order. */
+function periodOf(dates: { starts: string; ends: string }) {
+  const [start, end] = [dates.starts.slice(0, 10), dates.ends.slice(0, 10)];
+  return start.length === 10 && end.length === 10 && start <= end ? { start, end } : undefined;
 }
 function SaleForm({ sale, close, complete }: DialogProps & { sale?: AdminSaleOut }) {
   const { t } = useTranslation();
   const save = useSaveSale(sale?.id);
   const [theme, setTheme] = useState<Theme>(sale?.theme ?? "classic");
   const [title, setTitle] = useState(sale?.name_en ?? "");
+  const [dates, setDates] = useState(() => ({
+    starts: nepalInput(sale?.starts_at),
+    ends: nepalInput(sale?.ends_at),
+  }));
+  // A new sale follows its dates to the nearest festival's theme until the admin picks one;
+  // an edited sale keeps the theme it has.
+  const [picked, setPicked] = useState(Boolean(sale));
+  function changeDate(key: "starts" | "ends", value: string) {
+    const next = { ...dates, [key]: value };
+    setDates(next);
+    if (picked) return;
+    const period = periodOf(next);
+    setTheme((period && suggestTheme(period.start, period.end)?.theme) || "classic");
+  }
   const [problem, setProblem] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -401,13 +428,19 @@ function SaleForm({ sale, close, complete }: DialogProps & { sale?: AdminSaleOut
               starts: nepalInput(sale?.starts_at),
               ends: nepalInput(sale?.ends_at),
             }[key];
+            const onChange =
+              key === "nameEn"
+                ? (e: ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)
+                : date
+                  ? (e: ChangeEvent<HTMLInputElement>) => changeDate(key, e.target.value)
+                  : undefined;
             return (
               <label key={key} className="min-w-0 space-y-2 text-sm font-medium">
                 <span className="block">{t(`admin.sales.${key}`)}</span>
                 <input
                   className="field w-full min-w-0"
                   name={key}
-                  onChange={key === "nameEn" ? (e) => setTitle(e.target.value) : undefined}
+                  onChange={onChange}
                   type={date ? "datetime-local" : "text"}
                   lang={key === "nameNe" ? "ne" : undefined}
                   defaultValue={value ?? ""}
@@ -418,7 +451,15 @@ function SaleForm({ sale, close, complete }: DialogProps & { sale?: AdminSaleOut
             );
           })}
           <p className="text-sm text-stone-600">{t("admin.sales.zone")}</p>
-          <ThemePicker value={theme} onChange={setTheme} title={title} />
+          <ThemePicker
+            value={theme}
+            onChange={(next) => {
+              setPicked(true);
+              setTheme(next);
+            }}
+            title={title}
+            period={periodOf(dates)}
+          />
           <p className="border-t border-stone-200 pt-4 text-sm leading-relaxed text-stone-600">
             {t("admin.sales.intro")}
           </p>

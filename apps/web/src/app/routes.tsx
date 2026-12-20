@@ -2,7 +2,6 @@ import type { RouteObject } from "react-router-dom";
 
 import { AccountPage } from "../features/auth/AccountPage";
 import { LoginPage } from "../features/auth/LoginPage";
-import { RegisterPage } from "../features/auth/RegisterPage";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { AdminLayout } from "../features/admin/AdminLayout";
 import { AdminOverviewPage } from "../features/admin/AdminOverviewPage";
@@ -106,7 +105,7 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
+      { path: "/register", element: <LoginPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
       {
         path: "/messages",

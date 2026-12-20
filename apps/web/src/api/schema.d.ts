@@ -3571,6 +3571,56 @@ export interface components {
       /** Min Order Paisa */
       min_order_paisa?: number | null;
     };
+    /** CurrentSaleOut */
+    CurrentSaleOut: {
+      /**
+       * Theme
+       * @enum {string}
+       */
+      theme:
+        | "classic"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       * @description When it ends: earlier if an admin ended it
+       */
+      ends_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "upcoming" | "running" | "ended";
+      /**
+       * Available Offers
+       * @description Offers a buyer can buy in it now: exactly what its sale page lists
+       */
+      available_offers: number;
+    };
     /** DashboardOrders */
     DashboardOrders: {
       /**
@@ -8110,7 +8160,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["SaleEventOut"][];
+          "application/json": components["schemas"]["CurrentSaleOut"][];
         };
       };
     };

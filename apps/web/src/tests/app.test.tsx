@@ -21,7 +21,7 @@ describe("home page", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: "Cartmandu" }),
     ).toHaveAttribute("href", "/");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Shop with confidence. Pay securely.",
+      "Your money waits until it reaches you.",
     );
     // One search, in the sticky header, on every page including home.
     expect(within(screen.getByRole("banner")).getAllByRole("search")).toHaveLength(1);
@@ -50,7 +50,7 @@ describe("home page", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: "कार्टमाण्डु" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "ढुक्कसँग किनमेल गर्नुहोस्। सुरक्षित भुक्तानी।",
+      "सामान तपाईंकहाँ नपुगेसम्म पैसा सुरक्षित।",
     );
     expect(document.documentElement.lang).toBe("ne");
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("lang", "en");

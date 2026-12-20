@@ -99,7 +99,7 @@ export function BuyerAccount({ user }: { user: User }) {
         <nav aria-label={t("account.nav")}>
           {!phone && (
             <>
-              <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-stone-600 uppercase">
+              <p className="mb-2 px-3 text-sm font-semibold text-stone-700">
                 {t("auth.menu.label")}
               </p>
               {anchor(sections[0])}
@@ -203,7 +203,7 @@ function LatestOrder({ order, newest }: { order: OrderSummary; newest: boolean }
   const steps = ["placed", "shipped", "atDoor", "delivered"] as const;
   return (
     <div className="surface grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 md:gap-y-4 md:p-5 lg:flex lg:flex-wrap lg:p-6">
-      <span className="text-xs font-semibold tracking-wider text-stone-600 uppercase">
+      <span className="text-sm font-semibold text-stone-700">
         {t(newest ? "account.latestOrder" : "account.activeOrder")}
       </span>
       <div className="flex flex-wrap items-center gap-2 max-lg:col-span-2 max-lg:row-start-2">

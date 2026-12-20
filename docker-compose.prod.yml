@@ -48,6 +48,7 @@ services:
     environment:
       <<: *api-env
       RUN_JOBS: "false"
+      RATE_LIMIT_DB: /dev/shm/cartmandu-limits.sqlite3
     depends_on:
       db:
         condition: service_healthy

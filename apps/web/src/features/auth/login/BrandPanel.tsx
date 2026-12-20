@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
  * The welcome side of the /login page (docs/design/login), in the site's indigo. Hidden on
  * narrow screens, where the form comes first.
  */
-export function BrandPanel() {
+export function BrandPanel({ registering }: { registering: boolean }) {
   const { t } = useTranslation();
   const perks = [
     {
@@ -32,7 +32,8 @@ export function BrandPanel() {
       <div className="max-w-[420px] space-y-9">
         <div>
           <p className="text-base font-semibold tracking-[0.04em] text-brand-100">
-            <span lang="ne">नमस्ते</span> · {t("auth.brand.eyebrow")}
+            <span lang="ne">नमस्ते</span> ·{" "}
+            {t(registering ? "auth.brand.welcome" : "auth.brand.eyebrow")}
           </p>
           <p className="mt-3.5 font-display text-[2.5rem] leading-[1.08] font-semibold tracking-[-0.015em] text-balance">
             {t("auth.brand.headline")}

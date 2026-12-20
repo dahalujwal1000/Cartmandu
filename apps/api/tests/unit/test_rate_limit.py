@@ -1,4 +1,25 @@
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pytest
+
 from app.core.rate_limit import RateLimiter
+
+
+def test_shared_workers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RATE_LIMIT_DB", str(tmp_path / "limits.db"))
+    now = [100.0]
+    monkeypatch.setattr("app.core.rate_limit.time.time", lambda: now[0])
+    workers = [RateLimiter("login", 3, 60) for _ in range(2)]
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda i: workers[i % 2].hit("a"), range(10)))
+    assert results.count(None) == 3
+    assert workers[0].retry_after("a") == 60
+    assert workers[1].hit("b") is None
+    assert RateLimiter("cart", 3, 60).hit("a") is None
+    now[0] += 60
+    assert workers[1].retry_after("a") is None
+    assert workers[0].hit("a") is None
 
 
 class FakeClock:

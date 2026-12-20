@@ -1,5 +1,13 @@
 # Cartmandu · Login screen — implementation spec
 
+## Current sign-in and registration flow
+
+The storefront opens sign-in and account creation in one dialog. On phones this is a scrollable bottom sheet. Switching forms keeps the shopping page in place and preserves the registration draft in memory until the dialog closes. Only the email address carries over to sign-in.
+
+Direct links to `/login` and `/register` use the same controls with a shared desktop brand panel. A safe return path survives switching forms. Buyers register in one step. Sellers can start at `/register?as=seller`, enter their details or choose Google when available, then add their business name and nine-digit PAN or VAT number. Going back keeps the typed details and clears a pending Google credential.
+
+## Original design reference
+
 > **Paste this into Claude Code** (after copying both files into `docs/design/login/` in the repo):
 >
 > Implement the Cartmandu buyer login page at `/login` using `docs/design/login/cartmandu-login-spec.md` and `docs/design/login/cartmandu-login-reference.html`. Follow AGENTS.md for stack, folder structure and conventions. The HTML file is the source of truth for look and behavior; the spec wins if they disagree. Reuse existing components and tokens where they exist, don't add dependencies without asking, keep all auth API calls in one auth service module, and finish by going through the acceptance checklist in §10. Ask me before changing any backend route that already exists.

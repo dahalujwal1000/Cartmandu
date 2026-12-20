@@ -1,32 +1,9 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { FestivalArt, type Theme } from "./FestivalArt";
+import { PageWidePause, toggleFestivalPause, useFestivalPaused } from "./festivalPause";
 import { paintFestival } from "./festivalParticles";
-
-const key = "cartmandu.pauseFestival";
-let paused = false;
-try {
-  paused = localStorage.getItem(key) === "yes";
-} catch {
-  /* Storage can be unavailable in private browsing. */
-}
-const listeners = new Set<() => void>();
-function subscribe(notify: () => void) {
-  listeners.add(notify);
-  return () => {
-    listeners.delete(notify);
-  };
-}
-function toggle() {
-  paused = !paused;
-  try {
-    localStorage.setItem(key, paused ? "yes" : "no");
-  } catch {
-    /* Keep this tab's preference. */
-  }
-  listeners.forEach((notify) => notify());
-}
 
 export function FestivalMotion({ theme, ambient = false }: { theme: Theme; ambient?: boolean }) {
   if (!theme || theme === "classic") return null;
@@ -34,9 +11,10 @@ export function FestivalMotion({ theme, ambient = false }: { theme: Theme; ambie
 }
 
 function Scene({ theme, ambient }: { theme: Theme; ambient: boolean }) {
-  const { t } = useTranslation();
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
-  const stopped = useSyncExternalStore(subscribe, () => paused);
+  const stopped = useFestivalPaused();
+  // On a shopping page the control at the end of the decorations pauses every festival layer.
+  const pageWide = useContext(PageWidePause);
   const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
@@ -97,8 +75,7 @@ function Scene({ theme, ambient }: { theme: Theme; ambient: boolean }) {
       size.disconnect();
       document.removeEventListener("visibilitychange", update);
     };
-  }, [theme, stopped, reduced]);
-  const label = t(stopped ? "festival.play" : "festival.pause");
+  }, [theme, stopped, reduced, pageWide]);
   return (
     <>
       <div
@@ -108,21 +85,31 @@ function Scene({ theme, ambient }: { theme: Theme; ambient: boolean }) {
         className={"festival-motion" + (ambient ? " festival-ambient" : "")}
       >
         {!ambient && <FestivalArt theme={theme} />}
-        {!reduced && <canvas ref={canvas} />}
+        {/* The shop already has a full-page particle layer. Keep local artwork still. */}
+        {!reduced && !pageWide && <canvas ref={canvas} />}
       </div>
-      {!reduced && (
-        <button
-          type="button"
-          className="festival-toggle"
-          onClick={toggle}
-          title={label}
-          aria-label={label}
-        >
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="currentColor">
-            <path d={stopped ? "M5 3L17 10 5 17Z" : "M4 3H8V17H4ZM12 3H16V17H12Z"} />
-          </svg>
-        </button>
-      )}
+      {!reduced && !pageWide && <FestivalToggle />}
     </>
+  );
+}
+
+/** Pauses or resumes all festival motion. The `page` control sits at the right end of the
+ * decorations under the header, where every shopping page has it in the same place. */
+export function FestivalToggle({ page = false }: { page?: boolean }) {
+  const { t } = useTranslation();
+  const stopped = useFestivalPaused();
+  const label = t(stopped ? "festival.play" : "festival.pause");
+  return (
+    <button
+      type="button"
+      className={"festival-toggle" + (page ? " festival-toggle-page" : "")}
+      onClick={toggleFestivalPause}
+      title={label}
+      aria-label={label}
+    >
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="currentColor">
+        <path d={stopped ? "M5 3L17 10 5 17Z" : "M4 3H8V17H4ZM12 3H16V17H12Z"} />
+      </svg>
+    </button>
   );
 }

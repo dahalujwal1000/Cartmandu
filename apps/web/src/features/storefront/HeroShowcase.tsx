@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { productName } from "../../lib/productName";
 import { useQueries } from "@tanstack/react-query";
 import { productQuery } from "../catalog/api";
 import { useState } from "react";
@@ -13,31 +15,45 @@ const collection = [
   "symbol-mens-red-sneakers",
 ];
 
-function packshot(p: ProductDetail): Pick[] {
+function packshot(p: ProductDetail, lang: string): Pick[] {
   const image = p.images.find((i) => i.source === "abo");
   return image && p.variants.some((v) => v.offers.some((o) => o.stock > 0))
-    ? [{ slug: p.slug, name: p.name_en, src: image.thumb }]
+    ? [{ slug: p.slug, name: productName(p, lang), src: image.thumb }]
     : [];
 }
 
 export function HeroShowcase({ recent }: { recent: ProductDetail[] }) {
+  const { i18n } = useTranslation();
   const sale = useCurrentSales().data?.find((event) => event.status === "running");
-  const picks = recent.flatMap(packshot);
-  return sale ? <Festival slug={sale.slug} recent={picks} /> : <Display picks={picks} />;
+  const picks = recent.flatMap((p) => packshot(p, i18n.language));
+  return sale && sale.available_offers > 0 ? (
+    <Festival slug={sale.slug} recent={picks} />
+  ) : (
+    <Display picks={picks} />
+  );
 }
 
 function Festival({ slug, recent }: { slug: string; recent: Pick[] }) {
+  const { i18n } = useTranslation();
   const event = useSale(slug).data;
   const offers = event?.event.status === "running" ? event.items : [];
   const sale = offers.flatMap(({ product: p, units_left, offer_id }) =>
     units_left > 0 && p.in_stock && p.image?.source === "abo"
-      ? [{ slug: p.slug, name: p.name_en, src: p.image.thumb, offerId: offer_id }]
+      ? [
+          {
+            slug: p.slug,
+            name: productName(p, i18n.language),
+            src: p.image.thumb,
+            offerId: offer_id,
+          },
+        ]
       : [],
   );
   return <Display picks={[...sale, ...recent]} />;
 }
 
 function Display({ picks }: { picks: Pick[] }) {
+  const { i18n } = useTranslation();
   const [failed, setFailed] = useState<string[]>([]);
   const defaults = useQueries({
     queries: collection.map((slug) => ({
@@ -47,7 +63,7 @@ function Display({ picks }: { picks: Pick[] }) {
       enabled: picks.filter((p) => !failed.includes(p.src)).length < 3,
     })),
   });
-  const fallback = defaults.flatMap((r) => (r.data ? packshot(r.data) : []));
+  const fallback = defaults.flatMap((r) => (r.data ? packshot(r.data, i18n.language) : []));
   const products: Pick[] = [];
   for (const pick of [...picks, ...fallback]) {
     if (

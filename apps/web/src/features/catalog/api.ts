@@ -76,6 +76,9 @@ export function productQuery(slug: string) {
         params: { path: { slug } },
       });
       if (error || !data) throw toApiError(error, response.status);
+      if (!Array.isArray(data.variants) || !Array.isArray(data.images)) {
+        throw new Error("Incomplete product details");
+      }
       return data;
     },
   });

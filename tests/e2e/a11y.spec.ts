@@ -64,6 +64,19 @@ test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   await check(page, "sign-in");
 });
 
+test("registration and seller details pass axe", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByLabel("Full name")).toBeVisible();
+  await check(page, "registration");
+  await page.getByRole("radio", { name: "Seller" }).check();
+  await page.getByLabel("Full name").fill("Maya Gurung");
+  await page.getByLabel("Email", { exact: true }).fill("maya@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("sample-passphrase");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByLabel("Business name")).toBeVisible();
+  await check(page, "seller details");
+});
+
 for (const [account, paths] of [
   ["buyer", ["/", "/account", "/orders"]],
   ["s001.seller", ["/seller", "/seller/products", "/seller/analytics"]],

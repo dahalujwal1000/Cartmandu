@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,7 +71,7 @@ export function SearchBox({ variant = "header" }: { variant?: "header" | "hero" 
           ...suggest.data.products.map((p) => ({
             kind: "product" as const,
             key: `p-${p.slug}`,
-            label: p.name_en,
+            label: productName(p, i18n.language),
             href: `/products/${p.slug}`,
             detail: p.best_price_paisa != null ? formatNpr(p.best_price_paisa, i18n.language) : "",
           })),

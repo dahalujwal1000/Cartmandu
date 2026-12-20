@@ -109,12 +109,13 @@ describe("continue with Google", () => {
 
     renderApp("/register?as=seller");
     await user.click(await screen.findByRole("button", { name: "Continue with Google" }));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByText("Enter your business name")).toBeVisible();
     expect(requests.some((r) => r.method === "POST")).toBe(false);
 
     await user.type(screen.getByLabelText("Business name"), "Gurung Dhaka Weaves");
     await user.type(screen.getByLabelText("PAN / VAT number"), "600000777");
-    await user.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
     const post = requests.find((r) => r.method === "POST")!;
@@ -139,9 +140,10 @@ describe("continue with Google", () => {
     const user = userEvent.setup();
 
     renderApp("/register?as=seller");
+    await user.click(await screen.findByRole("button", { name: "Continue with Google" }));
     await user.type(await screen.findByLabelText("Business name"), "Gurung Dhaka Weaves");
     await user.type(screen.getByLabelText("PAN / VAT number"), "600000777");
-    await user.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
       await screen.findByText(

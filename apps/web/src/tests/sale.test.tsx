@@ -20,6 +20,7 @@ const RUNNING = {
   starts_at: at(-HOUR),
   ends_at: at(2 * DAY + 3 * HOUR + 30 * MINUTE),
   status: "running",
+  available_offers: 1,
 };
 const UPCOMING = {
   ...RUNNING,
@@ -108,28 +109,33 @@ describe("festival sale on the home page", () => {
         ]),
     });
     renderApp("/");
-    expect(await screen.findByRole("region", { name: "Dashain Sale" })).toHaveAttribute(
-      "data-theme",
-      "dashain",
-    );
-    expect(document.querySelector('[data-theme="christmas"]')).toBeNull();
+    const hero = screen.getByRole("region", { name: /reaches you/ });
+    expect(await within(hero).findByText("Dashain Sale")).toBeVisible();
+    expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull();
+    expect(document.querySelector('[data-festival="christmas"]')).toBeNull();
+    // The running sale lives in the hero: no second festival banner below it.
+    expect(screen.queryByRole("region", { name: "Dashain Sale" })).toBeNull();
   });
-  it("pauses festival motion across the homepage and resumes from either control", async () => {
+  it("pauses and resumes festival motion from the one control on the homepage", async () => {
     mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]) });
     const user = userEvent.setup();
     renderApp("/");
-    const banner = await screen.findByRole("region", { name: "Dashain Sale" });
-    await user.click(within(banner).getByRole("button", { name: "Pause festival animations" }));
+    const hero = screen.getByRole("region", { name: /reaches you/ });
+    await within(hero).findByText("Dashain Sale");
+    // One control for the page, outside the hero: it pauses every festival layer at once.
+    await user.click(screen.getByRole("button", { name: "Pause festival animations" }));
     const play = screen.getAllByRole("button", { name: "Play festival animations" });
-    expect(play).toHaveLength(2);
+    expect(play).toHaveLength(1);
+    expect(hero).not.toContainElement(play[0]!);
     await user.click(play[0]!);
-    expect(within(banner).getByRole("button", { name: "Pause festival animations" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Pause festival animations" })).toBeVisible();
   });
-  it("shows a countdown banner, not an ad, that links to the sale", async () => {
+  it("shows the running sale's countdown in the hero, not an ad, linking to the sale", async () => {
     mockApi({ "GET /api/v1/sales/current": () => json([RUNNING, UPCOMING]) });
     renderApp("/");
 
-    const banner = await screen.findByRole("region", { name: "Dashain Sale" });
+    const banner = screen.getByRole("region", { name: /reaches you/ });
+    expect(await within(banner).findByText("Dashain Sale")).toBeVisible();
     expect(within(banner).getByText("Ends in")).toBeVisible();
     expect(within(banner).getByRole("timer")).toHaveTextContent(/^2d 03h (29|30)m/);
     expect(within(banner).getByRole("link", { name: "Shop the sale" })).toHaveAttribute(
@@ -138,6 +144,74 @@ describe("festival sale on the home page", () => {
     );
     expect(within(banner).queryByText("Ad")).toBeNull();
     expect(within(banner).queryByText("Sponsored")).toBeNull();
+  });
+
+  it("keeps the theme but drops the sale from the hero while it has nothing to buy", async () => {
+    mockApi({
+      "GET /api/v1/sales/current": () =>
+        json([{ ...RUNNING, theme: "dashain", available_offers: 0 }]),
+    });
+    renderApp("/");
+    const hero = screen.getByRole("region", { name: /reaches you/ });
+    await waitFor(() => expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull());
+    expect(within(hero).queryByText("Dashain Sale")).toBeNull();
+    expect(within(hero).queryByRole("link", { name: "Shop the sale" })).toBeNull();
+    expect(within(hero).getByRole("link", { name: "Start shopping" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  });
+
+  it("shows the festival artwork in the hero on phones too", async () => {
+    mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "tihar" }]) });
+    renderApp("/");
+    const hero = screen.getByRole("region", { name: /reaches you/ });
+    await within(hero).findByText("Dashain Sale");
+    expect(hero.querySelector("svg.festival-art")).not.toBeNull();
+  });
+
+  it("counts down to the next upcoming sale that has something in it", async () => {
+    const holi = {
+      ...UPCOMING,
+      id: "e3",
+      slug: "holi-sale",
+      name_en: "Holi Sale",
+      starts_at: at(3 * DAY),
+      ends_at: at(5 * DAY),
+    };
+    mockApi({
+      "GET /api/v1/sales/current": () => json([{ ...UPCOMING, available_offers: 0 }, holi]),
+    });
+    renderApp("/");
+    const banner = await screen.findByRole("region", { name: "Holi Sale" });
+    expect(within(banner).getByRole("link")).toHaveAttribute("href", "/sale/holi-sale");
+    expect(screen.queryByRole("region", { name: "Tihar Sale" })).toBeNull();
+  });
+
+  it("counts down to the next sale while the running one has nothing to buy", async () => {
+    mockApi({
+      "GET /api/v1/sales/current": () =>
+        json([{ ...RUNNING, theme: "dashain", available_offers: 0 }, UPCOMING]),
+    });
+    renderApp("/");
+    const banner = await screen.findByRole("region", { name: "Tihar Sale" });
+    expect(within(banner).getByRole("link")).toHaveAttribute("href", "/sale/" + UPCOMING.slug);
+    const hero = screen.getByRole("region", { name: /reaches you/ });
+    expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull();
+    expect(screen.queryByText("Dashain Sale")).toBeNull();
+  });
+
+  it("links the deals page only to sales with something to buy", async () => {
+    mockApi({
+      "GET /api/v1/sales/current": () => json([RUNNING, { ...UPCOMING, available_offers: 0 }]),
+    });
+    renderApp("/deals");
+    const sales = await screen.findByRole("navigation", { name: "Festival sales" });
+    expect(within(sales).getByRole("link", { name: /Dashain Sale/ })).toHaveAttribute(
+      "href",
+      "/sale/dashain-sale",
+    );
+    expect(within(sales).queryByRole("link", { name: /Tihar Sale/ })).toBeNull();
   });
 
   it("counts down to an upcoming sale", async () => {
@@ -424,6 +498,81 @@ describe("admin sales", () => {
     expect(await screen.findByText("Theme saved for Dashain Sale.")).toBeVisible();
     expect(await requests.find((r) => r.method === "PATCH")?.json()).toEqual({ theme: "dashain" });
   });
+  it("suggests a theme from the dates and says when the chosen one doesn't fit them", async () => {
+    admin();
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.click(await screen.findByRole("button", { name: "Create sale" }));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2027-12-20T06:00" } });
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2027-12-24T23:00" } });
+
+    const christmas = screen.getByRole("radio", { name: /^Christmas/ });
+    expect(christmas).toBeChecked();
+    expect(christmas.closest("label")).toHaveTextContent(/Sat,? 25 Dec/);
+    expect(screen.getByRole("radio", { name: /^New Year/ }).closest("label")).toHaveTextContent(
+      /Sat,? 1 Jan/,
+    );
+    expect(screen.queryByText(/isn't near these dates/)).toBeNull();
+
+    await user.click(screen.getByRole("radio", { name: /^Eid/ }));
+    expect(screen.getByText("Eid isn't near these dates. Next Eid: 27 Feb 2028.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Use Christmas" }));
+    expect(christmas).toBeChecked();
+    expect(screen.queryByText(/isn't near these dates/)).toBeNull();
+
+    // The admin's own choice stays when the dates change again.
+    await user.click(screen.getByRole("radio", { name: /^Holi/ }));
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2027-12-26T23:00" } });
+    expect(screen.getByRole("radio", { name: /^Holi/ })).toBeChecked();
+  });
+
+  it("says nothing about festivals for dates beyond the calendar", async () => {
+    admin();
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.click(await screen.findByRole("button", { name: "Create sale" }));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2035-12-20T06:00" } });
+    fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2035-12-25T23:00" } });
+    expect(screen.getByRole("radio", { name: "Classic" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Holi" }));
+    expect(screen.queryByText(/isn't near these dates/)).toBeNull();
+    expect(screen.getByText(/The festival calendar runs to/)).toBeVisible();
+  });
+
+  it("warns when a running sale's theme doesn't fit its dates", async () => {
+    const running = {
+      ...RUNNING,
+      theme: "new_year",
+      starts_at: "2026-12-18T00:00:00Z",
+      ends_at: "2026-12-19T12:00:00Z",
+    };
+    admin({ "GET /api/v1/admin/sales": () => json([running]) });
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.click(await screen.findByRole("button", { name: "Manage Dashain Sale" }));
+    await user.click(screen.getByText("Change theme"));
+    expect(screen.getByRole("radio", { name: /^New Year/ })).toBeChecked();
+    expect(screen.queryByText(/isn't near these dates/)).toBeNull();
+    await user.click(screen.getByRole("radio", { name: /^Holi/ }));
+    expect(screen.getByText("Holi isn't near these dates. Next Holi: 21 Mar 2027.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Use Christmas" })).toBeVisible();
+  });
+
+  it("keeps early-morning times when editing an upcoming sale", async () => {
+    const early = {
+      ...UPCOMING,
+      starts_at: "2035-03-01T00:15:00Z", // 06:00 in Nepal
+      ends_at: "2035-03-02T03:00:00Z", // 08:45
+    };
+    admin({ "GET /api/v1/admin/sales": () => json([early]) });
+    const user = userEvent.setup();
+    renderApp("/admin/sales");
+    await user.click(await screen.findByRole("button", { name: "Manage Tihar Sale" }));
+    await user.click(screen.getByText("Edit sale"));
+    expect(screen.getByLabelText("Starts")).toHaveValue("2035-03-01T06:00");
+    expect(screen.getByLabelText("Ends")).toHaveValue("2035-03-02T08:45");
+  });
+
   it("searches and edits an upcoming event", async () => {
     const { requests } = admin({
       "GET /api/v1/admin/sales": () => json([RUNNING, UPCOMING]),

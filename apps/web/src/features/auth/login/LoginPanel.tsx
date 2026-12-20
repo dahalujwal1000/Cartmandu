@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { AuthHeading, Choice } from "./AuthControls";
 
 import { ApiError, type User } from "../../../api/client";
 import {
@@ -17,7 +17,7 @@ import { CODE_LENGTH, OtpInput } from "./OtpInput";
 
 type Method = "phone" | "email";
 type PhoneStep = "enter" | "verify" | "name";
-export type PanelView = "signin" | "forgot";
+export type PanelView = "signin" | "forgot" | "register";
 
 const PHONE_RE = /^9\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,17 +32,26 @@ export function LoginPanel({
   headingId,
   heading: Heading = "h1",
   initialView = "signin",
+  switchLink,
+  email,
+  setEmail,
+  phone,
+  setPhone,
   onSignedIn,
 }: {
   headingId: string;
   heading?: "h1" | "h2";
   initialView?: PanelView;
+  switchLink: ReactNode;
+  email: string;
+  setEmail: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   onSignedIn: (user: User) => void;
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState<PanelView>(initialView);
-  const [method, setMethod] = useState<Method>("phone");
-  const [email, setEmail] = useState("");
+  const [method, setMethod] = useState<Method>(email ? "email" : "phone");
 
   if (view === "forgot") {
     return (
@@ -58,37 +67,25 @@ export function LoginPanel({
 
   return (
     <div className="space-y-5">
-      <div>
-        <Heading
-          id={headingId}
-          className="font-display text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em] text-stone-900 sm:text-[2.25rem]"
-        >
-          {t("auth.panel.title")}
-        </Heading>
-        <p className="mt-1.5 text-[1.0625rem] text-stone-600">{t("auth.panel.subtitle")}</p>
-      </div>
-
-      <fieldset className="grid grid-cols-2 gap-1 rounded-[14px] bg-stone-200/70 p-1">
-        <legend className="sr-only">{t("auth.panel.methodLegend")}</legend>
-        {(["phone", "email"] as const).map((option) => (
-          <label key={option} className="relative block">
-            <input
-              type="radio"
-              name={`${headingId}-method`}
-              value={option}
-              checked={method === option}
-              onChange={() => setMethod(option)}
-              className="peer absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
-            />
-            <span className="flex min-h-11 items-center justify-center rounded-[10px] text-[0.9375rem] font-semibold text-stone-600 peer-checked:bg-white peer-checked:text-stone-900 peer-checked:shadow-[0_1px_3px_rgba(28,25,23,0.16)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-700">
-              {t(option === "phone" ? "auth.panel.tabPhone" : "auth.panel.tabEmail")}
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <AuthHeading
+        id={headingId}
+        heading={Heading}
+        title={t("auth.panel.title")}
+        subtitle={t("auth.panel.subtitle")}
+      />
+      <Choice<Method>
+        name={headingId + "-method"}
+        legend={t("auth.panel.methodLegend")}
+        options={[
+          { value: "phone", label: t("auth.panel.tabPhone") },
+          { value: "email", label: t("auth.panel.tabEmail") },
+        ]}
+        value={method}
+        onChange={setMethod}
+      />
 
       {method === "phone" ? (
-        <PhoneSignIn onSignedIn={onSignedIn} />
+        <PhoneSignIn phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
       ) : (
         <EmailSignIn
           email={email}
@@ -100,28 +97,28 @@ export function LoginPanel({
 
       <GoogleSection onSignedIn={onSignedIn} />
 
-      <p className="text-center text-[0.9375rem] text-stone-600">
-        {t("auth.panel.newHere")}{" "}
-        <Link
-          to="/register"
-          className="font-semibold text-brand-700 underline hover:text-brand-900"
-        >
-          {t("auth.panel.createAccount")}
-        </Link>
-      </p>
+      {switchLink}
     </div>
   );
 }
 
 // --- Mobile number and SMS code --------------------------------------------------------------
 
-function PhoneSignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+function PhoneSignIn({
+  onSignedIn,
+  phone,
+  setPhone,
+}: {
+  phone: string;
+  setPhone: (value: string) => void;
+  onSignedIn: (user: User) => void;
+}) {
   const { t } = useTranslation();
   const ids = useId();
   const requestCode = useRequestCode();
   const verifyCode = useVerifyCode();
   const [step, setStep] = useState<PhoneStep>("enter");
-  const [phone, setPhone] = useState("");
+
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [digits, setDigits] = useState<string[]>(EMPTY_CODE);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -232,7 +229,7 @@ function PhoneSignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
           </label>
           <div
             data-invalid={phoneError ? true : undefined}
-            className="flex h-[52px] overflow-hidden rounded-xl border-[1.5px] border-stone-500 bg-white focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200 data-[invalid]:border-red-700"
+            className="flex h-12 overflow-hidden rounded-xl border-[1.5px] border-stone-500 bg-white focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200 data-[invalid]:border-red-700"
           >
             <span className="flex items-center border-r-[1.5px] border-stone-200 bg-stone-50 px-3.5 font-semibold text-stone-800">
               +977
@@ -398,7 +395,7 @@ function EmailSignIn({
     login.mutate(
       { email: address, password, remember, ...(needsCode ? { code: code.trim() } : {}) },
       {
-        onSuccess: onSignedIn,
+        onSuccess: (user) => onSignedIn(user),
         onError: (error) => {
           const problem = error instanceof ApiError ? error.problem.code : null;
           if (problem === "two_factor_required") {
@@ -582,12 +579,8 @@ function GoogleSection({ onSignedIn }: { onSignedIn: (user: User) => void }) {
 
   return (
     <div className="space-y-4">
-      <p className="flex items-center gap-3 text-sm text-stone-600 before:h-px before:flex-1 before:bg-stone-200 after:h-px after:flex-1 after:bg-stone-200">
-        {t("auth.panel.orContinue")}
-      </p>
       <GoogleButton
         context="signin"
-        divider={false}
         onCredential={(credential) =>
           google.mutate(
             { credential, role: "buyer", remember: true },
@@ -637,7 +630,7 @@ export function SubmitButton({
       type="submit"
       disabled={busy}
       aria-busy={busy}
-      className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-progress disabled:opacity-90"
+      className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-progress disabled:opacity-90"
     >
       {busy && (
         <span
@@ -651,7 +644,7 @@ export function SubmitButton({
 }
 
 const CONTROL =
-  "flex h-[52px] overflow-hidden rounded-xl border-[1.5px] border-stone-500 bg-white focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200 data-[invalid]:border-red-700";
+  "flex h-12 overflow-hidden rounded-xl border-[1.5px] border-stone-500 bg-white focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200 data-[invalid]:border-red-700";
 const INPUT =
   "min-w-0 flex-1 bg-transparent px-3.5 text-[1.0625rem] text-stone-900 placeholder:text-stone-500 focus:outline-none";
 
@@ -664,6 +657,8 @@ export function TextField({
   autoComplete,
   placeholder,
   autoFocus,
+  inputMode,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -673,6 +668,8 @@ export function TextField({
   autoComplete?: string;
   placeholder?: string;
   autoFocus?: boolean;
+  inputMode?: "numeric";
+  maxLength?: number;
 }) {
   const id = useId();
   return (
@@ -687,6 +684,8 @@ export function TextField({
           autoComplete={autoComplete}
           placeholder={placeholder}
           autoFocus={autoFocus}
+          inputMode={inputMode}
+          maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
@@ -759,7 +758,7 @@ export function PasswordField({
         </button>
       </div>
       {hint && !error && (
-        <p id={`${id}-hint`} className="text-sm text-stone-600">
+        <p aria-live="polite" id={`${id}-hint`} className="text-sm text-stone-600">
           {hint}
         </p>
       )}

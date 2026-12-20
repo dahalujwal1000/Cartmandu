@@ -12,10 +12,11 @@ colors:
   gold-wash: "#fff3d6"
   madder: "#b42318"
   juniper: "#1f7a4d"
-  juniper-wash: "#e6f3ec"
+  juniper-wash: "#e7f4ec"
   cream: "#f6f3ec"
   cream-shade: "#ece7db"
-  cream-rule: "#e4ddcc"
+  cream-rule: "#e2ddd0"
+  control-border: "#817c72"
   ink-soft: "#55556a"
   ink: "#1c1c28"
   white: "#ffffff"
@@ -121,6 +122,7 @@ The density is a phone shopper's: two product columns at 360px, 44px touch targe
 - Navy shell (header and hero), cream ground, gold for the one primary call and for "Sponsored".
 - Merriweather for headings; Hind for everything you read, tap or type, in English and Nepali.
 - The hero never carries an ad. Paid placements live only in fixed, labelled slots (see Ads).
+- While a festival sale runs, the hero wears its theme and every shopping page hangs its decorations; the navy header, cards and ads stay Cartmandu (see Festival themes).
 - Photos on a cream well; hairlines group; surfaces only where grouping needs them.
 - Every role gets its own header: riders and sellers never see the shop.
 
@@ -129,12 +131,12 @@ The density is a phone shopper's: two product columns at 360px, 44px touch targe
 Navy and cream, with gold, madder and juniper each owning one meaning.
 
 ### Primary
-- **Navy Shell** (navy-shell): the sticky header, the category row, the home hero and the at-door card. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
+- **Navy Shell** (navy-shell): the sticky header, the category row, the home hero (unless a themed sale runs) and the at-door card. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
 - **Navy Action** (navy-action): primary buttons on cream, links, "View all", the selected option ring and the search button.
 - **Navy Mist** (navy-mist): secondary text on the shell.
 
 ### Secondary
-- **Gold** (gold): the hero's "Start shopping", the accent words of the headline, the cart count and the promo strip. On cream it never carries text.
+- **Gold** (gold): the hero's main call ("Start shopping", or "Shop the sale"), the accent words of the headline, the cart count and the promo strip. On cream it never carries text.
 - **Gold Ink on Gold Wash** (gold-ink on gold-wash): the "Sponsored" chip, and protected-money surfaces such as held payments and deposits.
 
 ### Tertiary
@@ -178,7 +180,11 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 
 The 1180px container has 16px side padding, increasing to 24px from 640px. The sticky header keeps a visible search field on browsing pages. Below 1024px, search occupies its own row on browsing pages and opens from a button on buyer task pages. The category strip scrolls horizontally.
 
-The homepage opens with the hero and category shortcuts. At 768px and up a cream backdrop holds up to three linked catalogue photos beside the navy headline. In-stock festival items come first, followed by recently viewed products and a curated selection. Only white-background ABO packshots are eligible. A marked parcel icon opens the priority delivery while the storefront remains available. Smaller screens omit the display and keep the compact shopping actions. Product recommendations, deals and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
+The homepage opens with the hero and category shortcuts. At 768px and up a cream backdrop holds up to three linked catalogue photos beside the navy headline. A running festival sale replaces that backdrop with its artwork, which phones show as a strip under the hero's promises (see Festival themes). In-stock festival items come first, followed by recently viewed products and a curated selection. Only white-background ABO packshots are eligible. A marked parcel icon opens the priority delivery while the storefront remains available. Smaller screens omit the display and keep the compact shopping actions. Product recommendations, deals and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
+
+Use a single particle layer on decorated pages. The hero and banners keep their still illustrations while the page animation runs. On larger screens the house promotion fills an empty leaderboard slot. New arrivals precede split banners and sponsored shops.
+
+Use control-border for fields and secondary buttons, brass-700 for ratings on light surfaces and stone-500 for unticked prices. Keep product models alongside Nepali labels so similar items remain distinguishable.
 
 ## Elevation & Depth
 
@@ -197,7 +203,7 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 
 ### Buttons
 - **Shape:** gently rounded (8px; 10px for the hero calls and the search button), 44px minimum height, 16px side padding, Hind 600 at 0.95rem.
-- **Hero:** "Start shopping" is gold with navy text; "How it works" is outlined on the shell.
+- **Hero:** "Start shopping" is gold with navy text; "How it works" is outlined on the shell. While a running sale has something to buy, "Shop the sale" takes the gold call.
 - **Primary:** Navy Action with white text; hover deepens to navy-deep. Disabled turns cream-rule with ink-soft text. The Place order button carries the total after the label, hidden from screen readers so its name stays "Place order".
 - **Secondary:** white with a cream-rule stroke and ink text; hover darkens the stroke.
 - **Danger:** red-700 with white text, only on the confirm step of a decision that can't be undone: a cancellation, a failed delivery, rejecting a seller or an ad, removing a review, ending a sale.
@@ -247,10 +253,33 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 - **Footer.** Use a cream background and a thin top border. Shoppers see the brand, payment promise, demo limits, service indicator and three groups of links. Below 640px each group expands independently. Staff see a short demo disclosure and service indicator. Only admins see the API version.
 
 ### Product card
-Photo on a cream well (square, 12px), wishlist heart top right, then category (caption), name (two lines), price, MRP and discount, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason.
+Photo on a cream well (square, 12px), wishlist heart top right, then category (caption), name (two lines), price, MRP and discount, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason. On the sale and deals pages a card shows the offer's price, the struck usual price and the saving as a madder chip on that same line, then the seller.
 
 ### Ads (ADR 0032)
-Six reserved slots, home page only (the seller's new-campaign form sketches its ad beside the form; that sketch is not a slot and records nothing): the promo strip after the product sections (Cartmandu's own), the banner after the promo strip (rotating every 7s, paused on hover, focus and reduced motion, with dot buttons), positions 1 and 6 of the eight-card "Picked for you" grid (at most 25%), two side-by-side banners (one paid, one Cartmandu's), and one sponsored shop row. Every paid slot shows its label chip and a "Why this ad?" button that opens a dialog naming who paid and for which shopping area, with a link to About ads. An empty or failed slot collapses; while loading, it holds its height with a skeleton. Never in the hero, search results, product pages, cart, checkout, the order page or any rider, seller or admin screen.
+Six reserved slots, home page only (the seller's new-campaign form sketches its ad beside the form; that sketch is not a slot and records nothing): the promo strip after the product sections (Cartmandu's own), the banner after the promo strip (rotating every 7s, paused on hover, focus and reduced motion, with dot buttons), positions 1 and 6 of the eight-card "Picked for you" grid (at most 25%), two side-by-side banners (one paid, one Cartmandu's), and one sponsored shop row. Below 640px the side-by-side banners and the shop row are left out, so a phone scrolls past two ad slots, not four. Every paid slot shows its label chip and a "Why this ad?" button that opens a dialog naming who paid and for which shopping area, with a link to About ads. An empty or failed slot collapses; while loading, it holds its height with a skeleton. Never in the hero, search results, product pages, cart, checkout, the order page or any rider, seller or admin screen.
+
+### Festival themes (ADR 0034)
+An admin gives each sale one of ten themes: Classic (Cartmandu's own navy) or a festival. A theme dresses Cartmandu's own sale surfaces: the home hero while the sale runs, the sale page header, the Deals page's sale links and the admin preview. While a festival sale runs it also dresses the shopping pages around them (Across the shop, below). It never recolours an ad slot, a product card or the navy header, never reaches a seller, admin or rider screen, and never changes a price.
+
+| Theme | Ground | | Theme | Ground |
+|---|---|---|---|---|
+| Classic | `#24244f` | | Chhath | `#83360f` dusk orange |
+| Dashain | `#811e33` | | Lhosar | `#123e72` |
+| Tihar | `#441754` | | Eid | `#00534e` teal |
+| Nepali New Year | `#14475c` | | Christmas | `#14532d` pine |
+| Holi | `#562186` | | New Year | `#080b24` night |
+
+- **Contrast:** every ground holds white text at 7:1 or more, the gold accent words at 3:1 and the hero lede (`#d9d9ec`) at 4.5:1.
+- **Distinct:** any two grounds differ by a CIEDE2000 ΔE of 9 or more, so no two festivals read as one. `src/tests/festival.test.ts` checks both rules; a new theme passes them or picks another ground.
+- **Artwork:** each festival is a flat scene in its own symbols (kites for Dashain, diyo for Tihar, a stupa and prayer flags for Lhosar). From 768px it fills the hero's right column, fading in from the left; on phones it is a 5.5rem strip, right-aligned under the promises, standing on the category card. The picker's swatches stay still.
+- **Motion:** particles on a canvas, and the artwork's own loops (a kite's flight, a flame's flicker, a lantern's sway). They play only on screen in a visible tab. Reduced motion gets still artwork and no canvas. One 44px pause button pauses all festival motion in this browser and remembers the choice: on shopping pages it stands at the right end of the decorations, in line with the content, and stands in for the hero's and the sale header's own; the admin preview keeps its own, top right. Particles stay at a fifth of their strength behind text: the hero's text column, and on phones everything above the strip.
+- **Across the shop:** while a festival sale runs, every page a shopper browses (home, catalogue, search, product, deals, sale, cart, wishlist, account, help, sign-in) wears three layers, all `aria-hidden` and never a tap target:
+  - **Stripe:** 5px in the festival's colours along the bottom of the navy header, inside its padding, so nothing shifts: a candy-cane twist for Christmas, kite colours for Dashain, marigold beads for Tihar, the five lungta colours for Lhosar.
+  - **Decorations:** a 160×32 tile repeated across the page under the header (and the category bar), scrolling away with the page: a swag with an ornament at each joint, swaying gently. Christmas hangs candy canes, baubles and stars on a pine garland with fairy lights; Dashain, kites on a string; Tihar, marigold strings and an akash kandil; Lhosar, prayer flags. 38px tall, 30px on phones; the page gains top padding while they hang, so they clear its first line.
+  - **Moving layer:** light and partly see-through, over the page and under the header, the bottom bars and every dialog: two or three kites for Dashain; snow, petals, glows, colour puffs or confetti for the rest, one per 26,000 to 90,000 px² and at most 14 to 48, fewer on phones. It fades in once the page settles, draws at 30fps, stops in a hidden tab and never starts under Data Saver or reduced motion.
+  - Checkout, payment, order tracking and messages keep only the stripe: nothing moves where a buyer pays, confirms a delivery or chats. A sale page wears its own festival, even before the sale starts; an ended sale's page wears the running one.
+- **Only what you can buy:** the theme shows from the sale's start, but its name, clock and "Shop the sale" appear only once at least one offer is available (`available_offers` on `/sales/current`, counted as the sale page lists them). Until then the hero keeps "Start shopping". The upcoming banner and the Deals links skip empty sales too.
+- **Picking a theme:** once both dates are set, the picker marks the festivals near them (up to 21 days after the sale or 7 days before it) with their date, and a new sale takes the nearest one until the admin picks. If the chosen festival isn't near the dates, an amber note names its next date and offers the nearest one. The dates come from `festivalCalendar.ts`, the government's 2083 BS holiday list and estimates after it, to 14 April 2028; beyond that the picker says so and suggests nothing. Adding a year is a data edit.
 
 ### Money Thread (signature)
 A horizontal ordered list of 3 to 5 knots joined by a 2px line, each step labelled underneath in caption text. Reached steps are filled gold and the line fills to the current knot, which carries `aria-current="step"` and a halo. On the navy shell, unreached knots are hollow navy; on cream they are hollow cream-rule. A preview with no step reached (before placing an order) shows gold outline knots with full-strength labels. The fill animates once on arrival (`thread-fill`, 700ms, cubic-bezier(0.16, 1, 0.3, 1)); reduced-motion users get the finished state.
@@ -274,7 +303,8 @@ A full-width navy feature card at the top of the order page while the rider wait
 ### Don't:
 - **Don't** put a bordered box inside a surface; use hairlines or a full-bleed band.
 - **Don't** give an element both a border and a shadow.
-- **Don't** add authored motion beyond the thread and the ad banner's rotation (which stops under reduced motion).
+- **Don't** add authored motion beyond the thread, the ad banner's rotation and festival motion. All three stop under reduced motion; festival motion also stops off screen and from its pause button.
+- **Don't** let a festival theme recolour an ad, a product card or the navy header, dress a seller, admin or rider screen, or move anything where a buyer pays, tracks an order or chats; and don't add a theme whose ground fails the contrast and ΔE rules.
 - **Don't** put a label or kicker above a heading.
 - **Don't** use gold for waiting or pending; waiting is navy.
 - **Don't** show search or the cart to riders and sellers.

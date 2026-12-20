@@ -1,3 +1,5 @@
+import { FestivalMotion } from "../sales/FestivalMotion";
+import { productName } from "../../lib/productName";
 import { BuyerProtection } from "../../components/BuyerProtection";
 import { useQueries } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -12,9 +14,9 @@ import { productQuery, categoryName, useCategories, useDeals, useProducts } from
 import { DealCard } from "../catalog/DealCard";
 import { HeroShowcase } from "./HeroShowcase";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { useCurrentSales } from "../sales/api";
-import { FestivalMotion } from "../sales/FestivalMotion";
-import { themes } from "../sales/FestivalArt";
+import { saleName, useRunningSale } from "../sales/api";
+import { Countdown } from "../sales/Countdown";
+import { FestivalArt, themes } from "../sales/FestivalArt";
 import { SaleBanner } from "../sales/SaleBanner";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
@@ -33,20 +35,23 @@ const GRID =
  */
 export function HomePage() {
   const desktop = useMediaQuery("(width >= 48rem)", false);
+  // Phones get at most two ad placements (the sponsored cards and one banner): the split
+  // banners and the sponsored shop row are not rendered there, so they record no impression.
+  const roomy = useMediaQuery("(width >= 40rem)", true);
   const recent = useRecentProducts();
   const ads = useHomeAds();
   const sponsored = ads.data?.sponsored ?? [];
   // The grid waits for the ads (or their failure), so cards never shuffle once shown.
   const picked = usePicked(sponsored, ads.isPending);
   const shown = new Set(picked.cards.map((c) => c.product.id));
-  for (const p of ads.data?.brand_row?.products ?? []) shown.add(p.id);
+  if (roomy) for (const p of ads.data?.brand_row?.products ?? []) shown.add(p.id);
 
   return (
     <div className="pb-16">
-      <Hero>{desktop && <HeroShowcase recent={recent} />}</Hero>
+      <Hero desktop={desktop} showcase={<HeroShowcase recent={recent} />} />
       <div className="mx-auto max-w-[1180px] space-y-6 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
-        <SaleBanner />
+        <SaleBanner upcomingOnly />
         <ProductSection
           id="picked-heading"
           title={picked.title}
@@ -65,16 +70,18 @@ export function HomePage() {
         </ProductSection>
         <RealDeals />
         <RecentProducts products={recent} />
-        <PromoStrip />
+        {roomy && !ads.data?.leaderboard.length && <PromoStrip />}
         {ads.isPending ? (
           <AdSkeleton className="h-[190px]" />
         ) : (
           ads.data &&
           ads.data.leaderboard.length > 0 && <AdLeaderboard ads={ads.data.leaderboard} />
         )}
-        {ads.data && <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />}
-        {ads.data?.brand_row && <SponsoredBrandRow row={ads.data.brand_row} />}
         <NewArrivals exclude={shown} />
+        {roomy && ads.data && (
+          <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />
+        )}
+        {roomy && ads.data?.brand_row && <SponsoredBrandRow row={ads.data.brand_row} />}
       </div>
     </div>
   );
@@ -91,7 +98,7 @@ function useRecentProducts() {
   return results.flatMap((r) => (r.data ? [r.data] : []));
 }
 function RecentProducts({ products }: { products: ReturnType<typeof useRecentProducts> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!products.length) return null;
   return (
     <section aria-labelledby="recent-products">
@@ -110,51 +117,73 @@ function RecentProducts({ products }: { products: ReturnType<typeof useRecentPro
               size="thumb"
               className="size-14 shrink-0 rounded-lg"
             />
-            <span className="line-clamp-2">{product.name_en}</span>
+            <span className="line-clamp-2">{productName(product, i18n.language)}</span>
           </Link>
         ))}
       </div>
     </section>
   );
 }
-function Hero({ children }: { children: ReactNode }) {
-  const theme = useCurrentSales().data?.find((e) => e.status === "running")?.theme;
-  const { t } = useTranslation();
+function Hero({ desktop, showcase }: { desktop: boolean; showcase: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  // A running sale lives in the hero (one festival surface on the page, not two). Its theme
+  // dresses the hero for as long as it runs; its name and link only while it has something to buy.
+  const running = useRunningSale();
+  const theme = running?.theme && running.theme !== "classic" ? running.theme : undefined;
+  const sale = running && running.available_offers > 0 ? running : undefined;
+  const cta =
+    "inline-flex min-h-11 items-center rounded-[10px] bg-brass-400 px-4 text-sm font-semibold text-brand-900 hover:bg-brass-300 sm:px-6 sm:py-3 sm:text-base";
   return (
     <section
       aria-labelledby="home-heading"
-      style={theme && theme !== "classic" ? { backgroundColor: themes[theme] } : undefined}
-      className="relative isolate overflow-clip bg-brand-900 text-white [&_:focus-visible]:outline-brass-300"
+      style={theme ? { backgroundColor: themes[theme] } : undefined}
+      className="home-hero relative isolate overflow-clip bg-brand-900 text-white [&_:focus-visible]:outline-brass-300"
     >
       {theme && <FestivalMotion theme={theme} ambient />}
       <div
-        className={`mx-auto flex max-w-[1180px] flex-wrap items-center gap-5 px-4 pt-5 pb-12 sm:px-6 md:grid md:grid-cols-[55fr_45fr] md:py-0`}
+        className={
+          "mx-auto flex max-w-[1180px] flex-wrap items-center gap-5 px-4 sm:px-6 md:grid md:grid-cols-[55fr_45fr] md:py-0 " +
+          // Phones: the festival strip stands on the category card, which overlaps by 1.75rem,
+          // and the decorations hanging under the header need room above the headline.
+          (theme && !desktop ? "pt-8 pb-7" : "pt-5 pb-12")
+        }
       >
-        <div
-          className={`flex min-w-0 flex-[1_1_500px] flex-col items-start gap-4 md:pt-7 md:pb-14 md:gap-3`}
-        >
+        <div className="flex min-w-0 flex-[1_1_500px] flex-col items-start gap-3 md:gap-3 md:pt-7 md:pb-14">
           <h1
             id="home-heading"
-            className={`text-[1.6rem] leading-tight font-bold text-balance sm:text-[2.2rem] lg:max-w-[535px] lg:text-[clamp(2.625rem,3.5vw,3rem)] lg:leading-[1.12]`}
+            className="text-[1.6rem] leading-tight font-bold text-balance sm:text-[2.2rem] lg:max-w-[535px] lg:text-[clamp(2.625rem,3.5vw,3rem)] lg:leading-[1.12]"
           >
             <Trans
               i18nKey="home.hero.title"
               components={{ accent: <span className="text-brass-400" /> }}
             />
           </h1>
-          <p className="hidden text-base text-brand-100 lg:block">{t("home.lede")}</p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/products"
-              className="inline-flex min-h-11 items-center rounded-[10px] bg-brass-400 px-3 text-sm sm:text-base sm:px-6 sm:py-3 font-semibold text-brand-900 hover:bg-brass-300"
-            >
-              {t("home.hero.start")}
-            </Link>
-            <BuyerProtection className="inline-flex min-h-11 items-center rounded-[10px] border border-[#6a6ba0] px-3 text-sm sm:text-base sm:px-6 sm:py-3 font-semibold text-white hover:bg-white/5">
+          <p className="max-w-[46ch] text-[0.95rem] text-pretty text-brand-100 sm:text-base">
+            {t("home.lede")}
+          </p>
+          {sale && (
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-brand-100 sm:text-base">
+              <span className="font-semibold text-white">{saleName(sale, i18n.language)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t("sale.endsIn")}</span>
+              <Countdown to={sale.ends_at} className="font-semibold text-white" />
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3 pt-1">
+            {sale ? (
+              <Link to={`/sale/${sale.slug}`} className={cta}>
+                {t("sale.shop")}
+              </Link>
+            ) : (
+              <Link to="/products" className={cta}>
+                {t("home.hero.start")}
+              </Link>
+            )}
+            <BuyerProtection className="inline-flex min-h-11 items-center rounded-[10px] border border-[#6a6ba0] px-4 text-sm font-semibold text-white hover:bg-white/5 sm:px-6 sm:py-3 sm:text-base">
               {t("home.hero.how")}
             </BuyerProtection>
           </div>
-          <ul className="hidden sm:flex flex-wrap gap-x-3 xl:gap-x-5 gap-y-2 text-[0.875rem] text-brand-100">
+          <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-[0.8125rem] text-brand-100 sm:text-[0.875rem] xl:gap-x-5">
             {(["price", "compare", "cod"] as const).map((k) => (
               <li key={k} className="inline-flex items-center gap-1.5">
                 <Tick className="h-4 w-4 text-brass-400" />
@@ -162,8 +191,22 @@ function Hero({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
+          {/* Phones: the festival's artwork as a strip under the promises, so most buyers see it. */}
+          {theme && !desktop && (
+            <div aria-hidden="true" className="hero-strip -mr-4 self-stretch sm:-mr-6">
+              <FestivalArt theme={theme} />
+            </div>
+          )}
         </div>
-        {children}
+        {/* The festival's own artwork replaces the cream photo sweep, which fights a dark theme. */}
+        {desktop &&
+          (theme ? (
+            <div aria-hidden="true" className="hero-art relative min-h-[18.5rem] self-stretch">
+              <FestivalArt theme={theme} />
+            </div>
+          ) : (
+            showcase
+          ))}
       </div>
     </section>
   );

@@ -37,6 +37,7 @@ from app.modules.catalog.schemas import (
     CategoryRef,
     CategoryResponse,
     CategoryUpdate,
+    CurrentSaleOut,
     DealItem,
     DealPage,
     ImageResponse,
@@ -143,6 +144,7 @@ def list_products(
     sort: ProductSort = ProductSort.RELEVANCE,
     cursor: str | None = None,
     limit: int = 24,
+    include_facets: bool = True,
 ) -> ProductPage:
     if seller is not None:
         shop = users_service.seller_by_slug(session, seller)
@@ -195,7 +197,7 @@ def list_products(
             BrandCount(brand=b, count=n)
             for b, n in repository.brand_counts(session, filters(match != "any"), limit=20)
         ]
-        if offset == 0
+        if include_facets and offset == 0
         else []
     )
     return ProductPage(items=items, next_cursor=next_cursor, match=match, brands=facets)
@@ -295,7 +297,8 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
             term in cat.name_en.lower() or (cat.name_ne and term in cat.name_ne) for term in terms
         )
     ][:3]
-    page = list_products(session, q=q, sort=ProductSort.RELEVANCE, limit=limit)
+    # Typeahead never renders brand counts. Avoid a second full search on each keystroke.
+    page = list_products(session, q=q, limit=limit, include_facets=False)
     products = [
         SuggestProduct(
             slug=item.slug,
@@ -1527,10 +1530,16 @@ def list_sales_admin(session: Session) -> list[AdminSaleOut]:
     return result
 
 
-def current_sales(session: Session) -> list[SaleEventOut]:
-    """Running and upcoming sales, soonest first: the home countdown banner."""
+def current_sales(session: Session) -> list[CurrentSaleOut]:
+    """Running and upcoming sales, soonest first, each with what a buyer could buy in it now:
+    the home hero and banner only link to a sale that has something to buy."""
     at = datetime.now(UTC)
-    return [_sale_out(e, at) for e in repository.open_sale_events(session, at, limit=5)]
+    events = repository.open_sale_events(session, at, limit=5)
+    available = repository.available_sale_offer_counts(session, [e.id for e in events])
+    return [
+        CurrentSaleOut(**_sale_out(e, at).model_dump(), available_offers=available.get(e.id, 0))
+        for e in events
+    ]
 
 
 def sale_page(session: Session, slug: str) -> SalePageOut:

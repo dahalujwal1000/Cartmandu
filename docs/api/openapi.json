@@ -1384,7 +1384,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/SaleEventOut"
+                    "$ref": "#/components/schemas/CurrentSaleOut"
                   },
                   "type": "array",
                   "title": "Response Current Sales Api V1 Sales Current Get"
@@ -9838,6 +9838,88 @@
         ],
         "title": "CouponResult",
         "description": "What happened to the code the buyer typed. Totals include the discount only if applied."
+      },
+      "CurrentSaleOut": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Theme"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "When it ends: earlier if an admin ended it"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "available_offers": {
+            "type": "integer",
+            "title": "Available Offers",
+            "description": "Offers a buyer can buy in it now: exactly what its sale page lists"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme",
+          "id",
+          "slug",
+          "name_en",
+          "name_ne",
+          "starts_at",
+          "ends_at",
+          "status",
+          "available_offers"
+        ],
+        "title": "CurrentSaleOut"
       },
       "DashboardOrders": {
         "properties": {

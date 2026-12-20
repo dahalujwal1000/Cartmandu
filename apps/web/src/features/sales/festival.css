@@ -98,46 +98,63 @@
   outline-offset: -4px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .festival-motion .fest-stars {
+  :is(.festival-motion, .festival-motion ~ *) .fest-stars {
     animation: fest-light 4s ease-in-out infinite alternate;
   }
-  .festival-motion .fest-kite {
+  :is(.festival-motion, .festival-motion ~ *) .fest-kite {
     animation: fest-flight 6.6s ease-in-out infinite;
   }
-  .festival-motion .fest-flame {
+  :is(.festival-motion, .festival-motion ~ *) .fest-flame {
     animation: fest-flicker 1.7s ease-in-out infinite;
   }
-  .festival-motion .fest-lights {
+  :is(.festival-motion, .festival-motion ~ *) .fest-lights {
     animation: fest-light 1.9s ease-in-out infinite alternate;
   }
-  .festival-motion .fest-smoke {
+  :is(.festival-motion, .festival-motion ~ *) .fest-smoke {
     animation: fest-smoke 5.1s ease-out infinite;
     transform-box: fill-box;
     transform-origin: center;
   }
-  .festival-motion .fest-sun {
+  :is(.festival-motion, .festival-motion ~ *) .fest-sun {
     animation: fest-rise 11s ease-in-out infinite alternate;
   }
-  .festival-motion .fest-flag {
+  :is(.festival-motion, .festival-motion ~ *) .fest-flag {
     animation: fest-flag 2.8s ease-in-out infinite alternate;
   }
-  .festival-motion .fest-water {
+  :is(.festival-motion, .festival-motion ~ *) .fest-water {
     animation: fest-water 3.3s ease-in-out infinite alternate;
     transform-box: fill-box;
     transform-origin: center;
   }
-  .festival-motion .fest-powder {
+  :is(.festival-motion, .festival-motion ~ *) .fest-powder {
     animation: fest-powder 4.6s ease-in-out infinite;
   }
-  .festival-motion .fest-lantern {
+  :is(.festival-motion, .festival-motion ~ *) .fest-lantern {
     animation: fest-sway 4.2s ease-in-out infinite alternate;
     transform-origin: 0 -44px;
   }
-  .festival-motion .fest-burst {
+  :is(.festival-motion, .festival-motion ~ *) .fest-burst {
     animation: fest-bloom 4s ease-out infinite;
   }
 }
-.festival-motion:not(.festival-playing) * {
+/* Art drawn beside an ambient layer (the home hero) moves with it, and stops with it: under
+   reduced motion, off screen, in a hidden tab, or from the pause control. */
+.festival-motion:not(.festival-playing) *,
+.festival-motion:not(.festival-playing)
+  ~ *
+  :is(
+    .fest-stars,
+    .fest-kite,
+    .fest-flame,
+    .fest-lights,
+    .fest-smoke,
+    .fest-sun,
+    .fest-flag,
+    .fest-water,
+    .fest-powder,
+    .fest-lantern,
+    .fest-burst
+  ) {
   animation-play-state: paused;
 }
 @keyframes fest-light {
@@ -258,5 +275,228 @@
   100% {
     transform: translateY(14px) scale(1.08);
     opacity: 0;
+  }
+}
+
+/* Home hero (2026-12-18 critique): the pause button stays inside the 1180px content width, and
+   the chosen festival artwork fills the right column in place of the photo sweep. */
+.home-hero > .festival-toggle {
+  top: 0.5rem;
+  right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
+}
+.hero-art .festival-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(to right, transparent, black 30%);
+}
+/* Phones: the artwork as a strip under the hero's promises, standing on the category card. */
+.hero-strip {
+  display: flex;
+  justify-content: flex-end;
+  height: 5.5rem;
+}
+.hero-strip .festival-art {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 460 / 200;
+  mask-image: linear-gradient(to right, transparent, black 24%);
+}
+/* The hero's text column keeps particles faint (its promises sit low, below the banner's soft
+   middle fade); they show in full over the artwork. */
+.home-hero .festival-motion canvas {
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.2) 42%, black 62%);
+}
+/* Phones: the hero's text fills the width, so particles stay faint behind it and only show in
+   full over the strip. */
+@media (max-width: 47.99rem) {
+  .home-hero .festival-motion canvas {
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 62%, black 86%);
+  }
+}
+
+/* ---- The festival skin across the shopping pages (DESIGN.md, Festival themes) ---- */
+
+/* A thin stripe in the festival's colours along the header's bottom edge, inside its padding. */
+.festival-stripe {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 5px;
+  pointer-events: none;
+}
+.festival-stripe[data-festival="christmas"] {
+  background: repeating-linear-gradient(-45deg, #d62f3a 0 6px, #fbf7ef 6px 12px);
+}
+.festival-stripe[data-festival="dashain"] {
+  background: repeating-linear-gradient(
+    -60deg,
+    #e63946 0 10px,
+    #ffd166 10px 20px,
+    #1d70b8 20px 30px,
+    #f8f4ea 30px 40px
+  );
+}
+.festival-stripe[data-festival="tihar"] {
+  background:
+    radial-gradient(circle, #ff9f1c 0 2.1px, transparent 2.6px) 0 50% / 6px 5px repeat-x,
+    radial-gradient(circle, #ffc93c 0 2.1px, transparent 2.6px) 3px 50% / 6px 5px repeat-x;
+}
+.festival-stripe[data-festival="nepali_new_year"] {
+  background:
+    radial-gradient(circle, #e23a4f 0 2.2px, transparent 2.7px) 0 50% / 9px 5px repeat-x,
+    radial-gradient(circle, #4e9a43 0 1.4px, transparent 1.9px) 4.5px 50% / 9px 5px repeat-x;
+}
+.festival-stripe[data-festival="holi"] {
+  background: linear-gradient(90deg, #ff4fa3, #ffd23f, #3ee0cf, #ff8a3d, #a66bff, #ff4fa3) 0 0 /
+    240px 100% repeat-x;
+}
+.festival-stripe[data-festival="chhath"] {
+  background: repeating-linear-gradient(90deg, #4f8f3a 0 8px, #ffbf3c 8px 12px, #ff9f1c 12px 16px);
+}
+.festival-stripe[data-festival="losar"] {
+  background: repeating-linear-gradient(
+    90deg,
+    #2b6cb0 0 16px,
+    #f7f3e8 16px 32px,
+    #d64541 32px 48px,
+    #2f9e5b 48px 64px,
+    #f2c12e 64px 80px
+  );
+}
+.festival-stripe[data-festival="eid"] {
+  background:
+    radial-gradient(circle, #e8b64c 0 1.5px, transparent 2px) 0 50% / 12px 5px repeat-x,
+    #0b6b63;
+}
+.festival-stripe[data-festival="new_year"] {
+  background: repeating-linear-gradient(
+    90deg,
+    #f4c542 0 3px,
+    #fff3c4 3px 4px,
+    #c9ced8 4px 7px,
+    #f4c542 7px 9px,
+    #8f97a6 9px 10px
+  );
+}
+
+/* The decorations hang from the navy header area over the top of the page: above the page and
+   its moving layer, under the sticky header once the page scrolls. Never a tap target. */
+.festival-garland-anchor {
+  position: relative;
+  z-index: 35;
+  height: 0;
+  pointer-events: none;
+}
+.festival-garland {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  height: 38px;
+  overflow: hidden;
+}
+.festival-garland-tile {
+  flex: none;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 5;
+  overflow: visible;
+}
+/* Phones: a little shorter. Shopping pages get more top padding while a festival runs, so the
+   decorations hang clear of the first line. */
+@media (max-width: 39.99rem) {
+  .festival-garland {
+    height: 30px;
+  }
+}
+
+/* The page's moving layer: over the page, under the header (z 40), the bottom bars (z 30) and
+   every dialog. It fades in once the page has settled, and fades out when paused. */
+.festival-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.festival-sky[data-ready]:not([data-paused]) {
+  opacity: 1;
+}
+.festival-sky canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The page's one pause control, at the right end of the decorations, in line with the content. */
+.festival-toggle-page {
+  top: 0;
+  right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
+  pointer-events: auto;
+}
+/* It sits on a festival's dark ground at home and on the cream page elsewhere: a white and navy
+   ring shows on both. */
+.festival-toggle-page:focus-visible {
+  outline: none;
+}
+.festival-toggle-page:focus-visible svg {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-brand-700);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .festival-garland .fest-hang {
+    animation: fest-hang 3.4s ease-in-out infinite alternate;
+    transform-box: view-box;
+    transform-origin: 80px 2px;
+  }
+  .festival-garland-tile:nth-child(3n + 2) .fest-hang {
+    animation-duration: 4.1s;
+    animation-delay: -1.3s;
+  }
+  .festival-garland-tile:nth-child(3n) .fest-hang {
+    animation-duration: 2.9s;
+    animation-delay: -0.7s;
+  }
+  .festival-garland .fest-flutter {
+    animation: fest-flutter 1.7s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: top center;
+  }
+  .festival-garland-tile:nth-child(odd) .fest-flutter {
+    animation-delay: -0.8s;
+  }
+}
+@keyframes fest-hang {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes fest-flutter {
+  from {
+    transform: skewY(-6deg) scaleX(0.94);
+  }
+  to {
+    transform: skewY(4deg);
+  }
+}
+.festival-garland[data-paused] * {
+  animation-play-state: paused;
+}
+
+@media print {
+  .festival-stripe,
+  .festival-garland-anchor,
+  .festival-sky {
+    display: none;
   }
 }

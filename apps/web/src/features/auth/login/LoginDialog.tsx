@@ -14,7 +14,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, type LinkProps } from "react-router-dom";
 
 import type { User } from "../../../api/client";
-import { LoginPanel, type PanelView } from "./LoginPanel";
+import { AuthFlow } from "../AuthFlow";
+import { type PanelView } from "./LoginPanel";
 import { ROLE_HOME, safeNext } from "./safeNext";
 
 interface OpenOptions {
@@ -30,7 +31,7 @@ export function LoginDialogProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<OpenOptions | null>(null);
   const { pathname } = useLocation();
 
-  // Following a link from inside (Create an account) closes it.
+  // Close on navigation away from the current page.
   useEffect(() => setOpen(null), [pathname]);
 
   const show = useCallback((options: OpenOptions = {}) => setOpen(options), []);
@@ -60,7 +61,7 @@ export function SignInLink({
   const { pathname } = useLocation();
   return (
     <Link
-      to="/login"
+      to={view === "register" ? "/register" : "/login"}
       state={from ? { from } : undefined}
       {...props}
       onClick={(event) => {
@@ -71,7 +72,14 @@ export function SignInLink({
           !event.ctrlKey &&
           !event.shiftKey &&
           !event.altKey;
-        if (event.defaultPrevented || !open || !plain || pathname === "/login") return;
+        if (
+          event.defaultPrevented ||
+          !open ||
+          !plain ||
+          pathname === "/login" ||
+          pathname === "/register"
+        )
+          return;
         event.preventDefault();
         open({ from, view });
       }}
@@ -151,7 +159,7 @@ function LoginDialog({ options, onClose }: { options: OpenOptions; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[20px] bg-[#FAF7F2] px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_32px_rgba(28,25,23,0.18)] motion-safe:animate-sheet-up sm:max-w-[460px] sm:rounded-[20px] sm:px-8 sm:pt-6 sm:pb-8 sm:shadow-[0_24px_64px_rgba(28,25,23,0.28)] sm:motion-safe:animate-pop-in"
+        className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[20px] bg-[#FAF7F2] px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_32px_rgba(28,25,23,0.18)] motion-safe:animate-sheet-up sm:max-w-[460px] sm:rounded-[20px] sm:px-8 sm:pt-10 sm:pb-8 sm:shadow-[0_24px_64px_rgba(28,25,23,0.28)] sm:motion-safe:animate-pop-in"
       >
         <div
           aria-hidden="true"
@@ -175,10 +183,10 @@ function LoginDialog({ options, onClose }: { options: OpenOptions; onClose: () =
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <div className="pt-6 sm:pt-2">
-          <LoginPanel
+        <div className="pt-6 sm:pt-0">
+          <AuthFlow
+            dialog
             headingId={headingId}
-            heading="h2"
             initialView={options.view}
             onSignedIn={onSignedIn}
           />

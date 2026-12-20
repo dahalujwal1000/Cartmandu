@@ -1,6 +1,6 @@
 # ADR 0034: Festival sale pricing
 
-Status: accepted (2026-12-11; Nepal roadmap N9, decision D3)
+Status: accepted (2026-12-11; Nepal roadmap N9, decision D3); amended 2026-12-18
 
 ## Context
 
@@ -20,3 +20,14 @@ Dashain, Tihar, Baisakh 1 and 11.11 are the busiest shopping days in Nepal, and 
 - Units sold on a sale are not returned to the cap when an order is cancelled. The cap counts units ordered at the sale price. This is simpler and errs on the side of the seller's stated limit.
 - Product cards and the headline price still show the regular best price. The sale price appears on the sale page, on the product page's offers and in the cart. Showing sale prices in search results would need the price filter and sort to know about sales, which is left for later.
 - `claim_sale_units` is tested by claiming twice in a row in one transaction. A real two-connection race is not exercised in the test suite, because the tests run inside one rolled-back transaction. The row lock and the database check are the guarantees.
+
+## Amendment (2026-12-18): what the home page shows
+
+- The running sale moved into the home hero (its theme, name, countdown and "Shop the sale"), and the countdown banner now shows the next upcoming sale, stepping aside while the hero shows a running one. One festival surface on the page, not two.
+- A sale starts empty: sellers opt in offers after the admin creates it, and its status follows the clock, so it cannot be held back until it has offers. Instead `GET /sales/current` returns `available_offers` for each sale: the offers its sale page would list (active, in stock, units left, sale price still below the regular price, product not deleted). The hero, the upcoming banner and the Deals page link only to a sale with at least one. A running sale with none still shows its theme, so the hero never points at an empty page. The field is an addition, so existing clients are unaffected.
+
+## Amendment (2026-12-18): the festival across the shop
+
+- A running festival sale now dresses every page a shopper browses, not only the hero: a 5px stripe in its colours along the navy header, decorations hanging under the header (candy canes and baubles for Christmas, kites for Dashain) and a light moving layer over the page (snow, kites, petals). One pause button at the right end of the decorations stops all of it in the browser; reduced motion keeps the decorations still and drops the moving layer.
+- Checkout, payment, order tracking and messages keep only the stripe, so nothing moves while a buyer pays or confirms a delivery. Seller, admin and rider screens stay plain and no longer fetch `/sales/current`. A sale page wears its own festival, even before the sale starts.
+- Ads, product cards, prices and the navy header itself are never recoloured, so a theme still cannot be mistaken for a paid placement (ADR 0032).

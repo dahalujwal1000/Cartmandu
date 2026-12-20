@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
   toApiError,
+  type CurrentSaleOut,
   type SaleEventIn,
   type SaleEventOut,
   type SaleOfferIn,
@@ -45,8 +46,11 @@ function boundary(e: SaleEventOut) {
   return e.status === "running" ? e.ends_at : e.status === "upcoming" ? e.starts_at : null;
 }
 
-export function useCurrentSales() {
-  const result = useQuery<SaleEventOut[]>({
+/** Running and upcoming sales, each with `available_offers`: what a buyer can buy in it now.
+ * `enabled` is false on staff screens, which never show a sale. */
+export function useCurrentSales(enabled = true) {
+  const result = useQuery<CurrentSaleOut[]>({
+    enabled,
     queryKey: ["sales", "current"],
     queryFn: async () => {
       // This endpoint declares no error body, so there is no problem detail to convert.
@@ -59,6 +63,11 @@ export function useCurrentSales() {
   });
   useSaleBoundary(result.data?.map(boundary) ?? []);
   return result;
+}
+
+/** The sale whose festival dresses the shop: the first running one (DESIGN.md, Festival themes). */
+export function useRunningSale(enabled = true) {
+  return useCurrentSales(enabled).data?.find((sale) => sale.status === "running");
 }
 
 export function useSale(slug: string) {

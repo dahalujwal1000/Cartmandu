@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, NO_ADS, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -119,11 +119,35 @@ describe("home page ads", () => {
     expect(within(row).getByText("Sponsored brand")).toBeVisible();
     // House ads say so instead of "Ad".
     expect(screen.getAllByText("From Cartmandu").length).toBeGreaterThan(0);
-    expect(screen.getByText("Winter warmers")).toBeVisible();
-    const hero = screen.getByRole("region", { name: /Shop with confidence/ });
+    expect(screen.queryByText("Winter warmers")).toBeNull();
+    const hero = screen.getByRole("region", { name: /reaches you/ });
     expect(within(hero).queryByText("Ad")).toBeNull();
     expect(within(hero).queryByText("Sponsored")).toBeNull();
     expect(within(hero).queryByRole("button", { name: "Why this ad?" })).toBeNull();
+  });
+
+  it("uses the house promotion when there is no leaderboard", async () => {
+    withAds({ ...FULL, leaderboard: [] });
+    renderApp("/");
+    expect(await screen.findByText("Winter warmers")).toBeVisible();
+  });
+
+  it("keeps phones to two ad placements: sponsored cards and one banner", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      withAds();
+      renderApp("/");
+      await pickedCards();
+      expect(await screen.findByRole("region", { name: "Advertisement" })).toBeVisible();
+      expect(screen.queryByText("Kalimati Kirana Pasal headline")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Sponsored: Baneshwor Book Corner" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("explains an ad in a dialog that Escape closes", async () => {

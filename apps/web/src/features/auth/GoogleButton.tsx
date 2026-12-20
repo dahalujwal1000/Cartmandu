@@ -1,3 +1,4 @@
+import { ProviderDivider } from "./login/AuthControls";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -63,12 +64,9 @@ function loadGoogle(): Promise<void> {
 export function GoogleButton({
   context,
   onCredential,
-  divider = true,
 }: {
   context: "signin" | "signup";
   onCredential: (credential: string) => void;
-  /** Draw "or with email" under the button (off when an email button follows directly). */
-  divider?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const config = useGoogleConfig();
@@ -129,7 +127,8 @@ export function GoogleButton({
 
   if (!clientId) return null;
   return (
-    <div className={divider ? "space-y-4" : undefined}>
+    <div className="space-y-4">
+      <ProviderDivider />
       {failed ? (
         <p role="alert" className="text-sm text-red-700">
           {t("auth.google.loadFailed")}
@@ -139,13 +138,6 @@ export function GoogleButton({
           ref={box}
           className="flex w-full min-w-0 min-h-11 justify-center [contain:inline-size]"
         />
-      )}
-      {divider && (
-        <div className="flex items-center gap-3 text-sm text-stone-500" aria-hidden="true">
-          <span className="h-px flex-1 bg-stone-200" />
-          {t("auth.google.or")}
-          <span className="h-px flex-1 bg-stone-200" />
-        </div>
       )}
     </div>
   );

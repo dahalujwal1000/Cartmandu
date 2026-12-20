@@ -30,7 +30,7 @@ from app.modules.users import models as users_models  # noqa: F401
 from app.modules.wishlist import models as wishlist_models  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     # Keep loggers that already exist (the app's), or running migrations in-process silences them.
