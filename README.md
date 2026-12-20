@@ -27,6 +27,8 @@ Final Year Project, BIT (Honours), Lincoln University College.
 - [Tech stack and architecture](#tech-stack-and-architecture)
 - [Quick start](#quick-start)
 - [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Licence](#licence)
 
 ## Features
 
@@ -269,3 +271,13 @@ page instead. No real money moves in any mode (ADR 0009).
 
 Product photos are generic Unsplash stand-ins credited in
 [data/catalogue/ATTRIBUTION.md](data/catalogue/ATTRIBUTION.md). Price history is synthetic.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). Catalogue data and photos keep their own
+licences: the Amazon Berkeley Objects products are CC BY 4.0, and the Unsplash photos are credited in
+[data/catalogue/ATTRIBUTION.md](data/catalogue/ATTRIBUTION.md).
