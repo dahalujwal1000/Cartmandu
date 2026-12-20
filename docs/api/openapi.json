@@ -4419,7 +4419,7 @@
         "tags": [
           "share"
         ],
-        "summary": "Products on sale and categories, for search engines",
+        "summary": "Project pages, plus products and categories when the catalogue is indexed",
         "operationId": "sitemap_api_v1_sitemap_xml_get",
         "responses": {
           "200": {

@@ -1593,7 +1593,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Products on sale and categories, for search engines */
+    /** Project pages, plus products and categories when the catalogue is indexed */
     get: operations["sitemap_api_v1_sitemap_xml_get"];
     put?: never;
     post?: never;
