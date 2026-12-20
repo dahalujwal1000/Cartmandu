@@ -59,7 +59,7 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
         <div className="grid gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-12 lg:grid-cols-4 lg:gap-x-6">
           <div className="max-w-[26rem] lg:col-span-2">
             <Link to="/" className="inline-flex rounded-md text-brand-900">
-              <Logo onPaper />
+              <Logo />
             </Link>
             <p className="mt-3 text-[0.95rem] leading-relaxed text-pretty">{t("app.tagline")}</p>
             {/* The demo's limits, stated where every page ends (DESIGN.md), beside the promise

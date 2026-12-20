@@ -5,7 +5,7 @@
  * orders and sign-in state always come from the server. Photos are left to the browser's HTTP
  * cache (nginx sends long cache headers for them).
  */
-const VERSION = "cartmandu-shell-v1";
+const VERSION = "cartmandu-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
