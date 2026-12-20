@@ -539,6 +539,27 @@ Record any decision that is hard to reverse in `docs/adr/NNNN-title.md`: context
 - No bare `except`; no business logic in migrations
 - Use `Decimal` or integer paisa for money; `datetime` always timezone-aware UTC
 - Logging with structured JSON in non-dev environments; never log OTPs, passwords or tokens
+- `logging.getLogger(__name__)` everywhere in `app/`, jobs included; no `print` outside CLI scripts
+- Swappable infrastructure (payment gateways, OTP/SMS/email senders, file storage) sits behind a
+  `typing.Protocol` chosen by settings; services never touch the concrete class or the disk directly
+
+### Size, complexity and boundaries (quality gates)
+
+These apply to new and changed code now. The refactor plan brings the existing code in line, and
+then CI enforces them.
+
+- Source files: aim for 200 to 400 lines; about 500 is the ceiling (backend) and 400 (web). Tests and
+  generated files (`schema.d.ts`, `openapi.json`) are exempt. When a `service.py` outgrows this,
+  turn it into a `service/` package whose `__init__.py` re-exports the public names, so callers
+  don't change.
+- Functions: radon grade C or better (`uvx radon cc -s -n D app` prints nothing), and new functions
+  aim for B. Pull validation, lookups and object building into named helpers instead of growing one
+  long function.
+- Module boundaries: `core` never imports `modules`. Inside a module, the import direction is
+  router → service → repository → models. Other modules are reached only through their `service`,
+  never their `repository` or `models`.
+- `noqa`, `type: ignore` and `eslint-disable` need a reason on the same line.
+- Refactors keep behaviour the same: the existing tests pass with their assertions unchanged.
 
 ### TypeScript (web)
 
@@ -548,6 +569,12 @@ Record any decision that is hard to reverse in `docs/adr/NNNN-title.md`: context
 - Forms validated with a schema (for example Zod) matching the API schema
 - Accessibility: labels on inputs, keyboard focus order, contrast, alt text; mobile-first layout
 - No hard-coded strings; use i18n keys
+- State that changes together (or more than about 5 `useState` calls) goes into `useReducer` or a
+  `useX` hook in the feature folder. Pages over about 300 lines are split into section components
+  plus a hook that owns the queries and mutations.
+- Styling follows `DESIGN.md` and the Tailwind theme tokens in `src/styles`: reuse the existing
+  components and tokens before adding new colours, spacing or one-off classes. Outside design
+  systems (for example Meta's Astryx, via its MCP) are for reference only; don't add their packages.
 
 ### API conventions
 
