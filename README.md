@@ -1,27 +1,148 @@
 # Cartmandu
 
-A multi-seller ecommerce platform for Nepali buyers and sellers, built as a Final Year Project
-(BIT Honours, Lincoln University College). Buyer payments are held in an escrow-style ledger and
-released only after an OTP-verified delivery. Supports COD, eSewa and Khalti (**sandbox only, no
-real money**), landmark-based addresses, and Nepali plus Romanized search, with four ML trust
-features compared against honest baselines.
+**A Nepal-first, multi-seller marketplace where the buyer's money is held in escrow until an OTP-verified delivery.**
 
-## Project progress · 17 December 2026
+[![Live demo](https://img.shields.io/badge/live%20demo-web--production--dbe50a69.up.railway.app-1d1e47?style=for-the-badge)](https://web-production-dbe50a69.up.railway.app)
+[![CI](https://github.com/dahalujwal1000/Cartmandu/actions/workflows/ci.yml/badge.svg)](https://github.com/dahalujwal1000/Cartmandu/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-**59 of 59 tracked requirements are marked done** in the [requirements matrix](docs/requirements-traceability.md).
-That count covers implementation and linked tests. Final validation and submission work remain.
+Final Year Project, BIT (Honours), Lincoln University College.
 
-| Area | Current state |
+> **Live demo:** <https://web-production-dbe50a69.up.railway.app>
+>
+> This is a demonstration. All payments are sandbox or mock (**no real money moves**), SMS and email
+> are simulated, and the catalogue, sellers and prices are synthetic. Demo sign-ins for the hosted
+> site are shared privately; locally, `make seed` creates the [demo accounts](#demo-accounts-synthetic).
+
+![Cartmandu home page](docs/report/screens/home1366.jpg)
+
+## Contents
+
+- [Features](#features)
+- [Project phases](#project-phases)
+- [Quality and testing](#quality-and-testing)
+- [Tech stack and architecture](#tech-stack-and-architecture)
+- [Quick start](#quick-start)
+- [Documentation](#documentation)
+
+## Features
+
+All 59 tracked requirements are implemented and linked to tests in the
+[requirements traceability matrix](docs/requirements-traceability.md).
+
+### For shoppers
+- **Search that speaks Nepali:** Devanagari and Romanized words match (`juta` = `जुत्ता`), with fuzzy
+  matching, autosuggest, filters, sorting and admin-managed synonyms.
+- **Compare sellers** for the same product by total landed price (price plus delivery).
+- **Honest prices:** 30-day price history chart, a "Lowest in 30 days" badge, and *real deals* that are
+  measured against each offer's own median price, not an inflated MRP.
+- **Festival sales** (Dashain, Tihar, Chhath, Christmas, New Year and more) with themed artwork,
+  countdowns and per-seller unit caps.
+- Persistent cart with tick-to-buy and save for later; **guest checkout**; gift orders with a message.
+- **Landmark-based addresses** (Nepal has few street numbers), delivery estimates by district, and
+  pickup points with a lower delivery fee.
+- Wishlist with price-drop and back-in-stock alerts, product Q&A, verified-purchase reviews with
+  photos, chat with the seller (contact details masked), and *buy again*.
+- Order tracking, returns and problem reports, printable receipts with VAT, and Bikram Sambat dates.
+- Sign in with email and password, a phone OTP or Google. English and Nepali, mobile-first, installable as a PWA.
+
+### Payments and trust
+- **Cash on delivery, eSewa and Khalti (sandbox), Fonepay QR and ConnectIPS (mock)**, all behind one
+  `PaymentGateway` interface.
+- **Escrow ledger:** a double-entry ledger with a strict order state machine. Money is released to
+  the seller only after the buyer gives the rider a one-time delivery code. Illegal transitions are refused (409).
+- **COD risk scoring:** high-risk COD orders pay a small deposit first, with the reasons shown to the buyer.
+- Coupons, refunds, disputes, idempotent checkout and payments, and rider cash reconciliation.
+
+### For sellers
+- Seller panel: listings, stock, CSV import and export, orders to ship, packing slips, payouts from the ledger.
+- Shop pages, replies to reviews, opt-in to festival sales, self-serve ads and per-product analytics.
+- Demand forecasts with restock alerts. PAN/VAT document upload for verification.
+
+### For riders
+- Delivery tasks, OTP handover, failed-delivery reasons and cash-in-hand totals.
+
+### For admins
+- Seller verification, flagged orders, disputes, users and roles, two-step sign-in (TOTP) for admins.
+- Categories, festival sales, pickup points, ad approval, chat moderation, search misses and synonyms,
+  ML model metrics and a full audit log.
+
+### Machine learning (each compared against an honest baseline)
+
+| Model | Purpose | Baseline |
+| --- | --- | --- |
+| COD risk scorer | Flags risky cash-on-delivery orders, with reasons | Logistic regression |
+| Hybrid recommender | "You may also like" and "Picked for you" | Popularity |
+| Fake-review detector | Holds suspicious reviews for checking | Held-out F1 |
+| Demand forecaster | Restock alerts for sellers | Seasonal naive |
+
+Every model has a fallback, so the shop keeps working if the ML service is down. Reports are in
+[services/ml/reports](services/ml/reports/) and model cards are in [docs/ml](docs/ml/). The results
+come from synthetic or public data: they show the method works, not real-world accuracy.
+
+## Project phases
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1. Requirements and design | Requirements, ERD, state machines, ADRs, tooling, CI | ✅ Complete (exit gate passed) |
+| 2. Core shop and search | Auth and roles, catalogue, Nepali search, cart, addresses, delivery estimate | ✅ Complete |
+| 3. Orders, escrow and panels | Escrow ledger, payments, OTP delivery, returns, seller and admin panels, reviews, coupons, notifications, e2e tests | ✅ Complete |
+| 4. Machine learning | COD risk, recommender, fake-review detector, forecaster, fallbacks | ✅ Complete |
+| 5. Testing and hardening | Security review (12 issues found and fixed), load test (p95 < 500 ms), accessibility checks, cold-start check | ✅ Complete; usability sessions with participants are run by the author |
+| 6. Report and demo | Deployment, user guide, production stack, live demo on Railway, report, slides, demo script | ✅ Deployed; report and slides in final review |
+
+On top of the core plan, two roadmaps are also complete: **real-world features** (M1 to M13: returns,
+photo uploads, wishlist, Q&A, receipts, SEO, admin 2FA, production readiness) and the **Nepal
+marketplace roadmap** (N1 to N16: Bikram Sambat dates, Fonepay and ConnectIPS, rider cash, SMS
+updates, deals, festival sales, category pages, KYC, pickup points, chat, seller ads). Details and
+evidence are in [docs/phase-status.md](docs/phase-status.md).
+
+## Quality and testing
+
+| Check | Result |
 | --- | --- |
-| Shopping and fulfilment | Search, multi-seller checkout, sandbox payments, OTP delivery, returns and the buyer, seller, rider and admin panels are implemented. |
-| Machine learning | All four features have [evaluation reports](services/ml/reports/) and [model documentation](docs/ml/). Synthetic results demonstrate the method and cannot establish real-world accuracy. |
-| Testing and hardening | The [phase log](docs/phase-status.md) records security, performance and fresh-clone checks. The [usability walkthrough](docs/usability.md), final defect review and release checks remain open. |
-| Final submission | The [user guide](docs/user-guide.md) and [deployment guide](docs/deployment.md) are available. The report, slides and demo script are drafted. Participant feedback, supervisor review, rehearsal and release sign-off remain open. |
+| API tests (unit + integration on real PostgreSQL) | 1,223 passing, 94% coverage |
+| Web tests (Vitest + Testing Library) | 389 passing |
+| ML service tests | 107 passing |
+| End-to-end | Playwright buy flow and axe accessibility checks (WCAG 2.1 A/AA) |
+| Static checks | ruff, mypy (strict), ESLint, Prettier, `tsc` |
+| CI | Every push: lint, types, migrations up/down/up, `alembic check`, all tests, production build |
 
-See the [implementation report](docs/report/implementation.md), [presentation](docs/report/presentation.html)
-and [demo script](docs/report/demo.md). Open the presentation locally in a browser.
+Security: strict content security policy, HSTS, secure cookies, rate limits per address, account and
+user, server-side session revocation, and a request guard. See [ADR 0021](docs/adr/).
 
-![Cartmandu shopping homepage](docs/report/screens/home1366.jpg)
+## Tech stack and architecture
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, TypeScript (strict), Vite, Tailwind CSS, TanStack Query, React Router, react-i18next (en, ne) |
+| Backend API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, Alembic; REST under `/api/v1`, RFC 7807 errors |
+| Database | PostgreSQL 16 with `pg_trgm` for fuzzy search |
+| ML service | Python 3.12, FastAPI, scikit-learn, pandas; a separate service called over HTTP |
+| Operations | Docker/Podman Compose, nginx, background worker, nightly backups, Mailpit, JSON logs |
+| Hosting | Railway (live demo) |
+
+```
+Browser (React PWA) ──► FastAPI API (/api/v1) ──► PostgreSQL
+                             │
+                             └──► ML service (risk, recommend, reviews, forecast; with fallbacks)
+```
+
+Design decisions are recorded in 37 [architecture decision records](docs/adr/). See also the
+[architecture overview](docs/architecture.md), [ERD](docs/erd.md) and [state machines](docs/state-machines.md).
+
+### Screenshots
+
+| Seller panel | Admin panel | Rider task |
+| --- | --- | --- |
+| ![Seller panel](docs/report/screens/seller1366.jpg) | ![Admin panel](docs/report/screens/admin1366.jpg) | ![Rider task](docs/report/screens/riderdetail1366.jpg) |
+
+| Product (phone) | Bag (phone) | Checkout (phone) | Order (phone) |
+| --- | --- | --- | --- |
+| ![Product](docs/report/screens/detail360.jpg) | ![Bag](docs/report/screens/bag360.jpg) | ![Checkout](docs/report/screens/checkout360.jpg) | ![Order](docs/report/screens/ordersdetail360.jpg) |
 
 ## Quick start
 
@@ -99,6 +220,10 @@ scripts/       Seeding, synthetic data, OpenAPI export
 
 ## Documentation
 
+- [Implementation report](docs/report/implementation.md), [demo script](docs/report/demo.md) and
+  [slides](docs/report/presentation.html) (open locally in a browser)
+- [User guide](docs/user-guide.md) for buyers, sellers, riders and admins
+- [Deployment guide](docs/deployment.md) and [Railway notes](docs/railway.md)
 - [AGENTS.md](AGENTS.md): operating manual and phase plan
 - [docs/architecture.md](docs/architecture.md)
 - [docs/state-machines.md](docs/state-machines.md)
@@ -107,6 +232,8 @@ scripts/       Seeding, synthetic data, OpenAPI export
 - [docs/api/outline.md](docs/api/outline.md)
 
 ## Demo accounts (synthetic)
+
+These are for a local stack. The hosted demo uses a private password.
 
 `make seed` creates 15 seller accounts, `s001.seller@example.com` to `s015.seller@example.com`,
 with the password `cartmandu-demo` (override with `SEED_DEMO_PASSWORD`). They are fake: the
