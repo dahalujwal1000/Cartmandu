@@ -38,6 +38,24 @@ describe("home page", () => {
     );
   });
 
+  it("keeps one cart link beside the search field on the mobile homepage", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 64rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      mockApi();
+      renderApp("/");
+      const header = within(screen.getByRole("banner"));
+      const cartLink = await header.findByRole("link", { name: /^Cart,/ });
+      expect(header.getAllByRole("link", { name: /^Cart,/ })).toHaveLength(1);
+      expect(header.getByRole("search").parentElement).toContainElement(cartLink);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("switches the interface to Nepali", async () => {
     mockApi();
     const user = userEvent.setup();

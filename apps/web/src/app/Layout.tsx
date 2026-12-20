@@ -52,6 +52,8 @@ export function Layout() {
   const buyerAccount =
     (pathname === "/account" || pathname === "/account/") && user.data?.role === "buyer";
   const phone = useMediaQuery("(width < 64rem)", false);
+  const storefrontHome = home && !working;
+  const cartBesideSearch = storefrontHome && phone;
   const compact =
     buyerAccount ||
     (phone &&
@@ -93,13 +95,15 @@ export function Layout() {
           <div
             className={`flex min-h-screen flex-col ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
-            {/* Row 1 stays on screen while scrolling, so search is always one tap away. */}
-            <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
+            {/* On the mobile home page, the sticky offset lets the utility row scroll past. */}
+            <header
+              className={`sticky top-0 z-40 bg-brand-900 text-white print:hidden ${storefrontHome ? "home-search-header" : ""}`}
+            >
               <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 max-[360px]:gap-x-1 max-[360px]:px-2 sm:px-6 lg:gap-x-5">
                 <Link
                   to={panel?.to ?? "/"}
                   aria-label={panel ? t(panel.label) : undefined}
-                  className="inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
+                  className="header-utility inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
                 >
                   <Logo compact />
                   {panel && (
@@ -121,13 +125,18 @@ export function Layout() {
                     className={
                       compact
                         ? `order-last w-full lg:order-none lg:block lg:w-auto lg:min-w-0 lg:flex-1 ${searchOpen ? "" : "hidden"}`
-                        : "order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:flex-1"
+                        : "order-last flex w-full min-w-0 items-center gap-1.5 lg:order-none lg:w-auto lg:flex-1"
                     }
                   >
                     <SearchBox variant="header" />
+                    {cartBesideSearch && !user.isPending && (
+                      <div className="shrink-0">
+                        <CartLink />
+                      </div>
+                    )}
                   </div>
                 )}
-                <div className="ml-auto flex items-center gap-1 max-[360px]:gap-0 sm:gap-1.5">
+                <div className="header-utility ml-auto flex items-center gap-1 max-[360px]:gap-0 sm:gap-1.5">
                   <LanguageSwitcher />
                   {!working && user.data?.role === "buyer" && !phone && <OrderLink />}
                   {!user.isPending && !working && !phone && <WishlistLink />}
@@ -147,7 +156,7 @@ export function Layout() {
                   )}
                   <NotificationBell />
                   {/* Wait for the role: riders and sellers have no cart to ask for. */}
-                  {!user.isPending && !working && <CartLink />}
+                  {!user.isPending && !working && !cartBesideSearch && <CartLink />}
                   <AccountMenu />
                 </div>
               </div>

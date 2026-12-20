@@ -142,7 +142,7 @@ export function SearchBox({ variant = "header" }: { variant?: "header" | "hero" 
   );
 
   return (
-    <form role="search" onSubmit={submit} className="relative w-full">
+    <form role="search" onSubmit={submit} className="relative w-full min-w-0">
       <label htmlFor={`${listId}-input`} className="sr-only">
         {t("search.label")}
       </label>

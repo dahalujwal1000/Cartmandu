@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@media (width < 64rem) {
+  .home-search-header {
+    /* Scroll past the 44px utility row and the 12px padding above it. */
+    top: -3.5rem;
+  }
+
+  .home-search-header:has(.header-utility:focus-visible, .header-utility :focus-visible) {
+    top: 0;
+  }
+
+  .home-search-header input[type="search"] {
+    font-size: 1rem;
+  }
+}
+
 /*
  * Cartmandu's visual world (DESIGN.md, 2026-12 redesign): a navy shell on cream paper, a gold
  * accent, Merriweather headings and Hind text. The Tailwind names (brand, brass, stone, madder,
