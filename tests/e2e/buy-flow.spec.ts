@@ -25,6 +25,7 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   // --- Buyer: search in Romanized Nepali, open a product, add it to the cart -----------------
   const buyer = await newPerson(browser);
   await buyer.goto("/");
+  await buyer.getByRole("button", { name: "Search Cartmandu" }).click();
   const search = buyer.getByRole("combobox", { name: "Search products" });
   await search.fill("juta");
   await search.press("Enter");

@@ -61,10 +61,12 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
             <Link to="/" className="inline-flex rounded-md text-brand-900">
               <Logo />
             </Link>
-            <p className="mt-3 text-[0.95rem] leading-relaxed text-pretty">{t("app.tagline")}</p>
+            <p className="mt-3 hidden text-[0.95rem] leading-relaxed text-pretty sm:block">
+              {t("app.tagline")}
+            </p>
             {/* The demo's limits, stated where every page ends (DESIGN.md), beside the promise
                 they qualify rather than in the fine print. */}
-            <p className="mt-4 text-sm leading-relaxed text-pretty text-stone-600">
+            <p className="mt-2 text-sm leading-relaxed text-pretty text-stone-600 sm:mt-4">
               {t("app.demoNote")}
             </p>
             <div className="mt-3 text-xs text-stone-600">

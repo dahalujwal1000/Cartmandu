@@ -1,6 +1,6 @@
-import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Icon } from "../components/icons";
@@ -11,8 +11,11 @@ import { LoginDialogProvider } from "../features/auth/login/LoginDialog";
 import { CartLink } from "../features/cart/CartLink";
 import { MessagesLink } from "../features/chat/MessagesLink";
 import { NotificationBell } from "../features/notifications/NotificationBell";
+import { MobileShopHeader, WishlistLink } from "./MobileShopHeader";
+import { MobileSearch } from "../features/search/MobileSearch";
 import { SearchBox } from "../features/search/SearchBox";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { CategoryMenu } from "../features/catalog/CategoryMenu";
 import { categoryName, useCategories } from "../features/catalog/api";
 import { useOrders, orderPriority } from "../features/orders/api";
 import { useRunningSale } from "../features/sales/api";
@@ -33,40 +36,55 @@ const panels: Partial<Record<string, { to: string; label: string }>> = {
 };
 
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, hash, search: query, state } = useLocation();
+  const navigation = useNavigationType();
+  const searchTerm = pathname === "/products" ? new URLSearchParams(query).get("q") : null;
+  const inSearch = state?.mobileSearch === true;
+  const previousPage = useRef({ pathname, searchTerm, inSearch });
   const { t } = useTranslation();
   const user = useCurrentUser();
   const panel = panels[user.data?.role ?? ""];
   const working = !!panel;
+  // Start new shopping pages at the top. Leave Back/Forward restoration and anchors
+  // to the browser, and keep the position when a filter or variant changes.
   useLayoutEffect(() => {
+    const changed =
+      previousPage.current.pathname !== pathname || previousPage.current.searchTerm !== searchTerm;
+    const selected = previousPage.current.inSearch && !inSearch && navigation === "REPLACE";
+    previousPage.current = { pathname, searchTerm, inSearch };
+    if (selected) document.getElementById("shop-content")?.focus({ preventScroll: true });
+    const panelPage = working && /^\/(seller|admin|rider)(\/|$)/.test(pathname);
     if (
-      working &&
-      /^\/(seller|admin|rider)(\/|$)/.test(pathname) &&
+      !hash &&
       window.scrollY > 0 &&
-      !window.location.hash
+      (panelPage || (!working && (selected || (changed && navigation === "PUSH"))))
     ) {
       window.scrollTo(0, 0);
     }
-  }, [working, pathname]);
+  }, [working, pathname, navigation, hash, searchTerm, inSearch]);
   const home = pathname === "/";
   const buyerAccount =
     (pathname === "/account" || pathname === "/account/") && user.data?.role === "buyer";
   const phone = useMediaQuery("(width < 64rem)", false);
-  const storefrontHome = home && !working;
-  const cartBesideSearch = storefrontHome && phone;
+  const authPage = phone && !working && /^\/(login|register)\/?$/.test(pathname);
   const compact =
     buyerAccount ||
     (phone &&
       !working &&
-      /^\/(orders|wishlist|checkout|cart|messages|notifications|products\/[^/]+)(\/|$)/.test(
+      /^\/(account|orders|wishlist|checkout|cart|messages|notifications|products\/[^/]+)(\/|$)/.test(
         pathname,
       ));
+  const shoppingRoute = /^\/(?:$|products\/?$|c\/|sale\/|deals|wishlist|account|orders\/?$)/.test(
+    pathname,
+  );
+  const product = /^\/products\/[^/]+\/?$/.test(pathname);
+  const mobileShop = phone && !working && (product || (!compact && shoppingRoute));
   const bottomNav =
     phone &&
     !working &&
     !user.isPending &&
     (!user.data || user.data.role === "buyer") &&
-    /^\/(?:$|products\/?$|c\/|sale\/|deals|wishlist|account|orders\/?$)/.test(pathname);
+    shoppingRoute;
   // A running festival dresses the shop (DESIGN.md, Festival themes): in full on shopping
   // pages, as a stripe where a shopper pays, tracks or chats, and never on staff screens. A sale
   // page wears its own festival.
@@ -78,14 +96,10 @@ export function Layout() {
   const festive = skin === "festive";
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   // Phones fix purchase actions to the bottom of these pages.
-  const purchaseBar = pathname === "/cart" || /^\/products\/[^/]+/.test(pathname);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const search = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (searchOpen && compact) search.current?.querySelector("input")?.focus();
-    if (!compact) setSearchOpen(false);
-  }, [compact, searchOpen]);
+  const purchaseBar = pathname === "/cart" || product;
+  const stripe = skin && (
+    <span aria-hidden="true" className="festival-stripe" data-festival={festival} />
+  );
   useRouteTitle();
 
   return (
@@ -95,86 +109,75 @@ export function Layout() {
           <div
             className={`flex min-h-screen flex-col ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
-            {/* On the mobile home page, the sticky offset lets the utility row scroll past. */}
-            <header
-              className={`sticky top-0 z-40 bg-brand-900 text-white print:hidden ${storefrontHome ? "home-search-header" : ""}`}
-            >
-              <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 max-[360px]:gap-x-1 max-[360px]:px-2 sm:px-6 lg:gap-x-5">
-                <Link
-                  to={panel?.to ?? "/"}
-                  aria-label={panel ? t(panel.label) : undefined}
-                  className="header-utility inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300"
+            {mobileShop ? (
+              <MobileShopHeader product={product}>{stripe}</MobileShopHeader>
+            ) : (
+              <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
+                <div
+                  className={`mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 sm:px-6 ${working ? "py-3 max-[360px]:gap-x-1 max-[360px]:px-2 lg:gap-x-5" : "py-2 max-[376px]:gap-x-1 max-[376px]:px-1 lg:gap-x-4 lg:py-3"}`}
                 >
-                  <Logo compact />
-                  {panel && (
-                    <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
-                      {t(panel.label)}
-                    </span>
-                  )}
-                </Link>
-                {!working && (
-                  <div
-                    id="header-search"
-                    ref={search}
-                    onKeyDown={(event) => {
-                      if (searchOpen && event.key === "Escape" && !event.defaultPrevented) {
-                        setSearchOpen(false);
-                        toggle.current?.focus();
-                      }
-                    }}
-                    className={
-                      compact
-                        ? `order-last w-full lg:order-none lg:block lg:w-auto lg:min-w-0 lg:flex-1 ${searchOpen ? "" : "hidden"}`
-                        : "order-last flex w-full min-w-0 items-center gap-1.5 lg:order-none lg:w-auto lg:flex-1"
-                    }
+                  <Link
+                    to={panel?.to ?? "/"}
+                    aria-label={panel ? t(panel.label) : undefined}
+                    className={`inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300 ${working ? "" : "justify-center max-lg:[&_svg]:size-[1.875rem]"}`}
                   >
-                    <SearchBox variant="header" />
-                    {cartBesideSearch && !user.isPending && (
-                      <div className="shrink-0">
-                        <CartLink />
-                      </div>
+                    <Logo compact />
+                    {panel && (
+                      <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
+                        {t(panel.label)}
+                      </span>
+                    )}
+                  </Link>
+                  {!working && !authPage && !phone && (
+                    <div className="min-w-0 flex-1">
+                      <SearchBox />
+                    </div>
+                  )}
+                  <div
+                    className={`ml-auto flex items-center gap-1 sm:gap-1.5 ${working ? "max-[360px]:gap-0" : "max-[376px]:gap-0 lg:gap-0"}`}
+                  >
+                    {authPage && (
+                      <Link
+                        to="/"
+                        className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium"
+                      >
+                        <Icon name="arrow" className="size-4 rotate-180" />
+                        {t("shopUI.home")}
+                      </Link>
+                    )}
+                    <LanguageSwitcher />
+                    {!authPage && (
+                      <>
+                        {!working && user.data?.role === "buyer" && !phone && <OrderLink />}
+                        {!user.isPending && !working && !phone && <WishlistLink />}
+                        {(!phone || working || !compact) && <MessagesLink />}
+                        {phone && !working && <MobileSearch iconOnly />}
+                        <NotificationBell />
+                        {/* Wait for the role: riders and sellers have no cart to ask for. */}
+                        {!user.isPending && !working && <CartLink />}
+                        <AccountMenu />
+                      </>
                     )}
                   </div>
-                )}
-                <div className="header-utility ml-auto flex items-center gap-1 max-[360px]:gap-0 sm:gap-1.5">
-                  <LanguageSwitcher />
-                  {!working && user.data?.role === "buyer" && !phone && <OrderLink />}
-                  {!user.isPending && !working && !phone && <WishlistLink />}
-                  {(!phone || working || !compact) && <MessagesLink />}
-                  {compact && (
-                    <button
-                      type="button"
-                      ref={toggle}
-                      aria-label={t("search.label")}
-                      aria-controls="header-search"
-                      aria-expanded={searchOpen}
-                      onClick={() => setSearchOpen(!searchOpen)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300 lg:hidden"
-                    >
-                      <Icon name={searchOpen ? "cross" : "search"} className="h-6 w-6" />
-                    </button>
-                  )}
-                  <NotificationBell />
-                  {/* Wait for the role: riders and sellers have no cart to ask for. */}
-                  {!user.isPending && !working && !cartBesideSearch && <CartLink />}
-                  <AccountMenu />
                 </div>
-              </div>
-              {skin && (
-                <span aria-hidden="true" className="festival-stripe" data-festival={festival} />
-              )}
-            </header>
-            {!working && !compact && <CategoryNav signedBuyer={user.data?.role === "buyer"} />}
+                {stripe}
+              </header>
+            )}
+            {!working && !compact && !authPage && !(phone && home) && (
+              <CategoryNav signedBuyer={user.data?.role === "buyer"} />
+            )}
             {festival && festive && (
               <FestivalGarland theme={festival}>
                 {!reduced && <FestivalToggle page />}
               </FestivalGarland>
             )}
             <main
+              id="shop-content"
+              tabIndex={-1}
               className={
                 home
-                  ? "flex-1"
-                  : `mx-auto w-full max-w-[1180px] flex-1 px-4 pb-12 sm:px-6 ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
+                  ? "flex-1 focus:outline-none"
+                  : `mx-auto w-full max-w-[1180px] flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
               }
             >
               <Outlet />
@@ -208,6 +211,7 @@ const NAV_CATEGORIES = [
 function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
+  const phone = useMediaQuery("(width < 64rem)", false);
   const shown = NAV_CATEGORIES.flatMap((slug) => {
     const cat = categories.data?.find((c) => c.slug === slug);
     return cat ? [cat] : [];
@@ -219,19 +223,27 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
       aria-label={t("nav.categories")}
       className="border-t border-navy-line/60 bg-brand-900 text-[0.875rem] text-brand-100 print:hidden"
     >
-      <ul className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-4 px-4 sm:px-6">
+      <ul className="mx-auto flex max-w-[1180px] items-center gap-x-4 px-4 sm:px-6">
         <li>
-          <NavLink to="/products" end className={`${link} font-semibold text-white`}>
-            {t("nav.allCategories")}
-          </NavLink>
+          {phone ? (
+            <CategoryMenu className={`${link} gap-1.5 font-semibold text-white`}>
+              <Icon name="layers" className="size-4" />
+              {t("nav.allCategories")}
+            </CategoryMenu>
+          ) : (
+            <NavLink to="/products" end className={`${link} gap-1.5 font-semibold text-white`}>
+              <Icon name="menu" className="size-4" />
+              {t("nav.allCategories")}
+            </NavLink>
+          )}
         </li>
         <li>
           <NavLink to="/deals" className={`${link} font-semibold text-brass-200`}>
             {t("nav.deals")}
           </NavLink>
         </li>
-        {shown.map((cat) => (
-          <li className="max-lg:hidden" key={cat.slug}>
+        {shown.map((cat, index) => (
+          <li className={index < 4 ? "max-lg:hidden" : "max-[1160px]:hidden"} key={cat.slug}>
             <Link to={`/c/${cat.slug}`} className={link}>
               {categoryName(cat, i18n.language)}
             </Link>
@@ -244,7 +256,7 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
             </Link>
           </li>
         )}
-        <li className={signedBuyer ? "ml-auto" : "max-lg:ml-auto"}>
+        <li className={signedBuyer ? "ml-auto max-lg:hidden" : "max-lg:hidden"}>
           <Link to="/register?as=seller" className={link}>
             {t("nav.sell")}
           </Link>
@@ -311,34 +323,6 @@ function OrderLink({ mobile = false }: { mobile?: boolean }) {
         )}
       </span>
       {mobile && label}
-    </NavLink>
-  );
-}
-
-function WishlistLink() {
-  const { t } = useTranslation();
-  return (
-    <NavLink
-      to="/wishlist"
-      aria-label={t("wishlist.title")}
-      className={({ isActive }) =>
-        `inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 ${
-          isActive ? "text-brass-300" : "text-white"
-        }`
-      }
-    >
-      <svg
-        viewBox="0 0 24 24"
-        className="h-6 w-6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-      </svg>
     </NavLink>
   );
 }

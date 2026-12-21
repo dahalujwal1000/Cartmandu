@@ -38,7 +38,7 @@ describe("home page", () => {
     );
   });
 
-  it("keeps one cart link beside the search field on the mobile homepage", async () => {
+  it("keeps search, a language toggle, and one cart link in the mobile homepage header", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(width < 64rem)",
       addEventListener: vi.fn(),
@@ -48,30 +48,56 @@ describe("home page", () => {
       mockApi();
       renderApp("/");
       const header = within(screen.getByRole("banner"));
-      const cartLink = await header.findByRole("link", { name: /^Cart,/ });
+      await header.findByRole("link", { name: /^Cart,/ });
       expect(header.getAllByRole("link", { name: /^Cart,/ })).toHaveLength(1);
-      expect(header.getByRole("search").parentElement).toContainElement(cartLink);
+      expect(header.getByRole("search")).toBeInTheDocument();
+      expect(header.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" })).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each(["/login", "/register"])(
+    "keeps the phone header focused on account access at %s",
+    async (path) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("width <"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      try {
+        mockApi();
+        renderApp(path);
+        const header = within(screen.getByRole("banner"));
+        expect(await header.findByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+        expect(header.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" })).toBeVisible();
+        expect(header.queryByRole("search")).toBeNull();
+        expect(screen.queryByRole("navigation", { name: "Categories" })).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it("switches the interface to Nepali", async () => {
     mockApi();
     const user = userEvent.setup();
 
     renderApp("/");
-    // The toggle names the language it switches to, written in that language.
-    await user.click(screen.getByRole("button", { name: "नेपाली" }));
+    // The visible code comes first, then the action in the target language.
+    await user.click(screen.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" }));
 
     expect(
       within(screen.getByRole("banner")).getByRole("link", { name: "कार्टमाण्डु" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "सामान तपाईंकहाँ नपुगेसम्म पैसा सुरक्षित।",
     );
     expect(document.documentElement.lang).toBe("ne");
-    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("lang", "en");
+    expect(screen.getByRole("button", { name: "NE, Switch to English" })).toHaveAttribute(
+      "lang",
+      "en",
+    );
   });
 });
 

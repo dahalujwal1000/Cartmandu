@@ -35,10 +35,16 @@ async function check(page: Page, name: string): Promise<void> {
 
 test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByRole("combobox", { name: "Search products" }),
-  ).toBeVisible();
+  const openSearch = page.getByRole("button", { name: "Search Cartmandu" });
+  await expect(openSearch).toBeVisible();
   await check(page, "home");
+  await openSearch.click();
+  const search = page.getByRole("combobox", { name: "Search products" });
+  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
+  await check(page, "mobile search");
+  await search.press("Escape");
+  await expect(openSearch).toBeFocused();
 
   await page.goto("/products?q=juta");
   const first = page.locator('main a[href^="/products/"]').first();

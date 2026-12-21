@@ -1,0 +1,101 @@
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+
+import { Icon } from "../components/icons";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { Logo } from "../components/Logo";
+import { useCurrentUser } from "../features/auth/api";
+import { CartLink } from "../features/cart/CartLink";
+import { MobileSearch } from "../features/search/MobileSearch";
+
+/** Track the last turning point, ignoring small finger movements and overscroll. */
+function useCondensedHeader(enabled: boolean) {
+  const { pathname } = useLocation();
+  const [condensed, setCondensed] = useState(false);
+  useLayoutEffect(() => {
+    setCondensed(false);
+    if (!enabled) return;
+
+    let compact = false;
+    let pivot = Math.max(0, window.scrollY);
+    function scroll() {
+      const y = Math.max(0, window.scrollY);
+      pivot = compact ? Math.max(pivot, y) : Math.min(pivot, y);
+      if (compact ? y < 48 || pivot - y >= 16 : y > 80 && y - pivot >= 24) {
+        compact = !compact;
+        pivot = y;
+        setCondensed(compact);
+      }
+    }
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => window.removeEventListener("scroll", scroll);
+  }, [enabled, pathname]);
+  return enabled && condensed;
+}
+
+export function WishlistLink() {
+  const { t } = useTranslation();
+  return (
+    <NavLink
+      to="/wishlist"
+      aria-label={t("wishlist.title")}
+      className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300 aria-[current=page]:text-brass-300"
+    >
+      <Icon name="heart" className="size-[1.375rem]" />
+    </NavLink>
+  );
+}
+
+function ProductBack() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      aria-label={t("search.back")}
+      className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300"
+      onClick={() => {
+        // A shared product URL can be the first entry in this app's history.
+        if (window.history.state?.idx > 0) navigate(-1);
+        else navigate("/products", { replace: true });
+      }}
+    >
+      <Icon name="arrow" className="size-6 rotate-180" />
+    </button>
+  );
+}
+
+export function MobileShopHeader({ product, children }: { product: boolean; children: ReactNode }) {
+  const { isPending } = useCurrentUser();
+  const condensed = useCondensedHeader(!product);
+  return (
+    <header
+      data-condensed={condensed}
+      className="mobile-storefront-header sticky top-0 z-40 flex items-center bg-brand-900 px-2 text-white sm:px-6 print:hidden"
+    >
+      {product ? (
+        <ProductBack />
+      ) : (
+        <div className="shop-extra">
+          <Link
+            to="/"
+            className="grid size-11 place-items-center rounded-md focus-visible:outline-brass-300"
+          >
+            <Logo compact />
+          </Link>
+        </div>
+      )}
+      <MobileSearch />
+      {product ? (
+        <WishlistLink />
+      ) : (
+        <div className="shop-extra">
+          <LanguageSwitcher />
+        </div>
+      )}
+      {isPending ? <span aria-hidden="true" className="size-11" /> : <CartLink />}
+      {children}
+    </header>
+  );
+}

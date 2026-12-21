@@ -2,25 +2,25 @@ import { useTranslation } from "react-i18next";
 
 import { SUPPORTED_LANGUAGES } from "../i18n";
 
-/**
- * With two languages a toggle beats a select: it names the language you can switch to, in
- * that language ("नेपाली" while reading English), which is what a Nepali reader scans for,
- * and it fits beside the logo and cart on a 360px phone.
- */
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const index = (SUPPORTED_LANGUAGES as readonly string[]).indexOf(i18n.resolvedLanguage ?? "");
+  const current = i18n.resolvedLanguage === "ne" ? "ne" : "en";
+  const index = SUPPORTED_LANGUAGES.indexOf(current);
   const next = SUPPORTED_LANGUAGES[(index + 1) % SUPPORTED_LANGUAGES.length];
+
+  const label = i18n.t("language.switchTo", { lng: next });
+  const code = current.toUpperCase();
 
   return (
     <button
       type="button"
       lang={next}
+      aria-label={code + ", " + label}
+      title={label}
       onClick={() => void i18n.changeLanguage(next)}
-      className="inline-flex h-11 items-center rounded-lg border border-navy-line px-3 max-[360px]:px-1.5 text-[0.95rem] font-medium text-white hover:bg-brand-800"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white hover:bg-brand-800 lg:border lg:border-navy-line"
     >
-      {/* The label is written in the target language, so it reads the same in either UI. */}
-      {i18n.t(`language.${next}`, { lng: next })}
+      {code}
     </button>
   );
 }

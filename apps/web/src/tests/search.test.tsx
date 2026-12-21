@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
 import { json, mockApi, problem } from "./mockApi";
@@ -71,6 +71,33 @@ describe("search box", () => {
     const suggests = requests.filter((r) => r.url.includes("/search/suggest"));
     expect(suggests.length).toBeLessThan(4);
     expect(new URL(suggests.at(-1)!.url).searchParams.get("q")).toBe("juta");
+  });
+
+  it("resizes the suggestion list with the visible viewport and releases focus on selection", async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 560, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    try {
+      mockApi({
+        "GET /api/v1/search/suggest": () => json(SUGGEST),
+        "GET /api/v1/products/goldstar-g10": () => problem(404, "product_not_found"),
+      });
+      const user = userEvent.setup();
+      renderApp("/");
+      const field = searchBox();
+      await user.type(field, "juta");
+      const options = await suggestions();
+      const list = screen.getByRole("listbox", { name: "Suggestions" });
+      const initial = parseFloat(list.style.getPropertyValue("--suggestion-space"));
+      viewport.height = 300;
+      viewport.dispatchEvent(new Event("resize"));
+      expect(parseFloat(list.style.getPropertyValue("--suggestion-space"))).toBe(initial - 260);
+      await user.click(options[1]!);
+      expect(await screen.findByText("This product does not exist or was removed.")).toBeVisible();
+      expect(field).not.toHaveFocus();
+      expect(field).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("does not ask for suggestions before two characters", async () => {

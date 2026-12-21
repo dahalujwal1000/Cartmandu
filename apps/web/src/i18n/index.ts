@@ -19,9 +19,13 @@ function initialLanguage(): Language {
   return "en";
 }
 
+// The initial language can resolve before the change listener is registered.
+const language = initialLanguage();
+document.documentElement.lang = language;
+
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, ne: { translation: ne } },
-  lng: initialLanguage(),
+  lng: language,
   fallbackLng: "en",
   interpolation: { escapeValue: false }, // React already escapes output
 });

@@ -22,7 +22,7 @@ export function CartLink() {
     >
       <svg
         viewBox="0 0 24 24"
-        className="h-6 w-6"
+        className="size-[1.375rem]"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
@@ -37,7 +37,7 @@ export function CartLink() {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 right-0 min-w-[1.25rem] rounded-full bg-brass-400 px-1 text-center text-xs leading-5 font-bold text-brand-900 ring-2 ring-brand-900"
+          className="absolute top-0.5 right-0 min-w-[1.125rem] rounded-full bg-brass-400 px-1 text-center text-xs leading-[1.125rem] font-bold text-brand-900 ring-2 ring-brand-900"
         >
           {shown}
         </span>

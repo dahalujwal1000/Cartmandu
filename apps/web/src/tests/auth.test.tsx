@@ -245,6 +245,7 @@ describe("session", () => {
   it("forgets the last person's picks and viewing history on sign out", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
     window.localStorage.setItem("cartmandu.recentlyViewed", JSON.stringify(["kettle"]));
+    window.localStorage.setItem("cartmandu.recentSearches", JSON.stringify(["tea"]));
     let signedIn = true;
     const product = (n: number) => ({
       id: `p${n}`,
@@ -290,6 +291,7 @@ describe("session", () => {
     expect(queryClient.getQueryData(["reviews", "test", "mine"])).toBeUndefined();
     expect(screen.queryByRole("link", { name: "Product 1" })).toBeNull();
     expect(window.localStorage.getItem("cartmandu.recentlyViewed")).toBeNull();
+    expect(window.localStorage.getItem("cartmandu.recentSearches")).toBeNull();
   });
 
   it("opens buyer shortcuts and restores focus on Escape", async () => {

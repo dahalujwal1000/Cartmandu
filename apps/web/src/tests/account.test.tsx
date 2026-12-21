@@ -197,16 +197,26 @@ describe("account settings", () => {
   });
 
   it("moves focus into compact product search and restores it on Escape", async () => {
-    signedIn();
-    const user = userEvent.setup();
-    renderApp("/account");
-    const toggle = await screen.findByRole("button", { name: "Search products" });
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("combobox", { name: "Search products" })).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveFocus();
+    // Only phone headers have a search opener. Desktops have a persistent input.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      signedIn();
+      const user = userEvent.setup();
+      renderApp("/account");
+      const toggle = await screen.findByRole("button", { name: "Search products" });
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("combobox", { name: "Search products" })).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("explains a wrong current password", async () => {

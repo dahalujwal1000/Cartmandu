@@ -42,6 +42,7 @@
     "demoNote": "Demo with sample data. No real money moves. Delivery codes go to a test log."
   },
   "language": {
+    "switchTo": "Switch to English",
     "label": "Language",
     "en": "English",
     "ne": "नेपाली"
@@ -494,6 +495,15 @@
     "showResults": "Show results"
   },
   "search": {
+    "back": "Back",
+    "mobilePlaceholder": "Search Cartmandu",
+    "recent": "Recent searches",
+    "clearRecent": "Clear recent searches",
+    "searchFor": "Search for “{{q}}”",
+    "clearInput": "Clear search",
+    "suggestedProducts": "Product suggestions",
+    "noSuggestions": "No suggestions yet. Try a different spelling.",
+    "unavailable": "Suggestions are unavailable. You can still search.",
     "label": "Search products",
     "placeholder": "Search shoes, juta, जुत्ता, chiya…",
     "submit": "Search",
@@ -2322,7 +2332,7 @@
       "rightsTitle": "Your choices",
       "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
       "cookiesTitle": "Cookies",
-      "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here."
+      "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here. Mobile search also saves up to five submitted searches in this browser. Use Clear under Recent searches or sign out to remove them."
     },
     "contact": {
       "title": "Contact",

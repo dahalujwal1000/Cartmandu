@@ -161,6 +161,14 @@ export function BuyerAccount({ user }: { user: User }) {
           <NotificationsSection buyer={user} compact={phone} />
           <PrivacySection user={user} compact={phone} />
           {phone && <LanguageRow />}
+          <Link
+            to="/register?as=seller"
+            className="flex min-h-14 items-center gap-3 px-4 text-[0.95rem] font-medium lg:hidden"
+          >
+            <Icon name="store" className="size-[18px]" />
+            {t("nav.sell")}
+            <Icon name="chevron" className="ml-auto size-4 text-stone-500" />
+          </Link>
         </div>
         {phone && signOut}
       </div>

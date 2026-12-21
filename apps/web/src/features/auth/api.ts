@@ -11,6 +11,7 @@ import {
   type RegisterRequest,
   type User,
 } from "../../api/client";
+import { forgetSearches } from "../search/recentSearches";
 import { forgetViewed } from "../recommendations/api";
 
 export const currentUserKey = ["auth", "me"] as const;
@@ -41,10 +42,12 @@ export function clearSession(client: QueryClient, refreshingCart = false) {
     if (!refreshingCart || queryKey[0] !== "cart") client.removeQueries({ queryKey });
   });
   forgetViewed();
+  forgetSearches();
 }
 
 function startSession(client: QueryClient, user: User) {
   const previous = client.getQueryData<User | null>(currentUserKey);
+  if (previous?.id !== user.id) forgetSearches();
   if (previous && previous.id !== user.id) forgetViewed();
   PER_USER_KEYS.forEach((queryKey) => client.removeQueries({ queryKey, type: "inactive" }));
   client.setQueryData(currentUserKey, user);

@@ -1,18 +1,70 @@
 @import "tailwindcss";
 
+/* Keep the header's footprint fixed so collapsing it never pulls the catalogue up.
+   The sticky filter bar follows the same height, including during the transition. */
 @media (width < 64rem) {
-  .home-search-header {
-    /* Scroll past the 44px utility row and the 12px padding above it. */
-    top: -3.5rem;
+  :root {
+    --browse-header-height: 3.75rem;
   }
 
-  .home-search-header:has(.header-utility:focus-visible, .header-utility :focus-visible) {
-    top: 0;
+  .mobile-storefront-header[data-condensed="true"],
+  .mobile-storefront-header[data-condensed="true"] ~ main {
+    --browse-header-height: 3.25rem;
   }
 
-  .home-search-header input[type="search"] {
-    font-size: 1rem;
+  .mobile-storefront-header {
+    height: var(--browse-header-height);
+    margin-bottom: calc(3.75rem - var(--browse-header-height));
   }
+
+  .mobile-storefront-header .shop-extra {
+    flex: none;
+    width: 2.75rem;
+  }
+
+  .mobile-storefront-header .shop-extra a svg {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .mobile-storefront-header .shop-extra a span span {
+    @apply sr-only;
+  }
+
+  .mobile-storefront-header[data-condensed="true"] .shop-extra:not(:has(:focus-visible)) {
+    width: 0;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+  }
+
+  .mobile-storefront-header .festival-stripe {
+    height: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-storefront-header {
+      transition:
+        height 200ms ease-out,
+        margin-bottom 200ms ease-out;
+    }
+
+    .mobile-storefront-header .shop-extra {
+      transition:
+        width 200ms ease-out,
+        opacity 150ms ease-out,
+        visibility 150ms;
+    }
+
+    .browse-controls {
+      transition: top 200ms ease-out;
+    }
+  }
+}
+
+/* The dialog has a labelled clear button with a full touch target. */
+.mobile-search-form input[type="search"]::-webkit-search-cancel-button {
+  display: none;
 }
 
 /*
@@ -82,7 +134,6 @@
   --color-juniper-800: #14532d;
 
   --shadow-float: 0 24px 48px rgb(0 0 0 / 0.28);
-  --shadow-tile: 0 10px 30px rgb(31 31 78 / 0.12);
   --shadow-badge: 0 10px 24px rgb(0 0 0 / 0.2);
 
   --animate-thread: thread-fill 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
