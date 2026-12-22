@@ -5,7 +5,7 @@ It holds the plan, the status of every fix, how to check each one, and a log. It
 every fix.
 
 - **Where to see the fixes:** http://localhost:5173 (your normal local site; changes show at once).
-- **On GitHub since 2026-12-22**, on your go.
+- **On GitHub and on the live site since 2026-12-22**, on your go.
 - **Status words:** `To do`, `Doing`, `Done` (built, tested and looked at in a browser),
   `Your call` (needs a decision from you first).
 

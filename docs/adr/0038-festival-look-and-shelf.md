@@ -29,5 +29,5 @@ A festival the admin picked by hand far from its date (more than 30 days) shows 
 - On the festival day itself the shelf is gone, since nothing ordered then arrives in time. For a demo on such a day an admin can choose the next festival by hand.
 - The shelf depends on names and subcategories. A product with an unusual name can be missed, and one with a misleading name can slip in. The lists are short and in one file, so they are easy to correct.
 - Dates after 13 April 2027 are estimates until the ministry publishes the 2084 BS list, and every Eid date depends on the moon. The greeting for Eid says "expected around". Adding a year is a data edit in one file; after 14 April 2028 the calendar gives no look.
-- The browser remembers the last look, so the first paint is already right. After an admin changes it, an open page follows within five minutes or on reload.
+- The browser remembers the last look, so the first paint is already right. After an admin changes it, an open page follows on reload. Without a reload it follows once five minutes have passed and the visitor comes back to the tab or opens the home page.
 - Staff screens never ask for the look and never wear it.

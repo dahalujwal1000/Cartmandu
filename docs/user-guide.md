@@ -194,8 +194,9 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
      no order dates.
 
    It doesn't depend on a sale: the shop can look like Tihar without one, and a sale can run
-   while the shop is plain. Changes appear in the audit log. Pages that are already open follow
-   within a few minutes.
+   while the shop is plain. Changes appear in the audit log. A page that is already open
+   follows when it is reloaded, or after five minutes when the visitor comes back to the tab or
+   opens the home page.
 
    **Sale themes and names.** Choose artwork in Create sale or Edit sale. Once both dates are
    set, festivals near them show their date, and a new sale takes the nearest one until you pick.

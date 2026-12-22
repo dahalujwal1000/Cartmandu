@@ -43,8 +43,7 @@ headers, missing assets and all four models. It removes its own pod on exit.
    Configure the variables below before starting the deployment. Only web needs
    a public HTTPS domain. The pre-deploy command migrates the database and brings
    the photos and texts of catalogue products up to date, without touching prices, stock or
-   accounts. Railway runs the command saved in the service's settings, `python start.py migrate`,
-   not a new one from the file, so keep that name. /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
+   accounts. /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
 
 | Web variable | Value |
 | --- | --- |
@@ -61,6 +60,19 @@ On a fresh demo database run `python start.py seed` once in the web service, the
 remove the seed variable. All seeded roles share this password. Keep it private
 and use a separate buyer account for visitors. Avoid public testing with real
 personal information. Leave payment providers off. Production rejects mocks.
+
+## Settings saved at Railway
+
+Railway runs the pre-deploy command saved in the web service's settings, not a new one from
+`railway.toml`. On 2026-12-22 a deploy with a renamed command was refused for that reason, and the
+old version stayed online. Keep the name `python start.py migrate`, or change it in both places.
+
+Railway stops reading `railway.toml` on 2027-01-01
+([its notice](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code)).
+The pre-deploy command, the health path and its 120-second limit are also saved in the service's
+settings. The saved builder is Railpack, not Dockerfile. Railway's documentation says that it
+always builds with a Dockerfile when it finds one, but check the build log of the first deploy
+after that date.
 
 ## Search engines
 
@@ -83,4 +95,5 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
   private DNS and memory under realistic usage before distributing the URL.
   A sleeping ML service may trigger the API's existing fallback behaviour.
 - Monitor usage and database storage. Stop the demo before reaching the allowance.
-  Back up PostgreSQL separately. This profile omits the Compose backup container.
+  Back up PostgreSQL separately. This profile omits the Compose backup container, and Railway
+  offers its own backups only to Pro workspaces (tried on 2026-12-22).
