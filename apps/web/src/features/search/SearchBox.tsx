@@ -231,7 +231,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
             type="button"
             onClick={onBack}
             aria-label={t("search.back")}
-            className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-brand-800 focus-visible:outline-brass-300"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-white press-navy focus-visible:outline-brass-300"
           >
             <Icon name="arrow" className="size-6 rotate-180" />
           </button>
@@ -243,7 +243,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
             text && (
               <button
                 type="button"
-                className="grid size-11 place-items-center rounded-lg hover:bg-stone-100"
+                className="press grid size-11 place-items-center rounded-lg hover:bg-stone-100 active:bg-stone-200"
                 aria-label={t("search.clearInput")}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
@@ -258,7 +258,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
           ) : (
             <button
               type="submit"
-              className="relative mr-1 h-9 shrink-0 rounded-[7px] before:absolute before:-inset-1 bg-brand-700 px-5 text-[0.95rem] font-semibold text-white hover:bg-brand-800"
+              className="press relative mr-1 h-9 shrink-0 rounded-[7px] before:absolute before:-inset-1 bg-brand-700 px-5 text-[0.95rem] font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
             >
               {t("search.submit")}
             </button>

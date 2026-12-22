@@ -1,0 +1,19 @@
+/** Every admin screen in one download, fetched when a admin opens the first (app/routes.tsx). */
+export { AdminLayout } from "./AdminLayout";
+export { AdminOverviewPage } from "./AdminOverviewPage";
+export { AdsPage } from "./AdsPage";
+export { AuditLogPage } from "./AuditLogPage";
+export { CategoriesPage } from "./CategoriesPage";
+export { ChatReportsPage } from "./ChatReportsPage";
+export { CouponsPage } from "./CouponsPage";
+export { DisputesPage } from "./DisputesPage";
+export { FlaggedOrdersPage } from "./FlaggedOrdersPage";
+export { HeldReviewsPage } from "./HeldReviewsPage";
+export { ModelsPage } from "./ModelsPage";
+export { PickupPointsPage } from "./PickupPointsPage";
+export { ReturnsPage } from "./ReturnsPage";
+export { RiderCashPage } from "./RiderCashPage";
+export { SalesPage } from "./SalesPage";
+export { SearchMissesPage } from "./SearchMissesPage";
+export { SellersPage } from "./SellersPage";
+export { UsersPage } from "./UsersPage";

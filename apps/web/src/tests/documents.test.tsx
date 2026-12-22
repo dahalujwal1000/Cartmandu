@@ -53,7 +53,7 @@ describe("receipt", () => {
     renderApp("/orders/o1/receipt");
     expect(await screen.findByRole("heading", { name: "Receipt for a demo order" })).toBeVisible();
     expect(screen.getByText(/Not a tax invoice/)).toBeVisible();
-    expect(screen.getByText("PAN/VAT no. 600000003 (synthetic)")).toBeVisible();
+    expect(screen.getByText("PAN/VAT no. 600000003 (sample)")).toBeVisible();
     expect(screen.getByText("Includes VAT 13%")).toBeVisible();
     expect(screen.getByText("Rs. 230.09")).toBeVisible();
     expect(screen.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();

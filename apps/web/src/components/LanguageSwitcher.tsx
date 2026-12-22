@@ -18,7 +18,7 @@ export function LanguageSwitcher() {
       aria-label={code + ", " + label}
       title={label}
       onClick={() => void i18n.changeLanguage(next)}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white hover:bg-brand-800 lg:border lg:border-navy-line"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white press-navy lg:border lg:border-navy-line"
     >
       {code}
     </button>

@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
 import { api, toApiError, type ApiError } from "../../api/client";
+import { Box, Loading } from "../../components/Skeletons";
 import { formatDay } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductGrid } from "../catalog/ProductGrid";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { ChatButton } from "../chat/ChatButton";
 
@@ -41,9 +43,10 @@ export function ShopPage() {
 
   if (shop.isPending) {
     return (
-      <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-        <p className="sr-only">{t("common.loading")}</p>
-      </div>
+      <Loading className="space-y-6">
+        <Box className="h-64 rounded-xl" />
+        <SkeletonCards />
+      </Loading>
     );
   }
   if (shop.isError) {

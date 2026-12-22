@@ -1,14 +1,19 @@
 import { useTranslation } from "react-i18next";
 
+import type { ProductDetail } from "../../api/client";
 import { useReviews } from "./api";
 import { Stars } from "./ReviewsSection";
 
-/** Average rating under the product name, linking to the reviews. Nothing until there are any. */
-export function RatingLine({ slug }: { slug: string }) {
+/** Average rating under the product name, linking to the reviews. Nothing until there are any.
+ * It starts with the numbers that came with the product, so it has its place from the start. */
+export function RatingLine({ product }: { product: ProductDetail }) {
   const { t, i18n } = useTranslation();
-  const reviews = useReviews(slug, "helpful", null);
-  const summary = reviews.data?.pages[0]?.summary;
-  if (!summary || summary.count === 0 || summary.average == null) return null;
+  const reviews = useReviews(product.slug, "helpful", null);
+  const summary = reviews.data?.pages[0]?.summary ?? {
+    count: product.rating_count ?? 0,
+    average: product.rating_average,
+  };
+  if (summary.count === 0 || summary.average == null) return null;
   const average = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en-GB", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,

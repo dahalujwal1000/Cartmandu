@@ -106,14 +106,20 @@ def category_tree(session: Session) -> list[CategoryResponse]:
     ]
 
 
-def encode_cursor(offset: int, *, any_match: bool = False) -> str:
-    """`any_match` remembers that page 1 fell back to any-word matching, so later pages do too."""
-    prefix = "a" if any_match else "o"
+_CURSOR_MATCH: dict[str, repository.SearchMatch] = {"o": "all", "a": "any", "s": "similar"}
+
+
+def encode_cursor(offset: int, *, match: repository.SearchMatch = "all") -> str:
+    """`match` remembers that page 1 fell back to looser matching, so later pages do too."""
+    prefix = next(p for p, m in _CURSOR_MATCH.items() if m == match)
     return base64.urlsafe_b64encode(f"{prefix}:{offset}".encode()).decode()
 
 
-def _any_cursor(cursor: str | None) -> bool:
-    return cursor is not None and base64.urlsafe_b64decode(cursor.encode()).startswith(b"a:")
+def _cursor_match(cursor: str | None) -> repository.SearchMatch:
+    """How the page behind this (already decoded, so valid) cursor matched."""
+    if cursor is None:
+        return "all"
+    return _CURSOR_MATCH[base64.urlsafe_b64decode(cursor.encode()).decode()[0]]
 
 
 def decode_cursor(cursor: str | None) -> int:
@@ -125,7 +131,7 @@ def decode_cursor(cursor: str | None) -> int:
         offset = int(value)
     except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
         raise InvalidCursorError() from exc
-    if prefix not in ("o", "a") or offset < 0:
+    if prefix not in _CURSOR_MATCH or offset < 0:
         raise InvalidCursorError()
     return offset
 
@@ -145,6 +151,7 @@ def list_products(
     cursor: str | None = None,
     limit: int = 24,
     include_facets: bool = True,
+    allow_similar: bool = True,
 ) -> ProductPage:
     if seller is not None:
         shop = users_service.seller_by_slug(session, seller)
@@ -158,11 +165,12 @@ def list_products(
 
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
+    now = datetime.now(UTC)
 
-    def filters(match_all: bool) -> repository.ProductFilters:
+    def filters(match: repository.SearchMatch) -> repository.ProductFilters:
         return repository.ProductFilters(
             search=query.expansions,
-            match_all=match_all,
+            match=match,
             category_ids=category_ids,
             min_price=min_price,
             max_price=max_price,
@@ -171,36 +179,45 @@ def list_products(
             seller_id=seller_id,
         )
 
-    def fetch(match_all: bool) -> list[repository.ProductRow]:
+    def fetch(match: repository.SearchMatch) -> list[repository.ProductRow]:
         return repository.list_products(
             session,
-            filters(match_all),
+            filters(match),
             sort=sort,
             offset=offset,
             limit=limit + 1,  # one extra row tells us whether another page exists
+            at=now,
         )
 
-    match: Literal["all", "any", "none"] = "none"
-    if not query.is_empty:
-        # A cursor from a fallback page keeps later pages on any-word matching.
-        match = "any" if _any_cursor(cursor) else "all"
-    rows = fetch(match_all=match != "any")
-    if match == "all" and not rows and offset == 0 and len(query.tokens) > 1:
-        # Nothing matched every word: show products matching some of them, and say so.
-        rows, match = fetch(match_all=False), "any"
+    match = _cursor_match(cursor)
+    rows = fetch(match)
+    if not query.is_empty and offset == 0:
+        # Nothing matched every word: some of them, then words that look alike, and say so.
+        fallbacks: list[repository.SearchMatch] = ["any"] if len(query.tokens) > 1 else []
+        if allow_similar:
+            fallbacks.append("similar")
+        for looser in fallbacks:
+            if rows:
+                break
+            found = fetch(looser)
+            if found:
+                rows, match = found, looser
     items = [_summary(row) for row in rows[:limit]]
-    next_cursor = (
-        encode_cursor(offset + limit, any_match=match == "any") if len(rows) > limit else None
-    )
+    next_cursor = encode_cursor(offset + limit, match=match) if len(rows) > limit else None
     facets = (
         [
             BrandCount(brand=b, count=n)
-            for b, n in repository.brand_counts(session, filters(match != "any"), limit=20)
+            for b, n in repository.brand_counts(session, filters(match), limit=20, at=now)
         ]
         if include_facets and offset == 0
         else []
     )
-    return ProductPage(items=items, next_cursor=next_cursor, match=match, brands=facets)
+    return ProductPage(
+        items=items,
+        next_cursor=next_cursor,
+        match="none" if query.is_empty else match,
+        brands=facets,
+    )
 
 
 def _summary(row: repository.ProductRow) -> ProductSummary:
@@ -240,16 +257,16 @@ def product_names(
 
 def summaries_by_slugs(session: Session, slugs: Sequence[str]) -> dict[str, ProductSummary]:
     """Product cards for the live products among `slugs` (deleted or unknown ones are left out)."""
-    return {row.product.slug: _summary(row) for row in repository.products_by_slugs(session, slugs)}
+    rows = repository.products_by_slugs(session, slugs, datetime.now(UTC))
+    return {row.product.slug: _summary(row) for row in rows}
 
 
 def summaries_by_ids(
     session: Session, product_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, ProductSummary]:
     """Product cards for the live products among `product_ids` (wishlist, M6)."""
-    return {
-        row.product.id: _summary(row) for row in repository.products_by_ids(session, product_ids)
-    }
+    rows = repository.products_by_ids(session, product_ids, datetime.now(UTC))
+    return {row.product.id: _summary(row) for row in rows}
 
 
 @dataclass(frozen=True)
@@ -268,7 +285,7 @@ def price_watch(
     session: Session, product_ids: Sequence[uuid.UUID], *, now: datetime
 ) -> dict[uuid.UUID, PriceWatch]:
     """Live products only: a deleted product is missing from the result."""
-    rows = repository.products_by_ids(session, product_ids)
+    rows = repository.products_by_ids(session, product_ids, now)
     week_ago = repository.lowest_landed_at(session, product_ids, now - timedelta(days=7))
     return {
         row.product.id: PriceWatch(
@@ -298,7 +315,8 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
         )
     ][:3]
     # Typeahead never renders brand counts. Avoid a second full search on each keystroke.
-    page = list_products(session, q=q, limit=limit, include_facets=False)
+    # Look-alikes need the note on the results page, so the typeahead leaves them out.
+    page = list_products(session, q=q, limit=limit, include_facets=False, allow_similar=False)
     products = [
         SuggestProduct(
             slug=item.slug,
@@ -358,6 +376,12 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
     sellers = users_service.get_seller_summaries(session, list({o.seller_id for o in active}))
     sales = _sale_prices(session, {o.id: o.price_paisa for o in active}, now)
 
+    def item_price(offer: Offer) -> int:
+        return sales[offer.id].price_paisa if offer.id in sales else offer.price_paisa
+
+    def landed(offer: Offer) -> int:
+        return item_price(offer) + offer.delivery_fee_paisa
+
     def offer_response(offer: Offer) -> OfferResponse:
         seller = sellers.get(offer.seller_id)
         sale = sales.get(offer.id)
@@ -397,7 +421,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
                 offer_response(o)
                 for o in sorted(
                     (o for o in v.offers if o.is_active),
-                    key=lambda o: (o.landed_price_paisa, o.price_paisa, str(o.id)),
+                    key=lambda o: (landed(o), item_price(o), str(o.id)),
                 )
             ],
         )
@@ -408,6 +432,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
     history = repository.price_history_since(session, [o.id for o in active], window_start)
     points = daily_lowest_prices(history, today=_local_day(now))
     current = min((o.price_paisa for o in active), default=None)
+    buyable = [o for o in active if o.stock > 0] or active  # as on the cards (_offer_stats)
 
     parent = product.category.parent
     return ProductDetail(
@@ -420,14 +445,16 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
         category=CategoryRef.model_validate(product.category),
         parent_category=CategoryRef.model_validate(parent) if parent else None,
         mrp_paisa=product.mrp_paisa,
-        best_price_paisa=min((o.landed_price_paisa for o in active), default=None),
+        best_price_paisa=min(map(landed, buyable), default=None),
         is_local_product=bool(product.attributes.get("is_local_product", False)),
         colour=product.attributes.get("colour"),
         material=product.attributes.get("material"),
         images=[ImageResponse(**img) for img in product.images],
         variants=variants,
-        price_history=points,
+        price_history=with_todays_price(points, min(map(item_price, active), default=None)),
         lowest_in_30_days=is_lowest_in_window(current, points),
+        rating_average=rating_average(product.rating_count, product.rating_sum),
+        rating_count=product.rating_count,
     )
 
 
@@ -532,6 +559,14 @@ def daily_lowest_prices(
         if prices:
             points.append(PricePoint(day=day, price_paisa=min(prices)))
     return points
+
+
+def with_todays_price(points: Sequence[PricePoint], price: int | None) -> list[PricePoint]:
+    """The points with the last one lowered to today's price. The history records regular prices
+    only, so a running sale would otherwise be missing from the chart."""
+    if not points or price is None or price >= points[-1].price_paisa:
+        return list(points)
+    return [*points[:-1], PricePoint(day=points[-1].day, price_paisa=price)]
 
 
 def is_lowest_in_window(current_price: int | None, points: Sequence[PricePoint]) -> bool:
@@ -1240,6 +1275,10 @@ class _Deal:
     def drop_percent(self) -> int:
         return (self.usual_paisa - self.price_paisa) * 100 // self.usual_paisa
 
+    @property
+    def saving_paisa(self) -> int:
+        return self.usual_paisa - self.price_paisa
+
 
 def usual_price(points: Sequence[tuple[datetime, int]], now: datetime) -> int | None:
     """The median of the price in force at each of the last 30 day marks (now, now - 1 day, ...),
@@ -1265,8 +1304,10 @@ def _all_deals(
     history: dict[uuid.UUID, list[tuple[datetime, int]]] = defaultdict(list)
     for row in repository.price_history_since(session, [c[0] for c in candidates], since):
         history[row.offer_id].append((row.recorded_at, row.price_paisa))
+    sales = _sale_prices(session, {c[0]: c[3] for c in candidates}, now)
     best: dict[uuid.UUID, _Deal] = {}
-    for offer_id, product_id, seller_id, price in candidates:
+    for offer_id, product_id, seller_id, regular in candidates:
+        price = sales[offer_id].price_paisa if offer_id in sales else regular
         usual = usual_price(history.get(offer_id, []), now)
         if usual is None or price * 100 > usual * (100 - DEAL_MIN_DROP_PERCENT):
             continue
@@ -1274,7 +1315,7 @@ def _all_deals(
         current = best.get(product_id)
         if current is None or deal.drop_percent > current.drop_percent:
             best[product_id] = deal  # one card per product: its biggest real drop
-    return sorted(best.values(), key=lambda d: (-d.drop_percent, d.price_paisa, str(d.offer_id)))
+    return sorted(best.values(), key=lambda d: (-d.saving_paisa, d.price_paisa, str(d.offer_id)))
 
 
 DealSort = Literal["discount", "price_asc", "price_desc"]
@@ -1289,16 +1330,18 @@ def list_deals(
     category: str | None = None,
     now: datetime | None = None,
 ) -> DealPage:
-    """Offers at least 10% below their own 30-day median price, biggest drop first."""
+    """Offers at least 10% below their own 30-day median price, the most rupees saved first."""
+    now = now or datetime.now(UTC)
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
     category_ids = _category_ids(session, category) if category is not None else None
-    found = _all_deals(session, now or datetime.now(UTC), category_ids)
+    found = _all_deals(session, now, category_ids)
     if sort != "discount":
         found.sort(key=lambda deal: deal.price_paisa, reverse=sort == "price_desc")
     page = found[offset : offset + limit]
     rows = {
-        r.product.id: r for r in repository.products_by_ids(session, [d.product_id for d in page])
+        r.product.id: r
+        for r in repository.products_by_ids(session, [d.product_id for d in page], now)
     }
     shops = users_service.get_seller_summaries(session, list({d.seller_id for d in page}))
     items = [
@@ -1554,10 +1597,8 @@ def sale_page(session: Session, slug: str) -> SalePageOut:
         for so, o in repository.sale_offers_of(session, event.id)
         if so.sale_price_paisa < o.price_paisa and so.units_sold < so.unit_cap
     ]
-    products = {
-        r.product.id: r
-        for r in repository.products_by_ids(session, list({o.variant.product_id for _, o in rows}))
-    }
+    product_ids = list({o.variant.product_id for _, o in rows})
+    products = {r.product.id: r for r in repository.products_by_ids(session, product_ids, at)}
     shops = users_service.get_seller_summaries(session, list({o.seller_id for _, o in rows}))
     items = [
         SaleItem(

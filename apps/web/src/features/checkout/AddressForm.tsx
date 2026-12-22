@@ -1,8 +1,9 @@
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AddressInput } from "../../api/client";
 import { FormField } from "../../components/FormField";
+import { moveTo } from "../../lib/moveTo";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { useLocations } from "./api";
 import {
@@ -26,8 +27,6 @@ interface AddressFormProps {
   onEdit?: () => void;
 }
 
-const SELECT = "field";
-
 /** Nepali landmark address: province → district → municipality → ward → Tole → landmark. */
 export function AddressForm({
   initial = EMPTY_ADDRESS,
@@ -41,9 +40,13 @@ export function AddressForm({
   const { t, i18n } = useTranslation();
   const locations = useLocations();
   const [values, setValues] = useState(initial);
-  const [errors, setErrors] = useState<FieldErrors<AddressFormValues>>({});
   const [touched, setTouched] = useState(false);
   const id = useId();
+  const fieldId = (field: keyof AddressFormValues) => `${id}-${field}`;
+
+  // After the first try the messages follow the values, so one goes away once its field is right.
+  const checked = touched ? addressSchema.safeParse(values) : undefined;
+  const errors: FieldErrors<AddressFormValues> = checked?.error ? fieldErrors(checked.error) : {};
 
   const set = (field: keyof AddressFormValues) => (value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -54,18 +57,32 @@ export function AddressForm({
     event.preventDefault();
     setTouched(true);
     const parsed = addressSchema.safeParse(values);
-    if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error) as FieldErrors<AddressFormValues>);
+    if (parsed.success) {
+      onSubmit(parsed.data);
       return;
     }
-    setErrors({});
-    onSubmit(parsed.data);
+    // The schema lists the fields in the order of the form, so the first issue is the first field.
+    const [first] = parsed.error.issues;
+    moveTo(document.getElementById(`${id}-${String(first?.path[0])}`), "center");
   }
 
   const err = (field: keyof AddressFormValues) => {
     const key = errors[field];
     return key ? t(key) : undefined;
   };
+  const text = (field: keyof AddressFormValues) => ({
+    id: fieldId(field),
+    value: values[field],
+    error: err(field),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => set(field)(e.target.value),
+  });
+  const list = (field: "province" | "district") => ({
+    id: fieldId(field),
+    value: values[field],
+    "aria-invalid": errors[field] ? true : undefined,
+    "aria-describedby": errors[field] ? `${fieldId(field)}-error` : undefined,
+    className: "field",
+  });
   const provinceLabel = (p: { name_en: string; name_ne: string }) =>
     i18n.language.startsWith("ne") ? p.name_ne : p.name_en;
 
@@ -75,9 +92,7 @@ export function AddressForm({
         <FormField
           label={t("address.fields.recipient")}
           autoComplete="name"
-          value={values.recipient_name}
-          error={err("recipient_name")}
-          onChange={(e) => set("recipient_name")(e.target.value)}
+          {...text("recipient_name")}
         />
         <FormField
           label={t("address.fields.phone")}
@@ -85,25 +100,20 @@ export function AddressForm({
           inputMode="tel"
           autoComplete="tel-national"
           placeholder="98XXXXXXXX"
-          value={values.phone}
-          error={err("phone")}
-          onChange={(e) => set("phone")(e.target.value)}
+          {...text("phone")}
         />
 
         <div className="space-y-1">
-          <label htmlFor={`${id}-province`} className="block text-sm font-medium">
+          <label htmlFor={fieldId("province")} className="block text-sm font-medium">
             {t("address.fields.province")}
           </label>
           <select
-            id={`${id}-province`}
-            value={values.province}
-            aria-invalid={errors.province ? true : undefined}
+            {...list("province")}
             disabled={locations.isPending}
             onChange={(e) => {
               setValues((v) => ({ ...v, province: e.target.value, district: "" }));
               onEdit?.();
             }}
-            className={SELECT}
           >
             <option value="">{t("address.chooseProvince")}</option>
             {(locations.data?.provinces ?? []).map((p) => (
@@ -112,34 +122,37 @@ export function AddressForm({
               </option>
             ))}
           </select>
-          {errors.province && <p className="text-sm text-red-700">{t(errors.province)}</p>}
+          {errors.province && (
+            <p id={`${fieldId("province")}-error`} className="text-sm text-red-700">
+              {t(errors.province)}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1">
-          <label htmlFor={`${id}-district`} className="block text-sm font-medium">
+          <label htmlFor={fieldId("district")} className="block text-sm font-medium">
             {t("address.fields.district")}
           </label>
           <DistrictSelect
-            id={`${id}-district`}
+            {...list("district")}
             province={values.province || "__none__"}
             disabled={!values.province}
-            value={values.district}
-            aria-invalid={errors.district ? true : undefined}
             placeholder={
               values.province ? t("delivery.chooseDistrict") : t("address.provinceFirst")
             }
             onChange={(e) => set("district")(e.target.value)}
-            className={SELECT}
           />
-          {errors.district && <p className="text-sm text-red-700">{t(errors.district)}</p>}
+          {errors.district && (
+            <p id={`${fieldId("district")}-error`} className="text-sm text-red-700">
+              {t(errors.district)}
+            </p>
+          )}
         </div>
 
         <FormField
           label={t("address.fields.municipality")}
           hint={t("address.hints.municipality")}
-          value={values.municipality}
-          error={err("municipality")}
-          onChange={(e) => set("municipality")(e.target.value)}
+          {...text("municipality")}
         />
         <FormField
           label={t("address.fields.ward")}
@@ -147,23 +160,17 @@ export function AddressForm({
           inputMode="numeric"
           min={1}
           max={35}
-          value={values.ward}
-          error={err("ward")}
-          onChange={(e) => set("ward")(e.target.value)}
+          {...text("ward")}
         />
         <FormField
           label={t("address.fields.tole")}
           hint={t("address.hints.tole")}
-          value={values.tole}
-          error={err("tole")}
-          onChange={(e) => set("tole")(e.target.value)}
+          {...text("tole")}
         />
         <FormField
           label={t("address.fields.landmark")}
           hint={t("address.hints.landmark")}
-          value={values.landmark}
-          error={err("landmark")}
-          onChange={(e) => set("landmark")(e.target.value)}
+          {...text("landmark")}
         />
       </div>
 
@@ -171,7 +178,7 @@ export function AddressForm({
       {extra}
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} className="btn-primary">
+        <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">
           {submitLabel}
         </button>
         {onCancel && (

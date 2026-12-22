@@ -20,10 +20,6 @@ export function AboutPage() {
         <p className="text-lg text-pretty text-stone-800">{t("site.about.lede")}</p>
       </header>
 
-      <p className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800">
-        {t("site.studentProject")}
-      </p>
-
       <section aria-labelledby="about-problem" className="space-y-2">
         <h2 id="about-problem" className="font-sans text-lg font-semibold">
           {t("site.about.problemTitle")}
@@ -67,6 +63,7 @@ export function AboutPage() {
           {t("site.about.creditTitle")}
         </h2>
         <p className="text-pretty text-stone-800">{t("site.about.credit")}</p>
+        <p className="text-pretty text-stone-800">{t("site.studentProject")}</p>
       </section>
 
       <div className="flex flex-wrap gap-3">

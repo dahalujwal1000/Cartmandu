@@ -54,14 +54,10 @@ export function ProductCard({
     <li
       ref={box}
       data-sponsored={sponsored ? "true" : undefined}
-      className="group relative flex min-w-0 flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50"
+      className="group relative flex min-w-0 flex-col rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-4 has-[:focus-visible]:ring-offset-stone-50"
     >
-      <div className="aspect-square w-full overflow-hidden rounded-xl bg-stone-100">
-        <ProductImage
-          image={product.image}
-          size="thumb"
-          className="size-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
-        />
+      <div className="aspect-square w-full overflow-hidden rounded-xl bg-stone-100 motion-safe:[&_img]:transition-transform motion-safe:[&_img]:duration-300 motion-safe:group-hover:[&_img]:scale-[1.03]">
+        <ProductImage image={product.image} size="thumb" className="size-full" />
       </div>
       {/* Above the card link's overlay, so it gets its own clicks. */}
       {sponsored && (
@@ -69,7 +65,7 @@ export function ProductCard({
           <AdChip kind="sponsored" tone="sponsored" />
         </span>
       )}
-      <SaveButton slug={product.slug} name={name} className="absolute top-2 right-2 z-10" />
+      <SaveButton slug={product.slug} name={name} onPhoto />
       <div className="flex flex-1 flex-col pt-2 sm:pt-3">
         {!promotion && (
           <p className="hidden sm:block text-[0.8125rem] text-stone-600">{category}</p>
@@ -87,13 +83,13 @@ export function ProductCard({
           </Link>
         </h3>
         {product.rating_average != null && (product.rating_count ?? 0) > 0 && (
-          <p
-            className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600 max-sm:order-1"
-            aria-label={t("catalog.ratingLabel", {
-              average: formatNumber(product.rating_average, i18n.language),
-              count: product.rating_count,
-            })}
-          >
+          <p className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600 max-sm:order-1">
+            <span className="sr-only">
+              {t("catalog.ratingLabel", {
+                average: formatNumber(product.rating_average, i18n.language),
+                count: product.rating_count,
+              })}
+            </span>
             <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-brass-700" aria-hidden="true">
               <path
                 fill="currentColor"

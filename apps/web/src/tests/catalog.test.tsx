@@ -140,6 +140,19 @@ describe("money formatting", () => {
 });
 
 describe("product list", () => {
+  it("shows a product photographed on white on a white tile, without tinting the photo", async () => {
+    const image = { ...IMAGE, alt: "white toaster", source: "abo" };
+    mockApi({
+      "GET /api/v1/products": () => json({ items: [summary(1, { image })], next_cursor: null }),
+    });
+
+    renderApp("/products");
+
+    const photo = await screen.findByRole("img", { name: "white toaster" });
+    expect(photo.parentElement).toHaveClass("packshot");
+    expect(photo.className).not.toContain("blend");
+  });
+
   it("resets new product pages but leaves filters and Back restoration alone", async () => {
     const scroll = vi.fn();
     vi.stubGlobal("scrollY", 900);
@@ -272,7 +285,8 @@ describe("ratings and brands", () => {
     });
 
     renderApp("/products");
-    expect(await screen.findByLabelText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
+    // Read as text: a label on a plain paragraph is skipped by screen readers.
+    expect(await screen.findByText("Rated 4.5 out of 5 from 12 reviews")).toBeInTheDocument();
     const second = screen.getByRole("link", { name: "Running Shoe 2" }).closest("li")!;
     expect(within(second).queryByLabelText(/Rated/)).not.toBeInTheDocument();
   });

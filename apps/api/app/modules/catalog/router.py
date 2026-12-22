@@ -66,7 +66,7 @@ def list_products(
         limit=limit,
     )
     unfiltered = not (category or min_price or max_price or min_rating or brand or seller)
-    if q and not page.items and cursor is None and unfiltered:
+    if q and (not page.items or page.match == "similar") and cursor is None and unfiltered:
         search_service.record_miss(session, q)  # N3: what shoppers look for and cannot find
     return page
 

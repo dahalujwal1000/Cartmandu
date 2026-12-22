@@ -1,3 +1,4 @@
+import { productName } from "../../lib/productName";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
@@ -22,8 +23,7 @@ export function BuyAgainNotice() {
         <ul className="list-disc space-y-0.5 pl-5 text-stone-700">
           {notice.unavailable.map((miss) => (
             <li key={miss.product_slug}>
-              {i18n.language === "ne" && miss.name_ne ? miss.name_ne : miss.name_en}:{" "}
-              {t(`orders.buyAgain.reasons.${miss.reason}`)}
+              {productName(miss, i18n.language)}: {t(`orders.buyAgain.reasons.${miss.reason}`)}
             </li>
           ))}
         </ul>

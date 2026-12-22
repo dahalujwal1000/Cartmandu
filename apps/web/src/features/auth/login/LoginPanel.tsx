@@ -18,6 +18,8 @@ import { CODE_LENGTH, OtpInput } from "./OtpInput";
 type Method = "phone" | "email";
 type PhoneStep = "enter" | "verify" | "name";
 export type PanelView = "signin" | "forgot" | "register";
+/** What a shopper was about to do when they were asked to sign in. */
+export type SignInReason = "save";
 
 const PHONE_RE = /^9\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +34,7 @@ export function LoginPanel({
   headingId,
   heading: Heading = "h1",
   initialView = "signin",
+  reason,
   switchLink,
   email,
   setEmail,
@@ -42,6 +45,7 @@ export function LoginPanel({
   headingId: string;
   heading?: "h1" | "h2";
   initialView?: PanelView;
+  reason?: SignInReason;
   switchLink: ReactNode;
   email: string;
   setEmail: (value: string) => void;
@@ -70,8 +74,8 @@ export function LoginPanel({
       <AuthHeading
         id={headingId}
         heading={Heading}
-        title={t("auth.panel.title")}
-        subtitle={t("auth.panel.subtitle")}
+        title={t(reason ? `auth.panel.reasons.${reason}.title` : "auth.panel.title")}
+        subtitle={t(reason ? `auth.panel.reasons.${reason}.subtitle` : "auth.panel.subtitle")}
       />
       <Choice<Method>
         name={headingId + "-method"}
@@ -630,7 +634,7 @@ export function SubmitButton({
       type="submit"
       disabled={busy}
       aria-busy={busy}
-      className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-progress disabled:opacity-90"
+      className="press inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-[1.0625rem] font-semibold text-white hover:bg-brand-900 active:bg-brand-950 disabled:cursor-progress disabled:opacity-90"
     >
       {busy && (
         <span

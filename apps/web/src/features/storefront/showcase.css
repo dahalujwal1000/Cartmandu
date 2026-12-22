@@ -1,81 +1,331 @@
-/* The sweep extends beyond the content grid but is clipped by the navy hero. */
-.showcase {
+/* An inset banner with a fixed control rail. Only the artwork and copy move. */
+.hero-carousel {
+  --travel: 100%;
   position: relative;
-  align-self: stretch;
-  min-height: 18.5rem;
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  color: white;
+  background: var(--color-brand-900);
 }
-.showcase::before {
-  content: "";
-  position: absolute;
-  inset: 0 min(-2rem, calc(565px - 50vw)) 0 -5%;
-  border-top-left-radius: min(15vw, 175px) 80%;
-  background: linear-gradient(160deg, #fffaf0 18%, #f6e9ce 90%);
-  box-shadow: -7px 0 0 #ebb85b;
+
+.hero-stage {
+  display: grid;
 }
-.showcase a {
-  position: absolute;
-  bottom: 20%;
-  width: 31%;
-  height: 52%;
-  mix-blend-mode: multiply;
-  border-radius: 12px;
+
+.hero-carousel[data-multiple="true"] .hero-stage {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
 }
-.showcase a:focus-visible {
-  outline: 3px solid var(--color-brand-800);
-  outline-offset: 4px;
+
+.hero-stage:active {
+  cursor: grabbing;
 }
-.showcase a::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 -5% 0;
-  height: 12%;
-  background: radial-gradient(ellipse, #36271e50, transparent 70%);
+
+.hero-frame {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transform: translateX(var(--drag, 0px));
 }
-.showcase a:first-child {
-  left: 5%;
-  width: 29%;
+
+.hero-frame[aria-hidden] {
+  pointer-events: none;
 }
-.showcase a:nth-child(2) {
-  left: 34%;
-  width: 32%;
-  height: 76%;
-  bottom: 14%;
+
+.hero-carousel[data-direction="-1"] {
+  --travel: -100%;
 }
-.showcase a:nth-child(2)::before {
-  bottom: 5%;
+
+.hero-peek {
+  transform: translateX(calc(var(--travel) + var(--drag, 0px)));
 }
-.showcase a:last-child {
-  right: 0;
-  width: 34%;
-  height: 46%;
-}
-.showcase img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom;
-  transition: transform 0.2s ease;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .showcase a:hover img {
-    transform: translateY(-5px);
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A drag let go early: the slide and its neighbour glide back together. */
+  .hero-carousel[data-settling] .hero-frame {
+    transition: transform var(--hero-settle) cubic-bezier(0.22, 0.65, 0.3, 1);
+  }
+
+  .hero-enter {
+    animation: hero-enter var(--hero-duration) cubic-bezier(0.22, 0.65, 0.3, 1) both;
+  }
+
+  .hero-exit {
+    animation: hero-exit var(--hero-duration) cubic-bezier(0.22, 0.65, 0.3, 1) both;
+  }
+
+  @keyframes hero-enter {
+    from {
+      transform: translateX(calc(var(--travel) + var(--release, 0px)));
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes hero-exit {
+    from {
+      transform: translateX(var(--release, 0px));
+    }
+    to {
+      transform: translateX(calc(-1 * var(--travel)));
+    }
   }
 }
 
-.showcase a:only-child {
-  left: 24%;
-  width: 58%;
-  height: 72%;
+.home-hero {
+  background-color: var(--hero-ground, var(--color-brand-900));
+  display: flex;
+  position: relative;
+  height: 100%;
+  min-height: 18rem;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.75rem 3.5rem 2.875rem;
 }
-.showcase a:first-child:nth-last-child(2) {
-  left: 10%;
-  width: 40%;
+
+.hero-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.625rem;
+  position: relative;
+  z-index: 1;
 }
-.showcase a:nth-child(2):last-child {
-  left: auto;
-  right: 6%;
-  width: 42%;
-  height: 62%;
-  bottom: 20%;
+
+.hero-copy:only-child {
+  align-items: center;
+  text-align: center;
+}
+
+.hero-copy h1 {
+  font-weight: 700;
+  line-height: 1.13;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  overflow-wrap: anywhere;
+}
+
+.hero-eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-brass-300);
+  text-transform: uppercase;
+}
+
+.hero-eyebrow:lang(en) {
+  letter-spacing: 0.13em;
+}
+
+.hero-description {
+  color: var(--color-brand-50);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  max-width: 41ch;
+  text-wrap: pretty;
+}
+
+.hero-copy a {
+  margin-top: 0.5rem;
+}
+
+.showcase,
+.home-hero .hero-art {
+  width: 46%;
+  display: flex;
+  gap: 0.625rem;
+  flex: none;
+}
+
+.showcase a {
+  flex: 1;
+}
+
+.showcase a:first-child:not(:only-child) {
+  flex: 1.22;
+}
+
+/* A sale's name can be long, so it stops after two lines. The padding leaves room for Nepali
+   vowel signs above and below the line, which `overflow: hidden` would cut. */
+.hero-event h1:not(.hero-intro) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.hero-event h1:lang(ne) {
+  padding-block: 0.25em 0.1em;
+  margin-block: -0.25em -0.1em;
+  line-height: 1.3;
+}
+
+.hero-step,
+.hero-playback,
+.hero-pagination button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: white;
+}
+
+.hero-step,
+.hero-playback {
+  position: absolute;
+  bottom: 0;
+  right: 0.25rem;
+}
+
+.hero-step {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.hero-step:hover,
+.hero-playback:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.hero-step:active,
+.hero-playback:active {
+  background: rgb(255 255 255 / 0.28);
+}
+
+.hero-carousel button:focus-visible,
+.hero-copy a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
+.hero-pagination {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+}
+
+.hero-pagination span {
+  display: block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.55);
+  overflow: hidden;
+}
+
+.hero-pagination button:hover span {
+  background: white;
+}
+
+.hero-pagination [aria-current="true"] span {
+  width: 1.875rem;
+  background: white;
+}
+
+.hero-pagination span.hero-progress {
+  background: rgb(255 255 255 / 0.4);
+}
+
+.hero-progress::before {
+  display: block;
+  content: "";
+  height: 100%;
+  background: var(--color-brass-300);
+  transform-origin: left;
+  animation: hero-progress var(--hero-interval) linear both;
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (width < 48rem) {
+  .hero-carousel {
+    border-radius: 0.625rem;
+  }
+  .home-hero {
+    min-height: 13.5rem;
+    padding: 1rem 0.75rem 2.75rem;
+    gap: 0.625rem;
+  }
+  .hero-copy {
+    gap: 0.5rem;
+  }
+  .hero-copy h1 {
+    font-size: clamp(1.375rem, 6.6vw, 2rem);
+    line-height: 1.16;
+  }
+  .hero-eyebrow {
+    font-size: 0.6875rem;
+  }
+  .hero-description,
+  .hero-step {
+    display: none;
+  }
+  .showcase,
+  .home-hero .hero-art {
+    width: 42%;
+  }
+  .hero-copy a {
+    margin-top: 0.25rem;
+  }
+  /* The promise has to be read to its end, so it gets smaller letters. */
+  .hero-event .hero-intro {
+    font-size: clamp(1.125rem, 5.4vw, 1.5rem);
+    line-height: 1.2;
+  }
+  .hero-event .hero-art {
+    width: 38%;
+    overflow: hidden;
+    border-radius: 0.5rem;
+  }
+  .hero-event .hero-art .festival-art {
+    top: 50%;
+    left: auto;
+    height: auto;
+    width: min(170%, 22rem);
+    transform: translateY(-50%);
+    mask-image: linear-gradient(to right, transparent 40%, black 62%);
+  }
+  .hero-pagination {
+    width: calc(100% - 3.25rem);
+    left: 0.25rem;
+    justify-content: center;
+    transform: none;
+  }
+  .hero-pagination button {
+    flex: 0 1 2.75rem;
+  }
+  .hero-carousel[data-multiple="false"] .home-hero {
+    padding-bottom: 1rem;
+  }
+}
+@media (min-width: 24rem) and (max-width: 47.999rem) {
+  .hero-pagination {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (width < 21rem) {
+  .hero-pagination:has(button:nth-child(6)) {
+    width: 100%;
+    left: 0;
+  }
+  .hero-pagination:has(button:nth-child(6)) + .hero-playback {
+    top: 0.25rem;
+    background: var(--color-brand-900);
+  }
 }

@@ -33,7 +33,7 @@ export function ShareButton({ slug, name }: { slug: string; name: string }) {
         type="button"
         onClick={() => void share()}
         aria-label={t("share.label", { name })}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-sm ring-1 ring-stone-200 hover:text-brand-800 pointer-fine:h-9 pointer-fine:w-9"
+        className="press inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-sm ring-1 ring-stone-200 hover:text-brand-800 active:bg-stone-200 pointer-fine:h-9 pointer-fine:w-9"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
           <path

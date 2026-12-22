@@ -49,7 +49,7 @@ export function SaleBanner({ upcomingOnly = false }: { upcomingOnly?: boolean })
       </div>
       <Link
         to={`/sale/${sale.slug}`}
-        className="inline-flex min-h-11 items-center rounded-lg bg-brass-200 px-5 font-semibold text-stone-900 hover:bg-white"
+        className="press inline-flex min-h-11 items-center rounded-lg bg-brass-200 px-5 font-semibold text-stone-900 hover:bg-white active:bg-brass-100"
       >
         {t(running ? "sale.shop" : "sale.preview")}
       </Link>

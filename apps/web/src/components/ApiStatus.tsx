@@ -2,9 +2,18 @@ import { useTranslation } from "react-i18next";
 
 import { useApiHealth } from "../hooks/useApiHealth";
 
-export function ApiStatus({ diagnostics = false }: { diagnostics?: boolean }) {
+export function ApiStatus({
+  diagnostics = false,
+  problemsOnly = false,
+}: {
+  diagnostics?: boolean;
+  /** For shoppers, who only need to know when something is wrong. */
+  problemsOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const { data, isPending, isError } = useApiHealth();
+
+  if (problemsOnly && !isError) return null;
 
   let dot = "bg-stone-400";
   let text = t("status.checking");

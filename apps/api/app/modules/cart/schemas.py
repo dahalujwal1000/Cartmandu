@@ -11,6 +11,11 @@ MAX_QUANTITY = 10
 class AddItemRequest(BaseModel):
     offer_id: uuid.UUID
     quantity: int = Field(default=1, ge=1, le=MAX_QUANTITY)
+    buy_now: bool = Field(
+        default=False,
+        description="Buy only this now: the line gets exactly this quantity (nothing is added to "
+        "it) and is the only one ticked for checkout. The other lines stay in the cart, unticked.",
+    )
 
 
 class UpdateItemRequest(BaseModel):

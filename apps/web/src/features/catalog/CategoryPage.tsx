@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { ApiError, type ProductSummary } from "../../api/client";
+import { ApiError, type DealItem, type ProductSummary } from "../../api/client";
+import { Box, Loading, TitleBox } from "../../components/Skeletons";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
 import { DealCard } from "./DealCard";
+import { BROWSE_SORTS, OPEN_FILTERS } from "./browse";
 import { ProductCard } from "./ProductCard";
-
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
+import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
 
 /** A category's own page (Nepal roadmap N10): its subcategories, then real deals, top rated
  * and new arrivals in it, each linking to the full filtered list. */
@@ -20,9 +21,18 @@ export function CategoryPage() {
 
   if (page.isPending) {
     return (
-      <div aria-busy="true" className="h-60 animate-pulse rounded-xl bg-stone-200">
-        <p className="sr-only">{t("common.loading")}</p>
-      </div>
+      <Loading className="space-y-5 sm:space-y-10">
+        <div className="space-y-3">
+          <TitleBox />
+          <div className="flex flex-wrap gap-2">
+            {["w-28", "w-32", "w-24", "w-28"].map((width, i) => (
+              <Box key={i} className={`h-11 rounded-full ${width}`} />
+            ))}
+          </div>
+          <Box className="h-11 w-full rounded sm:w-96" />
+        </div>
+        <SectionBoxes />
+      </Loading>
     );
   }
   if (page.isError) {
@@ -61,7 +71,7 @@ export function CategoryPage() {
                 <li key={child.slug}>
                   <Link
                     to={`/c/${child.slug}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-4 text-sm font-medium hover:border-brand-700"
+                    className="press inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-4 text-sm font-medium hover:border-brand-700 active:border-brand-700 active:bg-stone-200"
                   >
                     {categoryName(child, lang)}
                   </Link>
@@ -70,14 +80,46 @@ export function CategoryPage() {
             </ul>
           </nav>
         )}
-        <Link
-          to={`/products?category=${category.slug}`}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline"
-        >
-          {t("categoryPage.everything", { name })}
-        </Link>
+        <ListControls slug={category.slug} name={name} />
       </div>
       <CategoryProducts slug={category.slug} />
+    </div>
+  );
+}
+
+/** The way into the full list: all of it, sorted, or with the filters open. */
+function ListControls({ slug, name }: { slug: string; name: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const list = `/products?category=${slug}`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <Link
+        to={list}
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline max-sm:w-full"
+      >
+        {t("categoryPage.everything", { name })}
+      </Link>
+      <div className="flex min-w-0 gap-3 max-sm:w-full">
+        <select
+          aria-label={t("catalog.sortBy")}
+          value=""
+          onChange={(e) => void navigate(`${list}&sort=${e.target.value}`)}
+          className="field min-w-0 text-[0.95rem] max-sm:flex-1"
+        >
+          <option value="" disabled>
+            {t("catalog.sortBy")}
+          </option>
+          {BROWSE_SORTS.map((sort) => (
+            <option key={sort} value={sort}>
+              {t(`catalog.sort.${sort}`)}
+            </option>
+          ))}
+        </select>
+        <Link to={list} state={OPEN_FILTERS} className="btn-secondary shrink-0">
+          {t("catalog.filters")}
+        </Link>
+      </div>
     </div>
   );
 }
@@ -95,25 +137,30 @@ function CategoryProducts({ slug }: { slug: string }) {
   const shown = new Set(offers.map((offer) => offer.product.id));
   const top = (rated.data?.pages[0]?.items ?? [])
     .filter((p) => !shown.has(p.id))
-    .slice(0, ROW_SIZE);
+    .slice(0, ROW_SIZE - (offers.length < DEAL_COUNT ? offers.length : 0));
   for (const product of top) shown.add(product.id);
   const fresh = (newest.data?.pages[0]?.items ?? [])
     .filter((p) => !shown.has(p.id))
     .slice(0, ROW_SIZE);
-  const hasRatings = top.every((p) => p.rating_count && p.rating_average != null);
+  // A row of one to three deals would leave empty places: they lead the category's own row instead.
+  const ownRow = offers.length === DEAL_COUNT || top.length === 0;
+  const leading = ownRow ? [] : offers;
+  const hasRatings =
+    !leading.length && top.every((p) => p.rating_count && p.rating_average != null);
 
   if (deals.isPending || rated.isPending || newest.isPending) {
     return (
-      <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
-        <span className="sr-only">{t("common.loading")}</span>
-      </div>
+      <Loading>
+        <SectionBoxes />
+      </Loading>
     );
   }
   return (
     <>
-      {offers.length > 0 && (
+      {offers.length > 0 && ownRow && (
         <Section id="category-deals" title={t("deals.title")} viewAll="/deals">
-          <ul className={GRID}>
+          {/* Three columns show three deals, so that no row is left half empty. */}
+          <ul className={`${CARD_GRID} sm:max-lg:[&>:nth-child(4)]:hidden`}>
             {offers.map((deal) => (
               <DealCard key={deal.offer_id} deal={deal} />
             ))}
@@ -126,7 +173,7 @@ function CategoryProducts({ slug }: { slug: string }) {
           title={hasRatings ? t("categoryPage.topRated") : t("shopUI.explore")}
           viewAll={hasRatings ? `/products?category=${slug}&sort=rating` : undefined}
         >
-          <Cards products={top} />
+          <Cards products={top} deals={leading} />
         </Section>
       )}
       {fresh.length > 0 && (
@@ -149,9 +196,22 @@ function CategoryProducts({ slug }: { slug: string }) {
   );
 }
 
-function Cards({ products }: { products: ProductSummary[] }) {
+/** A section that is still loading: its heading and one row of cards. */
+function SectionBoxes() {
   return (
-    <ul className={GRID}>
+    <div className="space-y-3 sm:space-y-5">
+      <Box className="h-8 w-44 rounded" />
+      <SkeletonCards count={4} />
+    </div>
+  );
+}
+
+function Cards({ products, deals = [] }: { products: ProductSummary[]; deals?: DealItem[] }) {
+  return (
+    <ul className={CARD_GRID}>
+      {deals.map((deal) => (
+        <DealCard key={deal.offer_id} deal={deal} />
+      ))}
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

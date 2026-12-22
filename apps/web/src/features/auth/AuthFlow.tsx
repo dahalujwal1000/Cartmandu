@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { User } from "../../api/client";
-import { LoginPanel, type PanelView } from "./login/LoginPanel";
+import { LoginPanel, type PanelView, type SignInReason } from "./login/LoginPanel";
 import { RegisterPanel } from "./RegisterPage";
 import type { RegisterForm } from "./schemas";
 import { safeNext } from "./login/safeNext";
@@ -11,11 +11,13 @@ export function AuthFlow({
   dialog = false,
   headingId,
   initialView = "signin",
+  reason,
   onSignedIn,
 }: {
   dialog?: boolean;
   headingId: string;
   initialView?: PanelView;
+  reason?: SignInReason;
   onSignedIn: (user: User, created?: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -81,6 +83,7 @@ export function AuthFlow({
       headingId={headingId}
       heading={heading}
       initialView={mode}
+      reason={reason}
       onSignedIn={onSignedIn}
       switchLink={link}
       email={draft.email}

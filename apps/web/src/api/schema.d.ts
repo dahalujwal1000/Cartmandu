@@ -750,7 +750,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Add an offer to the cart (adds to the quantity if already there) */
+    /** Add an offer to the cart (adds to the quantity if already there), or buy it now */
     post: operations["add_item_api_v1_cart_items_post"];
     delete?: never;
     options?: never;
@@ -1011,6 +1011,26 @@ export interface paths {
     get: operations["get_order_api_v1_orders__order_id__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Go back to the online payment an order still waits for
+     * @description Safe to repeat: there is one payment per checkout, and it is never started twice.
+     */
+    post: operations["pay_for_order_api_v1_orders__order_id__pay_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2797,6 +2817,12 @@ export interface components {
        * @default 1
        */
       quantity: number;
+      /**
+       * Buy Now
+       * @description Buy only this now: the line gets exactly this quantity (nothing is added to it) and is the only one ticked for checkout. The other lines stay in the cart, unticked.
+       * @default false
+       */
+      buy_now: boolean;
     };
     /**
      * AddressInput
@@ -4754,6 +4780,8 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
+      /** @description Set while the order waits for a payment that can still be made */
+      payment_due?: components["schemas"]["PaymentDue"] | null;
       /** Delivery Code Expires At */
       delivery_code_expires_at?: string | null;
       /** Items */
@@ -4916,6 +4944,8 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
+      /** @description Set while the order waits for a payment that can still be made */
+      payment_due?: components["schemas"]["PaymentDue"] | null;
     };
     /** OtpState */
     OtpState: {
@@ -4995,6 +5025,28 @@ export interface components {
       token: string;
       /** Password */
       password: string;
+    };
+    /**
+     * PaymentDue
+     * @description An online payment the buyer can still make for a waiting order (ADR 0009).
+     */
+    PaymentDue: {
+      /**
+       * Amount Paisa
+       * @description One payment covers every order placed together; for cash on delivery it is the deposits
+       */
+      amount_paisa: number;
+      /**
+       * Method
+       * @description esewa, khalti, fonepay or connectips
+       */
+      method: string;
+      /**
+       * Pay By
+       * Format: date-time
+       * @description The orders are cancelled if they are unpaid by then
+       */
+      pay_by: string;
     };
     /**
      * PaymentMethod
@@ -5322,7 +5374,7 @@ export interface components {
       day: string;
       /**
        * Price Paisa
-       * @description Lowest offer price that day
+       * @description Lowest regular offer price that day; today also counts a running sale price
        */
       price_paisa: number;
     };
@@ -5372,6 +5424,16 @@ export interface components {
        * @description Today's lowest offer price is the lowest of the last 30 days
        */
       lowest_in_30_days: boolean;
+      /**
+       * Rating Average
+       * @description Published reviews, one decimal; null without reviews
+       */
+      rating_average?: number | null;
+      /**
+       * Rating Count
+       * @default 0
+       */
+      rating_count: number;
     };
     /** ProductPage */
     ProductPage: {
@@ -5386,11 +5448,11 @@ export interface components {
       brands?: components["schemas"]["BrandCount"][];
       /**
        * Match
-       * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them
+       * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them, or 'similar' when nothing matched and these only look alike (a bigger misspelling)
        * @default none
        * @enum {string}
        */
-      match: "all" | "any" | "none";
+      match: "all" | "any" | "similar" | "none";
     };
     /**
      * ProductSort
@@ -5454,7 +5516,7 @@ export interface components {
       category: components["schemas"]["CategoryRef"];
       /**
        * Best Price Paisa
-       * @description Lowest landed price (price + delivery) across active offers
+       * @description What one unit costs today with delivery: the lowest across sellers in stock, a running sale price included
        */
       best_price_paisa: number | null;
       /** Mrp Paisa */
@@ -7117,7 +7179,7 @@ export interface components {
       };
       /**
        * Offers
-       * @description Sorted by landed price, cheapest first
+       * @description Cheapest first, delivery and a running sale price included
        */
       offers: components["schemas"]["OfferResponse"][];
     };
@@ -9186,6 +9248,51 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  pay_for_order_api_v1_orders__order_id__pay_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentRedirect"];
+        };
+      };
+      /** @description Nothing to pay: paid, cancelled or out of time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The gateway could not be reached; nothing changed */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

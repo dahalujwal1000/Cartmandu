@@ -106,6 +106,30 @@ class TestSearch:
         assert body["items"] == []
         assert body["match"] == "all"
 
+    def test_a_bigger_misspelling_finds_similar_products_and_says_so(
+        self, client: TestClient
+    ) -> None:
+        body = search(client, "orthdxo")  # too far off for the normal limit
+
+        assert names(body) == ["Ilam Orthodox Tea 250g"]
+        assert body["match"] == "similar"
+
+    def test_similar_products_are_only_a_last_resort(self, client: TestClient) -> None:
+        body = search(client, "orthdxo juta")  # "juta" alone already finds something
+
+        assert body["match"] == "any"
+        assert len(body["items"]) == 2
+
+    def test_later_pages_of_similar_products_stay_similar(self, client: TestClient) -> None:
+        first = search(client, "shooes", limit="1")
+        second = search(client, "shooes", limit="1", cursor=first["next_cursor"])
+
+        assert (first["match"], second["match"]) == ("similar", "similar")
+        assert sorted(names(first) + names(second)) == [
+            "Bata Formal Leather Shoes",
+            "Goldstar G10 Sports Shoes",
+        ]
+
     def test_search_combines_with_category_filter(self, client: TestClient) -> None:
         assert names(search(client, "phone", category="electronic-devices")) == [
             "Samsung Galaxy A15"

@@ -13,7 +13,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
-from app.modules.checkout.schemas import AddressSnapshot
+from app.modules.checkout.schemas import AddressSnapshot, PaymentRedirect
 from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import (
@@ -25,6 +25,7 @@ from app.modules.escrow.service import (
     OrderStatus,
     PaymentMethod,
 )
+from app.modules.orders import paying
 from app.modules.orders.models import IssueKind, OrderIssue
 from app.modules.orders.schemas import (
     BuyAgainLine,
@@ -39,6 +40,7 @@ from app.modules.orders.schemas import (
     OrderItemResponse,
     OrderList,
     OrderSummary,
+    PaymentDue,
     Receipt,
     RefundResponse,
     ReturnOutcome,
@@ -99,9 +101,9 @@ def list_orders(
         offset=offset,
     )
     page = list(rows[:PAGE])
-    names = _seller_names(session, page)
+    names, dues = _seller_names(session, page), paying.dues(session, page)
     return OrderList(
-        items=[summary(o, names) for o in page],
+        items=[summary(o, names, dues) for o in page],
         next_cursor=catalog_service.encode_cursor(offset + PAGE) if len(rows) > PAGE else None,
     )
 
@@ -109,6 +111,10 @@ def list_orders(
 def get_order(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> OrderDetail:
     order = _owned_order(session, shopper, order_id)
     return detail(session, order)
+
+
+def pay(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> PaymentRedirect:
+    return paying.pay(session, _owned_order(session, shopper, order_id))
 
 
 def cancel(
@@ -337,7 +343,9 @@ def item_response(item: OrderItem) -> OrderItemResponse:
     )
 
 
-def summary(order: Order, seller_names: dict[uuid.UUID, str]) -> OrderSummary:
+def summary(
+    order: Order, seller_names: dict[uuid.UUID, str], dues: dict[uuid.UUID, PaymentDue]
+) -> OrderSummary:
     return OrderSummary(
         id=order.id,
         number=order.number,
@@ -350,11 +358,12 @@ def summary(order: Order, seller_names: dict[uuid.UUID, str]) -> OrderSummary:
         item_count=sum(i.quantity for i in order.items),
         total_paisa=order.total_paisa,
         first_item=item_response(order.items[0]) if order.items else None,
+        payment_due=dues.get(order.id),
     )
 
 
 def detail(session: Session, order: Order) -> OrderDetail:
-    base = summary(order, _seller_names(session, [order]))
+    base = summary(order, _seller_names(session, [order]), paying.dues(session, [order]))
     return OrderDetail(
         **base.model_dump(),
         delivery_code_expires_at=delivery_service.code_expiry(session, order.id)

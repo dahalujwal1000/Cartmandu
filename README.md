@@ -106,8 +106,8 @@ evidence are in [docs/phase-status.md](docs/phase-status.md).
 
 | Check | Result |
 | --- | --- |
-| API tests (unit + integration on real PostgreSQL) | 1,223 passing, 94% coverage |
-| Web tests (Vitest + Testing Library) | 389 passing |
+| API tests (unit + integration on real PostgreSQL) | 1,265 passing, 94% coverage |
+| Web tests (Vitest + Testing Library) | 528 passing |
 | ML service tests | 107 passing |
 | End-to-end | Playwright buy flow and axe accessibility checks (WCAG 2.1 A/AA) |
 | Static checks | ruff, mypy (strict), ESLint, Prettier, `tsc` |
@@ -225,6 +225,8 @@ scripts/       Seeding, synthetic data, OpenAPI export
 - [Implementation report](docs/report/implementation.md), [demo script](docs/report/demo.md) and
   [slides](docs/report/presentation.html) (open locally in a browser)
 - [User guide](docs/user-guide.md) for buyers, sellers, riders and admins
+- [Buyer fixes](docs/buyer-fixes-plan.md): what is being fixed for shoppers, with the status of each
+  fix
 - [Deployment guide](docs/deployment.md) and [Railway notes](docs/railway.md)
 - [AGENTS.md](AGENTS.md): operating manual and phase plan
 - [docs/architecture.md](docs/architecture.md)

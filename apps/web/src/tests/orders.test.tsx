@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -284,6 +284,19 @@ describe("orders", () => {
       await screen.findByRole("heading", { name: "Orders on this device" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Confirmed · pay on delivery")).toBeInTheDocument();
+    expect(screen.getByText(/You checked out as a guest/)).toBeInTheDocument();
+  });
+
+  it("does not tell someone without orders that they checked out as a guest", async () => {
+    mockApi();
+
+    renderApp("/orders");
+
+    expect(await screen.findByText("No orders on this device")).toBeVisible();
+    expect(screen.queryByText(/checked out as a guest/)).not.toBeInTheDocument();
+    const page = within(screen.getByRole("main"));
+    expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(page.getByRole("link", { name: "Start shopping" })).toBeVisible();
   });
 
   it("explains expired codes and deducts COD deposits at the door", async () => {
@@ -472,6 +485,118 @@ describe("after delivery", () => {
     expect(
       await screen.findByText(/is returned in cash when the item is collected/),
     ).toHaveTextContent("1,500");
+  });
+});
+
+describe("what the order page says as an order goes on", () => {
+  type Event = { status: string; by: string; reason: string | null };
+  const event = (status: string, by = "system", reason: string | null = null) => ({
+    status,
+    at: "2026-12-10T10:00:00Z",
+    by,
+    reason,
+  });
+  const ARRIVED = [
+    event("PLACED", "buyer"),
+    event("COD_PENDING"),
+    event("SHIPPED", "seller"),
+    event("DELIVERED_AWAITING_OTP", "rider"),
+    event("COMPLETED", "rider"),
+  ];
+  const issue = (kind: string) => ({
+    kind,
+    reason: "damaged",
+    details: "Cracked lid",
+    created_at: "2026-12-10T10:00:00Z",
+  });
+
+  function open(order: object) {
+    signedIn({ "GET /api/v1/orders/ord1": () => json({ ...DELIVERED, ...order }) });
+    renderApp("/orders/ord1");
+    return screen.findByRole("heading", { name: /CM-001001-1/ });
+  }
+
+  it.each(["PAYMENT_PENDING", "RETURN_REQUESTED", "DISPUTED", "COMPLETED"])(
+    "gives no delivery date when nothing is on its way (%s)",
+    async (status) => {
+      await open({ status });
+
+      expect(screen.queryByText(/^Expected/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps the steps a reported order had reached", async () => {
+    await open({ status: "DISPUTED", events: [...ARRIVED, event("DISPUTED", "buyer")] });
+
+    const progress = screen.getByRole("region", { name: "Order progress" });
+    expect(within(progress).getByText("Delivered").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  });
+
+  it.each<[string, string, Event[], string]>([
+    ["return", "RETURN_REQUESTED", [], "Return requested."],
+    [
+      "return",
+      "DISPUTED",
+      [event("DISPUTED", "seller", "Looks used")],
+      "The seller asked Cartmandu to decide about your return.",
+    ],
+    ["return", "REFUNDED", [event("REFUNDED", "seller")], "Your return was accepted."],
+    [
+      "return",
+      "COMPLETED",
+      [event("COMPLETED", "seller", "Looks used")],
+      "Your return was refused. Reason: Looks used",
+    ],
+    ["problem", "DISPUTED", [], "Sent to Cartmandu."],
+    [
+      "problem",
+      "REFUNDED",
+      [event("REFUNDED", "admin")],
+      "Cartmandu agreed with you. You get your money back.",
+    ],
+    [
+      "problem",
+      "COMPLETED",
+      [event("COMPLETED", "admin", "Photo shows no damage")],
+      "Cartmandu closed your report without a refund. Reason: Photo shows no damage",
+    ],
+  ])("says what became of a %s (%s)", async (kind, status, after, words) => {
+    const asked = event(kind === "return" ? "RETURN_REQUESTED" : "DISPUTED", "buyer");
+    await open({ status, events: [...ARRIVED, asked, ...after], issues: [issue(kind)] });
+
+    const box = screen.getByRole("region", { name: "After delivery" });
+    expect(within(box).getByRole("status")).toHaveTextContent(words);
+  });
+
+  it("offers a receipt once the order counts", async () => {
+    await open({});
+    expect(screen.getByRole("link", { name: /receipt/i })).toBeVisible();
+  });
+
+  it.each(["PAYMENT_PENDING", "CANCELLED"])("offers no receipt for %s", async (status) => {
+    await open({ status });
+    expect(screen.queryByRole("link", { name: /receipt/i })).not.toBeInTheDocument();
+  });
+
+  it("leads from a delivered item to its review form", async () => {
+    await open({});
+    expect(
+      screen.getByRole("link", { name: "Rate this product: Electric Kettle" }),
+    ).toHaveAttribute("href", "/products/kettle#reviews");
+  });
+
+  it("does not ask for a rating before delivery, nor from a guest", async () => {
+    await open({ status: "SHIPPED" });
+    expect(screen.queryByRole("link", { name: /^Rate this/ })).not.toBeInTheDocument();
+    cleanup();
+
+    mockApi({ "GET /api/v1/orders/ord1": () => json(DELIVERED) });
+    renderApp("/orders/ord1");
+    await screen.findByRole("heading", { name: /CM-001001-1/ });
+    expect(screen.queryByRole("link", { name: /^Rate this/ })).not.toBeInTheDocument();
   });
 });
 

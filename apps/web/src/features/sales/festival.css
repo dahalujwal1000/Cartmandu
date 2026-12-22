@@ -278,8 +278,9 @@
   }
 }
 
-/* Home hero (2026-12-18 critique): the pause button stays inside the 1180px content width, and
-   the chosen festival artwork fills the right column in place of the photo sweep. */
+.home-hero > .festival-ambient {
+  z-index: 0;
+}
 .home-hero > .festival-toggle {
   top: 0.5rem;
   right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
@@ -291,30 +292,9 @@
   height: 100%;
   mask-image: linear-gradient(to right, transparent, black 30%);
 }
-/* Phones: the artwork as a strip under the hero's promises, standing on the category card. */
-.hero-strip {
-  display: flex;
-  justify-content: flex-end;
-  height: 5.5rem;
-}
-.hero-strip .festival-art {
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 460 / 200;
-  mask-image: linear-gradient(to right, transparent, black 24%);
-}
-/* The hero's text column keeps particles faint (its promises sit low, below the banner's soft
-   middle fade); they show in full over the artwork. */
+/* Keep particles faint behind the headline and visible over the illustration. */
 .home-hero .festival-motion canvas {
   mask-image: linear-gradient(to right, rgb(0 0 0 / 0.2) 42%, black 62%);
-}
-/* Phones: the hero's text fills the width, so particles stay faint behind it and only show in
-   full over the strip. */
-@media (max-width: 47.99rem) {
-  .home-hero .festival-motion canvas {
-    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.22) 62%, black 86%);
-  }
 }
 
 /* ---- The festival skin across the shopping pages (DESIGN.md, Festival themes) ---- */

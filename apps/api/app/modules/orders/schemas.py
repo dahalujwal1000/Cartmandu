@@ -33,6 +33,17 @@ class OrderEventResponse(BaseModel):
     reason: str | None
 
 
+class PaymentDue(BaseModel):
+    """An online payment the buyer can still make for a waiting order (ADR 0009)."""
+
+    amount_paisa: int = Field(
+        description="One payment covers every order placed together; for cash on delivery it is "
+        "the deposits"
+    )
+    method: str = Field(description="esewa, khalti, fonepay or connectips")
+    pay_by: datetime = Field(description="The orders are cancelled if they are unpaid by then")
+
+
 class OrderSummary(BaseModel):
     id: uuid.UUID
     number: str = Field(description="Shown to people, e.g. CM-001001-1")
@@ -45,6 +56,9 @@ class OrderSummary(BaseModel):
     item_count: int
     total_paisa: int
     first_item: OrderItemResponse | None
+    payment_due: PaymentDue | None = Field(
+        default=None, description="Set while the order waits for a payment that can still be made"
+    )
 
 
 class RefundResponse(BaseModel):

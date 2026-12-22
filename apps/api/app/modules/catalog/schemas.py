@@ -55,7 +55,8 @@ class ProductSummary(BaseModel):
     brand: str | None
     category: CategoryRef
     best_price_paisa: int | None = Field(
-        description="Lowest landed price (price + delivery) across active offers"
+        description="What one unit costs today with delivery: the lowest across sellers in stock, "
+        "a running sale price included"
     )
     mrp_paisa: int | None
     offer_count: int
@@ -81,10 +82,11 @@ class ProductPage(BaseModel):
         description="First page only: up to 20 brands in these results (before the brand "
         "filter), most products first",
     )
-    match: Literal["all", "any", "none"] = Field(
+    match: Literal["all", "any", "similar", "none"] = Field(
         default="none",
         description="With a search query: 'all' words matched, or 'any' when no product matched "
-        "every word and the results fall back to products matching some of them",
+        "every word and the results fall back to products matching some of them, "
+        "or 'similar' when nothing matched and these only look alike (a bigger misspelling)",
     )
 
 
@@ -135,12 +137,16 @@ class VariantResponse(BaseModel):
     id: uuid.UUID
     sku: str
     attributes: dict[str, str]
-    offers: list[OfferResponse] = Field(description="Sorted by landed price, cheapest first")
+    offers: list[OfferResponse] = Field(
+        description="Cheapest first, delivery and a running sale price included"
+    )
 
 
 class PricePoint(BaseModel):
     day: date = Field(description="Calendar day in Asia/Kathmandu")
-    price_paisa: int = Field(description="Lowest offer price that day")
+    price_paisa: int = Field(
+        description="Lowest regular offer price that day; today also counts a running sale price"
+    )
 
 
 class ProductDetail(BaseModel):
@@ -163,6 +169,10 @@ class ProductDetail(BaseModel):
     lowest_in_30_days: bool = Field(
         description="Today's lowest offer price is the lowest of the last 30 days"
     )
+    rating_average: float | None = Field(
+        default=None, description="Published reviews, one decimal; null without reviews"
+    )
+    rating_count: int = 0
 
 
 class DealItem(BaseModel):

@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Icon } from "../components/icons";
+import { PageLoading } from "../components/Skeletons";
 import { Logo } from "../components/Logo";
 import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
@@ -17,8 +18,9 @@ import { SearchBox } from "../features/search/SearchBox";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { CategoryMenu } from "../features/catalog/CategoryMenu";
 import { categoryName, useCategories } from "../features/catalog/api";
+import { useCurrentCategory } from "../features/catalog/useCurrentCategory";
 import { useOrders, orderPriority } from "../features/orders/api";
-import { useRunningSale } from "../features/sales/api";
+import { useShopSale } from "../features/sales/api";
 import type { FestivalTheme } from "../features/sales/festivalCalendar";
 import { FestivalGarland } from "../features/sales/FestivalGarland";
 import { FestivalToggle } from "../features/sales/FestivalMotion";
@@ -63,8 +65,8 @@ export function Layout() {
     }
   }, [working, pathname, navigation, hash, searchTerm, inSearch]);
   const home = pathname === "/";
-  const buyerAccount =
-    (pathname === "/account" || pathname === "/account/") && user.data?.role === "buyer";
+  // Known before the user is: only staff see another account page, and guests are sent to sign in.
+  const buyerAccount = /^\/account\/?$/.test(pathname) && !working;
   const phone = useMediaQuery("(width < 64rem)", false);
   const authPage = phone && !working && /^\/(login|register)\/?$/.test(pathname);
   const compact =
@@ -78,6 +80,8 @@ export function Layout() {
     pathname,
   );
   const product = /^\/products\/[^/]+\/?$/.test(pathname);
+  // A conversation fills the screen: only its messages scroll, and the writing box stays put.
+  const chat = /^\/messages\/[^/]+/.test(pathname);
   const mobileShop = phone && !working && (product || (!compact && shoppingRoute));
   const bottomNav =
     phone &&
@@ -88,13 +92,16 @@ export function Layout() {
   // A running festival dresses the shop (DESIGN.md, Festival themes): in full on shopping
   // pages, as a stripe where a shopper pays, tracks or chats, and never on staff screens. A sale
   // page wears its own festival.
-  const shopper = !user.isPending && !working;
-  const running = useRunningSale(shopper);
+  const running = useShopSale(user.isPending ? undefined : working);
   const [pageFestival, setPageFestival] = useState<FestivalTheme>();
-  const festival = shopper ? (pageFestival ?? festivalOf(running?.theme)) : undefined;
+  const festival = working ? undefined : (pageFestival ?? festivalOf(running?.theme));
   const skin = festival && skinMode(pathname);
   const festive = skin === "festive";
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
+  // The page area fills the screen by itself, so the footer is never drawn first and then pushed
+  // away by what arrives (components/Skeletons.tsx). Printed pages and staff screens keep their
+  // own height.
+  const tall = working ? "" : "min-h-svh print:min-h-0";
   // Phones fix purchase actions to the bottom of these pages.
   const purchaseBar = pathname === "/cart" || product;
   const stripe = skin && (
@@ -107,7 +114,7 @@ export function Layout() {
       <FestivalPage.Provider value={setPageFestival}>
         <PageWidePause.Provider value={festive}>
           <div
-            className={`flex min-h-screen flex-col ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
+            className={`flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
             {mobileShop ? (
               <MobileShopHeader product={product}>{stripe}</MobileShopHeader>
@@ -176,13 +183,17 @@ export function Layout() {
               tabIndex={-1}
               className={
                 home
-                  ? "flex-1 focus:outline-none"
-                  : `mx-auto w-full max-w-[1180px] flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
+                  ? `flex-1 focus:outline-none ${tall}`
+                  : chat
+                    ? "mx-auto min-h-0 w-full max-w-[1180px] flex-1 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-6"
+                    : `mx-auto w-full max-w-[1180px] flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
               }
             >
-              <Outlet />
+              <Suspense fallback={<PageLoading />}>
+                <Outlet />
+              </Suspense>
             </main>
-            <Footer working={working} />
+            {!chat && <Footer working={working} />}
             {purchaseBar && (
               <div
                 aria-hidden="true"
@@ -211,13 +222,18 @@ const NAV_CATEGORIES = [
 function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
+  const current = useCurrentCategory();
   const phone = useMediaQuery("(width < 64rem)", false);
-  const shown = NAV_CATEGORIES.flatMap((slug) => {
+  const main = NAV_CATEGORIES.flatMap((slug) => {
     const cat = categories.data?.find((c) => c.slug === slug);
     return cat ? [cat] : [];
   });
+  // The category you are in always has a place here, even one that is otherwise only in the menu.
+  const shown =
+    current && !main.includes(current) ? [current, ...main].slice(0, NAV_CATEGORIES.length) : main;
+  // Where you are gets a gold bar as well as gold text, because Deals is always gold.
   const link =
-    "inline-flex min-h-11 items-center whitespace-nowrap hover:text-white hover:underline";
+    "inline-flex min-h-11 items-center border-y-2 border-transparent whitespace-nowrap hover:text-white hover:underline focus-visible:-outline-offset-1 focus-visible:outline-brass-300 aria-[current]:border-b-brass-400 aria-[current]:text-brass-200";
   return (
     <nav
       aria-label={t("nav.categories")}
@@ -225,17 +241,10 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
     >
       <ul className="mx-auto flex max-w-[1180px] items-center gap-x-4 px-4 sm:px-6">
         <li>
-          {phone ? (
-            <CategoryMenu className={`${link} gap-1.5 font-semibold text-white`}>
-              <Icon name="layers" className="size-4" />
-              {t("nav.allCategories")}
-            </CategoryMenu>
-          ) : (
-            <NavLink to="/products" end className={`${link} gap-1.5 font-semibold text-white`}>
-              <Icon name="menu" className="size-4" />
-              {t("nav.allCategories")}
-            </NavLink>
-          )}
+          <CategoryMenu menu={!phone} className={`${link} gap-1.5 font-semibold text-white`}>
+            <Icon name={phone ? "layers" : "menu"} className="size-4" />
+            {t("nav.allCategories")}
+          </CategoryMenu>
         </li>
         <li>
           <NavLink to="/deals" className={`${link} font-semibold text-brass-200`}>
@@ -243,17 +252,24 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
           </NavLink>
         </li>
         {shown.map((cat, index) => (
-          <li className={index < 4 ? "max-lg:hidden" : "max-[1160px]:hidden"} key={cat.slug}>
-            <Link to={`/c/${cat.slug}`} className={link}>
+          <li
+            className={index < 4 || cat === current ? "max-lg:hidden" : "max-[1160px]:hidden"}
+            key={cat.slug}
+          >
+            <Link
+              to={`/c/${cat.slug}`}
+              aria-current={cat === current ? "true" : undefined}
+              className={link}
+            >
               {categoryName(cat, i18n.language)}
             </Link>
           </li>
         ))}
         {!signedBuyer && (
           <li className="ml-auto max-lg:hidden">
-            <Link to="/orders" className={link}>
+            <NavLink to="/orders" className={link}>
               {t("nav.orders")}
-            </Link>
+            </NavLink>
           </li>
         )}
         <li className={signedBuyer ? "ml-auto max-lg:hidden" : "max-lg:hidden"}>
@@ -273,7 +289,7 @@ function MobileNav({ buyer }: { buyer: boolean }) {
       <NavLink
         end
         to={to}
-        className="flex min-h-12 flex-col items-center justify-center gap-1 aria-[current=page]:text-brand-700 aria-[current=page]:font-bold"
+        className="press flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg active:bg-stone-200 aria-[current=page]:text-brand-700 aria-[current=page]:font-bold"
       >
         <Icon name={icon} />
         {label}
@@ -312,8 +328,8 @@ function OrderLink({ mobile = false }: { mobile?: boolean }) {
       title={label}
       className={
         mobile
-          ? "flex min-h-12 flex-col items-center justify-center gap-1"
-          : "relative grid size-11 place-items-center rounded-full hover:bg-brand-800"
+          ? "press flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg active:bg-stone-200"
+          : "relative grid size-11 place-items-center rounded-full press-navy"
       }
     >
       <span className="relative">

@@ -11,6 +11,7 @@ import {
   type SalePageOut,
 } from "../../api/client";
 import { withSession } from "../cart/api";
+import { lastSales, rememberSales } from "./lastSales";
 
 /** Festival sales (Nepal roadmap N9, ADR 0034). */
 
@@ -58,6 +59,8 @@ export function useCurrentSales(enabled = true) {
       if (!data) throw toApiError(undefined, response.status);
       return data;
     },
+    // The last visit's sales hold their place until today's arrive (./lastSales).
+    placeholderData: lastSales,
     staleTime: 60 * 1000,
     refetchInterval: 60000,
   });
@@ -65,9 +68,21 @@ export function useCurrentSales(enabled = true) {
   return result;
 }
 
-/** The sale whose festival dresses the shop: the first running one (DESIGN.md, Festival themes). */
-export function useRunningSale(enabled = true) {
-  return useCurrentSales(enabled).data?.find((sale) => sale.status === "running");
+const isRunning = (sale: CurrentSaleOut) => sale.status === "running";
+
+export function useRunningSale() {
+  return useCurrentSales().data?.find(isRunning);
+}
+
+/** The sale whose festival dresses the shop: the first running one (DESIGN.md, Festival themes).
+ * Staff screens wear none and never ask. `staff` is undefined until the user is known. */
+export function useShopSale(staff: boolean | undefined) {
+  const { data, isPlaceholderData } = useCurrentSales(staff === false);
+  useEffect(() => {
+    if (staff) rememberSales([]);
+    else if (data && !isPlaceholderData) rememberSales(data);
+  }, [staff, data, isPlaceholderData]);
+  return staff ? undefined : data?.find(isRunning);
 }
 
 export function useSale(slug: string) {

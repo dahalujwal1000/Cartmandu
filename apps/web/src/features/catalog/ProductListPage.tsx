@@ -1,31 +1,21 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
-import type { Category, ProductSort } from "../../api/client";
-import { categoryName, type ProductFilters, useCategories, useProducts } from "./api";
+import type { ProductSort } from "../../api/client";
+import { categoryName, findCategory, type ProductFilters, useCategories, useProducts } from "./api";
 import { formatNumber } from "../../lib/money";
 import { Drawer } from "../../components/Drawer";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { BROWSE_SORTS, wantsFilters } from "./browse";
 import { ProductGrid } from "./ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
-
-const SORTS: ProductSort[] = ["relevance", "newest", "rating", "price_asc", "price_desc", "name"];
 
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
 function rupeesParam(value: string | null): number | undefined {
   if (!value) return undefined;
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
-}
-
-function findCategory(tree: Category[], slug: string | undefined) {
-  for (const top of tree) {
-    if (top.slug === slug) return { top, current: top };
-    const child = top.children?.find((c) => c.slug === slug);
-    if (child) return { top, current: child };
-  }
-  return null;
 }
 
 export function ProductListPage() {
@@ -35,7 +25,7 @@ export function ProductListPage() {
 
   const q = params.get("q")?.trim() || undefined;
   // "Best match" only means something with a search; otherwise newest is the default.
-  const sorts = q ? SORTS : SORTS.filter((s) => s !== "relevance");
+  const sorts: ProductSort[] = q ? ["relevance", ...BROWSE_SORTS] : BROWSE_SORTS;
   const defaultSort: ProductSort = q ? "relevance" : "newest";
   const sortParam = params.get("sort") as ProductSort | null;
   const filters: ProductFilters = {
@@ -49,7 +39,8 @@ export function ProductListPage() {
   };
   const hasPrice = Boolean(params.get("min") || params.get("max"));
   const phone = useMediaQuery("(width < 64rem)", false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const asked = wantsFilters(useLocation().state);
+  const [filterOpen, setFilterOpen] = useState(asked);
   const selected = useMemo(
     () => findCategory(categories.data ?? [], filters.category),
     [categories.data, filters.category],
@@ -88,6 +79,11 @@ export function ProductListPage() {
     const form = new FormData(event.currentTarget);
     setFilterOpen(false);
     update({ min: String(form.get("min") ?? ""), max: String(form.get("max") ?? "") });
+  }
+
+  function closeFilters() {
+    setFilterOpen(false);
+    if (asked) setParams(params, { replace: true }); // forgets it, so Back does not open them again
   }
 
   const categoryTitle = selected
@@ -278,36 +274,35 @@ export function ProductListPage() {
                   ))}
                 </div>
               )}
-              {filterOpen && (
-                <Drawer
-                  title={t("catalog.filters")}
-                  close={() => setFilterOpen(false)}
-                  footer={
-                    <button type="submit" form="price-filter" className="btn-primary w-full">
-                      {t("catalog.showResults")}
-                    </button>
-                  }
+              <Drawer
+                open={filterOpen}
+                title={t("catalog.filters")}
+                close={closeFilters}
+                footer={
+                  <button type="submit" form="price-filter" className="btn-primary w-full">
+                    {t("catalog.showResults")}
+                  </button>
+                }
+              >
+                <div
+                  className="space-y-5 p-4"
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("a")) setFilterOpen(false);
+                  }}
                 >
-                  <div
-                    className="space-y-5 p-4"
-                    onClick={(event) => {
-                      if ((event.target as HTMLElement).closest("a")) setFilterOpen(false);
-                    }}
-                  >
-                    {priceForm}
-                    {refine}
-                    <details className="group border-t border-stone-200 pt-2">
-                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium after:content-['＋'] group-open:after:content-['−']">
-                        {t("catalog.categories")}
-                        {selected && (
-                          <span className="ml-auto text-sm text-brand-700">{categoryTitle}</span>
-                        )}
-                      </summary>
-                      {categoriesNav}
-                    </details>
-                  </div>
-                </Drawer>
-              )}
+                  {priceForm}
+                  {refine}
+                  <details className="group border-t border-stone-200 pt-2">
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium after:content-['＋'] group-open:after:content-['−']">
+                      {t("catalog.categories")}
+                      {selected && (
+                        <span className="ml-auto text-sm text-brand-700">{categoryTitle}</span>
+                      )}
+                    </summary>
+                    {categoriesNav}
+                  </details>
+                </div>
+              </Drawer>
             </>
           ) : null}
           <h2 className="sr-only">{t("catalog.results")}</h2>

@@ -1,7 +1,9 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigationType } from "react-router-dom";
 
 import { ApiError, type Review, type ReviewSort } from "../../api/client";
+import { Box, Loading } from "../../components/Skeletons";
 import { formatDate } from "../../lib/dates";
 import { useCurrentUser } from "../auth/api";
 import { SignInLink } from "../auth/login/LoginDialog";
@@ -45,6 +47,14 @@ export function ReviewsSection({ slug }: { slug: string }) {
   const mine = useMyReview(slug, isBuyer);
   const helpful = useHelpful(slug);
   const sortId = useId();
+  const section = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+  const cameByLink = useNavigationType() === "PUSH" && hash === "#reviews";
+
+  // A link from another page opens the product first; this section only exists once it has loaded.
+  useEffect(() => {
+    if (cameByLink) section.current?.scrollIntoView?.({ block: "start" });
+  }, [cameByLink]);
 
   const first = reviews.data?.pages[0];
   const summary = first?.summary;
@@ -54,18 +64,19 @@ export function ReviewsSection({ slug }: { slug: string }) {
 
   return (
     <section
+      ref={section}
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="scroll-mt-6 space-y-6 border-t border-stone-200 pt-8"
+      className="scroll-mt-20 space-y-6 border-t border-stone-200 pt-8"
     >
       <h2 id="reviews-heading" className="text-[1.6rem] leading-tight font-semibold text-stone-900">
         {t("reviews.title")}
       </h2>
 
       {reviews.isPending ? (
-        <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-stone-100">
-          <span className="sr-only">{t("common.loading")}</span>
-        </div>
+        <Loading>
+          <Box className="h-28 rounded-xl" />
+        </Loading>
       ) : reviews.isError ? (
         <p role="alert" className="text-stone-700">
           {t("reviews.loadError")}

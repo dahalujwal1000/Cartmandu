@@ -73,6 +73,7 @@ GUEST_ROUTES = {
     ("GET", "/api/v1/orders/{order_id}/receipt"),  # printable receipt (M8)
     ("GET", "/api/v1/orders/{order_id}/gift-slip"),  # gift slip (N4)
     ("POST", "/api/v1/orders/{order_id}/cancel"),
+    ("POST", "/api/v1/orders/{order_id}/pay"),
     ("POST", "/api/v1/orders/{order_id}/buy-again"),  # owner or same device (N2)
     # A guest returns or reports a problem from the device they ordered on (ADR 0022).
     ("POST", "/api/v1/orders/{order_id}/return"),

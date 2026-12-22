@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe("festival sale on the home page", () => {
-  it("features available sale photos ahead of the desktop collection", async () => {
+  it("shows only unique, in-stock photos from the sale in the desktop carousel", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({
       matches: q === "(width >= 48rem)",
       addEventListener: vi.fn(),
@@ -68,26 +68,28 @@ describe("festival sale on the home page", () => {
     }));
     try {
       const product = { ...ITEM.product, image: { source: "abo", thumb: "/kettle.webp" } };
-      const fallback = (slug: string, stock: number) =>
-        json({
+      const offer = (slug: string, stock: number) => ({
+        ...ITEM,
+        offer_id: slug,
+        units_left: stock,
+        product: {
+          ...ITEM.product,
           slug,
           name_en: slug,
-          images: [{ source: "abo", thumb: slug + ".webp" }],
-          variants: [{ offers: [{ stock }] }],
-        });
-      mockApi({
-        "GET /api/v1/products/solimo-25-ltrs-green-casual-backpack": () => fallback("backpack", 2),
-        "GET /api/v1/products/symbol-mens-red-sneakers": () => fallback("sneakers", 3),
-        "GET /api/v1/products/amazon-basics-volume-limited-wired-over-ear-headphones-for-kids-with-two-ports-for-sharing":
-          () => fallback("sold-out", 0),
+          image: { source: "abo", thumb: slug + ".webp" },
+        },
+      });
+      const { requests } = mockApi({
         "GET /api/v1/sales/current": () => json([RUNNING]),
         "GET /api/v1/sales/dashain-sale": () =>
           json({
             event: RUNNING,
             items: [
-              { ...ITEM, product, units_left: 0 },
+              offer("sold-out", 0),
               { ...ITEM, product },
               { ...ITEM, product },
+              offer("backpack", 2),
+              offer("sneakers", 3),
             ],
           }),
       });
@@ -96,6 +98,11 @@ describe("festival sale on the home page", () => {
       expect(photo.closest("a")).toHaveAttribute("href", "/products/kettle?offer=of1");
       await waitFor(() => expect(document.querySelectorAll(".showcase a")).toHaveLength(3));
       expect(screen.queryByRole("img", { name: "sold-out" })).toBeNull();
+      expect(screen.getByRole("link", { name: "backpack" })).toHaveAttribute(
+        "href",
+        "/products/backpack?offer=backpack",
+      );
+      expect(requests.some((r) => r.url.includes("/products/"))).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -109,7 +116,7 @@ describe("festival sale on the home page", () => {
         ]),
     });
     renderApp("/");
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     expect(await within(hero).findByText("Dashain Sale")).toBeVisible();
     expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull();
     expect(document.querySelector('[data-festival="christmas"]')).toBeNull();
@@ -120,21 +127,21 @@ describe("festival sale on the home page", () => {
     mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]) });
     const user = userEvent.setup();
     renderApp("/");
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     await within(hero).findByText("Dashain Sale");
     // One control for the page, outside the hero: it pauses every festival layer at once.
-    await user.click(screen.getByRole("button", { name: "Pause festival animations" }));
-    const play = screen.getAllByRole("button", { name: "Play festival animations" });
+    await user.click(screen.getByRole("button", { name: "Pause all motion" }));
+    const play = screen.getAllByRole("button", { name: "Play all motion" });
     expect(play).toHaveLength(1);
     expect(hero).not.toContainElement(play[0]!);
     await user.click(play[0]!);
-    expect(screen.getByRole("button", { name: "Pause festival animations" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Pause all motion" })).toBeVisible();
   });
   it("shows the running sale's countdown in the hero, not an ad, linking to the sale", async () => {
     mockApi({ "GET /api/v1/sales/current": () => json([RUNNING, UPCOMING]) });
     renderApp("/");
 
-    const banner = screen.getByRole("region", { name: /reaches you/ });
+    const banner = screen.getByRole("region", { name: "Featured collection" });
     expect(await within(banner).findByText("Dashain Sale")).toBeVisible();
     expect(within(banner).getByText("Ends in")).toBeVisible();
     expect(within(banner).getByRole("timer")).toHaveTextContent(/^2d 03h (29|30)m/);
@@ -152,7 +159,7 @@ describe("festival sale on the home page", () => {
         json([{ ...RUNNING, theme: "dashain", available_offers: 0 }]),
     });
     renderApp("/");
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     await waitFor(() => expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull());
     expect(within(hero).queryByText("Dashain Sale")).toBeNull();
     expect(within(hero).queryByRole("link", { name: "Shop the sale" })).toBeNull();
@@ -165,7 +172,7 @@ describe("festival sale on the home page", () => {
   it("shows the festival artwork in the hero on phones too", async () => {
     mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "tihar" }]) });
     renderApp("/");
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     await within(hero).findByText("Dashain Sale");
     expect(hero.querySelector("svg.festival-art")).not.toBeNull();
   });
@@ -196,7 +203,7 @@ describe("festival sale on the home page", () => {
     renderApp("/");
     const banner = await screen.findByRole("region", { name: "Tihar Sale" });
     expect(within(banner).getByRole("link")).toHaveAttribute("href", "/sale/" + UPCOMING.slug);
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull();
     expect(screen.queryByText("Dashain Sale")).toBeNull();
   });

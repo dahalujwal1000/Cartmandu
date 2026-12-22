@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
+import { Box, Loading } from "../../components/Skeletons";
 import { formatDateTime } from "../../lib/dates";
 import { useCurrentUser } from "../auth/api";
 import { SignInLink } from "../auth/login/LoginDialog";
@@ -90,9 +91,9 @@ export function QuestionsSection({ slug, sellerIds }: { slug: string; sellerIds:
       ) : null}
 
       {questions.isPending ? (
-        <div aria-busy="true" className="h-20 animate-pulse rounded-xl bg-stone-100">
-          <span className="sr-only">{t("common.loading")}</span>
-        </div>
+        <Loading>
+          <Box className="h-20 rounded-xl" />
+        </Loading>
       ) : questions.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(questions.error))}

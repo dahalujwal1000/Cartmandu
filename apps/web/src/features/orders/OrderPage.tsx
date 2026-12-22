@@ -4,34 +4,27 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 import type { OrderDetail, OrderStatus } from "../../api/client";
-import { formatDateTime, formatDay } from "../../lib/dates";
+import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { formatDateTime } from "../../lib/dates";
 import { BuyAgainButton } from "./BuyAgainButton";
-import { MoneyThread } from "../../components/MoneyThread";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { productName } from "../../lib/productName";
+import { useCurrentUser } from "../auth/api";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { AddressSummary } from "../checkout/AddressSummary";
 import { PickupSummary } from "../checkout/pickup";
 import { ChatButton } from "../chat/ChatButton";
 import { AfterDelivery } from "./AfterDelivery";
-import { useCancelOrder, useOrder } from "./api";
+import { useOrder } from "./api";
+import { CancelOrder } from "./CancelOrder";
+import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { PayPanel } from "./PayNow";
 import { usePageTitle } from "../../hooks/usePageTitle";
 
-type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
-
-// How far along the happy path each state is. Off-path states keep the last step reached.
-const REACHED: Partial<Record<OrderStatus, Step>> = {
-  PLACED: "placed",
-  PAYMENT_PENDING: "placed",
-  COD_PENDING: "placed",
-  PAID_HELD: "paid",
-  SHIPPED: "shipped",
-  FAILED_DELIVERY: "shipped",
-  DELIVERED_AWAITING_OTP: "atDoor",
-  COMPLETED: "delivered",
-  RETURN_REQUESTED: "delivered",
-};
+// Nothing was paid for these, so there is nothing to give a receipt for.
+const NO_RECEIPT: OrderStatus[] = ["PAYMENT_PENDING", "CANCELLED"];
 
 export function OrderPage() {
   const { t } = useTranslation();
@@ -41,11 +34,20 @@ export function OrderPage() {
 
   if (order.isPending) {
     return (
-      <div aria-busy="true" className="space-y-3">
-        <div className="h-8 w-56 animate-pulse rounded bg-stone-200" />
-        <div className="h-40 animate-pulse rounded-lg bg-stone-200" />
-        <p className="sr-only">{t("common.loading")}</p>
-      </div>
+      <Loading className="space-y-6">
+        <div className="space-y-2 pt-13">
+          <TitleBox className="w-72" />
+          <Box className="h-5 w-80 max-w-full rounded" />
+          <Box className="h-11 w-60 rounded-lg" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
+          <div className="space-y-6">
+            <Box className="h-60 rounded-xl" />
+            <Box className="h-36 rounded-xl" />
+          </div>
+          <Box className="h-60 rounded-xl" />
+        </div>
+      </Loading>
     );
   }
   if (order.isError) {
@@ -79,14 +81,11 @@ function DeliveryCodeNote({ expires }: { expires?: string | null }) {
 
 function OrderView({ order }: { order: OrderDetail }) {
   const { t, i18n } = useTranslation();
+  const user = useCurrentUser();
   const lang = i18n.language;
   const prepaid = order.payment_method !== "cod";
-  const steps: Step[] = prepaid
-    ? ["placed", "paid", "shipped", "atDoor", "delivered"]
-    : ["placed", "shipped", "atDoor", "delivered"];
-  const reached = REACHED[order.status];
-  const reachedIndex = reached ? steps.indexOf(reached) : -1;
   const closed = order.status === "CANCELLED" || order.status === "REFUNDED";
+  const canRate = order.status === "COMPLETED" && user.data?.role === "buyer";
 
   const cashDue = order.total_paisa - order.deposit_paisa;
   const atDoor = order.status === "DELIVERED_AWAITING_OTP";
@@ -116,6 +115,8 @@ function OrderView({ order }: { order: OrderDetail }) {
         </div>
       </div>
 
+      <PayPanel order={order} />
+
       {atDoor && (
         // The peak of the whole journey: the rider is here and the code releases the money.
         <section
@@ -143,32 +144,7 @@ function OrderView({ order }: { order: OrderDetail }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">
           {closed && <ClosedNote order={order} />}
-          {!closed && (
-            <section aria-labelledby="progress-heading" className="surface space-y-5 p-4 sm:p-6">
-              <h2 id="progress-heading" className="sr-only">
-                {t("orders.progress")}
-              </h2>
-              <MoneyThread
-                current={reachedIndex}
-                steps={steps.map((step) => ({ key: step, label: t(`orders.steps.${step}`) }))}
-              />
-              <div className="space-y-1.5 border-t border-stone-100 pt-4 text-sm">
-                {order.status !== "COMPLETED" && (
-                  <p className="font-medium text-stone-800">
-                    {order.earliest_date === order.latest_date
-                      ? t("orders.expectedOn", {
-                          date: formatDay(order.earliest_date, lang, { bs: true }),
-                        })
-                      : t("orders.expected", {
-                          from: formatDay(order.earliest_date, lang, { bs: true }),
-                          to: formatDay(order.latest_date, lang, { bs: true }),
-                        })}
-                  </p>
-                )}
-                <MoneyLine order={order} cashDue={cashDue} />
-              </div>
-            </section>
-          )}
+          {!closed && <OrderProgress order={order} />}
 
           <section aria-labelledby="items-heading" className="surface">
             <h2
@@ -192,11 +168,20 @@ function OrderView({ order }: { order: OrderDetail }) {
                       to={`/products/${item.product_slug}`}
                       className="line-clamp-2 font-medium hover:underline"
                     >
-                      {item.name_en}
+                      {productName(item, lang)}
                     </Link>
                     <p className="text-sm text-stone-600">
                       {formatNpr(item.unit_price_paisa, lang)} × {formatNumber(item.quantity, lang)}
                     </p>
+                    {canRate && (
+                      <Link
+                        to={`/products/${item.product_slug}#reviews`}
+                        aria-label={t("orders.rateItem", { name: productName(item, lang) })}
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline"
+                      >
+                        {t("orders.rate")}
+                      </Link>
+                    )}
                   </div>
                   <p className="money shrink-0 font-semibold">
                     {formatNpr(item.line_total_paisa, lang)}
@@ -251,9 +236,11 @@ function OrderView({ order }: { order: OrderDetail }) {
             <p className="text-sm text-stone-600">
               {t("orders.paymentMethod")}: {t(`checkout.payment.${order.payment_method}`)}
             </p>
-            <Link to={`/orders/${order.id}/receipt`} className="text-sm text-brand-700 underline">
-              {t("docs.receiptLink")}
-            </Link>
+            {!NO_RECEIPT.includes(order.status) && (
+              <Link to={`/orders/${order.id}/receipt`} className="text-sm text-brand-700 underline">
+                {t("docs.receiptLink")}
+              </Link>
+            )}
             {order.payment_method === "cod" && order.deposit_paisa > 0 && (
               <dl className="space-y-1 border-t border-stone-200 pt-2 text-sm [&_dd]:money">
                 <div className="flex justify-between">
@@ -338,84 +325,5 @@ function ClosedNote({ order }: { order: OrderDetail }) {
         </span>
       )}
     </p>
-  );
-}
-
-/** Where the buyer's money is right now, in one plain sentence. */
-function MoneyLine({ order, cashDue }: { order: OrderDetail; cashDue: number }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
-  const prepaid = order.payment_method !== "cod";
-  if (order.status === "COMPLETED") {
-    return <p className="text-juniper-700">{t("orders.moneyReleased")}</p>;
-  }
-  // Only states where the sentence is certainly true; returns and cancellations say nothing.
-  const inTransit = ["PAID_HELD", "SHIPPED", "FAILED_DELIVERY", "DELIVERED_AWAITING_OTP"];
-  if (prepaid && inTransit.includes(order.status)) {
-    return <p className="text-brass-800">{t("orders.heldNote")}</p>;
-  }
-  if (!prepaid && ["PLACED", "COD_PENDING", "SHIPPED", "FAILED_DELIVERY"].includes(order.status)) {
-    return (
-      <p className="text-stone-700">
-        {t("orders.cashOnArrival", { amount: formatNpr(cashDue, lang) })}
-      </p>
-    );
-  }
-  return null;
-}
-
-function CancelOrder({ orderId }: { orderId: string }) {
-  const { t } = useTranslation();
-  const cancel = useCancelOrder(orderId);
-  const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
-
-  if (!asking) {
-    return (
-      <button
-        type="button"
-        onClick={() => setAsking(true)}
-        className="btn-secondary w-full hover:border-red-300 hover:text-red-800"
-      >
-        {t("orders.cancel")}
-      </button>
-    );
-  }
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        cancel.mutate(reason);
-      }}
-      className="space-y-3 rounded-xl border border-red-200 bg-red-50/60 p-4"
-    >
-      <p className="font-medium">{t("orders.cancelConfirm")}</p>
-      <label className="block space-y-1 text-sm">
-        <span>{t("orders.cancelReason")}</span>
-        <input
-          value={reason}
-          maxLength={300}
-          onChange={(e) => setReason(e.target.value)}
-          className="field"
-        />
-      </label>
-      {cancel.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {t(cartErrorKey(cancel.error))}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <button type="submit" disabled={cancel.isPending} className="btn-danger">
-          {t("orders.cancelYes")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setAsking(false)}
-          className="btn px-3 font-medium text-stone-700 underline"
-        >
-          {t("orders.cancelNo")}
-        </button>
-      </div>
-    </form>
   );
 }

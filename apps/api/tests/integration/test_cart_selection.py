@@ -133,6 +133,68 @@ def test_saved_lines_survive_signing_in(
     assert [(s["offer_id"], s["quantity"]) for s in body["saved"]] == [(str(offers["O1"]), 2)]
 
 
+def buy_now(client: TestClient, offer_id: uuid.UUID, quantity: int = 1) -> Any:
+    return client.post(
+        f"{API}/cart/items",
+        json={"offer_id": str(offer_id), "quantity": quantity, "buy_now": True},
+        headers=headers(client),
+    )
+
+
+def test_buy_now_takes_only_that_item_to_checkout_and_keeps_the_rest(
+    client: TestClient, offers: dict[str, uuid.UUID]
+) -> None:
+    add(client, offers["O1"], 2)
+
+    r = buy_now(client, offers["O2"])
+
+    assert r.status_code == 201, r.text
+    assert r.json()["can_checkout"] is True
+    assert line(client, offers["O2"])["selected"] is True
+    kept = line(client, offers["O1"])
+    assert (kept["selected"], kept["quantity"]) == (False, 2)
+    quote = client.post(f"{API}/checkout/quote", json={"address": ADDRESS}).json()
+    assert [i["offer_id"] for s in quote["shipments"] for i in s["items"]] == [str(offers["O2"])]
+
+
+def test_buy_now_buys_the_chosen_quantity_however_often_it_is_pressed(
+    client: TestClient, offers: dict[str, uuid.UUID]
+) -> None:
+    add(client, offers["O1"], 3)
+
+    buy_now(client, offers["O1"], 2)
+    buy_now(client, offers["O1"], 2)
+
+    assert line(client, offers["O1"])["quantity"] == 2
+
+
+def test_a_refused_buy_now_leaves_the_cart_as_it_was(
+    client: TestClient, offers: dict[str, uuid.UUID]
+) -> None:
+    add(client, offers["O1"])
+
+    r = buy_now(client, offers["O2"], 2)  # only one in stock
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "insufficient_stock"
+    body = cart(client)
+    assert [(i["offer_id"], i["selected"]) for g in body["groups"] for i in g["items"]] == [
+        (str(offers["O1"]), True)
+    ]
+
+
+def test_adding_an_unticked_item_again_ticks_it(
+    client: TestClient, offers: dict[str, uuid.UUID]
+) -> None:
+    add(client, offers["O1"])
+    tick(client, line(client, offers["O1"])["id"], False)
+
+    add(client, offers["O1"])
+
+    again = line(client, offers["O1"])
+    assert (again["selected"], again["quantity"]) == (True, 2)
+
+
 def test_a_patch_must_change_something(client: TestClient, offers: dict[str, uuid.UUID]) -> None:
     add(client, offers["O1"])
 

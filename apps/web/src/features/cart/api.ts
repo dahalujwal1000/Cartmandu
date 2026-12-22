@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, type Cart, toApiError } from "../../api/client";
+import { api, type Cart, type CartItem, toApiError } from "../../api/client";
 import { clearSession } from "../auth/api";
 
 export const cartKey = ["cart"] as const;
@@ -55,7 +55,10 @@ export function useCart() {
   });
 }
 
-function useCartMutation<V>(request: (vars: V) => Promise<Result<Cart>>) {
+function useCartMutation<V>(
+  request: (vars: V) => Promise<Result<Cart>>,
+  onDone?: (vars: V) => void,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (vars: V) =>
@@ -63,14 +66,22 @@ function useCartMutation<V>(request: (vars: V) => Promise<Result<Cart>>) {
         () => request(vars),
         () => clearSession(queryClient),
       ),
-    onSuccess: (cart) => queryClient.setQueryData(cartKey, cart),
+    onSuccess: (cart, vars) => {
+      queryClient.setQueryData(cartKey, cart);
+      onDone?.(vars);
+    },
   });
 }
 
+/** `buyNow` sets the line to this quantity and leaves only it ticked for checkout. */
 export function useAddToCart() {
-  return useCartMutation((vars: { offerId: string; quantity?: number }) =>
+  return useCartMutation((vars: { offerId: string; quantity?: number; buyNow?: boolean }) =>
     api.POST("/api/v1/cart/items", {
-      body: { offer_id: vars.offerId, quantity: vars.quantity ?? 1 },
+      body: {
+        offer_id: vars.offerId,
+        quantity: vars.quantity ?? 1,
+        buy_now: vars.buyNow ?? false,
+      },
     }),
   );
 }
@@ -109,8 +120,26 @@ export function useRemoveSaved() {
   );
 }
 
-export function useRemoveCartItem() {
-  return useCartMutation((itemId: string) =>
-    api.DELETE("/api/v1/cart/items/{item_id}", { params: { path: { item_id: itemId } } }),
+/** `onRemoved` also runs when the line that asked for it has already left the page. */
+export function useRemoveCartItem(onRemoved: (item: CartItem) => void) {
+  return useCartMutation(
+    (item: CartItem) =>
+      api.DELETE("/api/v1/cart/items/{item_id}", { params: { path: { item_id: item.id } } }),
+    onRemoved,
   );
+}
+
+/** Undo a removal: the same offer and quantity, and not ticked for checkout if it was not. */
+export function usePutBack() {
+  const add = useAddToCart();
+  const update = useUpdateCartItem();
+  return useMutation({
+    mutationFn: async (item: CartItem) => {
+      const cart = await add.mutateAsync({ offerId: item.offer_id, quantity: item.quantity });
+      const line = cart.groups.flatMap((g) => g.items).find((i) => i.offer_id === item.offer_id);
+      if (line && item.selected === false) {
+        await update.mutateAsync({ itemId: line.id, selected: false });
+      }
+    },
+  });
 }

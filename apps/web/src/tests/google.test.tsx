@@ -90,7 +90,7 @@ describe("continue with Google", () => {
     await user.click(await screen.findByRole("button", { name: "Continue with Google" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Hi, Maya, My account" })).toBeVisible(),
+      expect(screen.getByRole("button", { name: "Hi, Maya My account" })).toBeVisible(),
     );
     expect(initOptions?.client_id).toBe("test.apps.googleusercontent.com");
     const post = requests.find((r) => r.method === "POST")!;

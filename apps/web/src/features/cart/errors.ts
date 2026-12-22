@@ -17,6 +17,8 @@ const KNOWN_CODES: Record<string, string> = {
   coupon_not_applicable: "checkout.errors.couponGone",
   deposit_method_required: "checkout.errors.depositMethod",
   payment_method_unavailable: "checkout.errors.paymentUnavailable",
+  payment_gateway_unavailable: "checkout.errors.gatewayDown",
+  payment_not_open: "orders.errors.notPayable",
   order_not_found: "orders.errors.notFound",
   delivery_task_not_found: "rider.errors.notFound",
   delivery_not_active: "rider.errors.notActive",

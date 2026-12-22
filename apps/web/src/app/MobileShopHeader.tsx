@@ -40,7 +40,7 @@ export function WishlistLink() {
     <NavLink
       to="/wishlist"
       aria-label={t("wishlist.title")}
-      className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300 aria-[current=page]:text-brass-300"
+      className="grid size-11 shrink-0 place-items-center rounded-full press-navy focus-visible:outline-brass-300 aria-[current=page]:text-brass-300"
     >
       <Icon name="heart" className="size-[1.375rem]" />
     </NavLink>
@@ -54,7 +54,7 @@ function ProductBack() {
     <button
       type="button"
       aria-label={t("search.back")}
-      className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-brand-800 focus-visible:outline-brass-300"
+      className="grid size-11 shrink-0 place-items-center rounded-full press-navy focus-visible:outline-brass-300"
       onClick={() => {
         // A shared product URL can be the first entry in this app's history.
         if (window.history.state?.idx > 0) navigate(-1);

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./fonts.css";
+@import "./overlays.css";
 
 /* Keep the header's footprint fixed so collapsing it never pulls the catalogue up.
    The sticky filter bar follows the same height, including during the transition. */
@@ -75,8 +77,11 @@
  */
 @theme {
   /* Hind covers Devanagari, so Nepali needs no second face. Merriweather speaks for headings. */
-  --font-sans: "Hind", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Merriweather", "Hind", ui-serif, Georgia, serif;
+  --font-sans:
+    "Nepali Digits", "Hind", "Hind Fallback", "Noto Sans Devanagari", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Merriweather", "Merriweather Fallback", "Nepali Digits", "Hind", ui-serif, Georgia, serif;
 
   /* Cream paper and ink (DESIGN.md 1.1). 500 and up pass 4.5:1 on cream-50. */
   --color-stone-50: #f6f3ec;
@@ -159,9 +164,9 @@
   }
 
   /* The sign-in popup: a sheet rising on phones, a short scale-in on larger screens. */
-  --animate-fade-in: fade-in 160ms ease-out both;
-  --animate-sheet-up: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-pop-in: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-sheet-up: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes fade-in {
     from {
@@ -189,6 +194,13 @@
     scrollbar-color: var(--color-stone-300) transparent;
     /* Pages with and without a scrollbar keep the same left edge. */
     scrollbar-gutter: stable;
+  }
+
+  /* Loading boxes keep still for people who turned motion off. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --animate-pulse: none;
+    }
   }
 
   body {
@@ -248,18 +260,36 @@
   }
 }
 
+/* What you press answers at once: it darkens and gives a little. Phones show no hover, so this is
+   the only sign there that a tap has landed. */
+@utility press {
+  -webkit-tap-highlight-color: transparent;
+  transition: 150ms ease-out;
+  transition-property: color, background-color, border-color, scale;
+  &:active:not(:disabled) {
+    transition-duration: 60ms;
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 0.97;
+    }
+  }
+}
+/* The icon buttons on the navy shell. */
+@utility press-navy {
+  @apply press hover:bg-brand-800 active:bg-brand-700;
+}
+
 /* One button vocabulary. Every size keeps a 44px touch target. */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-semibold transition-colors duration-150 disabled:cursor-not-allowed;
+  @apply press inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-semibold disabled:cursor-not-allowed;
 }
 @utility btn-primary {
   @apply btn bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:bg-stone-200 disabled:text-stone-600;
 }
 @utility btn-secondary {
-  @apply btn border border-control bg-white text-stone-800 hover:border-brand-700 hover:bg-stone-50 disabled:text-stone-500;
+  @apply btn border border-control bg-white text-stone-800 hover:border-brand-700 hover:bg-stone-50 active:border-brand-700 active:bg-stone-200 disabled:text-stone-500;
 }
 @utility btn-danger {
-  @apply btn bg-madder-700 text-white hover:bg-red-800 disabled:bg-stone-200 disabled:text-stone-600;
+  @apply btn bg-madder-700 text-white hover:bg-red-800 active:bg-red-900 disabled:bg-stone-200 disabled:text-stone-600;
 }
 
 @utility field {
@@ -269,6 +299,13 @@
 /* A grouped surface on the paper ground. Not everything needs one. */
 @utility surface {
   @apply rounded-xl border border-stone-200 bg-white;
+}
+
+/* A product photographed on white keeps its white: a white tile with a hairline on the cream page.
+   It takes its frame's corners unless the photo sets its own. */
+@utility packshot {
+  @apply border border-stone-200 bg-white;
+  border-radius: inherit;
 }
 
 /* Prices line up in columns. */
@@ -297,12 +334,12 @@
 
 /* "Show only" filters: one look on every page. The selected one is filled navy. */
 @utility chip {
-  @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-white px-4 text-[0.95rem] font-medium whitespace-nowrap text-stone-800 transition-colors duration-150 hover:border-brand-700 aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white;
+  @apply press inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-white px-4 text-[0.95rem] font-medium whitespace-nowrap text-stone-800 hover:border-brand-700 active:border-brand-700 active:bg-stone-200 aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white;
 }
 
 /* A quiet button for secondary row actions: text until hovered, still a 44px target. */
 @utility btn-ghost {
-  @apply btn px-3 text-stone-700 hover:bg-stone-100 hover:text-stone-900 disabled:text-stone-400;
+  @apply btn px-3 text-stone-700 hover:bg-stone-100 hover:text-stone-900 active:bg-stone-200 disabled:text-stone-400;
 }
 
 /* Keep each record and its controls together when the panel loses space to a sidebar. */
@@ -346,14 +383,5 @@
   }
   .panel-table td:empty {
     display: none;
-  }
-}
-
-@keyframes drawer-in {
-  from {
-    transform: translateX(var(--entry));
-  }
-  to {
-    transform: translateX(0);
   }
 }

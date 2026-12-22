@@ -35,7 +35,7 @@ export function AccountMenu() {
   if (!user) {
     return (
       <nav aria-label={t("auth.menu.label")} className="flex items-center gap-1 text-[0.95rem]">
-        <SignInLink className="inline-flex min-h-11 items-center justify-center rounded-full font-medium text-white hover:bg-brand-800 max-sm:w-11 sm:rounded-lg sm:px-2.5">
+        <SignInLink className="inline-flex min-h-11 items-center justify-center rounded-full font-medium text-white press-navy max-sm:w-11 sm:rounded-lg sm:px-2.5">
           {/* Phones show the person icon to keep the header on one row; the name stays. */}
           <span className="sm:hidden">
             <Icon name="person" />
@@ -45,7 +45,7 @@ export function AccountMenu() {
         {/* Phones reach sign-up from the sign-in popup; the header has no room for both. */}
         <SignInLink
           view="register"
-          className="hidden min-h-10 items-center rounded-lg bg-stone-50 px-3.5 font-semibold text-brand-900 hover:bg-white sm:inline-flex"
+          className="press hidden min-h-10 items-center rounded-lg bg-stone-50 px-3.5 font-semibold text-brand-900 hover:bg-white active:bg-stone-300 sm:inline-flex"
         >
           {t("auth.register.link")}
         </SignInLink>
@@ -53,6 +53,12 @@ export function AccountMenu() {
     );
   }
 
+  const initials = user.full_name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
   const row =
     "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[0.95rem] font-medium hover:bg-stone-100 focus-visible:bg-stone-100";
   return (
@@ -76,21 +82,14 @@ export function AccountMenu() {
         ref={toggle}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={`${
-          mobile
-            ? user.full_name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((n) => n[0]?.toUpperCase())
-                .join("") + ", "
-            : ""
-        }${hi}, ${t("account.title")}`}
+        // On phones the initials are all a sighted person sees, so they are part of the name.
+        aria-label={mobile ? `${initials}, ${hi}, ${t("account.title")}` : undefined}
         onClick={() => setOpen(!open)}
-        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full hover:bg-brand-800 aria-expanded:bg-brand-800 lg:pr-2 lg:pl-1 [&>span:first-child]:size-8"
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full press-navy aria-expanded:bg-brand-800 lg:pr-2 lg:pl-1 [&>span:first-child]:size-8"
       >
         <Avatar name={user.full_name} />
         <span className="hidden max-w-28 truncate text-sm font-medium lg:block">{hi}</span>
+        <span className="sr-only">{t("account.title")}</span>
         <Icon
           name="chevron"
           className={`hidden size-4 lg:block ${open ? "-rotate-90" : "rotate-90"}`}

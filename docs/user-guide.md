@@ -20,6 +20,7 @@ http://localhost:8025 (Mailpit) shows every email.
 Select your initials in the header to open **My account** or **Sign out**. Press Escape to close the menu.
 Buyers can also open their orders, wishlist and messages here. On phones, tap a footer heading to see its links.
 Sellers, riders and admins can return to their overview by selecting the panel name beside the logo.
+**All categories** opens the complete list. On a computer, the row beside it marks the category you are in.
 
 ## Buyer
 
@@ -41,7 +42,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest in 30 days"
    marks a real low. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
-3. **Cart and checkout.** Add to cart and open the cart. **Buy now** takes a single product to checkout when your cart is empty. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
+3. **Cart and checkout.** Add to cart and open the cart. Removed something by mistake? Press **Undo**. Choose a quantity on the product page. **Buy now** takes only that product to checkout; anything else stays in your cart, unticked. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
    landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
    (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
@@ -51,17 +52,20 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.
+   An online order that is not paid yet shows **Pay now** with the time left: after 30 minutes it
+   is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart.
    Give the rider your six-digit code only after you have the parcel. If the code expires,
    ask the rider to send another. The delivery message contains the code.
-5. **After delivery.** Review the product (only verified purchases can be reviewed), or report a
-   problem. Within the return window (7 days) you can ask for a return. The seller refunds or
+5. **After delivery.** Open the order and choose **Rate this product** (only verified purchases can
+   be reviewed), or report a problem. The order page then says what became of it. Within the return window (7 days) you can ask for a return. The seller refunds or
    rejects it, and an admin settles a dispute.
 6. **Message the seller.** Use "Message <shop>" on a product's offer, your order or the shop
    page. Conversations are under Messages (the speech-bubble icon). Text only: phone numbers,
    emails and links are hidden, so payment stays in checkout. Report a message that asks you to
    pay outside Cartmandu.
-7. **Wishlist and alerts.** Saved products are under Wishlist. You get a notification when one
-   drops in price or comes back in stock.
+7. **Wishlist and alerts.** Saved products are under Wishlist. Add one to the cart from there, or tap
+   its heart again to remove it. You get a notification when one drops in price or comes back in
+   stock.
 8. **My account.** Open your name or the person icon. Orders, Wishlist and Messages are
    in the sidebar on desktop and below your name on phones. Track the most recent active
    order or view your latest order once all are settled.

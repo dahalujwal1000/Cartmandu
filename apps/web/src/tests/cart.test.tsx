@@ -114,25 +114,6 @@ async function offerRow(seller: string) {
 }
 
 describe("product page", () => {
-  it("takes a single new item to checkout and preserves an existing cart", async () => {
-    const cart = cartWith([item({ quantity: 1 })]);
-    mockApi({
-      "GET /api/v1/products/shoe-1": () => json(DETAIL),
-      "POST /api/v1/cart/items": () => json(cart, 201),
-    });
-    const view = renderApp("/products/shoe-1");
-    await userEvent.click(await screen.findByRole("button", { name: "Buy now" }));
-    await waitFor(() => expect(view.router.state.location.pathname).toBe("/checkout"));
-    view.unmount();
-    mockApi({
-      "GET /api/v1/products/shoe-1": () => json(DETAIL),
-      "GET /api/v1/cart": () => json(cart),
-    });
-    renderApp("/products/shoe-1");
-    await screen.findByText("Best offer from");
-    expect(screen.queryByRole("button", { name: "Buy now" })).toBeNull();
-  });
-
   it("adds the best offer from the buy box under the price", async () => {
     const { requests } = mockApi({
       "GET /api/v1/products/shoe-1": () => json(DETAIL),
@@ -155,7 +136,7 @@ describe("product page", () => {
       "/cart",
     );
     const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/cart/items"));
-    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 1 });
+    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 1, buy_now: false });
   });
 
   it("adds an offer to the cart and updates the header", async () => {
@@ -173,7 +154,7 @@ describe("product page", () => {
     expect(within(row).getByRole("link", { name: "View cart" })).toHaveAttribute("href", "/cart");
     expect(cartLink()).toHaveAccessibleName("Cart, 1 item");
     const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/cart/items"));
-    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 1 });
+    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 1, buy_now: false });
   });
 
   it("cannot add an out-of-stock offer", async () => {
@@ -232,7 +213,7 @@ describe("product page", () => {
     await waitFor(() =>
       expect(screen.getByText("Best price").closest("li")).toHaveTextContent("Hill Shop"),
     );
-    expect(screen.getAllByText("Rs. 2,600").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("Rs. 2,600")).toHaveLength(2); // the top price and the seller row
   });
   it("estimates delivery for the chosen district and remembers it", async () => {
     const { requests } = mockApi({
@@ -265,7 +246,7 @@ describe("product page", () => {
     ).toBeInTheDocument();
     expect(within(row).getByText("Rs. 2,550")).toBeInTheDocument(); // price + area fee
     expect(screen.queryByText("Rs. 2,500", { selector: "span.money" })).toBeNull();
-    expect(screen.getAllByText("Rs. 2,550").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("Rs. 2,550")).toHaveLength(2); // the top price and the seller row
     const sent = new URL(requests.find((r) => r.url.includes("/delivery/estimate"))!.url);
     expect(sent.searchParams.get("district")).toBe("Kaski");
     expect(sent.searchParams.getAll("offer_id")).toEqual(["o1", "o2"]);
@@ -321,6 +302,68 @@ describe("cart page", () => {
 
     await user.click(screen.getByRole("button", { name: "Remove Running Shoe 1" }));
     expect(await screen.findByText("Your cart is empty.")).toBeInTheDocument();
+  });
+
+  it("puts a removed item back in the same quantity", async () => {
+    let cart: object = cartWith([item()]);
+    const { requests } = mockApi({
+      "GET /api/v1/cart": () => json(cart),
+      "DELETE /api/v1/cart/items/i1": () => json((cart = EMPTY_CART)),
+      "POST /api/v1/cart/items": () => json((cart = cartWith([item({ id: "i2" })]))),
+    });
+    const user = userEvent.setup();
+    renderApp("/cart");
+
+    await user.click(await screen.findByRole("button", { name: "Remove Running Shoe 1" }));
+    // The cart is empty now, and the way back is still there.
+    expect(await screen.findByText("Your cart is empty.")).toBeInTheDocument();
+    const notice = screen.getByRole("status", { name: "Removed from your cart" });
+    expect(notice).toHaveTextContent("Running Shoe 1");
+    expect(notice).toHaveFocus();
+    await user.click(within(notice).getByRole("button", { name: "Undo" }));
+
+    expect(await screen.findByRole("region", { name: "Items from Patan Mart" })).toBeVisible();
+    const post = requests.find((r) => r.method === "POST" && r.url.endsWith("/cart/items"));
+    expect(await post!.json()).toEqual({ offer_id: "o1", quantity: 2, buy_now: false });
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  });
+
+  it("puts an item back unticked when it was not ticked for checkout", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/cart": () => json(cartWith([item({ selected: false })])),
+      "DELETE /api/v1/cart/items/i1": () => json(EMPTY_CART),
+      "POST /api/v1/cart/items": () => json(cartWith([item({ id: "i2", selected: true })])),
+      "PATCH /api/v1/cart/items/i2": () => json(cartWith([item({ id: "i2", selected: false })])),
+    });
+    const user = userEvent.setup();
+    renderApp("/cart");
+
+    await user.click(await screen.findByRole("button", { name: "Remove Running Shoe 1" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+
+    const tick = await screen.findByRole("checkbox", {
+      name: "Include Running Shoe 1 in checkout",
+    });
+    await waitFor(() => expect(tick).not.toBeChecked());
+    const patch = requests.find((r) => r.method === "PATCH");
+    expect(await patch!.json()).toEqual({ selected: false });
+  });
+
+  it("says why a removed item cannot come back, and can be closed", async () => {
+    mockApi({
+      "GET /api/v1/cart": () => json(cartWith([item()])),
+      "DELETE /api/v1/cart/items/i1": () => json(EMPTY_CART),
+      "POST /api/v1/cart/items": () => problem(409, "insufficient_stock"),
+    });
+    const user = userEvent.setup();
+    renderApp("/cart");
+
+    await user.click(await screen.findByRole("button", { name: "Remove Running Shoe 1" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/stock/i);
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
   });
 
   it("blocks checkout while an item has a problem", async () => {

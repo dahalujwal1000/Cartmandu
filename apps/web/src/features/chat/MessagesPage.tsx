@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ChatThread } from "../../api/client";
+import { SkeletonRows } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
@@ -22,9 +23,7 @@ export function MessagesPage() {
         <p className="text-pretty text-stone-700">{t("chat.intro")}</p>
       </div>
       {threads.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows label={t("common.loading")} />
       ) : threads.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(threads.error))}

@@ -23,27 +23,34 @@ function Heart({ filled }: { filled: boolean }) {
 export function SaveButton({
   slug,
   name,
-  className = "",
+  onPhoto = false,
 }: {
   slug: string;
   name: string;
-  className?: string;
+  /** On a card: a smaller circle in the photo's corner. The area that takes a tap stays 44px. */
+  onPhoto?: boolean;
 }) {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
   const { signedIn, canSave } = useCanSave();
   const wishlist = useWishlist();
   const toggle = useToggleSaved();
-  const base = `inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-sm ring-1 ring-stone-200 hover:text-madder-700 pointer-fine:h-9 pointer-fine:w-9 ${className}`;
+  const outline = "text-stone-700 hover:text-madder-700";
+  const base = `press group inline-flex size-11 items-center justify-center rounded-full pointer-fine:size-9 ${onPhoto ? "absolute top-0.5 right-0.5 z-10 pointer-fine:top-2 pointer-fine:right-2" : ""}`;
+  const circle = `inline-flex items-center justify-center rounded-full bg-white/90 shadow-sm ring-1 ring-stone-200 group-active:bg-stone-200 ${onPhoto ? "size-8 pointer-fine:size-9" : "size-full"}`;
 
   if (!signedIn) {
     return (
       <SignInLink
         from={pathname + search}
-        className={base}
+        reason="save"
+        onSignedIn={() => toggle.mutate({ slug, saved: false })}
+        className={`${base} ${outline}`}
         aria-label={t("wishlist.signInToSave", { name })}
       >
-        <Heart filled={false} />
+        <span className={circle}>
+          <Heart filled={false} />
+        </span>
       </SignInLink>
     );
   }
@@ -56,9 +63,11 @@ export function SaveButton({
       aria-label={t("wishlist.save", { name })}
       disabled={toggle.isPending || wishlist.isPending}
       onClick={() => toggle.mutate({ slug, saved })}
-      className={`${base} ${saved ? "text-madder-700" : ""}`}
+      className={`${base} ${saved ? "text-madder-700" : outline}`}
     >
-      <Heart filled={saved} />
+      <span className={circle}>
+        <Heart filled={saved} />
+      </span>
     </button>
   );
 }

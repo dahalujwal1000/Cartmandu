@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { Icon } from "../../components/icons";
+import { useFocusReturn } from "../../hooks/useFocusReturn";
+import { useLeaving } from "../../hooks/useLeaving";
 import { SearchBox } from "./SearchBox";
 
 /** Keep a history entry for the sheet so the phone's Back gesture and the arrow agree.
@@ -20,11 +22,11 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
       : t("search.mobilePlaceholder");
   const open = state?.mobileSearch === true;
   const dialog = useRef<HTMLDialogElement>(null);
+  const shown = useLeaving(open, dialog);
 
   useLayoutEffect(() => {
     const sheet = dialog.current;
     if (!open || !sheet) return;
-    const opener = trigger.current;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (sheet.showModal) sheet.showModal();
@@ -46,12 +48,13 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
       viewport?.removeEventListener("scroll", fit);
       sheet.close?.();
       document.body.style.overflow = overflow;
-      opener?.focus({ preventScroll: true });
     };
   }, [open]);
 
+  useFocusReturn(open, dialog, trigger);
+
   function close() {
-    navigate(-1);
+    if (open) navigate(-1); // a second tap while it leaves must not leave the page too
   }
 
   return (
@@ -74,7 +77,7 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
         }
         className={
           iconOnly
-            ? "grid size-11 place-items-center rounded-full hover:bg-brand-800"
+            ? "grid size-11 place-items-center rounded-full press-navy"
             : "flex h-11 w-full items-center gap-2 rounded-[10px] bg-white px-3 text-left text-base text-stone-600 focus-visible:outline-brass-300"
         }
       >
@@ -90,7 +93,7 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
           </span>
         )}
       </button>
-      {open && (
+      {shown && (
         <dialog
           ref={dialog}
           aria-label={t("search.label")}
@@ -104,7 +107,7 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
               close();
             }
           }}
-          className="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-white text-stone-900 backdrop:bg-brand-900/40"
+          className="overlay fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-white text-stone-900 [--away-opacity:0] backdrop:bg-brand-900/40"
         >
           <SearchBox onBack={close} />
         </dialog>

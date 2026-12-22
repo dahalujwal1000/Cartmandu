@@ -37,29 +37,28 @@ export function BuyerProtection({
           </>
         )}
       </button>
-      {open &&
-        createPortal(
-          <Drawer centered title={t("protection.title")} close={() => setOpen(false)}>
-            <ol className="divide-y divide-stone-200 px-5 sm:px-6">
-              {steps.map(([key, icon]) => (
-                <li key={key} className="flex gap-4 py-5">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brass-50 text-brand-900">
-                    <Icon name={icon} />
-                  </span>
-                  <div>
-                    <h3 className="font-sans text-base font-semibold text-brand-900">
-                      {t(`protection.${key}`)}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-stone-700">
-                      {t(`protection.${key}Note`)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Drawer>,
-          document.body,
-        )}
+      {createPortal(
+        <Drawer centered open={open} title={t("protection.title")} close={() => setOpen(false)}>
+          <ol className="divide-y divide-stone-200 px-5 sm:px-6">
+            {steps.map(([key, icon]) => (
+              <li key={key} className="flex gap-4 py-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brass-50 text-brand-900">
+                  <Icon name={icon} />
+                </span>
+                <div>
+                  <h3 className="font-sans text-base font-semibold text-brand-900">
+                    {t(`protection.${key}`)}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-stone-700">
+                    {t(`protection.${key}Note`)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Drawer>,
+        document.body,
+      )}
     </>
   );
 }

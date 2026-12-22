@@ -1,17 +1,22 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+
+import { EmptyState } from "../../components/EmptyState";
 import { usePageTitle } from "../../hooks/usePageTitle";
+import { KeepShopping } from "./KeepShopping";
 
 export function NotFoundPage() {
   const { t } = useTranslation();
   usePageTitle(t("notFound.title"));
 
   return (
-    <div className="mx-auto max-w-md space-y-5 py-12 text-center">
-      <h1 className="text-3xl font-semibold">{t("notFound.title")}</h1>
-      <Link to="/" className="btn-primary">
-        {t("notFound.back")}
-      </Link>
+    <div className="space-y-8">
+      <EmptyState
+        level={1}
+        title={t("notFound.title")}
+        hint={t("notFound.hint")}
+        action={{ to: "/", label: t("notFound.back") }}
+      />
+      <KeepShopping />
     </div>
   );
 }

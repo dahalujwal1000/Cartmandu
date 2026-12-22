@@ -5,7 +5,8 @@ import { useSearchParams } from "react-router-dom";
 import type { AuditEntity, AuditEntry } from "../../api/client";
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
 import { Icon, type IconName } from "../../components/icons";
-import { formatDay, formatTime, kathmanduIsoDay } from "../../lib/dates";
+import { DayGroups, dayLabel } from "../../components/DayGroups";
+import { formatTime, kathmanduIsoDay } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
 import { useAuditLog } from "./api";
 import { adminErrorKey } from "./errors";
@@ -27,13 +28,12 @@ const FILTERS: (AuditEntity | null)[] = [
 /** Every admin decision, newest first, a day at a time. Rows cannot be edited or deleted
  *  (database trigger). */
 export function AuditLogPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const raw = params.get("type");
   const entity = FILTERS.find((f) => f !== null && f === raw) ?? null;
   const log = useAuditLog(entity);
   const items = log.data?.pages.flatMap((page) => page.items) ?? [];
-  const days = groupByDay(items);
 
   return (
     <div className="space-y-5">
@@ -60,23 +60,9 @@ export function AuditLogPage() {
       ) : items.length === 0 ? (
         <EmptyState title={t("admin.audit.empty")} />
       ) : (
-        <div className="space-y-5">
-          {days.map(([day, entries]) => (
-            <section key={day} aria-labelledby={`day-${day}`} className="space-y-2">
-              <h2
-                id={`day-${day}`}
-                className="font-sans text-sm font-semibold tracking-normal text-stone-600"
-              >
-                {dayLabel(day, t, i18n.language)}
-              </h2>
-              <ul className="surface divide-y divide-stone-100 overflow-hidden">
-                {entries.map((entry) => (
-                  <AuditLine key={entry.id} entry={entry} />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <DayGroups items={items} at={(entry) => entry.at}>
+          {(entry) => <AuditLine key={entry.id} entry={entry} />}
+        </DayGroups>
       )}
       {log.hasNextPage && (
         <button
@@ -90,23 +76,6 @@ export function AuditLogPage() {
       )}
     </div>
   );
-}
-
-function groupByDay(items: AuditEntry[]): [string, AuditEntry[]][] {
-  const days = new Map<string, AuditEntry[]>();
-  for (const entry of items) {
-    const day = kathmanduIsoDay(entry.at);
-    days.set(day, [...(days.get(day) ?? []), entry]);
-  }
-  return [...days.entries()];
-}
-
-function dayLabel(day: string, t: TFunction, lang: string): string {
-  const today = kathmanduIsoDay(new Date());
-  const yesterday = kathmanduIsoDay(new Date(Date.now() - 86_400_000));
-  if (day === today) return t("admin.audit.today");
-  if (day === yesterday) return t("admin.audit.yesterday");
-  return formatDay(day, lang);
 }
 
 const ICONS: Record<string, IconName> = {

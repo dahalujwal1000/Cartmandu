@@ -1,6 +1,6 @@
 # ADR 0009: eSewa and Khalti sandbox adapters, payment timeout and refunds (Phase 3, slice 3)
 
-- Status: Accepted (Phase 3)
+- Status: Accepted (Phase 3); amended 2026-12-22
 - Date: 2026-12-08
 
 ## Context
@@ -107,3 +107,16 @@ disagreed, the server's behaviour is recorded below and pinned in tests.
   older page. This is rare (it needs two open payment pages) and would show up in the
   merchant statement.
 - Khalti is untested against the live sandbox until a test key is added to `.env`.
+
+## Amendment (2026-12-22): unpaid orders
+
+- **The items go back in the cart.** When an unpaid order is cancelled (T6: the payment failed, was
+  cancelled, or timed out), its items return to the cart they came from, in the same transaction.
+  A line the buyer added again stays as it is, the usual limits hold, and withdrawn offers stay
+  out. A buyer who cancels the order themselves gets nothing back in the cart.
+- **Pay later.** `POST /orders/{id}/pay` leads back to the payment while the 30 minutes last. It
+  is the same payment for every order placed together, and the time does not start again.
+- **Nobody pays twice.** The gateway is asked first. If the money already arrived (the buyer paid
+  but never came back), the answer is the shop's own result page, which captures it. A gateway
+  that cannot be reached gives 503 and changes nothing.
+- Orders carry an optional `payment_due` (amount, method, `pay_by`) while they can still be paid.

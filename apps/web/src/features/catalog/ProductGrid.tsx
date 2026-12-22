@@ -1,9 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
+import { EmptyState } from "../../components/EmptyState";
+import { Loading } from "../../components/Skeletons";
+import { KeepShopping } from "../storefront/KeepShopping";
 import { type ProductFilters, useProducts } from "./api";
 import { ProductCard } from "./ProductCard";
+import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
 
 interface Props {
   filters: ProductFilters;
@@ -12,23 +15,15 @@ interface Props {
   paged?: boolean;
 }
 
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
-
 export function ProductGrid({ filters, limit, paged = true }: Props) {
   const { t } = useTranslation();
   const query = useProducts(filters, limit);
 
   if (query.isPending) {
     return (
-      <ul className={GRID} aria-busy="true" aria-label={t("common.loading")}>
-        {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="space-y-3">
-            <div className="aspect-square animate-pulse rounded-xl bg-stone-200" />
-            <div className="h-4 w-4/5 animate-pulse rounded bg-stone-200" />
-            <div className="h-4 w-2/5 animate-pulse rounded bg-stone-200" />
-          </li>
-        ))}
-      </ul>
+      <Loading>
+        <SkeletonCards />
+      </Loading>
     );
   }
 
@@ -57,27 +52,24 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
 
   const products = query.data.pages.flatMap((page) => page.items);
   if (products.length === 0) {
-    return (
-      <div className="surface space-y-3 px-6 py-10 text-center">
-        <p className="text-pretty text-stone-700">
-          {filters.q ? t("search.noResults", { q: filters.q }) : t("catalog.empty")}
-        </p>
-        <Link to="/products" className="btn-secondary">
-          {t("catalog.seeAll")}
-        </Link>
-      </div>
-    );
+    return <NothingFound filters={filters} />;
   }
-  const partial = query.data.pages[0]?.match === "any";
+  const match = query.data.pages[0]?.match;
+  const note =
+    match === "any"
+      ? t("search.partialMatch")
+      : match === "similar"
+        ? t("search.similar", { q: filters.q })
+        : null;
 
   return (
     <div className="space-y-6">
-      {partial && (
+      {note && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          {t("search.partialMatch")}
+          {note}
         </p>
       )}
-      <ul className={GRID}>
+      <ul className={CARD_GRID}>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
@@ -94,6 +86,33 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** No results: undo what narrowed the list first, else the categories and new products. */
+function NothingFound({ filters }: { filters: ProductFilters }) {
+  const { t } = useTranslation();
+  if (filters.seller) return <EmptyState title={t("shops.nothing")} />;
+  const narrowed = [filters.minPrice, filters.maxPrice, filters.minRating].some((v) => v != null);
+  const base = filters.q
+    ? `/products?q=${encodeURIComponent(filters.q)}`
+    : filters.category
+      ? `/products?category=${filters.category}`
+      : "/products";
+  const canWiden = narrowed || !!filters.brands?.length || !!(filters.q && filters.category);
+  return (
+    <div className="space-y-8">
+      <EmptyState
+        title={filters.q ? t("search.noResults", { q: filters.q }) : t("catalog.empty")}
+        hint={filters.q && !canWiden ? t("search.noResultsHint") : undefined}
+        action={
+          canWiden
+            ? { to: base, label: t("catalog.clearAll") }
+            : { to: "/products", label: t("catalog.seeAll") }
+        }
+      />
+      <KeepShopping />
     </div>
   );
 }

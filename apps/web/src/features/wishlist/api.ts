@@ -32,7 +32,11 @@ export function useToggleSaved() {
           ? api.DELETE("/api/v1/wishlist/{slug}", { params: { path: { slug } } })
           : api.PUT("/api/v1/wishlist/{slug}", { params: { path: { slug } } }),
       ),
-    onSuccess: (data) => queryClient.setQueryData(wishlistKey, data),
+    onSuccess: async (data) => {
+      // Right after signing in the list is still being fetched, without this change in it.
+      await queryClient.cancelQueries({ queryKey: wishlistKey });
+      queryClient.setQueryData(wishlistKey, data);
+    },
   });
 }
 

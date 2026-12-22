@@ -135,11 +135,9 @@ export function AdminLayout() {
               {t("admin.panel")}
               <span className="ml-auto font-normal text-stone-600">{current?.label}</span>
             </button>
-            {open && (
-              <Drawer menu title={t("admin.panel")} close={() => setOpen(false)}>
-                {links}
-              </Drawer>
-            )}
+            <Drawer open={open} menu title={t("admin.panel")} close={() => setOpen(false)}>
+              {links}
+            </Drawer>
           </>
         ) : (
           links

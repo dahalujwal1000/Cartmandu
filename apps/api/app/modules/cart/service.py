@@ -7,6 +7,7 @@ the current price and stock. Other modules use this service, never the cart repo
 import hashlib
 import secrets
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from sqlalchemy.exc import IntegrityError
@@ -139,20 +140,33 @@ def checkout_view(session: Session, shopper: Shopper) -> CartResponse:
 
 
 def add_item(
-    session: Session, shopper: Shopper, offer_id: uuid.UUID, quantity: int
+    session: Session,
+    shopper: Shopper,
+    offer_id: uuid.UUID,
+    quantity: int,
+    *,
+    buy_now: bool = False,
 ) -> tuple[CartResponse, str | None]:
-    """Add an offer, or raise the quantity if it is already in the cart."""
+    """Add an offer, or raise the quantity if it is already in the cart, and tick it.
+
+    With buy_now the line gets exactly `quantity`, so pressing it again never doubles the order,
+    and it is the only line left ticked: checkout holds nothing else (N11).
+    """
     info = _offer(session, offer_id)
     cart, new_token = _get_or_create(session, shopper)
     existing = next((i for i in cart.items if i.offer_id == offer_id), None)
-    total = quantity + (existing.quantity if existing else 0)
-    _check_quantity(total, info)
+    in_cart = existing.quantity if existing and not buy_now else 0
+    _check_quantity(in_cart + quantity, info)
     if existing is not None:
-        existing.quantity = total
+        existing.quantity = in_cart + quantity
+        existing.selected = True
     else:
         if len(cart.items) >= MAX_LINES:
             raise CartFullError()
         cart.items.append(CartItem(offer_id=offer_id, quantity=quantity))
+    if buy_now:
+        for other in cart.items:
+            other.selected = other.offer_id == offer_id
     analytics_service.record_cart_add(session, info.product_slug, info.seller_id)  # N16
     session.commit()
     return _build(session, cart), new_token
@@ -194,6 +208,36 @@ def clear(session: Session, shopper: Shopper) -> None:
         for item in [i for i in cart.items if i.selected]:
             cart.items.remove(item)
         session.flush()
+
+
+def put_back(
+    session: Session,
+    lines: Mapping[uuid.UUID, int],
+    *,
+    user_id: uuid.UUID,
+    guest_token_hash: str | None,
+) -> None:
+    """Return the items (offer -> quantity) of an order nobody paid for to the cart they came
+    from: the guest browser's when the hash is given, else the buyer's. Does not commit.
+
+    The usual limits hold, withdrawn offers stay out, and a line the buyer has added again in the
+    meantime stays as it is. A guest cart that has since moved into an account is left alone.
+    """
+    cart = repository.lock_owned_by(session, user_id=user_id, guest_token_hash=guest_token_hash)
+    if cart is None:
+        return
+    present = {i.offer_id for i in cart.items}
+    infos = catalog_service.get_offer_infos(session, list(lines))
+    for offer_id, quantity in lines.items():
+        info = infos.get(offer_id)
+        if info is None or not info.purchasable or offer_id in present:
+            continue
+        if len(cart.items) >= MAX_LINES:
+            break
+        cart.items.append(
+            CartItem(offer_id=offer_id, quantity=min(quantity, MAX_QUANTITY, max(info.stock, 1)))
+        )
+    session.flush()
 
 
 class SavedItemNotFoundError(NotFoundError):

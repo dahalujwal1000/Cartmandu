@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -22,6 +22,15 @@ const product = (n: number, name: string) => ({
   image: null,
   rating_average: 4.5,
   rating_count: 3,
+});
+
+const deal = (n: number, name: string) => ({
+  product: product(n, name),
+  offer_id: `o${n}`,
+  seller_name: "Patan Mart",
+  price_paisa: 80_000,
+  usual_price_paisa: 100_000,
+  drop_percent: 20,
 });
 
 const FASHION = {
@@ -48,6 +57,7 @@ const CATEGORIES = [
 ];
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 });
 
@@ -62,16 +72,7 @@ describe("category page", () => {
       },
       "GET /api/v1/deals": () =>
         json({
-          items: [
-            {
-              product: product(3, "Cheap Shoe"),
-              offer_id: "o3",
-              seller_name: "Patan Mart",
-              price_paisa: 80_000,
-              usual_price_paisa: 100_000,
-              drop_percent: 20,
-            },
-          ],
+          items: [deal(3, "Cheap Shoe"), ...[4, 5, 6].map((n) => deal(n, `Shoe ${n}`))],
           next_cursor: null,
         }),
     });
@@ -98,6 +99,63 @@ describe("category page", () => {
         (u) => u.pathname === "/api/v1/deals" && u.searchParams.get("category") === "mens-fashion",
       ),
     ).toBe(true);
+  });
+
+  it("leads to the full list, sorted or ready to filter", async () => {
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/categories": () => json([FASHION.category]),
+      "GET /api/v1/products": () => json({ items: [product(1, "Best Boot")], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+    const view = renderApp("/c/mens-fashion");
+
+    expect(await screen.findByRole("link", { name: "Filters" })).toHaveAttribute(
+      "href",
+      "/products?category=mens-fashion",
+    );
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "price_asc");
+
+    const { pathname, search } = view.router.state.location;
+    expect(pathname + search).toBe("/products?category=mens-fashion&sort=price_asc");
+  });
+
+  it("opens the filters straight away on a phone, once", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/products": () => json({ items: [product(1, "Best Boot")], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+    const view = renderApp("/c/mens-fashion");
+
+    await user.click(await screen.findByRole("link", { name: "Filters" }));
+    const drawer = await screen.findByRole("dialog", { name: "Filters" });
+    await user.click(within(drawer).getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Coming back to this page later must not open it again.
+    expect(view.router.state.location.state).toBeNull();
+  });
+
+  it("lets a few deals lead the category's own row instead of a half-empty one", async () => {
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/deals": () => json({ items: [deal(1, "Sale boot")], next_cursor: null }),
+      "GET /api/v1/products": () => json({ items: [product(2, "Top boot")], next_cursor: null }),
+    });
+    renderApp("/c/mens-fashion");
+
+    const row = await screen.findByRole("region", { name: "Explore this category" });
+    const cards = within(row).getAllByRole("listitem");
+    expect(cards[0]).toHaveTextContent("Sale boot");
+    expect(cards[0]).toHaveTextContent("Save Rs. 200");
+    expect(cards[1]).toHaveTextContent("Top boot");
+    expect(screen.queryByRole("region", { name: "Real deals" })).toBeNull();
   });
 
   it("excludes deals and already shown products from later sections", async () => {
@@ -168,6 +226,80 @@ describe("category page", () => {
       "href",
       "/c/mens-fashion",
     );
+  });
+});
+
+describe("categories in the header on a computer", () => {
+  const entry = (slug: string, name_en: string, children: unknown[] = []) => ({
+    slug,
+    name_en,
+    name_ne: null,
+    children,
+  });
+  const BOOKS = entry("books-stationery", "Books & Stationery");
+
+  function headerRow(path: string) {
+    mockApi({
+      "GET /api/v1/categories": () =>
+        json([FASHION.category, entry("womens-fashion", "Women's Fashion"), BOOKS]),
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/categories/mens-fashion-footwear": () =>
+        json({ category: FASHION.category.children[0], parent: FASHION.category }),
+      "GET /api/v1/categories/books-stationery": () => json({ category: BOOKS, parent: null }),
+    });
+    renderApp(path);
+    // The product list has its own "Categories" further down the page; the header's comes first.
+    const [row] = screen.getAllByRole("navigation", { name: "Categories" });
+    return within(row!); // getAllByRole throws when there is none
+  }
+
+  it("opens a menu with every category and gives focus back when it closes", async () => {
+    const user = userEvent.setup();
+    const button = headerRow("/deals").getByRole("button", { name: "All categories" });
+
+    await user.click(button);
+
+    const menu = within(screen.getByRole("dialog", { name: "All categories" }));
+    expect(await menu.findByRole("link", { name: "Books & Stationery" })).toHaveAttribute(
+      "href",
+      "/c/books-stationery",
+    );
+    expect(menu.getByRole("link", { name: "All products" })).toHaveAttribute("href", "/products");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it.each([
+    ["its own page", "/c/mens-fashion"],
+    ["a subcategory page", "/c/mens-fashion-footwear"],
+    ["the product list", "/products?category=mens-fashion"],
+  ])("marks the category you are in on %s", async (_place, path) => {
+    const row = headerRow(path);
+
+    expect(await row.findByRole("link", { name: "Men's Fashion", current: true })).toBeVisible();
+    expect(row.getAllByRole("link", { current: true })).toHaveLength(1);
+    expect(row.queryByRole("link", { name: "Books & Stationery" })).toBeNull();
+  });
+
+  it("marks no category on the full product list", async () => {
+    const row = headerRow("/products");
+
+    expect(await row.findByRole("link", { name: "Men's Fashion" })).toBeVisible();
+    expect(row.queryByRole("link", { current: true })).toBeNull();
+  });
+
+  it("adds a category to the row while you are in it, and marks it in the menu", async () => {
+    const user = userEvent.setup();
+    const row = headerRow("/c/books-stationery");
+
+    expect(
+      await row.findByRole("link", { name: "Books & Stationery", current: true }),
+    ).toHaveAttribute("href", "/c/books-stationery");
+
+    await user.click(row.getByRole("button", { name: "All categories" }));
+    const menu = within(screen.getByRole("dialog", { name: "All categories" }));
+    expect(menu.getByRole("link", { current: true })).toHaveTextContent("Books & Stationery");
   });
 });
 

@@ -21,7 +21,7 @@ export function MessagesLink() {
       to="/messages"
       aria-label={count > 0 ? t("chat.linkUnread", { count }) : t("chat.title")}
       className={({ isActive }) =>
-        `relative inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 ${
+        `relative inline-flex h-11 w-11 items-center justify-center rounded-full press-navy ${
           isActive ? "text-brass-200" : "text-white"
         }`
       }

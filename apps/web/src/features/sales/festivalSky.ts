@@ -35,7 +35,7 @@ export function skyCount(theme: Theme, w: number, h: number): number {
 
 type Ctx = CanvasRenderingContext2D;
 
-function dot(ctx: Ctx, x: number, y: number, r: number, color: string) {
+function dot(ctx: Ctx, x: number, y: number, r: number, color: string | CanvasGradient) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, tau);
@@ -142,6 +142,10 @@ function kites(ctx: Ctx, n: number, w: number, h: number, time: number) {
   }
 }
 
+/** Pale ice blue shows on the cream page and on navy alike. White with a dark edge, tried first,
+ * looked like rings and bubbles on cream. */
+const ICE = "#9db8dc";
+
 /** Six arms with a small V on each: the nearest flakes, so the snow reads as snow at a glance. */
 function crystal(ctx: Ctx, x: number, y: number, r: number, turn: number) {
   ctx.save();
@@ -165,32 +169,25 @@ function crystal(ctx: Ctx, x: number, y: number, r: number, turn: number) {
     }
   };
   arms();
-  ctx.strokeStyle = "rgb(84 114 160 / 0.55)";
-  ctx.lineWidth = 2.6;
-  ctx.stroke();
-  arms();
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = ICE;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
 }
 
-/** A white flake in a soft blue-grey halo: white on navy, and still snow on the cream page. */
+/** The nearest flakes are crystals, the rest soft round ones without an edge. */
 function flake(ctx: Ctx, i: number, w: number, h: number, time: number, strength = 1) {
   const { u, v, d, a } = traits(i);
   const y = falling(v, time, 14 + d * 26, h, 12);
   const x = u * w + Math.sin(time * (0.5 + d * 0.5) + a) * (8 + d * 14);
   ctx.globalAlpha = (0.7 + d * 0.3) * strength;
-  if (d > 0.72) return crystal(ctx, x, y, 4 + d * 4, time * 0.4 + a);
-  const r = 1.5 + d * 2.3;
-  const halo = ctx.createRadialGradient(x, y, r * 0.5, x, y, r + 2.4);
-  halo.addColorStop(0, "rgb(84 114 160 / 0.55)");
-  halo.addColorStop(1, "rgb(84 114 160 / 0)");
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(x, y, r + 2.4, 0, tau);
-  ctx.fill();
-  dot(ctx, x, y, r, "#ffffff");
+  if (d > 0.5) return crystal(ctx, x, y, 3 + d * 5, time * 0.4 + a);
+  const r = 2.5 + d * 3;
+  const soft = ctx.createRadialGradient(x, y, 0, x, y, r);
+  soft.addColorStop(0, ICE);
+  soft.addColorStop(0.45, ICE);
+  soft.addColorStop(1, ICE + "00");
+  dot(ctx, x, y, r, soft);
 }
 
 function petal(

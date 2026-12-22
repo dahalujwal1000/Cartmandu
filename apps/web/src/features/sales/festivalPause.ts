@@ -1,4 +1,4 @@
-import { createContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 /**
  * One choice pauses all festival motion in this browser: the scenes, the decorations and the
@@ -44,3 +44,10 @@ export function toggleFestivalPause() {
 
 /** True where the page's own pause control stands in for each festival scene's. */
 export const PageWidePause = createContext(false);
+
+/** For what moves on every day of the year (the home slides, the ad banner): it stands still too
+ * while the page's one control is there and paused. */
+export function usePagePaused() {
+  const stopped = useFestivalPaused();
+  return useContext(PageWidePause) && stopped;
+}

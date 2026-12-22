@@ -64,13 +64,19 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
             <p className="mt-3 hidden text-[0.95rem] leading-relaxed text-pretty sm:block">
               {t("app.tagline")}
             </p>
+            {/* Names no wallet: which ones are switched on differs per server, and only checkout
+                knows (PRODUCT.md, every claim must be true). */}
+            <p className="mt-2 flex gap-2 text-[0.95rem] leading-relaxed text-pretty sm:mt-3">
+              <Icon name="money" className="mt-0.5 size-5 shrink-0 text-brand-900" />
+              {t("footer.pay")}
+            </p>
             {/* The demo's limits, stated where every page ends (DESIGN.md), beside the promise
                 they qualify rather than in the fine print. */}
-            <p className="mt-2 text-sm leading-relaxed text-pretty text-stone-600 sm:mt-4">
-              {t("app.demoNote")}
+            <p className="mt-3 text-sm leading-relaxed text-pretty text-stone-600">
+              {t("footer.demo")}
             </p>
-            <div className="mt-3 text-xs text-stone-600">
-              <ApiStatus />
+            <div className="mt-3 empty:hidden">
+              <ApiStatus problemsOnly />
             </div>
           </div>
 

@@ -8,12 +8,15 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.models import Offer
+from app.modules.catalog.service import import_catalogue
 from app.modules.escrow import service as escrow_service
 from app.modules.users.models import User, UserRole
+from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, make_user
 from tests.integration.test_orders import ADDRESS, add, offers, place  # noqa: F401
 from tests.integration.test_returns import deliver
@@ -307,6 +310,116 @@ def test_the_product_page_shows_the_sale_price_beside_the_regular_one(
     [shown] = [o for v in detail["variants"] for o in v["offers"] if o["id"] == str(offer.id)]
     assert (shown["price_paisa"], shown["sale_price_paisa"]) == (200_000, 180_000)
     assert shown["sale"]["slug"] == running["slug"]
+
+
+def card(client: TestClient, name: str, **params: Any) -> dict[str, Any] | None:
+    """The product card a shopper sees in a list, or None when the list leaves it out."""
+    r = client.get(f"{API}/products", params=params)
+    assert r.status_code == 200, r.text
+    return next((i for i in r.json()["items"] if i["name_en"] == name), None)
+
+
+def card_price(client: TestClient, name: str, **params: Any) -> int:
+    found = card(client, name, **params)
+    assert found is not None
+    return int(found["best_price_paisa"])
+
+
+def test_lists_search_and_the_product_page_ask_the_same_sale_price(
+    client: TestClient, running: dict[str, Any]
+) -> None:
+    # The kettle: Rs. 1,800 in the sale instead of Rs. 2,000, plus Rs. 100 delivery.
+    assert card_price(client, "Kettle") == 190_000
+    assert card_price(client, "Kettle", q="kettle") == 190_000
+
+    found = card(client, "Kettle")
+    assert found is not None
+    page = client.get(f"{API}/products/{found['slug']}").json()
+    assert page["best_price_paisa"] == 190_000
+    # The chart's last point is today's price, before delivery.
+    assert page["price_history"][-1]["price_paisa"] == 180_000
+    # Only regular prices are recorded, so a sale never earns the "lowest in 30 days" badge.
+    assert page["lowest_in_30_days"] is False
+
+
+def test_the_price_filter_and_order_follow_the_sale_price(
+    client: TestClient, db_session: Session, running: dict[str, Any]
+) -> None:
+    import_catalogue(
+        db_session,
+        [seller("SB")],
+        [product("O3", name="Mug", offers=[offer("SB", 200_000, fee=0)])],
+        demo_password=SELLER_PASSWORD,
+    )
+
+    def names(sort: str) -> list[str]:
+        items = client.get(f"{API}/products", params={"sort": sort}).json()["items"]
+        return [i["name_en"] for i in items]
+
+    # Regular Rs. 2,100 would put the kettle after the mug; on sale it costs Rs. 1,900.
+    assert names("price_asc") == ["Kettle", "Mug", "Shawl"]
+    assert names("price_desc") == ["Shawl", "Mug", "Kettle"]
+    assert card(client, "Kettle", max_price=195_000) is not None
+    assert card(client, "Kettle", min_price=195_000) is None
+
+
+def test_cards_go_back_to_the_regular_price_when_the_sale_ends(
+    client: TestClient, admin: TestClient, running: dict[str, Any]
+) -> None:
+    assert card_price(client, "Kettle") == 190_000
+
+    r = admin.post(f"{API}/admin/sales/{running['id']}/end", headers=csrf_headers(admin))
+    assert r.status_code == 200, r.text
+
+    assert card_price(client, "Kettle") == 210_000
+
+
+def test_cards_go_back_to_the_regular_price_when_the_sale_units_are_gone(
+    client: TestClient, running: dict[str, Any], offers: dict[str, uuid.UUID]
+) -> None:
+    add(client, offers["O1"], quantity=2)  # both sale units; one kettle is left in stock
+    assert place(client).status_code == 201
+
+    assert card_price(client, "Kettle") == 210_000
+
+
+def test_a_deal_is_measured_at_the_running_sale_price(
+    client: TestClient,
+    db_session: Session,
+    admin: TestClient,
+    as_seller: Callable[[uuid.UUID], TestClient],
+) -> None:
+    listing = offer("SA", 100_000, history=[(40, 100_000)])
+    import_catalogue(
+        db_session,
+        [seller("SA")],
+        [product("P1", name="Lamp", offers=[listing])],
+        demo_password=SELLER_PASSWORD,
+    )
+    offer_id = db_session.scalars(select(Offer.id)).one()
+    assert client.get(f"{API}/deals").json()["items"] == []
+
+    event = create_event(admin, NOW - timedelta(hours=1), NOW + timedelta(hours=5))
+    assert opt_in(as_seller(offer_id), event["id"], offer_id, 85_000).status_code == 201
+
+    [deal] = client.get(f"{API}/deals").json()["items"]
+    assert (deal["price_paisa"], deal["usual_price_paisa"], deal["drop_percent"]) == (
+        85_000,
+        100_000,
+        15,
+    )
+
+
+def test_an_upcoming_sale_leaves_cards_alone(
+    client: TestClient,
+    admin: TestClient,
+    as_seller: Callable[[uuid.UUID], TestClient],
+    offers: dict[str, uuid.UUID],
+) -> None:
+    event = create_event(admin, NOW + timedelta(days=1), NOW + timedelta(days=2))
+    opt_in(as_seller(offers["O1"]), event["id"], offers["O1"], 180_000)
+
+    assert card_price(client, "Kettle") == 210_000
 
 
 def test_upcoming_sale_edits_keep_links_and_reject_live_changes(

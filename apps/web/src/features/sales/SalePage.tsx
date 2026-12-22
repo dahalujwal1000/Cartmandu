@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, type SaleItem } from "../../api/client";
+import { Box, Loading } from "../../components/Skeletons";
 import { formatNumber } from "../../lib/money";
 import { formatDateTime } from "../../lib/dates";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { ProductCard } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
+import { CARD_GRID, SkeletonCards } from "../catalog/SkeletonCards";
 import type { DealSort } from "../catalog/api";
 import { saleName, useSale } from "./api";
 import { Countdown } from "./Countdown";
@@ -27,9 +29,12 @@ export function SalePage() {
   usePageTitle(sale.data && saleName(sale.data.event, i18n.language));
   if (sale.isPending)
     return (
-      <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
-        <p className="sr-only">{t("common.loading")}</p>
-      </div>
+      <Loading className="space-y-3 sm:space-y-5">
+        <Box className="h-7 w-16 rounded max-sm:hidden" />
+        <Box className="h-28 rounded-2xl sm:h-44" />
+        <Box className="h-21 rounded-xl lg:h-14" />
+        <SkeletonCards />
+      </Loading>
     );
   if (sale.isError) {
     const missing = sale.error instanceof ApiError && sale.error.problem.status === 404;
@@ -149,7 +154,7 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
         sort={sort}
         onSort={setSort}
       />
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+      <ul className={CARD_GRID}>
         {visible.map((item) => {
           const percent = Math.floor(
             ((item.regular_price_paisa - item.sale_price_paisa) * 100) / item.regular_price_paisa,

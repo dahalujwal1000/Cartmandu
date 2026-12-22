@@ -24,7 +24,7 @@ from app.modules.payments.gateways import ESEWA_FORM_URL
 from app.modules.payments.http import GatewayUnavailable, HttpResponse
 from app.modules.payments.models import Payment, PaymentPurpose, PaymentStatus
 from tests.factories.catalog import offer, product, seller
-from tests.factories.users import csrf_headers
+from tests.factories.users import csrf_headers, login, make_user
 
 API = "/api/v1"
 ADDRESS: dict[str, Any] = {
@@ -542,6 +542,117 @@ class TestKhaltiSandbox:
 @pytest.fixture
 def mock_esewa(monkeypatch: pytest.MonkeyPatch) -> None:
     use(monkeypatch, ESEWA_MODE="mock")
+
+
+def pay_result(client: TestClient, payment: Payment, status: str) -> Any:
+    """Come back from the mock payment page with `status`."""
+    return client.post(
+        f"{API}/payments/{payment.id}/confirm",
+        json={"params": {"status": status, "ref": "MOCK-CART"}},
+        headers=headers(client),
+    )
+
+
+def cart_lines(client: TestClient) -> dict[str, int]:
+    """Product name -> quantity of what is in the cart now."""
+    groups = client.get(f"{API}/cart").json()["groups"]
+    return {i["name_en"]: i["quantity"] for g in groups for i in g["items"]}
+
+
+@pytest.mark.usefixtures("mock_esewa")
+class TestUnpaidItemsGoBackToTheCart:
+    def test_after_a_cancelled_payment(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        body = checkout(client, offers, "esewa").json()
+        assert cart_lines(client) == {}
+
+        assert pay_result(client, only_payment(db_session), "failure").json()["status"] == "failed"
+
+        assert statuses(client, body) == {"CANCELLED"}
+        assert cart_lines(client) == {"Kettle": 1, "Shawl": 1}
+        assert client.get(f"{API}/cart").json()["can_checkout"] is True
+
+    def test_for_a_signed_in_buyer(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        login(client, make_user(db_session))
+        checkout(client, offers, "esewa")
+
+        pay_result(client, only_payment(db_session), "failure")
+
+        assert cart_lines(client) == {"Kettle": 1, "Shawl": 1}
+
+    def test_after_30_minutes_without_a_payment(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        late = only_payment(db_session).created_at + timedelta(minutes=31)
+
+        payments_service.expire_stale(db_session, now=late)
+
+        assert cart_lines(client) == {"Kettle": 1, "Shawl": 1}
+
+    def test_only_once(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        payment = only_payment(db_session)
+        pay_result(client, payment, "failure")
+
+        pay_result(client, payment, "failure")  # the page is loaded again
+
+        assert cart_lines(client) == {"Kettle": 1, "Shawl": 1}
+
+    def test_but_a_line_added_again_stays_as_it_is(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        again = {"offer_id": str(offers["O1"]), "quantity": 2}
+        client.post(f"{API}/cart/items", json=again, headers=headers(client))
+
+        pay_result(client, only_payment(db_session), "failure")
+
+        assert cart_lines(client) == {"Kettle": 2, "Shawl": 1}
+
+    def test_but_not_an_offer_withdrawn_meanwhile(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        withdrawn = db_session.get(Offer, offers["O2"])
+        assert withdrawn is not None
+        withdrawn.is_active = False
+        db_session.commit()
+
+        pay_result(client, only_payment(db_session), "failure")
+
+        assert cart_lines(client) == {"Kettle": 1}
+
+    def test_but_not_when_the_payment_went_through(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+
+        assert (
+            pay_result(client, only_payment(db_session), "success").json()["status"] == "completed"
+        )
+
+        assert cart_lines(client) == {}
+
+    def test_but_not_when_the_buyer_cancels_the_order(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        body = checkout(client, offers, "esewa").json()
+
+        for order in body["orders"]:
+            r = client.post(
+                f"{API}/orders/{order['id']}/cancel",
+                json={"reason": None},
+                headers=headers(client, f"cancel-{order['id']}"),
+            )
+            assert r.status_code == 200, r.text
+
+        assert cart_lines(client) == {}
 
 
 @pytest.mark.usefixtures("mock_esewa")

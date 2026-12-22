@@ -28,12 +28,14 @@ def get_cart(shopper: CurrentShopper, session: DbSession) -> CartResponse:
     "/items",
     status_code=status.HTTP_201_CREATED,
     dependencies=LIMITED,
-    summary="Add an offer to the cart (adds to the quantity if already there)",
+    summary="Add an offer to the cart (adds to the quantity if already there), or buy it now",
 )
 def add_item(
     payload: AddItemRequest, shopper: CurrentShopper, response: Response, session: DbSession
 ) -> CartResponse:
-    cart, new_guest_token = service.add_item(session, shopper, payload.offer_id, payload.quantity)
+    cart, new_guest_token = service.add_item(
+        session, shopper, payload.offer_id, payload.quantity, buy_now=payload.buy_now
+    )
     if new_guest_token:
         set_cart_cookie(response, new_guest_token, get_settings())
     return cart

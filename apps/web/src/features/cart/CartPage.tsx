@@ -1,32 +1,50 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BuyAgainNotice } from "./BuyAgainNotice";
 import { Link } from "react-router-dom";
 
-import { type CartItem, type CartSellerGroup, type SavedCartItem } from "../../api/client";
+import { type CartItem, type CartSellerGroup } from "../../api/client";
+import { Box, Loading, TitleBox } from "../../components/Skeletons";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { productName } from "../../lib/productName";
 import { ProductImage } from "../catalog/ProductImage";
-import {
-  useCart,
-  useMoveToCart,
-  useRemoveCartItem,
-  useRemoveSaved,
-  useSaveForLater,
-  useUpdateCartItem,
-} from "./api";
+import { useCart, useRemoveCartItem, useSaveForLater, useUpdateCartItem } from "./api";
 import { cartErrorKey } from "./errors";
+import { CART_TITLE_ID, RemovedNotice } from "./RemovedNotice";
+import { SavedList } from "./SavedList";
+
+type OnRemoved = (item: CartItem) => void;
 
 export function CartPage() {
+  const [removed, setRemoved] = useState<CartItem | null>(null);
+  return (
+    <>
+      <CartContents onRemoved={setRemoved} />
+      {removed && (
+        <RemovedNotice key={removed.id} item={removed} onClose={() => setRemoved(null)} />
+      )}
+    </>
+  );
+}
+
+function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
   const { t, i18n } = useTranslation();
   const cart = useCart();
   const lang = i18n.language;
 
   if (cart.isPending) {
     return (
-      <div aria-busy="true" className="space-y-3">
-        <div className="h-8 w-40 animate-pulse rounded bg-stone-200" />
-        <div className="h-28 animate-pulse rounded-xl bg-stone-200" />
-        <p className="sr-only">{t("common.loading")}</p>
-      </div>
+      <Loading className="space-y-6">
+        <TitleBox />
+        <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+          <div className="space-y-4">
+            <Box className="h-11 rounded-xl" />
+            <Box className="h-60 rounded-xl" />
+            <Box className="h-60 rounded-xl" />
+          </div>
+          <Box className="h-70 rounded-xl" />
+        </div>
+      </Loading>
     );
   }
 
@@ -47,7 +65,9 @@ export function CartPage() {
     return (
       <div className="space-y-8">
         <div className="mx-auto max-w-md space-y-4 py-12 text-center">
-          <h1 className="text-3xl font-semibold">{t("cart.title")}</h1>
+          <h1 id={CART_TITLE_ID} tabIndex={-1} className="text-3xl font-semibold">
+            {t("cart.title")}
+          </h1>
           <BuyAgainNotice />
           <p className="text-pretty text-stone-600">{t("cart.empty")}</p>
           <Link to="/products" className="btn-primary">
@@ -63,7 +83,11 @@ export function CartPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+      <h1
+        id={CART_TITLE_ID}
+        tabIndex={-1}
+        className="text-[1.85rem] leading-tight font-semibold sm:text-4xl"
+      >
         {t("cart.title")}{" "}
         <span className="font-sans text-base font-normal text-stone-600">
           {t("cart.itemCount", { count: data.item_count })}
@@ -82,7 +106,7 @@ export function CartPage() {
         <div className="space-y-4">
           <SelectAll lines={lines} />
           {data.groups.map((group) => (
-            <SellerGroup key={group.seller_id} group={group} />
+            <SellerGroup key={group.seller_id} group={group} onRemoved={onRemoved} />
           ))}
           {saved.length > 0 && <SavedList saved={saved} />}
         </div>
@@ -129,7 +153,7 @@ export function CartPage() {
   );
 }
 
-function SellerGroup({ group }: { group: CartSellerGroup }) {
+function SellerGroup({ group, onRemoved }: { group: CartSellerGroup; onRemoved: OnRemoved }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
 
@@ -152,7 +176,7 @@ function SellerGroup({ group }: { group: CartSellerGroup }) {
       </header>
       <ul className="divide-y divide-stone-100">
         {group.items.map((item) => (
-          <CartLine key={item.id} item={item} />
+          <CartLine key={item.id} item={item} onRemoved={onRemoved} />
         ))}
       </ul>
       <footer className="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-b-xl border-t border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700 sm:px-5">
@@ -203,11 +227,11 @@ function SelectAll({ lines }: { lines: CartItem[] }) {
   );
 }
 
-function CartLine({ item }: { item: CartItem }) {
+function CartLine({ item, onRemoved }: { item: CartItem; onRemoved: OnRemoved }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const update = useUpdateCartItem();
-  const remove = useRemoveCartItem();
+  const remove = useRemoveCartItem(onRemoved);
   const save = useSaveForLater();
   const busy = update.isPending || remove.isPending || save.isPending;
   const error = update.error ?? remove.error ?? save.error;
@@ -227,7 +251,7 @@ function CartLine({ item }: { item: CartItem }) {
         checked={ticked}
         disabled={busy}
         onChange={() => update.mutate({ itemId: item.id, selected: !ticked })}
-        aria-label={t("cart.include", { name: item.name_en })}
+        aria-label={t("cart.include", { name: productName(item, lang) })}
         className="mt-4 sm:mt-7 h-5 w-5 shrink-0 accent-brand-700"
       />
       <Link to={`/products/${item.product_slug}`} className="shrink-0">
@@ -239,7 +263,7 @@ function CartLine({ item }: { item: CartItem }) {
             to={`/products/${item.product_slug}`}
             className="line-clamp-2 font-medium text-stone-900 hover:underline"
           >
-            {item.name_en}
+            {productName(item, lang)}
           </Link>
           {attrs.length > 0 && (
             <p className="text-xs text-stone-600">
@@ -289,8 +313,8 @@ function CartLine({ item }: { item: CartItem }) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => remove.mutate(item.id)}
-            aria-label={t("cart.removeItem", { name: item.name_en })}
+            onClick={() => remove.mutate(item)}
+            aria-label={t("cart.removeItem", { name: productName(item, lang) })}
             className="inline-flex min-h-11 items-center px-1 text-sm text-stone-600 underline hover:text-red-700 disabled:opacity-60"
           >
             {t("cart.remove")}
@@ -299,7 +323,7 @@ function CartLine({ item }: { item: CartItem }) {
             type="button"
             disabled={busy}
             onClick={() => save.mutate(item.id)}
-            aria-label={t("cart.saveLabel", { name: item.name_en })}
+            aria-label={t("cart.saveLabel", { name: productName(item, lang) })}
             className="inline-flex min-h-11 items-center px-1 text-sm text-stone-600 underline hover:text-brand-800 disabled:opacity-60"
           >
             {t("cart.save")}
@@ -312,74 +336,5 @@ function CartLine({ item }: { item: CartItem }) {
         {formatNpr(item.line_total_paisa, lang)}
       </p>
     </li>
-  );
-}
-
-/** Lines saved for later (N11): under the cart, out of checkout, one tap from coming back. */
-function SavedList({ saved }: { saved: SavedCartItem[] }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
-  const move = useMoveToCart();
-  const remove = useRemoveSaved();
-  const busy = move.isPending || remove.isPending;
-  const error = move.error ?? remove.error;
-
-  return (
-    <section aria-labelledby="saved-heading" className="surface" aria-busy={busy || undefined}>
-      <h2 id="saved-heading" className="border-b border-stone-200 px-4 py-3 font-semibold sm:px-5">
-        {t("cart.saved", { n: formatNumber(saved.length, lang) })}
-      </h2>
-      {error && (
-        <p role="alert" className="px-4 pt-3 text-sm text-red-700 sm:px-5">
-          {t(cartErrorKey(error))}
-        </p>
-      )}
-      <ul className="divide-y divide-stone-100">
-        {saved.map((s) => (
-          <li key={s.id} className="flex gap-3 p-4 sm:gap-4 sm:px-5">
-            <Link to={`/products/${s.product_slug}`} className="shrink-0">
-              <ProductImage image={s.image} size="thumb" className="h-16 w-16 rounded-lg" />
-            </Link>
-            <div className="min-w-0 flex-1 space-y-1">
-              <Link
-                to={`/products/${s.product_slug}`}
-                className="line-clamp-2 font-medium text-stone-900 hover:underline"
-              >
-                {s.name_en}
-              </Link>
-              <p className="text-sm text-stone-700">
-                {t("cart.savedLine", {
-                  price: formatNpr(s.unit_price_paisa, lang),
-                  n: formatNumber(s.quantity, lang),
-                })}
-              </p>
-              {!s.available && (
-                <p className="text-sm font-medium text-amber-800">{t("cart.savedUnavailable")}</p>
-              )}
-              <div className="flex flex-wrap items-center gap-x-3">
-                <button
-                  type="button"
-                  disabled={busy || !s.available}
-                  onClick={() => move.mutate(s.id)}
-                  aria-label={t("cart.moveLabel", { name: s.name_en })}
-                  className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-700 underline disabled:opacity-60"
-                >
-                  {t("cart.move")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => remove.mutate(s.id)}
-                  aria-label={t("cart.removeSavedLabel", { name: s.name_en })}
-                  className="inline-flex min-h-11 items-center px-1 text-sm text-stone-600 underline hover:text-red-700 disabled:opacity-60"
-                >
-                  {t("cart.remove")}
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

@@ -1,0 +1,237 @@
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router-dom";
+
+import type { Cart, DeliveryEstimate, Offer } from "../../api/client";
+import { BuyerProtection } from "../../components/BuyerProtection";
+import { Icon } from "../../components/icons";
+import { formatNpr, formatNumber } from "../../lib/money";
+import { useAddToCart } from "../cart/api";
+import { cartErrorKey } from "../cart/errors";
+import { DistrictSelect } from "../checkout/DistrictSelect";
+import { saleName } from "../sales/api";
+import { delivered, fitsSale } from "./offers";
+import { EstimateText, ShopLink } from "./OfferParts";
+
+/** The server's limit for one line of the cart. */
+const MAX_QUANTITY = 10;
+
+type Props = {
+  phone: boolean;
+  selected: boolean;
+  offer: Offer;
+  district: string;
+  onDistrict: (district: string) => void;
+  estimate: DeliveryEstimate | undefined;
+};
+
+/**
+ * The best offer, right under the price. On phones "Add to cart" and its answer ride in a bar
+ * fixed to the bottom of the screen, where a thumb reaches them; wider screens keep them in place.
+ */
+export function BuyBox({ phone, selected, offer, district, onDistrict, estimate }: Props) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const navigate = useNavigate();
+  const add = useAddToCart();
+  const [quantity, setQuantity] = useState(1);
+  const inStock = offer.stock > 0;
+  const buying = add.variables?.buyNow === true;
+
+  function handleBuyNow() {
+    add.mutate(
+      { offerId: offer.id, quantity, buyNow: true },
+      { onSuccess: (cart) => void navigate(cart.can_checkout ? "/checkout" : "/cart") },
+    );
+  }
+
+  const addButton = (
+    <button
+      type="button"
+      disabled={!inStock || add.isPending}
+      onClick={() => add.mutate({ offerId: offer.id, quantity })}
+      className={phone ? "btn-primary shrink-0 px-6" : "btn-primary w-full"}
+    >
+      {!inStock
+        ? t("catalog.outOfStock")
+        : add.isPending && !buying
+          ? t("cart.adding")
+          : t("cart.add")}
+    </button>
+  );
+  const answer = (
+    <div aria-live="polite" className="empty:hidden">
+      {add.isSuccess && !buying && <Added cart={add.data} offerId={offer.id} />}
+      {add.isError && <p className="text-sm text-red-700">{t(cartErrorKey(add.error))}</p>}
+    </div>
+  );
+
+  return (
+    // gap, not space-y: the live message collapses when empty and must leave no margin.
+    <div className="surface flex flex-col gap-4 p-4 sm:p-5">
+      <p className="text-sm text-stone-700">
+        {t(selected ? "sale.selected" : "catalog.bestOfferFrom")}{" "}
+        <ShopLink offer={offer} className="font-semibold text-stone-900" />
+        {offer.seller_verified && (
+          <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
+        )}
+      </p>
+      <SaleNote offer={offer} quantity={quantity} />
+      <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
+      {inStock && <QuantityPicker stock={offer.stock} value={quantity} onChange={setQuantity} />}
+      {!phone && addButton}
+      {inStock && (
+        <button
+          type="button"
+          disabled={add.isPending}
+          onClick={handleBuyNow}
+          className="btn-secondary w-full"
+        >
+          {t("shopUI.buyNow")}
+        </button>
+      )}
+      {!phone && answer}
+      {phone && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
+          {answer}
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1">
+              <span className="money block font-display text-xl font-semibold text-stone-900">
+                {formatNpr(delivered(offer, estimate, quantity), lang)}
+              </span>
+              <span className="block text-xs text-stone-600">
+                {estimate ? t("shopUI.delivered", { district }) : t("shopUI.estimated")}
+              </span>
+            </p>
+            {addButton}
+          </div>
+        </div>
+      )}
+      <BuyerProtection />
+    </div>
+  );
+}
+
+/** What just happened, how many the cart now holds, and the way there. */
+function Added({ cart, offerId }: { cart: Cart; offerId: string }) {
+  const { t, i18n } = useTranslation();
+  const count =
+    cart.groups.flatMap((g) => g.items).find((i) => i.offer_id === offerId)?.quantity ?? 1;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-juniper-50 pr-1 pl-3 text-sm text-juniper-800">
+      <p className="flex items-center gap-2 py-1.5 font-semibold">
+        <Icon name="check" className="size-5 shrink-0" />
+        <span>
+          {count > 1
+            ? t("cart.addedTotal", { n: formatNumber(count, i18n.language) })
+            : t("cart.added")}
+        </span>
+      </p>
+      <Link
+        to="/cart"
+        className="inline-flex min-h-11 shrink-0 items-center px-2 font-semibold underline underline-offset-4"
+      >
+        {t("cart.view")}
+      </Link>
+    </div>
+  );
+}
+
+/** A running festival sale. It covers a line only if all of it fits in what the sale has left. */
+function SaleNote({ offer, quantity }: { offer: Offer; quantity: number }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  if (!offer.sale || offer.sale_price_paisa == null) return null;
+  const usual = formatNpr(offer.price_paisa, lang);
+  return (
+    <div className="space-y-1 rounded-lg bg-brass-50 px-3 py-2 text-sm text-stone-800">
+      <p>
+        <Link to={`/sale/${offer.sale.slug}`} className="font-semibold text-brand-800 underline">
+          {saleName(offer.sale, lang)}
+        </Link>{" "}
+        {t("sale.offerNote", {
+          price: formatNpr(offer.sale_price_paisa, lang),
+          usual,
+          count: offer.sale.units_left,
+          n: formatNumber(offer.sale.units_left, lang),
+        })}
+      </p>
+      <p aria-live="polite" className="font-semibold empty:hidden">
+        {!fitsSale(offer, quantity) &&
+          t("sale.tooMany", { n: formatNumber(quantity, lang), price: usual })}
+      </p>
+    </div>
+  );
+}
+
+type QuantityProps = { stock: number; value: number; onChange: (quantity: number) => void };
+
+function QuantityPicker({ stock, value, onChange }: QuantityProps) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor={id} className="font-medium text-stone-800">
+        {t("cart.quantityLabel")}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="field w-auto min-w-18 text-[0.95rem]"
+      >
+        {Array.from({ length: Math.min(stock, MAX_QUANTITY) }, (_, i) => i + 1).map((n) => (
+          <option key={n} value={n}>
+            {formatNumber(n, i18n.language)}
+          </option>
+        ))}
+      </select>
+      <span className="text-stone-600">{t("catalog.inStock", { count: stock })}</span>
+    </div>
+  );
+}
+
+function DeliverTo({
+  district,
+  onChange,
+  estimate,
+  offer,
+}: {
+  district: string;
+  onChange: (district: string) => void;
+  estimate: DeliveryEstimate | undefined;
+  offer: Offer;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+
+  return (
+    <div className="space-y-1.5 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={id} className="font-medium text-stone-800">
+          {t("delivery.deliverTo")}
+        </label>
+        <DistrictSelect
+          id={id}
+          value={district}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t("delivery.chooseDistrict")}
+          className="field min-w-0 flex-1 text-[0.95rem]"
+        />
+      </div>
+      <p className="text-stone-700" aria-live="polite">
+        {estimate ? (
+          <EstimateText estimate={estimate} />
+        ) : (
+          <>
+            {t("catalog.deliveryDays", {
+              min: offer.delivery_days_min,
+              max: offer.delivery_days_max,
+            })}
+            {offer.cod_available && ` · ${t("catalog.cod")}`}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

@@ -54,6 +54,14 @@ def test_counts_searches_that_find_nothing(
     assert [(m["query"], m["count"]) for m in rows] == [("joota", 2)]
 
 
+def test_a_search_that_only_finds_similar_products_still_counts(
+    client: TestClient, shop: None, admin: dict[str, str]
+) -> None:
+    assert search(client, "shooes") != []
+
+    assert [m["query"] for m in misses(client)] == ["shooes"]
+
+
 def test_never_stores_a_query_that_looks_like_a_phone_number(
     client: TestClient, shop: None, admin: dict[str, str]
 ) -> None:

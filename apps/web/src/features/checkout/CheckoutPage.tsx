@@ -5,11 +5,17 @@ import { Link, useNavigate } from "react-router-dom";
 
 import type { AddressInput, Cart, CheckoutQuote, PlaceOrderRequest } from "../../api/client";
 import { MoneyThread } from "../../components/MoneyThread";
+import { Box, Loading, TitleBox } from "../../components/Skeletons";
 import { formatDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { productName } from "../../lib/productName";
+import { moveTo } from "../../lib/moveTo";
 import { useCurrentUser } from "../auth/api";
 import { useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
+import { KeepShopping } from "../storefront/KeepShopping";
+import { EmptyState } from "../../components/EmptyState";
+import { tickedCount, tickedItems } from "../cart/ticked";
 import { goToPayment, usePlaceOrder } from "../orders/api";
 import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { AddressForm } from "./AddressForm";
@@ -37,29 +43,26 @@ export function CheckoutPage() {
   const [choice, setChoice] = useState<string>("");
   const [saveNew, setSaveNew] = useState(true);
 
-  // Pre-select the default address once saved addresses arrive.
-  const saved = useMemo(() => addresses.data ?? [], [addresses.data]);
-  useEffect(() => {
-    if (!choice && addresses.isSuccess) setChoice(saved[0]?.id ?? NEW);
-  }, [choice, addresses.isSuccess, saved]);
+  const saved = addresses.data ?? [];
 
-  if (user.isPending || cart.isPending) {
-    return <p aria-busy="true">{t("common.loading")}</p>;
-  }
-  if (user.data && !isBuyer) {
-    return <Notice text={t("cart.errors.buyersOnly")} />;
-  }
-  if (cart.isError || !cart.data.can_checkout) {
+  // A buyer's saved addresses come first: an empty form that then turns into them would jump.
+  if (user.isPending || cart.isPending || (isBuyer && addresses.isPending)) {
     return (
-      <Notice
-        text={t("checkout.errors.cartNotReady")}
-        link="/cart"
-        linkText={t("checkout.backToCart")}
-      />
+      <Loading className="space-y-6">
+        <TitleBox />
+        <Box className="h-8 rounded" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
+          <Box className="h-108 rounded-xl" />
+          <Box className="h-84 rounded-xl max-lg:hidden" />
+        </div>
+      </Loading>
     );
   }
+  if (user.data && !isBuyer) return <EmptyState level={1} title={t("cart.errors.buyersOnly")} />;
+  if (cart.isError || !cart.data.can_checkout) return <NoCheckout cart={cart} />;
 
-  const mode = isBuyer ? choice || NEW : NEW;
+  // Until the buyer picks one, the first saved address: the default.
+  const mode = isBuyer ? choice || (saved[0]?.id ?? NEW) : NEW;
   const error = quote.error ?? saveAddress.error;
   // A code that did not apply leaves the plain quote in charge: it is never sent with the order.
   const withCoupon = couponQuote.data?.coupon?.applied ? couponQuote : null;
@@ -258,7 +261,6 @@ export function CheckoutPage() {
 /** What is being bought, beside the steps on wide screens. Delivery is priced at review. */
 function OrderAside({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefined }) {
   const { t } = useTranslation();
-  const items = cart.groups.flatMap((group) => group.items);
 
   return (
     <aside
@@ -275,9 +277,7 @@ function OrderAside({ cart, quote }: { cart: Cart; quote: CheckoutQuote | undefi
       </div>
       <SummaryItems cart={cart} />
       <SummaryTotals cart={cart} quote={quote} />
-      {items.length > 0 && !quote && (
-        <p className="text-xs text-stone-600">{t("checkout.deliveryAtReview")}</p>
-      )}
+      {!quote && <p className="text-xs text-stone-600">{t("checkout.deliveryAtReview")}</p>}
     </aside>
   );
 }
@@ -292,7 +292,7 @@ function PhoneSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | unde
         <span className="font-medium">
           {quote ? t("cart.summary") : t("shopUI.subtotal")}{" "}
           <span className="text-sm font-normal text-stone-600">
-            {t("cart.itemCount", { count: cart.item_count })}
+            {t("cart.itemCount", { count: tickedCount(cart) })}
           </span>
           {!quote && (
             <span className="block pb-2 text-xs font-normal text-stone-600">
@@ -323,22 +323,25 @@ function PhoneSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | unde
 }
 
 function SummaryItems({ cart }: { cart: Cart }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const items = tickedItems(cart);
+  const others = cart.groups.some((group) => group.items.some((i) => !items.includes(i)));
   return (
-    <ul className="space-y-2 text-sm">
-      {cart.groups
-        .flatMap((group) => group.items)
-        .map((item) => (
+    <>
+      <ul className="space-y-2 text-sm">
+        {items.map((item) => (
           <li key={item.id} className="flex justify-between gap-3">
             <span className="min-w-0 text-stone-700">
-              <span className="line-clamp-2">{item.name_en}</span>
+              <span className="line-clamp-2">{productName(item, lang)}</span>
               <span className="text-xs text-stone-500">× {formatNumber(item.quantity, lang)}</span>
             </span>
             <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
           </li>
         ))}
-    </ul>
+      </ul>
+      {others && <p className="text-xs text-stone-600">{t("checkout.othersStay")}</p>}
+    </>
   );
 }
 
@@ -379,15 +382,31 @@ function DiscountRow({ quote }: { quote: CheckoutQuote }) {
   );
 }
 
-function Notice({ text, link, linkText }: { text: string; link?: string; linkText?: string }) {
+/** Nothing to check out, a cart that needs a change, or a cart that could not be read. */
+function NoCheckout({ cart }: { cart: ReturnType<typeof useCart> }) {
+  const { t } = useTranslation();
+  const back = { to: "/cart", label: t("checkout.backToCart") };
+  if (cart.isError)
+    return <EmptyState level={1} title={t(cartErrorKey(cart.error))} action={back} />;
+  if (cart.data?.groups.length) {
+    return (
+      <EmptyState
+        level={1}
+        title={t("checkout.notReady.title")}
+        hint={t("checkout.notReady.hint")}
+        action={back}
+      />
+    );
+  }
   return (
-    <div className="mx-auto max-w-md space-y-3 py-10 text-center">
-      <p>{text}</p>
-      {link && (
-        <Link to={link} className="btn-secondary">
-          {linkText}
-        </Link>
-      )}
+    <div className="space-y-8">
+      <EmptyState
+        level={1}
+        title={t("checkout.nothing.title")}
+        hint={t("checkout.nothing.hint")}
+        action={{ to: "/products", label: t("cart.browse") }}
+      />
+      <KeepShopping />
     </div>
   );
 }
@@ -506,11 +525,7 @@ function Review({
   // A new quote means the buyer just pressed Continue: bring the review into view (on a phone
   // it is below the whole address form) and move focus to it for keyboard and screen readers.
   useEffect(() => {
-    const el = heading.current;
-    if (!el) return;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
-    el.focus({ preventScroll: true });
+    moveTo(heading.current, "start");
   }, []);
 
   return (
@@ -568,7 +583,7 @@ function Review({
               {shipment.items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-3">
                   <span>
-                    {item.name_en} × {formatNumber(item.quantity, lang)}
+                    {productName(item, lang)} × {formatNumber(item.quantity, lang)}
                   </span>
                   <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
                 </li>

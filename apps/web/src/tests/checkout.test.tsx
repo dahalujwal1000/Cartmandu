@@ -167,6 +167,25 @@ describe("guest checkout", () => {
     expect(within(review).getByText("You pay in cash when the order arrives.")).toBeInTheDocument();
   });
 
+  it("counts and lists only the items being ordered, and says the rest stay", async () => {
+    const shawl = { ...ITEM, id: "i2", offer_id: "o2", name_en: "Shawl", selected: false };
+    const [group] = READY_CART.groups;
+    mockApi({
+      "GET /api/v1/cart": () =>
+        json({
+          ...READY_CART,
+          groups: [{ ...group, items: [ITEM, { ...shawl, quantity: 2 }] }],
+          item_count: 3,
+        }),
+    });
+
+    renderApp("/checkout");
+
+    expect(await screen.findByText("(1 item)")).toBeInTheDocument();
+    expect(screen.queryByText("Shawl")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Your other items stay in your cart.")[0]).toBeInTheDocument();
+  });
+
   it("checks the form before asking the server", async () => {
     const { requests } = mockApi({ "GET /api/v1/cart": () => json(READY_CART) });
     const user = userEvent.setup();
@@ -179,6 +198,63 @@ describe("guest checkout", () => {
     expect(screen.getByText("Enter a 10-digit mobile number starting with 9")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile number")).toHaveAttribute("aria-invalid", "true");
     expect(requests.some((r) => r.url.endsWith("/checkout/quote"))).toBe(false);
+  });
+
+  describe("mistakes in the address", () => {
+    async function openForm() {
+      const api = mockApi({ "GET /api/v1/cart": () => json(READY_CART) });
+      const user = userEvent.setup();
+      renderApp("/checkout");
+      await screen.findByText("You are checking out as a guest.");
+      return { ...api, user, submit: screen.getByRole("button", { name: "Continue" }) };
+    }
+
+    it("moves to the first empty field", async () => {
+      const { user, submit } = await openForm();
+
+      await user.click(submit);
+
+      expect(screen.getByLabelText("Recipient's name")).toHaveFocus();
+    });
+
+    it("moves to the only wrong field, wherever it is in the form", async () => {
+      const { user, submit } = await openForm();
+      await fillAddress(user);
+      await user.clear(screen.getByLabelText("Ward no."));
+      await user.type(screen.getByLabelText("Ward no."), "99");
+
+      await user.click(submit);
+
+      expect(screen.getByLabelText("Ward no.")).toHaveFocus();
+    });
+
+    it("moves to a list too, and says what is missing there", async () => {
+      const { user, submit } = await openForm();
+      await user.type(screen.getByLabelText("Recipient's name"), "Ram Guest");
+      await user.type(screen.getByLabelText("Mobile number"), "9800000002");
+
+      await user.click(submit);
+
+      const province = screen.getByLabelText("Province");
+      expect(province).toHaveFocus();
+      expect(province).toHaveAccessibleDescription("Choose a province");
+    });
+
+    it("drops a message as soon as its field is right", async () => {
+      const { user, submit } = await openForm();
+      await fillAddress(user, "98000");
+      await user.click(submit);
+      const phone = screen.getByLabelText("Mobile number");
+      expect(phone).toHaveFocus();
+      expect(phone).toHaveAttribute("aria-invalid", "true");
+
+      await user.type(phone, "00002");
+
+      expect(phone).not.toHaveAttribute("aria-invalid");
+      expect(
+        screen.queryByText("Enter a 10-digit mobile number starting with 9"),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("explains why cash on delivery is unavailable", async () => {
@@ -197,15 +273,38 @@ describe("guest checkout", () => {
     expect(screen.getByRole("radio", { name: /Cash on delivery/ })).toBeDisabled();
   });
 
-  it("sends people with an empty cart back to it", async () => {
+  it("leads people with an empty cart to the products", async () => {
     mockApi();
 
     renderApp("/checkout");
 
     expect(
-      await screen.findByText("Your cart is empty or has items that need attention."),
+      await screen.findByRole("heading", { level: 1, name: "There is nothing to check out" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  });
+
+  it("sends people back to a cart with items that cannot be ordered", async () => {
+    mockApi({ "GET /api/v1/cart": () => json({ ...READY_CART, can_checkout: false }) });
+
+    renderApp("/checkout");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Your cart needs a look first" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to cart" })).toHaveAttribute("href", "/cart");
+  });
+
+  it("does not call the cart empty when it could not be read", async () => {
+    mockApi({ "GET /api/v1/cart": () => problem(500, "internal_error") });
+
+    renderApp("/checkout");
+
+    expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
+    expect(screen.queryByText("There is nothing to check out")).not.toBeInTheDocument();
   });
 });
 

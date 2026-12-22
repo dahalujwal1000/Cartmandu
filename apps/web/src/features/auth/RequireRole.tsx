@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router-dom";
 
 import type { User } from "../../api/client";
+import { PageLoading } from "../../components/Skeletons";
 import { useCurrentUser } from "./api";
 
 interface RequireRoleProps {
@@ -17,7 +18,7 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   const location = useLocation();
   const { data: user, isPending } = useCurrentUser();
 
-  if (isPending) return <p className="text-stone-600">{t("common.loading")}</p>;
+  if (isPending) return <PageLoading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (roles && !roles.includes(user.role)) {
     return (

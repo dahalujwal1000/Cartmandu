@@ -1,16 +1,13 @@
 import { productName } from "../../lib/productName";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { formatNpr } from "../../lib/money";
 import { ProductImage } from "../catalog/ProductImage";
 import { AdChip, WhyThisAd } from "./AdParts";
-import { sendAdEvent, useAdImpression, type AdCreative, type HomeAds } from "./api";
-
-const ROTATE_MS = 7000;
+import { sendAdEvent, useAdImpression, type HomeAds } from "./api";
 
 const arrow = (
   <svg
@@ -34,95 +31,6 @@ export function AdSkeleton({ className = "" }: { className?: string }) {
     <div aria-busy="true" className={`animate-pulse rounded-2xl bg-stone-200 ${className}`}>
       <span className="sr-only">{t("common.loading")}</span>
     </div>
-  );
-}
-
-/** Slot home_leaderboard: up to three paid creatives, rotating every 7 s (DESIGN.md 4.1). */
-export function AdLeaderboard({ ads }: { ads: AdCreative[] }) {
-  const { t } = useTranslation();
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const still = useMediaQuery("(prefers-reduced-motion: reduce)", false);
-  const box = useRef<HTMLElement>(null);
-  const ad = ads[index % ads.length];
-  useAdImpression(box, ad?.token);
-
-  useEffect(() => {
-    if (ads.length < 2 || paused || still) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % ads.length), ROTATE_MS);
-    return () => clearInterval(id);
-  }, [ads.length, paused, still]);
-
-  if (!ad) return null;
-  return (
-    <section
-      ref={box}
-      aria-label={t("ads.slotLabel")}
-      aria-roledescription={ads.length > 1 ? t("ads.carousel") : undefined}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      className="relative flex min-h-[190px] flex-wrap items-center justify-between gap-6 overflow-hidden rounded-2xl px-6 py-7 sm:px-10"
-      style={{ backgroundColor: ad.bg, color: ad.fg }}
-    >
-      <div className="max-w-xl min-w-0 flex-1 space-y-2">
-        <p className="flex flex-wrap items-center gap-3">
-          <AdChip kind="ad" />
-          <span className="text-[0.8rem] font-medium tracking-[0.2em] uppercase opacity-90">
-            {ad.brand}
-          </span>
-        </p>
-        <p className="font-display text-[1.6rem] leading-tight font-black text-balance sm:text-[1.875rem]">
-          {ad.headline}
-        </p>
-        {ad.sub && <p className="text-base opacity-90">{ad.sub}</p>}
-        <Link
-          to={ad.href}
-          onClick={() => sendAdEvent(ad.token, "click")}
-          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[0.95rem] font-semibold text-stone-900 hover:bg-stone-100"
-        >
-          {ad.cta}
-          {arrow}
-        </Link>
-      </div>
-      {ad.image_url && (
-        <div className="hidden h-[140px] w-[220px] shrink-0 overflow-hidden rounded-xl bg-white/95 p-3 sm:block">
-          <img
-            src={ad.image_url}
-            alt={ad.image_alt ?? ""}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-contain mix-blend-multiply"
-          />
-        </div>
-      )}
-      <WhyThisAd
-        brand={ad.brand}
-        audience={ad.audience}
-        className="absolute top-3 right-4 opacity-90"
-      />
-      {ads.length > 1 && (
-        <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1">
-          {ads.map((a, i) => (
-            <button
-              key={a.campaign_id}
-              type="button"
-              aria-label={t("ads.showAd", { n: i + 1, total: ads.length })}
-              aria-current={i === index % ads.length}
-              onClick={() => setIndex(i)}
-              className="flex h-6 items-center px-0.5"
-            >
-              <span
-                className={`block h-1.5 rounded-full bg-current transition-all ${
-                  i === index % ads.length ? "w-[18px] opacity-100" : "w-1.5 opacity-50"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -182,7 +90,7 @@ export function SplitBanners({
           <p className="text-[0.95rem] text-stone-600">{house.sub}</p>
           <Link
             to={house.href}
-            className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800"
+            className="press mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
           >
             {house.cta}
           </Link>

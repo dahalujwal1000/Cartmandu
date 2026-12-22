@@ -114,16 +114,16 @@ components:
 
 **Creative North Star: "Paid when it reaches you"**
 
-Cartmandu leads with a compact payment protection promise and a direct route to the catalogue. Tracking stays in the navigation and buyer account. Category tiles, product photos and labelled ads sit on the warm cream background.
+Cartmandu leads with a shoppable collection or a running sale. The buyer protection promise sits directly below it, large enough to read at a glance. Tracking stays in the navigation and buyer account. Category tiles, product photos and labelled ads sit on the warm cream background.
 
-The density is a phone shopper's: two product columns at 360px, 44px touch targets everywhere (48px and up on rider screens), and one sticky header with search on every page. Photos lead the catalogue on a cream well; boxes appear only where grouping needs them.
+The density is a phone shopper's: two product columns at 360px, 44px touch targets everywhere (48px and up on rider screens), and one sticky header with search on every page. Photos lead the catalogue; boxes appear only where grouping needs them.
 
 **Key Characteristics:**
-- Navy shell (header and hero), cream ground, gold for the one primary call and for "Sponsored".
+- Navy shell (header and first collection), cream ground, gold for the one primary call and for "Sponsored".
 - Merriweather for headings; Hind for everything you read, tap or type, in English and Nepali.
 - The hero never carries an ad. Paid placements live only in fixed, labelled slots (see Ads).
-- While a festival sale runs, the hero wears its theme and every shopping page hangs its decorations; the navy header, cards and ads stay Cartmandu (see Festival themes).
-- Photos on a cream well; hairlines group; surfaces only where grouping needs them.
+- While a festival sale runs, the first panel wears its theme and every shopping page hangs its decorations. The navy header, cards and ads stay Cartmandu (see Festival themes).
+- Products shot on white sit on a white tile with a cream-rule hairline, so a white product looks white. Other photos fill their frame. Hairlines group; surfaces only where grouping needs them.
 - Every role gets its own header: riders and sellers never see the shop.
 
 ## Colors
@@ -131,12 +131,12 @@ The density is a phone shopper's: two product columns at 360px, 44px touch targe
 Navy and cream, with gold, madder and juniper each owning one meaning.
 
 ### Primary
-- **Navy Shell** (navy-shell): the sticky header, the category row, the home hero (unless a themed sale runs) and the at-door card. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
+- **Navy Shell** (navy-shell): the sticky header, the category row, the handicrafts panel and catalogue fallback and the at-door card. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
 - **Navy Action** (navy-action): primary buttons on cream, links, "View all", the selected option ring and the search button.
 - **Navy Mist** (navy-mist): secondary text on the shell.
 
 ### Secondary
-- **Gold** (gold): the hero's main call ("Start shopping", or "Shop the sale"), the accent words of the headline, the cart count and the promo strip. On cream it never carries text.
+- **Gold** (gold): the hero’s main action, the accent in the fallback headline, the cart count and the promo strip. On cream it never carries text.
 - **Gold Ink on Gold Wash** (gold-ink on gold-wash): the "Sponsored" chip, and protected-money surfaces such as held payments and deposits.
 
 ### Tertiary
@@ -144,9 +144,9 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 - **Juniper** (juniper on juniper-wash): delivered, done, best price, and the "Money held by Cartmandu" strip.
 
 ### Neutral
-- **Cream** (cream): the page ground and product image wells. **Cream Shade** (cream-shade): the footer and skeletons. **Cream Rule** (cream-rule): hairlines and surface borders.
+- **Cream** (cream): the page ground and frames without a photo. **Cream Shade** (cream-shade): the footer and skeletons. **Cream Rule** (cream-rule): hairlines and surface borders.
 - **Ink and Ink Soft** (ink, ink-soft): body text, then metadata and placeholders (ink-soft passes 4.5:1 on cream).
-- **White**: surfaces, fields, the search bar and the category tile panel.
+- **White**: surfaces, fields, the search bar, the category tile panel and the tile behind a product shot on white. Never tint or blend a product photo.
 
 ### Named Rules
 **The Labelled Money Rule.** Anything someone paid to put on the page says so in words ("Ad", "Sponsored", "Sponsored brand") and names who paid. Cartmandu's own promotions say "From Cartmandu".
@@ -157,6 +157,8 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 
 **Display Font:** Merriweather (700 and 900, then Hind, then Georgia)
 **Body Font:** Hind (400 to 700, with Noto Sans Devanagari, then the system sans)
+**Nepali digits:** ०–९ come from Mukta, in both stacks before Hind, because Hind draws them as 0–9.
+**Loading:** the files are ours (`src/assets/fonts`). Text shows at once in a device font sized to the same widths and heights (`styles/fonts.css`), so the swap moves nothing. Don't preload them: that delays the first text on a slow phone.
 
 **Character:** Merriweather is a sturdy, high-x-height serif that reads at headline size on cheap phone screens. Hind is a plain humanist sans designed for Devanagari and Latin together, so English and Nepali set at the same size and weight.
 
@@ -182,7 +184,19 @@ The 1180px container has 16px side padding, increasing to 24px from 640px. Below
 
 Product pages have a Back arrow, search, Wishlist and Cart. A direct product link goes back to the catalogue. Buyer task pages open search from an icon. Standalone sign-in and registration pages on phones keep the mark, Home and the language switch. On desktop the 68px primary row stays pinned while the category links scroll away.
 
-The homepage opens with the hero and category shortcuts. At 768px and up a cream backdrop holds up to three linked catalogue photos beside the navy headline. A running festival sale replaces that backdrop with its artwork, which phones show as a strip under the hero's promises (see Festival themes). In-stock festival items come first, followed by recently viewed products and a curated selection. Only white-background ABO packshots are eligible. A marked parcel icon opens the priority delivery while the storefront remains available. Smaller screens omit the display and keep the compact shopping actions. Product recommendations, deals and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
+New product pages open at the top. Back and Forward retain native scroll restoration. Below 640px, sort and filters sit directly beneath the browsing header at both heights. The filter drawer starts with price, rating and brand. Categories expand on demand and Show results stays at the bottom.
+
+The home carousel sits in line with the product grid. Its first collection is “Gifts from Nepal” on navy, followed by electronics, women’s fashion, home and living, and deals. Each panel has one gold shopping action and its own dark background. Skip missing or sold-out collections. With one panel, hide the controls. With none, offer “Start shopping” for the full catalogue. Ads stay in their labelled placements farther down the page.
+
+Show one linked product photo on phones. From 768px, add a second photo and a short description. For handicrafts, prioritize the lokta notebook, brass singing bowl and felt coasters. Omit the description if any of those three is unavailable. If a photo fails, try another in-stock product from the same collection and keep the collection link.
+
+A running sale comes first. Classic sales use photos from eligible sale offers only, up to three from 768px. Each links to the corresponding offer. Festival sales use their own artwork. “Sellers are paid after you confirm delivery” and “How it works” stay below the carousel. The promise is semibold navy, 20px from 640px and 16px on phones.
+
+Rotate every six seconds with a 450ms horizontal transition. Support swipe, mouse drag, arrow keys, dot buttons and desktop arrows. Keep vertical touch scrolling native. Stop rotation on hover, keyboard focus, drag, a hidden tab or an off-screen carousel. A manual pause lasts until Play. With reduced motion, change panels only on request and skip transitions.
+
+Wide screens show eight category shortcuts. Below 1024px, one row combines Deals, Tech, Women, Living and All. All opens the complete category list. Skip missing categories. The buyer account and guest footer keep the seller registration link. Category sections exclude products already shown in earlier sections.
+
+A marked parcel icon opens the priority delivery. Product recommendations, deals and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
 
 Use a single particle layer on decorated pages. The hero and banners keep their still illustrations while the page animation runs. On larger screens the house promotion fills an empty leaderboard slot. New arrivals precede split banners and sponsored shops.
 
@@ -190,9 +204,8 @@ Use control-border for fields and secondary buttons, brass-700 for ratings on li
 
 ## Elevation & Depth
 
-Flat by default. Three soft shadows lift the elements that float over the shell, each with one job:
+The category panel uses a thin border. Two soft shadows lift elements above the page.
 - **Float** (`--shadow-float`): overlays above the current page.
-- **Tile** (`--shadow-tile`): the category tile panel where it overlaps the hero.
 - **Badge** (`--shadow-badge`): popovers.
 
 **The One Elevation Rule.** An element declares depth once, as a border or a shadow, never both.
@@ -204,12 +217,13 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 ## Components
 
 ### Buttons
-- **Shape:** gently rounded (8px; 10px for the hero calls and the search button), 44px minimum height, 16px side padding, Hind 600 at 0.95rem.
-- **Hero:** "Start shopping" is gold with navy text; "How it works" is outlined on the shell. While a running sale has something to buy, "Shop the sale" takes the gold call.
+- **Shape:** gently rounded (8px; 10px for the search button), 44px minimum height, 16px side padding, Hind 600 at 0.95rem.
+- **Hero** uses one gold shopping action with navy text. “How it works” is underlined in the buyer protection row. A running sale with available offers uses “Shop the sale”.
 - **Primary:** Navy Action with white text; hover deepens to navy-deep. Disabled turns cream-rule with ink-soft text. The Place order button carries the total after the label, hidden from screen readers so its name stays "Place order".
 - **Secondary:** white with a cream-rule stroke and ink text; hover darkens the stroke.
 - **Danger:** red-700 with white text, only on the confirm step of a decision that can't be undone: a cancellation, a failed delivery, rejecting a seller or an ad, removing a review, ending a sale.
 - **Quiet:** a text button (12px side padding, 44px tall) that tints on hover, for the many actions in a list: Edit and View in shop on a product row, Hide on a category. Row actions that open a destructive step (Reject, Delete) are quiet red-800; Deactivate is quiet ink-soft and tints red on hover.
+- **Pressed:** buttons, chips, the round icon buttons and the phone's bottom bar darken and give a little (scale 0.97) while pressed (`press`, and `press-navy` on the shell). Phones have no hover, so this is the only sign that a tap has landed. Under reduced motion only the colour changes.
 - **Rider scale:** 56px tall and 1.125rem on the rider's Arrived and Confirm actions.
 
 ### Chips
@@ -221,7 +235,22 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 Small pills (0.8125rem, 600, 2px by 10px, a hairline ring in their own hue) that always carry words: navy for waiting or in progress (Waiting, the admin role), juniper for running, verified or done, red for rejected or deactivated, stone for plain facts (a role, Paused, Hidden, No certificate yet). Gold never marks a status; it stays with money. Order statuses keep their own badge.
 
 ### Empty states
-One surface, centred: a bold line saying what is missing, at most one line on what happens next, and at most one action ("Add a product", "Open the audit log"). Never a lone grey sentence in a box.
+One surface, centred: a bold line saying what is missing, at most one line on what happens next, and at most one action ("Add a product", "Open the audit log"). Never a lone grey sentence in a box. Where a shopper has reached a dead end (page not found, no results, nothing to check out), the categories and four new products follow under it.
+
+### Loading
+A page that is still loading shows cream-shade boxes in the shape of what comes next (a photo with the lines under it, rows, a card), never one block or a lone "Loading…". Nothing already on screen moves when the content arrives: whatever may come late keeps its place from the start. The page area is at least one screen tall, so the footer never shows first. The boxes pulse, and keep still under reduced motion.
+
+### Overlays
+Drawers, the phone search, the sign-in sheet and small dialogs arrive over a dark ground in 180ms (the phone sign-in sheet in 240ms) and leave the way they came, a little faster, the ground fading with them. From the first moment of leaving the page takes taps, scrolling and the focus again. Under reduced motion they come and go at once.
+
+### Undo notice
+Adding to the cart answers right by the button: a juniper-50 strip with a check, how many the cart now holds and "View cart". On phones it opens above the button in the fixed bar. "Add to cart" and "Buy now" stay where they are. Removing a cart line shows a navy bar: what was removed, "Undo" and a close button. It floats above the checkout bar (24px from the bottom on wider screens), so it shows wherever the shopper had scrolled to. It takes the keyboard focus and has no timer.
+
+### Day lists
+Notifications and the audit log sit under Kathmandu day headings (Today, Yesterday, then the date). Each line has an icon tile in the tone of the matching order badge, and only the time, because the heading has the day.
+
+### Conversations
+A conversation fills the screen and has no footer: the messages scroll, the writing box stays at the bottom. The payment safety note is the first thing in the messages.
 
 ### Switches
 Turning an ad campaign on or off is a switch, not a button: 44px target, 44 by 24px track, juniper when on, stone when off, its label naming the campaign. The knob slides in 200ms, and jumps under reduced motion.
@@ -245,21 +274,24 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 - **Recent searches** are the five latest distinct queries submitted in the mobile dialog on this browser. Clear removes them, as does sign-out or a change of account. Suggestion taps and abandoned drafts are excluded.
 
 ### Navigation
-- **Header:** the navy shell. Links in navy-100 at 0.95rem Hind, white on hover, gold-200 when active. Icon buttons are 44px circles that tint navy-800 on hover.
+- **Header:** the navy shell. Links in navy-100 at 0.95rem Hind, white on hover, gold-200 with a gold bar when active (Deals is always gold, so colour alone is not enough). Icon buttons are 44px circles that tint navy-800 on hover.
+- **Categories:** “All categories” opens the complete list, from the left on computers and from the right on phones, with a tick at the category you are in. From 1024px the row beside it marks that category too, also on its subcategories and on the filtered product list. A category that is normally only in the menu joins the row while you are in it.
 - **Language:** a toggle that names the other language in that language ("नेपाली" while reading English).
 - **Roles.** The staff logo and panel name form a single link to the role’s overview. Staff have no search or cart. The avatar opens account and sign-out actions for every signed-in role. Buyers can also jump to orders, wishlist and messages. Escape restores focus to the avatar.
 - **Work menu:** staff account pages and seller panels share one layout. From 768px a side menu (13rem, 14rem from 1024px) sits beside the page, sticky under the header and scrolling on its own when taller than the window. Items are Hind 0.95rem rows, 44px tall (36px with a mouse); the current one is a white tile with a cream-rule ring and navy text. Groups have a small uppercase caption that also names the list for screen readers. A count of what waits sits at the row's end as a navy pill, with words for screen readers. On phones the seller panel button opens the grouped links in a modal drawer. Escape closes it and restores focus. Staff account sections retain their sticky, scrolling tabs. At panel widths below 52rem, operational tables stack each record with its labels and controls.
 - **Seller panel:** menu groups Orders (Orders, Returns), Shoppers (Questions, Reviews), Catalogue (Products, Restock, with the number to restock), Grow (Sales, Ads, Analytics) and Money (Payouts), under Overview. Overview opens with the business name, two actions and linked counts for products, low stock and hidden listings, then the order queue and low stock. If the order queue is clear, low stock comes first. Sellers can change a quantity directly from Overview. Each order count opens its matching view. Sales and best sellers follow on phones. An empty shop omits the best seller list. A product is one row when the panel has 49rem available (photo, name and SKU, stock, price and actions) and is edited in place in its row, never in a dialog. Analytics opens with a totals strip, sorts by any column, and folds products with no views, carts or orders behind a checkbox. A new ad campaign picks products with a search, shows them as removable chips and sketches the ad beside the form. Money held in escrow for undelivered orders is the one gold element (gold wash).
 - **Rider deliveries.** Keep the cash balance visible with a retry on failure. At arrival, put the code, cash acknowledgement and confirmation above the collapsible address and parcel details. Accept Nepali and Latin digits.
-- **Admin panel.** A sticky sidebar groups links by management, orders and delivery, moderation, marketing and system tools. At phone widths the same links open in a left drawer. Selecting an account or seller opens details from the right, full screen on phones. Dashboard bars show placed orders or delivered sales over the last 7, 14 or 30 Kathmandu days. Current account counts stay independent of the selected period. Overview places the five decision queues beside recent audit entries. Active queues come first. Chat reports and ads have separate links. Seller verification names the shop and certificate status before confirmation. Cash handovers repeat the rider and amount before submission. The audit log writes each entry as a sentence ("Verified seller Hamro Juta Pasal") with an icon for its kind, grouped under Kathmandu days (Today, Yesterday, then the date). A case is one surface: facts, the held money in a gold wash, then the decision inline. Both outcomes are written out in rupees before the admin chooses; the confirm button repeats the amount. A reason field is required for every decision.
+- **Admin panel.** A sticky sidebar groups links by management, orders and delivery, moderation, marketing and system tools. At phone widths the same links open in a left drawer. Selecting an account or seller opens details from the right, full screen on phones. Dashboard bars show placed orders or delivered sales over the last 7, 14 or 30 Kathmandu days. Current account counts stay independent of the selected period. Overview places the five decision queues beside recent audit entries. Active queues come first. Chat reports and ads have separate links. Seller verification names the shop and certificate status before confirmation. Cash handovers repeat the rider and amount before submission. The audit log writes each entry as a sentence ("Verified seller Hamro Juta Pasal") with an icon for its kind, grouped by day (Day lists). A case is one surface: facts, the held money in a gold wash, then the decision inline. Both outcomes are written out in rupees before the admin chooses; the confirm button repeats the amount. A reason field is required for every decision.
 - **Buyer account.** Use the navy header and cream page background. From 768px the sticky sidebar groups Profile, Orders, Wishlist and Messages above settings and Sign out. The main column starts with initials, name and email or phone sign-in. Show the newest active order or most recent order, its actual status, total and tracking link. The four segments follow the delivery stages. Personal details, saved addresses, password, notifications and privacy use separate white surfaces. The address grid uses two columns from 1024px with an outlined add action. Below 768px put three shopping shortcuts under the name and a full-width tracking action under the order. Show the email once, then editable fields. Password, notification and privacy settings expand in place above language and sign-out controls. Staff retain their role badge and work shortcut.
-- **Footer.** Use a cream background and a thin top border. Shoppers see the brand, demo limits, service indicator and three groups of links. Below 640px each group expands independently and the repeated payment promise is omitted. Staff see a short demo disclosure and service indicator. Only admins see the API version.
+- **Footer.** Use a cream background and a thin top border. Shoppers see the brand, how to pay, the demo limits and three groups of links; the service indicator appears only when the service is down. Don't name online wallets here: which ones are switched on differs per server, and only checkout knows. Keep developer notes for staff. Below 640px each group expands independently and the repeated payment promise is omitted. Staff see a short demo disclosure and service indicator. Only admins see the API version.
 
 ### Product card
-Photo on a cream well (square, 12px), wishlist heart top right, then category (caption), name (two lines), price, MRP and discount, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason. On the sale and deals pages a card shows the offer's price, the struck usual price and the saving as a madder chip on that same line, then the seller.
+On phones, align the square photos, reserve two lines for names and keep the price immediately below each name. Sponsored cards keep the sponsor name, disclosure and explanation link. A card asks the same price as the product page: delivery included, and a running sale price counts. The product page shows the selected item price and delivery fee underneath the total. The price chart uses the lowest daily item price before delivery, with today's sale price as its last point.
+
+Square photo with 12px corners, wishlist heart top right (madder once saved, tap again to remove; on phones a 32px circle in a 44px tap area), then category (caption), name (two lines), price, MRP and discount, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason. On the sale and deals pages a card shows the offer's price, the struck usual price and the saving as a madder chip on that same line, then the seller.
 
 ### Ads (ADR 0032)
-Six reserved slots, home page only (the seller's new-campaign form sketches its ad beside the form; that sketch is not a slot and records nothing): the promo strip after the product sections (Cartmandu's own), the banner after the promo strip (rotating every 7s, paused on hover, focus and reduced motion, with dot buttons), positions 1 and 6 of the eight-card "Picked for you" grid (at most 25%), two side-by-side banners (one paid, one Cartmandu's), and one sponsored shop row. Below 640px the side-by-side banners and the shop row are left out, so a phone scrolls past two ad slots, not four. Every paid slot shows its label chip and a "Why this ad?" button that opens a dialog naming who paid and for which shopping area, with a link to About ads. An empty or failed slot collapses; while loading, it holds its height with a skeleton. Never in the hero, search results, product pages, cart, checkout, the order page or any rider, seller or admin screen.
+Six reserved slots, home page only (the seller's new-campaign form sketches its ad beside the form; that sketch is not a slot and records nothing): the promo strip after the product sections (Cartmandu's own), the banner after the promo strip (up to three ads, 7s each, the next fading in over the last in 400ms; it stands still under the mouse, a finger, the keyboard focus and reduced motion; dot buttons 32 by 28px; as tall as its tallest ad, so the page below never moves), positions 1 and 6 of the eight-card "Picked for you" grid (at most 25%), two side-by-side banners (one paid, one Cartmandu's), and one sponsored shop row. Below 640px the side-by-side banners and the shop row are left out, so a phone scrolls past two ad slots, not four. Every paid slot shows its label chip and a "Why this ad?" button that opens a dialog naming who paid and for which shopping area, with a link to About ads. An empty or failed slot collapses; while loading, it holds its height with a skeleton. Never in the hero, search results, product pages, cart, checkout, the order page or any rider, seller or admin screen.
 
 ### Festival themes (ADR 0034)
 An admin gives each sale one of ten themes: Classic (Cartmandu's own navy) or a festival. A theme dresses Cartmandu's own sale surfaces: the home hero while the sale runs, the sale page header, the Deals page's sale links and the admin preview. While a festival sale runs it also dresses the shopping pages around them (Across the shop, below). It never recolours an ad slot, a product card or the navy header, never reaches a seller, admin or rider screen, and never changes a price.
@@ -274,12 +306,12 @@ An admin gives each sale one of ten themes: Classic (Cartmandu's own navy) or a 
 
 - **Contrast:** every ground holds white text at 7:1 or more, the gold accent words at 3:1 and the hero lede (`#d9d9ec`) at 4.5:1.
 - **Distinct:** any two grounds differ by a CIEDE2000 ΔE of 9 or more, so no two festivals read as one. `src/tests/festival.test.ts` checks both rules; a new theme passes them or picks another ground.
-- **Artwork:** each festival is a flat scene in its own symbols (kites for Dashain, diyo for Tihar, a stupa and prayer flags for Lhosar). From 768px it fills the hero's right column, fading in from the left; on phones it is a 5.5rem strip, right-aligned under the promises, standing on the category card. The picker's swatches stay still.
-- **Motion:** particles on a canvas, and the artwork's own loops (a kite's flight, a flame's flicker, a lantern's sway). They play only on screen in a visible tab. Reduced motion gets still artwork and no canvas. One 44px pause button pauses all festival motion in this browser and remembers the choice: on shopping pages it stands at the right end of the decorations, in line with the content, and stands in for the hero's and the sale header's own; the admin preview keeps its own, top right. Particles stay at a fifth of their strength behind text: the hero's text column, and on phones everything above the strip.
+- **Artwork:** each festival is a flat scene in its own symbols (kites for Dashain, diyo for Tihar, a stupa and prayer flags for Lhosar). The scene fills the right side of the sale panel and fades at its left edge. On phones, crop in on the main illustration beside the shopping action. The picker's swatches stay still.
+- **Motion:** particles on a canvas, and the artwork's own loops (a kite's flight, a flame's flicker, a lantern's sway). They play only on screen in a visible tab. Reduced motion gets still artwork and no canvas. One 44px pause button pauses all motion, the home slides and the ad banner included, and remembers the choice in this browser: on shopping pages it stands at the right end of the decorations, in line with the content, and stands in for the hero's and the sale header's own; the admin preview keeps its own, top right. Particles stay at a fifth of their strength behind the copy on all screen sizes.
 - **Across the shop:** while a festival sale runs, every page a shopper browses (home, catalogue, search, product, deals, sale, cart, wishlist, account, help, sign-in) wears three layers, all `aria-hidden` and never a tap target:
   - **Stripe:** 5px (3px on the mobile shopping bar) in the festival's colours along the bottom of the navy header, inside its padding, so nothing shifts: a candy-cane twist for Christmas, kite colours for Dashain, marigold beads for Tihar, the five lungta colours for Lhosar.
   - **Decorations:** a 160×32 tile repeated across the page under the header (and the category bar), scrolling away with the page: a swag with an ornament at each joint, swaying gently. Christmas hangs candy canes, baubles and stars on a pine garland with fairy lights; Dashain, kites on a string; Tihar, marigold strings and an akash kandil; Lhosar, prayer flags. 38px tall, 30px on phones; the page gains top padding while they hang, so they clear its first line.
-  - **Moving layer:** light and partly see-through, over the page and under the header, the bottom bars and every dialog: two or three kites for Dashain; snow, petals, glows, colour puffs or confetti for the rest, one per 26,000 to 90,000 px² and at most 14 to 48, fewer on phones. It fades in once the page settles, draws at 30fps, stops in a hidden tab and never starts under Data Saver or reduced motion.
+  - **Moving layer:** light and partly see-through, over the page and under the header, the bottom bars and every dialog: two or three kites for Dashain; snow (pale blue crystals and soft flakes, no white discs with an edge), petals, glows, colour puffs or confetti for the rest, one per 26,000 to 90,000 px² and at most 14 to 48, fewer on phones. It fades in once the page settles, draws at 30fps, stops in a hidden tab and never starts under Data Saver or reduced motion.
   - Checkout, payment, order tracking and messages keep only the stripe: nothing moves where a buyer pays, confirms a delivery or chats. A sale page wears its own festival, even before the sale starts; an ended sale's page wears the running one.
 - **Only what you can buy:** the theme shows from the sale's start, but its name, clock and "Shop the sale" appear only once at least one offer is available (`available_offers` on `/sales/current`, counted as the sale page lists them). Until then the hero keeps "Start shopping". The upcoming banner and the Deals links skip empty sales too.
 - **Picking a theme:** once both dates are set, the picker marks the festivals near them (up to 21 days after the sale or 7 days before it) with their date, and a new sale takes the nearest one until the admin picks. If the chosen festival isn't near the dates, an amber note names its next date and offers the nearest one. The dates come from `festivalCalendar.ts`, the government's 2083 BS holiday list and estimates after it, to 14 April 2028; beyond that the picker says so and suggests nothing. Adding a year is a data edit.
@@ -306,7 +338,7 @@ A full-width navy feature card at the top of the order page while the rider wait
 ### Don't:
 - **Don't** put a bordered box inside a surface; use hairlines or a full-bleed band.
 - **Don't** give an element both a border and a shadow.
-- **Don't** add authored motion beyond the thread, the ad banner's rotation and festival motion. All three stop under reduced motion; festival motion also stops off screen and from its pause button.
+- **Don't** add authored motion beyond the thread, home carousel, ad banner and festivals. All stop under reduced motion. Festival motion and the home carousel also stop off screen. While a festival runs, one button pauses both; otherwise the carousel has its own.
 - **Don't** let a festival theme recolour an ad, a product card or the navy header, dress a seller, admin or rider screen, or move anything where a buyer pays, tracks an order or chats; and don't add a theme whose ground fails the contrast and ΔE rules.
 - **Don't** put a label or kicker above a heading.
 - **Don't** use gold for waiting or pending; waiting is navy.

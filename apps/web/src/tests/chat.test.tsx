@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -112,6 +112,41 @@ describe("buyer messages", () => {
     expect(await screen.findByText("Reported. Cartmandu will look at it.")).toBeVisible();
     const reported = requests.find((r) => r.url.endsWith("/report"))!;
     expect(await reported.json()).toEqual({ reason: "Asked me to pay outside" });
+  });
+});
+
+describe("the conversation page", () => {
+  const routes = {
+    "GET /api/v1/auth/me": () => json(person("buyer", "Maya Gurung")),
+    "GET /api/v1/chat/threads": () => json({ items: [THREAD], unread_total: 0 }),
+    "GET /api/v1/chat/threads/t1": () =>
+      json({ thread: { ...THREAD, unread: 0 }, messages: MESSAGES, poll_seconds: 15 }),
+  };
+
+  it("has no footer under the box you write in, unlike the list of conversations", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi(routes);
+    const { router } = renderApp("/messages");
+    await screen.findByRole("link", { name: /Patan Mart/ });
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+
+    await act(() => router.navigate("/messages/t1"));
+
+    expect(await screen.findByLabelText("Your message")).toBeVisible();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  });
+
+  it("scrolls the conversation to the newest message, not the page", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi(routes);
+    const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
+    try {
+      renderApp("/messages/t1");
+      const log = await screen.findByRole("log", { name: "Conversation" });
+      expect(log.scrollTop).toBe(900);
+    } finally {
+      height.mockRestore();
+    }
   });
 });
 

@@ -38,6 +38,9 @@ export function useOrders(enabled = true, q = "", status?: OrderStatus) {
         }),
       ),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
+    // An unpaid order is cancelled after its deadline; don't keep offering to pay it.
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.items.some((o) => o.payment_due)) ? 60000 : false,
   });
 }
 
@@ -48,8 +51,11 @@ export function useOrder(orderId: string) {
       withSession(() =>
         api.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: orderId } } }),
       ),
+    // At the door and before paying, the order can change while the page is open.
     refetchInterval: (query) =>
-      query.state.data?.status === "DELIVERED_AWAITING_OTP" ? 15000 : false,
+      ["DELIVERED_AWAITING_OTP", "PAYMENT_PENDING"].includes(query.state.data?.status ?? "")
+        ? 15000
+        : false,
     retry: false,
   });
 }
@@ -101,7 +107,13 @@ export function useConfirmPayment(paymentId: string) {
           body: { params },
         }),
       ),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ordersKey }),
+    onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ordersKey });
+      // Unpaid items go back in the cart: have the new cart ready before the result shows, and
+      // drop a request that left before they were put back.
+      await queryClient.cancelQueries({ queryKey: cartKey });
+      await queryClient.invalidateQueries({ queryKey: cartKey });
+    },
   });
 }
 

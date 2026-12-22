@@ -44,7 +44,7 @@ describe("festival skin on the shopping pages", () => {
     // Decoration only: screen readers skip all of it.
     for (const layer of [stripe(), garland(), sky()])
       expect(layer?.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(screen.getAllByRole("button", { name: "Pause festival animations" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Pause all motion" })).toHaveLength(1);
   });
 
   it("keeps checkout to the header stripe", async () => {
@@ -53,7 +53,7 @@ describe("festival skin on the shopping pages", () => {
     await waitFor(() => expect(stripe()).toHaveAttribute("data-festival", "christmas"));
     expect(garland()).toBeNull();
     expect(sky()).toBeNull();
-    expect(screen.queryByRole("button", { name: "Pause festival animations" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause all motion" })).toBeNull();
   });
 
   it("leaves a seller's screens plain and never asks for the sales", async () => {
@@ -95,20 +95,28 @@ describe("festival skin on the shopping pages", () => {
     mockApi({ "GET /api/v1/sales/current": () => json([{ ...SALE, theme: "dashain" }]) });
     const user = userEvent.setup();
     renderApp("/");
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     await waitFor(() => expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull());
     expect(hero.querySelector("canvas")).toBeNull();
     // The page's control stands in for the hero's own.
-    expect(within(hero).queryByRole("button", { name: /festival animations/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Pause festival animations" }));
-    expect(screen.getAllByRole("button", { name: "Play festival animations" })).toHaveLength(1);
+    expect(within(hero).queryByRole("button", { name: /motion|slideshow/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Pause all motion" }));
+    expect(screen.getAllByRole("button", { name: "Play all motion" })).toHaveLength(1);
     expect(localStorage.getItem("cartmandu.pauseFestival")).toBe("yes");
     expect(garland()).toHaveAttribute("data-paused");
     expect(sky()).toHaveAttribute("data-paused");
-    await user.click(screen.getByRole("button", { name: "Play festival animations" }));
+    expect(hero.querySelector(".hero-progress")).toBeNull(); // the slides stand still too
+    await user.click(screen.getByRole("button", { name: "Play all motion" }));
     expect(localStorage.getItem("cartmandu.pauseFestival")).toBe("no");
     expect(garland()).not.toHaveAttribute("data-paused");
     expect(sky()).not.toHaveAttribute("data-paused");
+  });
+
+  it("shows the whole headline when the festival has nothing on sale yet", async () => {
+    mockApi({ "GET /api/v1/sales/current": () => json([{ ...SALE, available_offers: 0 }]) });
+    renderApp("/");
+    const headline = await screen.findByRole("heading", { level: 1, name: /Your money waits/ });
+    expect(headline).toHaveClass("hero-intro"); // smaller on phones and never cut (showcase.css)
   });
 
   it("takes a sale page's own festival", async () => {
@@ -143,7 +151,7 @@ describe("festival skin on the shopping pages", () => {
       renderApp("/products");
       await waitFor(() => expect(garland()).toHaveAttribute("data-festival", "christmas"));
       expect(sky()).toBeNull();
-      expect(screen.queryByRole("button", { name: /festival animations/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /motion|slideshow/ })).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }

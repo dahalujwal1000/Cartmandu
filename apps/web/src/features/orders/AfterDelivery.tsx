@@ -6,6 +6,8 @@ import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
 import { type IssueKind, type IssueReason, useOpenIssue } from "./api";
 
+type Issue = NonNullable<OrderDetail["issues"]>[number];
+
 const REASONS: IssueReason[] = [
   "damaged",
   "wrong_item",
@@ -27,13 +29,7 @@ export function AfterDelivery({ order }: { order: OrderDetail }) {
         {t("orders.after.title")}
       </h2>
       {sent.map((issue) => (
-        <p key={issue.kind} role="status" className="rounded-lg bg-stone-100 p-3 text-pretty">
-          {t(issue.kind === "return" ? "orders.after.returnSent" : "orders.after.reportSent")}
-          <span className="mt-1 block text-sm text-stone-600">
-            {t(`orders.after.reason.${issue.reason}`)}
-            {issue.details && <> · {issue.details}</>}
-          </span>
-        </p>
+        <IssueNote key={issue.kind} issue={issue} events={order.events} />
       ))}
       {order.return_until && (order.can_return || order.can_report) && (
         <p className="text-sm text-stone-700">
@@ -59,6 +55,37 @@ export function AfterDelivery({ order }: { order: OrderDetail }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** What the buyer sent, and what became of it: the first decision after they asked. */
+function IssueNote({ issue, events }: { issue: Issue; events: OrderDetail["events"] }) {
+  const { t } = useTranslation();
+  const isReturn = issue.kind === "return";
+  const asked = isReturn ? "RETURN_REQUESTED" : "DISPUTED";
+  const start = events.findIndex((event) => event.status === asked && event.by === "buyer");
+  const later = start < 0 ? [] : events.slice(start + 1);
+  const decision = later.find((e) => e.status === "REFUNDED" || e.status === "COMPLETED");
+
+  let text = t(isReturn ? "orders.after.returnSent" : "orders.after.reportSent");
+  if (decision?.status === "REFUNDED") {
+    text = t(isReturn ? "orders.after.returnAccepted" : "orders.after.reportAccepted");
+  } else if (decision) {
+    text = t(isReturn ? "orders.after.returnRefused" : "orders.after.reportRefused");
+  } else if (isReturn && later.some((event) => event.status === "DISPUTED")) {
+    text = t("orders.after.returnEscalated");
+  }
+  return (
+    <p role="status" className="rounded-lg bg-stone-100 p-3 text-pretty">
+      {text}
+      {decision?.status === "COMPLETED" && decision.reason && (
+        <> {t("orders.after.decisionReason", { reason: decision.reason })}</>
+      )}
+      <span className="mt-1 block text-sm text-stone-600">
+        {t(`orders.after.reason.${issue.reason}`)}
+        {issue.details && <> · {issue.details}</>}
+      </span>
+    </p>
   );
 }
 

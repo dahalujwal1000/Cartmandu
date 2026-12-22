@@ -46,6 +46,18 @@ class TestRatingOnCards:
         k1 = card(a, "product-k1")
         assert (k1["rating_average"], k1["rating_count"]) == (4.5, 2)
 
+    def test_the_product_page_carries_the_same_rating_as_the_card(
+        self, db_session: Session, shop: dict[str, Any], as_user: Callable[[User], TestClient]
+    ) -> None:
+        a = reviewer(db_session, shop, as_user, "Maya Gurung")
+        b = reviewer(db_session, shop, as_user, "Hari Thapa")
+        before = a.get(f"{API}/products/product-k1").json()
+        assert (before["rating_average"], before["rating_count"]) == (None, 0)
+        write(a, {"rating": 5, "body": "Boils a litre in four minutes."})
+        write(b, {"rating": 4, "body": "Good, the handle gets warm."})
+        page = a.get(f"{API}/products/product-k1").json()
+        assert (page["rating_average"], page["rating_count"]) == (4.5, 2)
+
     def test_an_edit_or_a_deletion_changes_the_rating(
         self, db_session: Session, shop: dict[str, Any], as_user: Callable[[User], TestClient]
     ) -> None:

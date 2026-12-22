@@ -149,13 +149,13 @@ export function WorkLayout({
             />
           </button>
         )}
-        {disclosure
-          ? expanded && (
-              <Drawer menu title={navLabel} close={() => setExpanded(false)}>
-                {links}
-              </Drawer>
-            )
-          : links}
+        {disclosure ? (
+          <Drawer open={expanded} menu title={navLabel} close={() => setExpanded(false)}>
+            {links}
+          </Drawer>
+        ) : (
+          links
+        )}
       </nav>
       <div className={anchors ? "min-w-0 [&_section[id]]:scroll-mt-(--section-offset)" : "min-w-0"}>
         {children}

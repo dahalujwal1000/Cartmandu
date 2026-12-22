@@ -1950,7 +1950,7 @@
         "tags": [
           "cart"
         ],
-        "summary": "Add an offer to the cart (adds to the quantity if already there)",
+        "summary": "Add an offer to the cart (adds to the quantity if already there), or buy it now",
         "operationId": "add_item_api_v1_cart_items_post",
         "requestBody": {
           "content": {
@@ -2833,6 +2833,56 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/pay": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Go back to the online payment an order still waits for",
+        "description": "Safe to repeat: there is one payment per checkout, and it is never started twice.",
+        "operationId": "pay_for_order_api_v1_orders__order_id__pay_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRedirect"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing to pay: paid, cancelled or out of time"
+          },
+          "503": {
+            "description": "The gateway could not be reached; nothing changed"
           },
           "422": {
             "description": "Validation Error",
@@ -7863,6 +7913,12 @@
             "minimum": 1.0,
             "title": "Quantity",
             "default": 1
+          },
+          "buy_now": {
+            "type": "boolean",
+            "title": "Buy Now",
+            "description": "Buy only this now: the line gets exactly this quantity (nothing is added to it) and is the only one ticked for checkout. The other lines stay in the cart, unticked.",
+            "default": false
           }
         },
         "type": "object",
@@ -12628,6 +12684,17 @@
               }
             ]
           },
+          "payment_due": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentDue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set while the order waits for a payment that can still be made"
+          },
           "delivery_code_expires_at": {
             "anyOf": [
               {
@@ -12987,6 +13054,17 @@
                 "type": "null"
               }
             ]
+          },
+          "payment_due": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentDue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set while the order waits for a payment that can still be made"
           }
         },
         "type": "object",
@@ -13175,6 +13253,34 @@
           "password"
         ],
         "title": "PasswordResetRequest"
+      },
+      "PaymentDue": {
+        "properties": {
+          "amount_paisa": {
+            "type": "integer",
+            "title": "Amount Paisa",
+            "description": "One payment covers every order placed together; for cash on delivery it is the deposits"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "esewa, khalti, fonepay or connectips"
+          },
+          "pay_by": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pay By",
+            "description": "The orders are cancelled if they are unpaid by then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_paisa",
+          "method",
+          "pay_by"
+        ],
+        "title": "PaymentDue",
+        "description": "An online payment the buyer can still make for a waiting order (ADR 0009)."
       },
       "PaymentMethod": {
         "type": "string",
@@ -13905,7 +14011,7 @@
           "price_paisa": {
             "type": "integer",
             "title": "Price Paisa",
-            "description": "Lowest offer price that day"
+            "description": "Lowest regular offer price that day; today also counts a running sale price"
           }
         },
         "type": "object",
@@ -14051,6 +14157,23 @@
             "type": "boolean",
             "title": "Lowest In 30 Days",
             "description": "Today's lowest offer price is the lowest of the last 30 days"
+          },
+          "rating_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Average",
+            "description": "Published reviews, one decimal; null without reviews"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -14108,10 +14231,11 @@
             "enum": [
               "all",
               "any",
+              "similar",
               "none"
             ],
             "title": "Match",
-            "description": "With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them",
+            "description": "With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them, or 'similar' when nothing matched and these only look alike (a bigger misspelling)",
             "default": "none"
           }
         },
@@ -14256,7 +14380,7 @@
               }
             ],
             "title": "Best Price Paisa",
-            "description": "Lowest landed price (price + delivery) across active offers"
+            "description": "What one unit costs today with delivery: the lowest across sellers in stock, a running sale price included"
           },
           "mrp_paisa": {
             "anyOf": [
@@ -18296,7 +18420,7 @@
             },
             "type": "array",
             "title": "Offers",
-            "description": "Sorted by landed price, cheapest first"
+            "description": "Cheapest first, delivery and a running sale price included"
           }
         },
         "type": "object",

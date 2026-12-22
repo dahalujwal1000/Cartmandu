@@ -111,7 +111,7 @@ describe("home page ads", () => {
     withAds();
     renderApp("/");
     const board = await screen.findByRole("region", { name: "Advertisement" });
-    expect(within(board).getByText("Ad")).toBeVisible();
+    expect(within(board).getAllByText("Ad")).toHaveLength(2); // one on each of its ads
     expect(within(board).getByText("Everest Sports Nepal headline")).toBeVisible();
     expect(within(board).getByRole("button", { name: "Show ad 2 of 2" })).toBeVisible();
     expect(screen.getByText("Kalimati Kirana Pasal headline")).toBeVisible();
@@ -120,7 +120,7 @@ describe("home page ads", () => {
     // House ads say so instead of "Ad".
     expect(screen.getAllByText("From Cartmandu").length).toBeGreaterThan(0);
     expect(screen.queryByText("Winter warmers")).toBeNull();
-    const hero = screen.getByRole("region", { name: /reaches you/ });
+    const hero = screen.getByRole("region", { name: "Featured collection" });
     expect(within(hero).queryByText("Ad")).toBeNull();
     expect(within(hero).queryByText("Sponsored")).toBeNull();
     expect(within(hero).queryByRole("button", { name: "Why this ad?" })).toBeNull();

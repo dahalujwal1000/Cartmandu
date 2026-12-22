@@ -119,6 +119,24 @@ def test_the_biggest_drop_comes_first_and_a_product_appears_once(
     ]
 
 
+def test_the_most_rupees_saved_come_first(client: TestClient, db_session: Session) -> None:
+    shop(
+        db_session,
+        product(
+            "P1",
+            name="Half-price cup",
+            offers=[offer("SA", 10_000, history=[(40, 20_000), (2, 10_000)])],  # saves Rs. 100
+        ),
+        product(
+            "P2",
+            name="Fridge",
+            offers=[offer("SA", 4_000_000, history=[(40, 5_000_000), (2, 4_000_000)])],
+        ),
+    )
+
+    assert names(client) == ["Fridge", "Half-price cup"]
+
+
 def test_deals_page_through_with_a_cursor(client: TestClient, db_session: Session) -> None:
     shop(
         db_session,

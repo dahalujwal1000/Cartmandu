@@ -2,10 +2,14 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { NotificationOut } from "../../api/client";
+import { DayGroups } from "../../components/DayGroups";
+import { Icon } from "../../components/icons";
+import { SkeletonRows } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
-import { formatDateTime } from "../../lib/dates";
+import { formatTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
 import { useMarkRead, useNotifications } from "./api";
+import { lookOf } from "./kinds";
 
 /** Order updates for buyers and sellers, newest first (R22, ADR 0016). */
 export function NotificationsPage() {
@@ -38,9 +42,7 @@ export function NotificationsPage() {
       </div>
 
       {list.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <SkeletonRows rows={6} label={t("common.loading")} />
       ) : list.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(list.error))}
@@ -48,11 +50,9 @@ export function NotificationsPage() {
       ) : items.length === 0 ? (
         <p className="surface px-6 py-10 text-center text-stone-600">{t("notifications.empty")}</p>
       ) : (
-        <ul className="surface divide-y divide-stone-100">
-          {items.map((item) => (
-            <Item key={item.id} item={item} onOpen={(id) => markRead.mutate(id)} />
-          ))}
-        </ul>
+        <DayGroups items={items} at={(item) => item.created_at} bs>
+          {(item) => <Item key={item.id} item={item} onOpen={(id) => markRead.mutate(id)} />}
+        </DayGroups>
       )}
       {list.hasNextPage && (
         <button
@@ -86,23 +86,29 @@ function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) =>
     price: item.price_paisa != null ? formatNpr(item.price_paisa, i18n.language) : "",
     defaultValue: t("notifications.fallback", { number: item.order_number ?? "" }),
   });
-  const time = formatDateTime(item.created_at, i18n.language, { bs: true });
+  const { icon, tone } = lookOf(item.kind);
 
   const body = (
     <>
       <span
-        aria-hidden="true"
-        className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${item.read ? "bg-transparent" : "bg-brand-700"}`}
-      />
-      <span className="min-w-0 space-y-0.5">
+        className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${tone}`}
+      >
+        <Icon name={icon} className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1 space-y-0.5">
         <span
           className={`block text-pretty ${item.read ? "text-stone-700" : "font-semibold text-stone-900"}`}
         >
           {!item.read && <span className="sr-only">{t("notifications.unread")} </span>}
           {text}
         </span>
-        <span className="block text-sm text-stone-600">{time}</span>
+        <span className="block text-sm text-stone-600">
+          {formatTime(item.created_at, i18n.language)}
+        </span>
       </span>
+      {!item.read && (
+        <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-full bg-brand-700" />
+      )}
     </>
   );
 
@@ -115,7 +121,7 @@ function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) =>
             if (!item.read) onOpen(item.id);
             navigate(to);
           }}
-          className="flex min-h-11 w-full items-start gap-3 p-4 text-left hover:bg-stone-50 sm:px-5"
+          className="flex min-h-11 w-full items-start gap-3 p-4 text-left hover:bg-stone-50 focus-visible:-outline-offset-2 sm:px-5"
         >
           {body}
         </button>

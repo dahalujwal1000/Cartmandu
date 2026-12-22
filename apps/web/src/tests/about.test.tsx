@@ -10,8 +10,10 @@ describe("about page", () => {
     renderApp("/about");
 
     expect(await screen.findByRole("heading", { level: 1, name: "About Cartmandu" })).toBeVisible();
-    expect(screen.getByText(/final-year student project/)).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Escrow and OTP delivery" })).toBeVisible();
+    expect(screen.getByText(/student project/)).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Your money is held until delivery" }),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: "View the code on GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/dahalujwal1000/Cartmandu",

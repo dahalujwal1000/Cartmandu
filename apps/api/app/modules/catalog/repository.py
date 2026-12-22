@@ -4,12 +4,13 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sqlalchemy import (
     ColumnElement,
     Float,
     Select,
+    Subquery,
     and_,
     case,
     func,
@@ -79,18 +80,37 @@ def child_category_ids(session: Session, parent_id: uuid.UUID) -> list[uuid.UUID
     return list(session.scalars(select(Category.id).where(Category.parent_id == parent_id)))
 
 
-def _offer_stats() -> Select[tuple[uuid.UUID, int, int, int, bool]]:
-    """Per product: lowest landed price, offer count, total stock, any COD, over active offers."""
-    landed = Offer.price_paisa + Offer.delivery_fee_paisa
+def _sale_prices(at: datetime) -> Subquery:
+    """The lowest running sale price of every offer with sale units left (ADR 0034)."""
+    return (
+        select(SaleOffer.offer_id, func.min(SaleOffer.sale_price_paisa).label("price"))
+        .join(SaleEvent, SaleEvent.id == SaleOffer.event_id)
+        .where(SaleOffer.units_sold < SaleOffer.unit_cap, _sale_running(at))
+        .group_by(SaleOffer.offer_id)
+        .subquery()
+    )
+
+
+def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
+    """Per product, over active offers: best price, offer count, total stock, any COD.
+
+    The best price is what a shopper pays for one unit at `at`, delivery included: a running
+    sale price counts, and a seller without stock only sets it when nobody has stock.
+    """
+    sale = _sale_prices(at)
+    # LEAST skips the NULL of an offer that is in no sale.
+    landed = func.least(Offer.price_paisa, sale.c.price) + Offer.delivery_fee_paisa
+    buyable = func.min(landed).filter(Offer.stock > 0)
     return (
         select(
             ProductVariant.product_id.label("product_id"),
-            func.min(landed).label("best_price"),
+            func.coalesce(buyable, func.min(landed)).label("best_price"),
             func.count(Offer.id).label("offer_count"),
             func.coalesce(func.sum(Offer.stock), 0).label("total_stock"),
             func.bool_or(Offer.cod_available).label("cod_available"),
         )
         .join(Offer, Offer.variant_id == ProductVariant.id)
+        .outerjoin(sale, sale.c.offer_id == Offer.id)
         .where(Offer.is_active.is_(True))
         .group_by(ProductVariant.product_id)
     )
@@ -100,6 +120,12 @@ def _offer_stats() -> Select[tuple[uuid.UUID, int, int, int, bool]]:
 # substring matching because their trigrams are too few to be reliable.
 FUZZY_THRESHOLD = 0.65  # keeps "jutaa" -> "juta" (0.67), drops "topi" -> "top" (0.6)
 FUZZY_MIN_LENGTH = 4
+# Only for a search that found nothing: "snekers" -> "sneakers" (0.55). Not for four letters.
+SIMILAR_THRESHOLD = 0.5
+SIMILAR_MIN_LENGTH = 5
+
+# How a search matched: every word, some words, or only words that look alike.
+SearchMatch = Literal["all", "any", "similar"]
 
 
 def _search_columns() -> list[ColumnElement[str]]:
@@ -113,14 +139,17 @@ def _like_escape(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _token_match(terms: Sequence[str]) -> ColumnElement[bool]:
-    """True when any column contains any term, or (for longer terms) is a close fuzzy match."""
+def _token_match(terms: Sequence[str], *, similar: bool = False) -> ColumnElement[bool]:
+    """True when any column contains any term, or (for longer terms) is a close fuzzy match;
+    with `similar`, a looser one."""
+    threshold = SIMILAR_THRESHOLD if similar else FUZZY_THRESHOLD
+    min_length = SIMILAR_MIN_LENGTH if similar else FUZZY_MIN_LENGTH
     conditions: list[ColumnElement[bool]] = []
     for col in _search_columns():
         for term in terms:
             conditions.append(col.ilike(f"%{_like_escape(term)}%", escape="\\"))
-            if len(term) >= FUZZY_MIN_LENGTH:
-                conditions.append(func.word_similarity(term, col) >= FUZZY_THRESHOLD)
+            if len(term) >= min_length:
+                conditions.append(func.word_similarity(term, col) >= threshold)
     return or_(*conditions)
 
 
@@ -145,9 +174,9 @@ def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
     return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
 
 
-def _product_rows() -> tuple[Select[Any], Any]:
-    """Live products with their offer stats: the rows behind every product card."""
-    stats = _offer_stats().subquery()
+def _product_rows(at: datetime) -> tuple[Select[Any], Any]:
+    """Live products with their offer stats at `at`: the rows behind every product card."""
+    stats = _offer_stats(at).subquery()
     query = (
         select(
             Product,
@@ -171,10 +200,10 @@ def product_names(session: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID,
     return {pid: (slug, name) for pid, slug, name in rows}
 
 
-def products_by_slugs(session: Session, slugs: Sequence[str]) -> list[ProductRow]:
+def products_by_slugs(session: Session, slugs: Sequence[str], at: datetime) -> list[ProductRow]:
     if not slugs:
         return []
-    query, _ = _product_rows()
+    query, _ = _product_rows(at)
     rows = session.execute(query.where(Product.slug.in_(list(slugs)))).all()
     return [ProductRow(*row) for row in rows]
 
@@ -182,7 +211,7 @@ def products_by_slugs(session: Session, slugs: Sequence[str]) -> list[ProductRow
 @dataclass(frozen=True)
 class ProductFilters:
     search: Sequence[Sequence[str]] = ()
-    match_all: bool = True
+    match: SearchMatch = "all"
     category_ids: list[uuid.UUID] | None = None
     min_price: int | None = None
     max_price: int | None = None
@@ -196,8 +225,8 @@ def _filtered(
 ) -> tuple[Select[Any], ColumnElement[float]]:
     relevance: ColumnElement[float] = literal(0.0)
     if f.search:
-        matches = [_token_match(terms) for terms in f.search]
-        query = query.where(and_(*matches) if f.match_all else or_(*matches))
+        matches = [_token_match(terms, similar=f.match == "similar") for terms in f.search]
+        query = query.where(and_(*matches) if f.match == "all" else or_(*matches))
         relevance = sum((_token_score(terms) for terms in f.search), start=literal(0.0))
     if f.category_ids is not None:
         query = query.where(Product.category_id.in_(f.category_ids))
@@ -233,8 +262,9 @@ def list_products(
     sort: ProductSort,
     offset: int,
     limit: int,
+    at: datetime,
 ) -> list[ProductRow]:
-    query, stats = _product_rows()
+    query, stats = _product_rows(at)
     query, relevance = _filtered(query, stats, filters)
     average = Product.rating_sum.cast(Float) / func.nullif(Product.rating_count, 0)
     order = {
@@ -250,9 +280,11 @@ def list_products(
     return [ProductRow(*row) for row in session.execute(query).all()]
 
 
-def brand_counts(session: Session, filters: ProductFilters, *, limit: int) -> list[tuple[str, int]]:
+def brand_counts(
+    session: Session, filters: ProductFilters, *, limit: int, at: datetime
+) -> list[tuple[str, int]]:
     """Brands among the products matching every filter but the brand one, most first."""
-    stats = _offer_stats().subquery()
+    stats = _offer_stats(at).subquery()
     query = cast(
         Select[Any],
         select(Product.brand, func.count())
@@ -536,10 +568,12 @@ def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
 
-def products_by_ids(session: Session, product_ids: Sequence[uuid.UUID]) -> list[ProductRow]:
+def products_by_ids(
+    session: Session, product_ids: Sequence[uuid.UUID], at: datetime
+) -> list[ProductRow]:
     if not product_ids:
         return []
-    query, _ = _product_rows()
+    query, _ = _product_rows(at)
     rows = session.execute(query.where(Product.id.in_(list(product_ids)))).all()
     return [ProductRow(*row) for row in rows]
 
@@ -593,11 +627,15 @@ def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUI
 
 def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
     """Live products with at least one listing on sale (hidden listings do not count)."""
-    stats = _offer_stats().subquery()
+    listed = (
+        select(Offer.id)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .where(ProductVariant.product_id == Product.id, Offer.is_active.is_(True))
+        .exists()
+    )
     rows = session.execute(
         select(Product.slug, Product.updated_at)
-        .join(stats, stats.c.product_id == Product.id)
-        .where(Product.deleted_at.is_(None), stats.c.offer_count > 0)
+        .where(Product.deleted_at.is_(None), listed)
         .order_by(Product.slug)
     ).all()
     return [(slug, updated) for slug, updated in rows]

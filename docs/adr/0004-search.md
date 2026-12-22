@@ -23,7 +23,10 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
 3. **Ranking.** Sum over words of the best word similarity, plus a bonus when the word names the
    product's type (Nepali name or Romanized tags), so phones outrank phone holders for "mobile".
 4. **Fallback.** If no product matches every word, the API returns products matching any word
-   and says so (`match: "any"`), so one unknown word does not empty the page.
+   and says so (`match: "any"`), so one unknown word does not empty the page. If that finds nothing either, words of 5+
+   letters may match at 0.5 ("snekers" finds sneakers; `match: "similar"`). The page says that
+   nothing matched and that these are similar, the search still counts in the admin's report of
+   searches without results, and the typeahead leaves them out.
 5. **Autosuggest** (`GET /search/suggest`) reuses the same matching for up to 6 products and 3
    categories, rate limited to 120 requests per minute per IP. The web client debounces typing
    (200 ms) and asks only from 2 characters.
@@ -41,7 +44,7 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
 
 - New products of a new type need a synonym group added, or they are found only by their
   English name. The table is small and reviewed with the catalogue.
-- Thresholds (0.65, bonus 0.5) were chosen on the demo catalogue and are covered by tests; they
+- Thresholds (0.65, last resort 0.5, bonus 0.5) were chosen on the demo catalogue and are covered by tests; they
   may need retuning if the catalogue grows a lot.
 - The search module is pure (no database); the catalogue service applies it, which avoids an
   import cycle between the two modules.

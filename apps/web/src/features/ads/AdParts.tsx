@@ -1,6 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+
+import { Drawer } from "../../components/Drawer";
 
 /** "Ad" or "Sponsored": real text, so screen readers announce it (DESIGN.md 0, 7). */
 export function AdChip({
@@ -26,111 +29,49 @@ export function AdChip({
 export function WhyThisAd({
   brand,
   audience,
-  className = "",
+  className = "relative",
 }: {
   brand: string;
   audience: string;
+  /** Has to position it (`relative` or `absolute`): its tap area is larger than its text. */
   className?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const opener = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
   return (
     <>
       <button
-        ref={opener}
         type="button"
+        aria-haspopup="dialog"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
           setOpen(true);
         }}
-        className={`relative z-10 text-xs underline underline-offset-2 hover:no-underline ${className}`}
+        className={`z-10 text-xs underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 hover:no-underline ${className}`}
       >
         {t("ads.why")}
       </button>
-      {open && (
-        <WhyDialog
-          brand={brand}
-          audience={audience}
-          onClose={() => {
-            setOpen(false);
-            opener.current?.focus();
-          }}
-        />
+      {createPortal(
+        <Drawer centered open={open} title={t("ads.whyTitle")} close={close}>
+          <div className="space-y-2 px-5 pt-4 pb-3">
+            <p className="text-[0.95rem] leading-relaxed text-pretty">
+              {audience
+                ? t("ads.whyBody", { brand, area: audience })
+                : t("ads.whyBodyNoArea", { brand })}
+            </p>
+            <Link
+              to="/ad-choices"
+              onClick={close}
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-2"
+            >
+              {t("ads.aboutAds")}
+            </Link>
+          </div>
+        </Drawer>,
+        document.body,
       )}
     </>
-  );
-}
-
-function WhyDialog({
-  brand,
-  audience,
-  onClose,
-}: {
-  brand: string;
-  audience: string;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const titleId = useId();
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = box.current;
-    node?.querySelector<HTMLElement>("button, a")?.focus();
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-      if (e.key !== "Tab" || !node) return;
-      const items = Array.from(node.querySelectorAll<HTMLElement>("button, a"));
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first?.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-stone-950/40 p-4 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm animate-pop-in space-y-3 rounded-2xl bg-white p-5 text-stone-900 shadow-[var(--shadow-float)]"
-      >
-        <h2 id={titleId} className="text-lg font-bold">
-          {t("ads.whyTitle")}
-        </h2>
-        <p className="text-[0.95rem] leading-relaxed text-pretty text-stone-700">
-          {audience
-            ? t("ads.whyBody", { brand, area: audience })
-            : t("ads.whyBodyNoArea", { brand })}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <Link
-            to="/ad-choices"
-            onClick={onClose}
-            className="text-sm font-semibold text-brand-700 underline underline-offset-2"
-          >
-            {t("ads.aboutAds")}
-          </Link>
-          <button type="button" onClick={onClose} className="btn-primary">
-            {t("ads.close")}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

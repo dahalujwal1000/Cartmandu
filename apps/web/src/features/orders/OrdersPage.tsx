@@ -3,14 +3,18 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { OrderSummary } from "../../api/client";
-import { formatDateTime } from "../../lib/dates";
+import { Box, Loading } from "../../components/Skeletons";
+import { formatDateTime, formatTime } from "../../lib/dates";
 import { BuyAgainButton } from "./BuyAgainButton";
 import { formatNpr } from "../../lib/money";
+import { productName } from "../../lib/productName";
 import { useCurrentUser } from "../auth/api";
+import { SignInLink } from "../auth/login/LoginDialog";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { orderPriority, useOrders } from "./api";
 import { ORDER_STATUSES, OrderStatusBadge } from "./OrderStatusBadge";
+import { PayButton } from "./PayNow";
 
 export function OrdersPage() {
   const { t } = useTranslation();
@@ -61,7 +65,9 @@ export function OrdersPage() {
         <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
           {isGuest ? t("orders.guestTitle") : t("orders.title")}
         </h1>
-        {isGuest && <p className="mt-1 text-sm text-stone-600">{t("orders.guestNote")}</p>}
+        {isGuest && items.length > 0 && (
+          <p className="mt-1 text-sm text-stone-600">{t("orders.guestNote")}</p>
+        )}
       </div>
 
       {(items.length > 1 || search || term || status || orders.hasNextPage) && (
@@ -91,18 +97,30 @@ export function OrdersPage() {
         </div>
       )}
       {orders.isPending ? (
-        <div aria-busy="true" className="space-y-3">
-          <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
-          <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <Loading className="space-y-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Box key={i} className="h-44 rounded-xl sm:h-29" />
+          ))}
+        </Loading>
       ) : orders.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(orders.error))}
         </p>
       ) : items.length === 0 && !term && !status ? (
         <div className="surface space-y-4 px-6 py-10 text-center">
-          <p className="text-stone-600">{t("orders.empty")}</p>
+          <div className="space-y-1">
+            <p className="font-semibold text-stone-900">
+              {t(isGuest ? "orders.guestEmpty" : "orders.empty")}
+            </p>
+            {isGuest && (
+              <p className="text-stone-600">
+                {t("orders.guestSignIn")}{" "}
+                <SignInLink from="/orders" className="font-medium text-brand-700 underline">
+                  {t("auth.login.link")}
+                </SignInLink>
+              </p>
+            )}
+          </div>
           <Link to="/products" className="btn-primary">
             {t("orders.startShopping")}
           </Link>
@@ -164,7 +182,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
           <OrderStatusBadge status={order.status} />
         </div>
         <p className="line-clamp-2 text-sm text-stone-700">
-          {order.first_item?.name_en}
+          {order.first_item && productName(order.first_item, i18n.language)}
           {order.item_count > 1 && (
             <span className="text-stone-500">
               {" "}
@@ -176,13 +194,25 @@ function OrderRow({ order }: { order: OrderSummary }) {
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>
-        {/* Above the row link's overlay, so it gets its own click. */}
+        {order.payment_due && (
+          <p className="text-sm font-medium text-pretty text-amber-900">
+            {t("orders.pay.before", {
+              method: t(`checkout.payment.${order.payment_due.method}`),
+              time: formatTime(order.payment_due.pay_by, lang),
+            })}
+          </p>
+        )}
       </div>
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 sm:col-span-1 sm:flex-col sm:items-end sm:justify-start sm:border-0 sm:pt-0">
         <p className="money font-semibold">{formatNpr(order.total_paisa, lang)}</p>
-        {orderPriority(order.status) < 2 ? (
+        {/* Real buttons sit above the row link's overlay, so they get their own click. */}
+        {order.payment_due ? (
+          <div className="relative z-10">
+            <PayButton order={order} due={order.payment_due} />
+          </div>
+        ) : orderPriority(order.status) < 2 ? (
           <span className="btn-primary" aria-hidden="true">
-            {t("home.yours.track")}
+            {t(order.status === "PAYMENT_PENDING" ? "orders.view" : "home.yours.track")}
           </span>
         ) : (
           <div className="relative z-10">

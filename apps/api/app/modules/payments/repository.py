@@ -35,6 +35,22 @@ def latest_open(session: Session, checkout_id: uuid.UUID) -> Payment | None:
     ).first()
 
 
+def open_for_checkouts(
+    session: Session, checkout_ids: Sequence[uuid.UUID], started_after: datetime
+) -> Sequence[Payment]:
+    """Payments still waiting for the buyer, oldest first."""
+    return session.scalars(
+        select(Payment)
+        .where(
+            Payment.checkout_id.in_(checkout_ids),
+            Payment.purpose.in_(COLLECTING),
+            Payment.status == PaymentStatus.INITIATED,
+            Payment.created_at > started_after,
+        )
+        .order_by(Payment.created_at)
+    ).all()
+
+
 def stale_open_ids(
     session: Session, started_before: datetime, checked_before: datetime
 ) -> Sequence[uuid.UUID]:

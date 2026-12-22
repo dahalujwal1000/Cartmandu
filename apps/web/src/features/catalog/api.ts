@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery, queryOptions } from "@tanstack/react-query";
+import categoryNames from "../../i18n/categoryNames.ne.json";
 
 import {
   api,
@@ -37,8 +38,9 @@ export function useCategories() {
   });
 }
 
-export function useProducts(filters: ProductFilters, limit = PAGE_SIZE) {
+export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled = true) {
   return useInfiniteQuery<ProductPage>({
+    enabled,
     queryKey: ["products", filters, limit],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
@@ -84,12 +86,25 @@ export function productQuery(slug: string) {
   });
 }
 
-/** Category names come in English and (for top-level categories) Nepali. */
+// The demo catalogue has translated departments, but many subcategories have no name_ne.
+const nepaliNames = new Map(Object.entries(categoryNames));
+
 export function categoryName(
   category: { name_en: string; name_ne?: string | null },
   language: string,
 ): string {
-  return language.startsWith("ne") && category.name_ne ? category.name_ne : category.name_en;
+  if (!language.startsWith("ne")) return category.name_en;
+  return category.name_ne?.trim() || nepaliNames.get(category.name_en) || category.name_en;
+}
+
+/** A category or subcategory by its slug, with the main category it belongs to. */
+export function findCategory(tree: Category[], slug: string | undefined) {
+  for (const top of tree) {
+    if (top.slug === slug) return { top, current: top };
+    const child = top.children?.find((c) => c.slug === slug);
+    if (child) return { top, current: child };
+  }
+  return null;
 }
 
 /** Real deals (N8): offers at least 10% below their own 30-day median price; optionally only

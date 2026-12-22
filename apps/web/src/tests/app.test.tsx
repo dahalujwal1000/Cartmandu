@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 describe("home page", () => {
-  it("shows the placeholder storefront and an online API status", async () => {
+  it("shows the catalogue fallback", async () => {
     mockApi();
 
     renderApp("/");
@@ -20,12 +20,11 @@ describe("home page", () => {
     expect(
       within(screen.getByRole("banner")).getByRole("link", { name: "Cartmandu" }),
     ).toHaveAttribute("href", "/");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Your money waits until it reaches you.",
     );
     // One search, in the sticky header, on every page including home.
     expect(within(screen.getByRole("banner")).getAllByRole("search")).toHaveLength(1);
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Online"));
   });
 
   it("shows an error status when the API is unreachable", async () => {
@@ -52,6 +51,47 @@ describe("home page", () => {
       expect(header.getAllByRole("link", { name: /^Cart,/ })).toHaveLength(1);
       expect(header.getByRole("search")).toBeInTheDocument();
       expect(header.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the deals shortcut and opens every department on phones", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      mockApi({
+        "GET /api/v1/categories": () =>
+          json([
+            { slug: "electronic-devices", name_en: "Electronic Devices", children: [] },
+            { slug: "books-stationery", name_en: "Books & Stationery", children: [] },
+          ]),
+      });
+      const user = userEvent.setup();
+      renderApp("/");
+      const nav = within(screen.getByRole("navigation", { name: "Shop by category" }));
+      expect(await nav.findByRole("link", { name: "Tech · Electronic Devices" })).toHaveAttribute(
+        "href",
+        "/c/electronic-devices",
+      );
+      expect(nav.getByRole("link", { name: "Deals" })).toHaveAttribute("href", "/deals");
+      expect(screen.queryByRole("navigation", { name: "Categories" })).toBeNull();
+      const trigger = nav.getByRole("button", { name: "All categories" });
+      await user.click(trigger);
+      const dialog = within(screen.getByRole("dialog", { name: "All categories" }));
+      expect(dialog.getByRole("link", { name: "Books & Stationery" })).toHaveAttribute(
+        "href",
+        "/c/books-stationery",
+      );
+      expect(dialog.getByRole("link", { name: "All products" })).toHaveAttribute(
+        "href",
+        "/products",
+      );
+      await user.keyboard("{Escape}");
+      expect(trigger).toHaveFocus();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -109,48 +149,89 @@ describe("home hero", () => {
     children: [],
   });
 
-  it("shows three linked catalogue photos on desktop and omits the showcase on phones", async () => {
-    let desktop = true;
+  function handicrafts(inStock = true) {
+    const items = [
+      ["felt-ball-coaster-set-of-6", "Felt coasters"],
+      ["handmade-tibetan-singing-bowl-5-inch", "Singing bowl"],
+      ["lokta-paper-notebook-handmade", "Lokta notebook"],
+    ].map(([slug, name]) => ({
+      slug: "local-artisan-" + slug,
+      name_en: name,
+      in_stock: inStock,
+      image: { source: "unsplash", thumb: slug + ".jpg" },
+    }));
+    mockApi({
+      "GET /api/v1/categories": () => json([category("nepali-handicrafts", "Nepali Handicrafts")]),
+      "GET /api/v1/products": (req) =>
+        json({
+          items:
+            new URL(req.url).searchParams.get("category") === "nepali-handicrafts" ? items : [],
+          next_cursor: null,
+        }),
+    });
+  }
+
+  it("links the collection and two in-stock photos on desktop, with replacements for failed images", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: desktop && query === "(width >= 48rem)",
+      matches: query === "(width >= 48rem)",
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }));
     try {
-      const slugs = [
-        "amazon-basics-volume-limited-wired-over-ear-headphones-for-kids-with-two-ports-for-sharing",
-        "solimo-25-ltrs-green-casual-backpack",
-        "symbol-mens-red-sneakers",
-      ];
-      mockApi(
-        Object.fromEntries(
-          slugs.map((slug, i) => [
-            "GET /api/v1/products/" + slug,
-            () =>
-              json({
-                slug,
-                name_en: i === 1 ? "Solimo 25 L backpack" : slug,
-                images: [{ source: "abo", thumb: slug + ".webp" }],
-                variants: [{ offers: [{ stock: 1 }] }],
-              }),
-          ]),
-        ),
-      );
-      const view = renderApp("/");
-      const image = await screen.findByRole("img", { name: "Solimo 25 L backpack" });
-      expect(image.closest("a")).toHaveAttribute(
-        "href",
-        "/products/solimo-25-ltrs-green-casual-backpack",
-      );
-      await waitFor(() => expect(document.querySelectorAll(".showcase a")).toHaveLength(3));
-      view.unmount();
-      desktop = false;
+      handicrafts();
       renderApp("/");
-      expect(document.querySelector(".showcase")).toBeNull();
+      const hero = within(screen.getByRole("region", { name: "Featured collection" }));
+      expect(
+        await hero.findByRole("heading", { level: 1, name: "Gifts from Nepal" }),
+      ).toBeVisible();
+      const shop = hero.getByRole("link", { name: "Shop handicrafts" });
+      expect(shop).toHaveAttribute("href", "/c/nepali-handicrafts");
+      expect(hero.getByRole("link", { name: "Lokta notebook" })).toHaveAttribute(
+        "href",
+        "/products/local-artisan-lokta-paper-notebook-handmade",
+      );
+      expect(hero.getByRole("link", { name: "Singing bowl" })).toHaveAttribute(
+        "href",
+        "/products/local-artisan-handmade-tibetan-singing-bowl-5-inch",
+      );
+      expect(hero.getAllByRole("img")).toHaveLength(2);
+      fireEvent.error(hero.getByRole("img", { name: "Lokta notebook" }));
+      expect(hero.getByRole("img", { name: "Felt coasters" })).toBeVisible();
+      fireEvent.error(hero.getByRole("img", { name: "Singing bowl" }));
+      fireEvent.error(hero.getByRole("img", { name: "Felt coasters" }));
+      expect(hero.queryByRole("img")).toBeNull();
+      expect(shop).toBeVisible();
     } finally {
       vi.unstubAllGlobals();
     }
   });
+
+  it("keeps one photo on phones and translates the collection without changing the link", async () => {
+    handicrafts();
+    renderApp("/");
+    const hero = within(screen.getByRole("region", { name: "Featured collection" }));
+    await hero.findByRole("img", { name: "Lokta notebook" });
+    expect(hero.getAllByRole("img")).toHaveLength(1);
+    await userEvent.setup().click(screen.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" }));
+    expect(hero.getByRole("heading", { name: "नेपालका उपहार" })).toBeVisible();
+    expect(hero.getByRole("link", { name: "हस्तकला हेर्नुहोस्" })).toHaveAttribute(
+      "href",
+      "/c/nepali-handicrafts",
+    );
+  });
+
+  it("sends shoppers to the catalogue when all featured products are sold out", async () => {
+    handicrafts(false);
+    renderApp("/");
+    const hero = within(screen.getByRole("region", { name: "Featured collection" }));
+    expect(await hero.findByRole("link", { name: "Start shopping" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+    expect(hero.queryByRole("img")).toBeNull();
+    expect(hero.queryByText("Gifts from Nepal")).toBeNull();
+  });
+
   it("links each category tile to a real list and skips categories that do not exist", async () => {
     mockApi({
       "GET /api/v1/categories": () =>
@@ -175,7 +256,7 @@ describe("home hero", () => {
     renderApp("/");
     expect(screen.queryByText("Not a real order")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("link", { name: "Start shopping" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Start shopping" })).toHaveAttribute(
       "href",
       "/products",
     );
@@ -183,7 +264,7 @@ describe("home hero", () => {
     await user.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "How Cartmandu protects your purchase" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(dialog).getByText(/Only share your delivery code/)).toBeVisible();
+    expect(within(dialog).getByText(/Give the rider your delivery code only/)).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveFocus();
@@ -242,7 +323,7 @@ describe("home hero", () => {
         renderApp("/");
         const tracking = await screen.findByRole("link", { name: "Track order" });
         expect(tracking).toHaveAttribute("href", "/orders/11111111-1111-4111-8111-111111111111");
-        expect(screen.getByRole("link", { name: "Start shopping" })).toBeVisible();
+        expect(await screen.findByRole("link", { name: "Start shopping" })).toBeVisible();
         expect(screen.queryByText(/3,499/)).toBeNull();
         expect(screen.queryByRole("region", { name: /Your order CM/ })).toBeNull();
       },
@@ -283,6 +364,36 @@ describe("routing", () => {
     renderApp("/nowhere");
 
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+
+  it("goes on from an unknown path with categories and new products", async () => {
+    mockApi({
+      "GET /api/v1/products": () =>
+        json({
+          items: [
+            {
+              id: "p1",
+              slug: "kettle",
+              name_en: "Electric Kettle",
+              name_ne: null,
+              brand: null,
+              category: { slug: "kitchen", name_en: "Kitchen", name_ne: null },
+              best_price_paisa: 200000,
+              mrp_paisa: null,
+              offer_count: 1,
+              in_stock: true,
+              cod_available: true,
+              image: null,
+            },
+          ],
+          next_cursor: null,
+        }),
+    });
+
+    renderApp("/nowhere");
+
+    const fresh = await screen.findByRole("region", { name: "New arrivals" });
+    expect(within(fresh).getByRole("link", { name: "Electric Kettle" })).toBeVisible();
   });
 });
 
@@ -337,6 +448,23 @@ describe("footer", () => {
     expect(footer).toHaveTextContent("No real money moves");
     // Photo credits live under each product photo, so the footer stays short.
     expect(within(footer).queryByRole("link", { name: "CC BY 4.0" })).not.toBeInTheDocument();
+  });
+
+  it("tells shoppers how to pay and leaves out notes meant for developers", async () => {
+    const { requests } = mockApi();
+
+    renderApp("/products");
+
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(
+      footer.getByText("Pay cash on delivery, or online where checkout offers it."),
+    ).toBeVisible();
+    expect(footer.getByText(/No real money moves/)).toBeVisible();
+    await waitFor(() =>
+      expect(requests.some((r) => new URL(r.url).pathname === "/api/v1/health")).toBe(true),
+    );
+    expect(footer.queryByText(/test log/)).toBeNull();
+    expect(footer.queryByRole("status")).toBeNull();
   });
 
   it("shows a signed-in shopper their account instead of sign-in and selling", async () => {

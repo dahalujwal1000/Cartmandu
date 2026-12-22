@@ -10,6 +10,7 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
+from app.modules.checkout.schemas import PaymentRedirect
 from app.modules.escrow.service import OrderStatus
 from app.modules.orders import service
 from app.modules.orders.schemas import (
@@ -51,6 +52,22 @@ def list_orders(
 @router.get("/{order_id}", dependencies=LIMITED, summary="One order with its tracking timeline")
 def get_order(order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession) -> OrderDetail:
     return service.get_order(session, shopper, order_id)
+
+
+@router.post(
+    "/{order_id}/pay",
+    dependencies=LIMITED,
+    summary="Go back to the online payment an order still waits for",
+    responses={
+        409: {"description": "Nothing to pay: paid, cancelled or out of time"},
+        503: {"description": "The gateway could not be reached; nothing changed"},
+    },
+)
+def pay_for_order(
+    order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession
+) -> PaymentRedirect:
+    """Safe to repeat: there is one payment per checkout, and it is never started twice."""
+    return service.pay(session, shopper, order_id)
 
 
 @router.post(

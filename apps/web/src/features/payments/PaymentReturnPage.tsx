@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError, type PaymentResult } from "../../api/client";
+import { useCart } from "../cart/api";
 import { useConfirmPayment } from "../orders/api";
 
 const REFUND_DUE = "paid_after_cancel_refund_due";
@@ -18,6 +19,8 @@ export function PaymentReturnPage() {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const confirm = useConfirmPayment(paymentId);
+  // Watched from the start, so confirming can refresh it before the result shows.
+  const cart = useCart();
   // The gateway's return values, passed through as they are (the API accepts up to 20).
   const params = useMemo(
     () => Object.fromEntries([...search.entries()].slice(0, 20)) as Record<string, string>,
@@ -71,19 +74,23 @@ export function PaymentReturnPage() {
   }
 
   return (
-    <Outcome result={result} onRetry={() => confirm.mutate(params)} retrying={confirm.isPending} />
+    <Outcome
+      result={result}
+      itemsAreBack={(cart.data?.item_count ?? 0) > 0}
+      onRetry={() => confirm.mutate(params)}
+      retrying={confirm.isPending}
+    />
   );
 }
 
-function Outcome({
-  result,
-  onRetry,
-  retrying,
-}: {
+type OutcomeProps = {
   result: PaymentResult;
+  itemsAreBack: boolean;
   onRetry: () => void;
   retrying: boolean;
-}) {
+};
+
+function Outcome({ result, itemsAreBack, onRetry, retrying }: OutcomeProps) {
   const { t } = useTranslation();
   const method = t(`checkout.payment.${result.method}`, { defaultValue: result.method });
 
@@ -124,10 +131,10 @@ function Outcome({
           method,
         })}
       </p>
-      <p>{t("payment.return.failedBody")}</p>
+      <p>{t(itemsAreBack ? "payment.return.backInCart" : "payment.return.failedBody")}</p>
       <div className="flex flex-wrap gap-3">
-        <Link to="/products" className="btn-primary">
-          {t("payment.return.keepShopping")}
+        <Link to={itemsAreBack ? "/cart" : "/products"} className="btn-primary">
+          {t(itemsAreBack ? "payment.return.toCart" : "payment.return.keepShopping")}
         </Link>
         <Link to="/orders" className="btn-secondary">
           {t("orders.title")}

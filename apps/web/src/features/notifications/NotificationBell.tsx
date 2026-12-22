@@ -21,7 +21,7 @@ export function NotificationBell() {
       to="/notifications"
       aria-label={t("notifications.bell", { count })}
       className={({ isActive }) =>
-        `relative inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-brand-800 ${
+        `relative inline-flex h-11 w-11 items-center justify-center rounded-full press-navy ${
           isActive ? "text-brass-200" : "text-white"
         }`
       }

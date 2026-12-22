@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Address } from "../../api/client";
 import { Icon } from "../../components/icons";
+import { Box, Loading } from "../../components/Skeletons";
 import { cartErrorKey } from "../cart/errors";
 import { useAddresses, useDeleteAddress, useSaveAddress } from "./api";
 import { toFormValues } from "./addressSchema";
@@ -75,7 +76,9 @@ export function AddressBook() {
             }
           />
         ) : addresses.isPending ? (
-          <p aria-busy="true">{t("common.loading")}</p>
+          <Loading>
+            <Box className="h-52 rounded-xl lg:w-1/2" />
+          </Loading>
         ) : addresses.isError ? (
           <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className="text-sm text-red-800">

@@ -175,6 +175,16 @@ describe("search box", () => {
 });
 
 describe("results page", () => {
+  it("says when nothing matched and these are only similar", async () => {
+    mockApi({
+      "GET /api/v1/products": () => json({ items: [card(1)], next_cursor: null, match: "similar" }),
+    });
+
+    renderApp("/products?q=snekers");
+
+    expect(await screen.findByText("Nothing matches “snekers”. These are similar.")).toBeVisible();
+  });
+
   it("says when only some words matched", async () => {
     mockApi({
       "GET /api/v1/products": () => json({ items: [card(1)], next_cursor: null, match: "any" }),
@@ -195,8 +205,25 @@ describe("results page", () => {
     renderApp("/products?q=xyzzy");
 
     expect(
-      await screen.findByText("No products found for “xyzzy”. Try another word or spelling."),
+      await screen.findByRole("heading", { name: "No products found for “xyzzy”" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See all products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  });
+
+  it("keeps the search and drops the filters when they leave nothing", async () => {
+    mockApi({
+      "GET /api/v1/products": () => json({ items: [], next_cursor: null, match: "all" }),
+    });
+
+    renderApp("/products?q=boots&min=9000&rating=4");
+
+    expect(await screen.findByRole("link", { name: "Clear all filters" })).toHaveAttribute(
+      "href",
+      "/products?q=boots",
+    );
   });
 
   it("offers Best match only when there is a query", async () => {

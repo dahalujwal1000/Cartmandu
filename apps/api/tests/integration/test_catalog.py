@@ -101,6 +101,27 @@ class TestBrowsing:
         assert items["Alpha Shoes"]["category"]["slug"] == "mens-fashion-footwear"
         assert items["Charlie Boots"]["in_stock"] is False
 
+    def test_a_cheaper_seller_without_stock_does_not_set_the_price(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        cheap_but_gone = offer("S1", 700, stock=0)
+        import_catalogue(
+            db_session,
+            [seller("S1"), seller("S2")],
+            [product("T6", name="Foxtrot Cap", offers=[cheap_but_gone, offer("S2", 900)])],
+            demo_password="test-password-123",
+        )
+
+        [card] = client.get(f"{API}/products?q=foxtrot").json()["items"]
+        page = client.get(f"{API}/products/{card['slug']}").json()
+
+        assert (card["best_price_paisa"], page["best_price_paisa"]) == (900, 900)
+
+    def test_a_sold_out_product_keeps_its_last_price(self, client: TestClient) -> None:
+        items = {i["name_en"]: i for i in client.get(f"{API}/products").json()["items"]}
+
+        assert items["Charlie Boots"]["best_price_paisa"] == 3000
+
     def test_pages_cover_every_product_once(self, client: TestClient) -> None:
         seen: list[str] = []
         url = f"{API}/products?sort=name&limit=2"

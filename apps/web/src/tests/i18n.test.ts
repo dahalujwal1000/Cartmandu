@@ -26,4 +26,19 @@ describe("translations", () => {
       expect(empty).toEqual([]);
     }
   });
+
+  it("keeps project words out of what shoppers read", () => {
+    const projectWords =
+      /sandbox|double-entry|ledger|\bmocks?\b|escrow|make otp|test (environment|log)|merchant account|synthetic|landed|\bOTP\b|स्यान्डबक्स|एस्क्रो|कृत्रिम|मर्चेन्ट/i;
+    const staff = ["admin", "seller", "rider", "auth.twoFactor"];
+    const texts = (node: unknown, path = ""): string[] => {
+      if (staff.includes(path)) return [];
+      if (typeof node === "string") return projectWords.test(node) ? [`${path}: ${node}`] : [];
+      return Object.entries(node as Record<string, unknown>).flatMap(([key, child]) =>
+        texts(child, path ? `${path}.${key}` : key),
+      );
+    };
+
+    expect([...texts(en), ...texts(ne)]).toEqual([]);
+  });
 });

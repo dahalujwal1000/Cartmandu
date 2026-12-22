@@ -3,38 +3,17 @@ import type { RouteObject } from "react-router-dom";
 import { AccountPage } from "../features/auth/AccountPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
-import { AdminLayout } from "../features/admin/AdminLayout";
-import { AdminOverviewPage } from "../features/admin/AdminOverviewPage";
-import { AuditLogPage } from "../features/admin/AuditLogPage";
-import { CouponsPage } from "../features/admin/CouponsPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
-import { DisputesPage } from "../features/admin/DisputesPage";
-import { ReturnsPage } from "../features/admin/ReturnsPage";
-import { FlaggedOrdersPage } from "../features/admin/FlaggedOrdersPage";
-import { HeldReviewsPage } from "../features/admin/HeldReviewsPage";
-import { ModelsPage } from "../features/admin/ModelsPage";
-import { SellersPage } from "../features/admin/SellersPage";
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
-import { SalesPage } from "../features/admin/SalesPage";
 import { SalePage } from "../features/sales/SalePage";
-import { SellerAdsPage } from "../features/seller/SellerAdsPage";
-import { SellerAnalyticsPage } from "../features/seller/SellerAnalyticsPage";
-import { SellerSalesPage } from "../features/seller/SellerSalesPage";
-import { CategoriesPage } from "../features/admin/CategoriesPage";
 import { CategoryPage } from "../features/catalog/CategoryPage";
 import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
 import { GiftSlipPage, PackingSlipPage, ReceiptPage } from "../features/documents/PrintableDocs";
-import { UsersPage } from "../features/admin/UsersPage";
-import { AdsPage } from "../features/admin/AdsPage";
-import { RiderCashPage } from "../features/admin/RiderCashPage";
-import { PickupPointsPage } from "../features/admin/PickupPointsPage";
-import { ChatReportsPage } from "../features/admin/ChatReportsPage";
 import { MessagesPage } from "../features/chat/MessagesPage";
 import { ThreadPage } from "../features/chat/ThreadPage";
-import { SearchMissesPage } from "../features/admin/SearchMissesPage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { WishlistPage } from "../features/wishlist/WishlistPage";
 import {
@@ -50,23 +29,16 @@ import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { MockPayPage } from "../features/payments/MockPayPage";
 import { PaymentReturnPage } from "../features/payments/PaymentReturnPage";
 import { OrderPage } from "../features/orders/OrderPage";
-import { RiderTaskPage } from "../features/rider/RiderTaskPage";
-import { RiderTasksPage } from "../features/rider/RiderTasksPage";
-import { ImportPage } from "../features/seller/ImportPage";
-import { NewListingPage } from "../features/seller/NewListingPage";
-import { PayoutsPage } from "../features/seller/PayoutsPage";
-import { RestockPage } from "../features/seller/RestockPage";
-import { SellerDashboardPage } from "../features/seller/SellerDashboardPage";
-import { SellerLayout } from "../features/seller/SellerLayout";
-import { SellerOrdersPage } from "../features/seller/SellerOrdersPage";
-import { SellerQuestionsPage } from "../features/seller/SellerQuestionsPage";
-import { SellerReviewsPage } from "../features/seller/SellerReviewsPage";
-import { SellerReturnsPage } from "../features/seller/SellerReturnsPage";
-import { SellerProductsPage } from "../features/seller/SellerProductsPage";
 import { OrdersPage } from "../features/orders/OrdersPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
 import { Layout } from "./Layout";
+import { LoadFailed, lazyPages } from "./lazyPages";
+
+// Shoppers never open these, so their code is not part of what the shop downloads.
+const seller = lazyPages(() => import("../features/seller/pages"));
+const admin = lazyPages(() => import("../features/admin/pages"));
+const rider = lazyPages(() => import("../features/rider/pages"));
 
 export const routes: RouteObject[] = [
   {
@@ -143,71 +115,59 @@ export const routes: RouteObject[] = [
       },
       {
         path: "/rider",
-        element: (
-          <RequireRole roles={["rider"]}>
-            <RiderTasksPage />
-          </RequireRole>
-        ),
+        errorElement: <LoadFailed />,
+        element: <RequireRole roles={["rider"]}>{rider("RiderTasksPage")}</RequireRole>,
       },
       {
         path: "/rider/tasks/:taskId",
-        element: (
-          <RequireRole roles={["rider"]}>
-            <RiderTaskPage />
-          </RequireRole>
-        ),
+        errorElement: <LoadFailed />,
+        element: <RequireRole roles={["rider"]}>{rider("RiderTaskPage")}</RequireRole>,
       },
       {
         // The seller panel: one set of tabs over every page (ADR 0010).
         path: "/seller",
-        element: (
-          <RequireRole roles={["seller"]}>
-            <SellerLayout />
-          </RequireRole>
-        ),
+        errorElement: <LoadFailed />,
+        element: <RequireRole roles={["seller"]}>{seller("SellerLayout")}</RequireRole>,
         children: [
-          { index: true, element: <SellerDashboardPage /> },
-          { path: "orders", element: <SellerOrdersPage /> },
-          { path: "returns", element: <SellerReturnsPage /> },
-          { path: "reviews", element: <SellerReviewsPage /> },
-          { path: "questions", element: <SellerQuestionsPage /> },
+          { index: true, element: seller("SellerDashboardPage") },
+          { path: "orders", element: seller("SellerOrdersPage") },
+          { path: "returns", element: seller("SellerReturnsPage") },
+          { path: "reviews", element: seller("SellerReviewsPage") },
+          { path: "questions", element: seller("SellerQuestionsPage") },
           { path: "orders/:orderId/slip", element: <PackingSlipPage /> },
-          { path: "products", element: <SellerProductsPage /> },
-          { path: "products/new", element: <NewListingPage /> },
-          { path: "products/import", element: <ImportPage /> },
-          { path: "restock", element: <RestockPage /> },
-          { path: "payouts", element: <PayoutsPage /> },
-          { path: "sales", element: <SellerSalesPage /> },
-          { path: "ads", element: <SellerAdsPage /> },
-          { path: "analytics", element: <SellerAnalyticsPage /> },
+          { path: "products", element: seller("SellerProductsPage") },
+          { path: "products/new", element: seller("NewListingPage") },
+          { path: "products/import", element: seller("ImportPage") },
+          { path: "restock", element: seller("RestockPage") },
+          { path: "payouts", element: seller("PayoutsPage") },
+          { path: "sales", element: seller("SellerSalesPage") },
+          { path: "ads", element: seller("SellerAdsPage") },
+          { path: "analytics", element: seller("SellerAnalyticsPage") },
         ],
       },
       {
         // The admin panel: decisions on sellers, disputes and failed deliveries (ADR 0011).
         path: "/admin",
-        element: (
-          <RequireRole roles={["admin"]}>
-            <AdminLayout />
-          </RequireRole>
-        ),
+        errorElement: <LoadFailed />,
+        element: <RequireRole roles={["admin"]}>{admin("AdminLayout")}</RequireRole>,
         children: [
-          { index: true, element: <AdminOverviewPage /> },
-          { path: "sellers", element: <SellersPage /> },
-          { path: "disputes", element: <DisputesPage /> },
-          { path: "returns", element: <ReturnsPage /> },
-          { path: "flagged", element: <FlaggedOrdersPage /> },
-          { path: "reviews", element: <HeldReviewsPage /> },
-          { path: "coupons", element: <CouponsPage /> },
-          { path: "users", element: <UsersPage /> },
-          { path: "ads", element: <AdsPage /> },
-          { path: "searches", element: <SearchMissesPage /> },
-          { path: "rider-cash", element: <RiderCashPage /> },
-          { path: "pickup-points", element: <PickupPointsPage /> },
-          { path: "chat-reports", element: <ChatReportsPage /> },
-          { path: "sales", element: <SalesPage /> },
-          { path: "categories", element: <CategoriesPage /> },
-          { path: "audit", element: <AuditLogPage /> },
-          { path: "models", element: <ModelsPage /> },
+          { index: true, element: admin("AdminOverviewPage") },
+          { path: "sellers", element: admin("SellersPage") },
+          { path: "disputes", element: admin("DisputesPage") },
+          { path: "returns", element: admin("ReturnsPage") },
+          { path: "flagged", element: admin("FlaggedOrdersPage") },
+          { path: "reviews", element: admin("HeldReviewsPage") },
+          { path: "coupons", element: admin("CouponsPage") },
+          { path: "users", element: admin("UsersPage") },
+          { path: "ads", element: admin("AdsPage") },
+          { path: "searches", element: admin("SearchMissesPage") },
+          { path: "rider-cash", element: admin("RiderCashPage") },
+          { path: "pickup-points", element: admin("PickupPointsPage") },
+          { path: "chat-reports", element: admin("ChatReportsPage") },
+          { path: "sales", element: admin("SalesPage") },
+          { path: "categories", element: admin("CategoriesPage") },
+          { path: "audit", element: admin("AuditLogPage") },
+          { path: "models", element: admin("ModelsPage") },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

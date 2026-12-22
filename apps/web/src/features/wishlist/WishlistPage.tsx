@@ -2,17 +2,21 @@ import { productName } from "../../lib/productName";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { Loading } from "../../components/Skeletons";
 import { formatNpr } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductCard } from "../catalog/ProductCard";
-import { useStockAlert, useToggleSaved, useWishlist } from "./api";
+import { SkeletonCards } from "../catalog/SkeletonCards";
+import { AddSavedToCart } from "./AddSavedToCart";
+import { useStockAlert, useWishlist } from "./api";
+
+const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4";
 
 /** Saved products, with what changed since saving (M6). */
 export function WishlistPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const wishlist = useWishlist();
-  const toggle = useToggleSaved();
   const alert = useStockAlert();
 
   return (
@@ -29,9 +33,9 @@ export function WishlistPage() {
         </details>
       </div>
       {wishlist.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <Loading>
+          <SkeletonCards grid={GRID} action />
+        </Loading>
       ) : wishlist.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(wishlist.error))}
@@ -44,7 +48,7 @@ export function WishlistPage() {
           </Link>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className={GRID}>
           {wishlist.data.items.map((item) => {
             const now = item.product.best_price_paisa;
             const then = item.price_at_add_paisa;
@@ -58,8 +62,13 @@ export function WishlistPage() {
                 product={item.product}
                 note={note}
                 footer={
-                  <>
-                    <label className="flex items-center gap-2 text-sm text-stone-700">
+                  item.product.in_stock ? (
+                    <AddSavedToCart
+                      slug={item.product.slug}
+                      name={productName(item.product, lang)}
+                    />
+                  ) : (
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-stone-700">
                       <input
                         type="checkbox"
                         checked={item.wants_stock_alert}
@@ -69,17 +78,7 @@ export function WishlistPage() {
                       />
                       {t("wishlist.stockAlert")}
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => toggle.mutate({ slug: item.product.slug, saved: true })}
-                      className="min-h-11 self-start text-sm text-stone-600 underline hover:text-madder-700"
-                      aria-label={t("wishlist.removeNamed", {
-                        name: productName(item.product, i18n.language),
-                      })}
-                    >
-                      {t("wishlist.remove")}
-                    </button>
-                  </>
+                  )
                 }
               />
             );

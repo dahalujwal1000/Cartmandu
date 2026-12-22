@@ -1,6 +1,7 @@
-import i18n from "i18next";
+import i18n, { type FormatterModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import { formatNumber } from "../lib/money";
 import en from "./en.json";
 import ne from "./ne.json";
 
@@ -23,12 +24,29 @@ function initialLanguage(): Language {
 const language = initialLanguage();
 document.documentElement.lang = language;
 
-void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, ne: { translation: ne } },
-  lng: language,
-  fallbackLng: "en",
-  interpolation: { escapeValue: false }, // React already escapes output
-});
+/** Writes every number in a text in the reader's own digits. Text (a name, an order number, an
+ *  amount that is already formatted) stays as it is. */
+const digits: FormatterModule = {
+  type: "formatter",
+  init: () => undefined,
+  add: () => undefined,
+  addCached: () => undefined,
+  format: (value: unknown, _format, lng) =>
+    typeof value === "number" ? formatNumber(value, lng) : (value as string),
+};
+
+void i18n
+  .use(initReactI18next)
+  .use(digits)
+  .init({
+    resources: { en: { translation: en }, ne: { translation: ne } },
+    lng: language,
+    fallbackLng: "en",
+    interpolation: {
+      escapeValue: false, // React already escapes output
+      alwaysFormat: true, // numbers go through `digits` without `{{count, number}}`
+    },
+  });
 
 i18n.on("languageChanged", (lng) => {
   document.documentElement.lang = lng;

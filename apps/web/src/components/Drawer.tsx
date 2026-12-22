@@ -1,8 +1,12 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useFocusReturn } from "../hooks/useFocusReturn";
+import { useLeaving } from "../hooks/useLeaving";
 import { Icon } from "./icons";
 
+/** Give it `open`, instead of leaving it out of the page, to let it leave the way it came. */
 export function Drawer({
+  open = true,
   title,
   close,
   children,
@@ -11,6 +15,7 @@ export function Drawer({
   busy = false,
   footer,
 }: {
+  open?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -20,11 +25,15 @@ export function Drawer({
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const id = useId();
   const { t } = useTranslation();
+  const shown = useLeaving(open, ref);
   useLayoutEffect(() => {
-    const dialog = ref.current!;
-    const trigger = document.activeElement;
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    const before = document.activeElement;
+    opener.current = before instanceof HTMLElement ? before : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (dialog.showModal) dialog.showModal();
@@ -35,9 +44,10 @@ export function Drawer({
     return () => {
       dialog.close?.();
       document.body.style.overflow = overflow;
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
     };
-  }, []);
+  }, [open]);
+  useFocusReturn(open, ref, opener);
+  if (!shown) return null;
   return (
     <dialog
       ref={ref}
@@ -57,8 +67,8 @@ export function Drawer({
       }}
       className={
         centered
-          ? "fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white text-stone-900 shadow-xl backdrop:bg-brand-900/50"
-          : `fixed inset-y-0 m-0 h-dvh max-h-none w-full overflow-y-auto overscroll-contain bg-white text-stone-900 shadow-xl backdrop:bg-brand-900/40 motion-safe:open:animate-[drawer-in_180ms_ease-out] ${menu ? "mr-auto max-w-[min(21rem,91vw)] [--entry:-100%]" : "ml-auto max-w-xl [--entry:100%]"}`
+          ? "overlay fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white text-stone-900 shadow-xl [--away-opacity:0] [--away:scale(0.97)] backdrop:bg-brand-900/50"
+          : `overlay fixed inset-y-0 m-0 h-dvh max-h-none w-full overflow-y-auto overscroll-contain bg-white text-stone-900 shadow-xl backdrop:bg-brand-900/40 ${menu ? "mr-auto max-w-[min(21rem,91vw)] [--away:translateX(-100%)]" : "ml-auto max-w-xl [--away:translateX(100%)]"}`
       }
     >
       <div className={footer ? "flex min-h-full flex-col" : "min-h-full"}>

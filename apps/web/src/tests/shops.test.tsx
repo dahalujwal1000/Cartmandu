@@ -114,7 +114,7 @@ describe("policy pages", () => {
     renderApp("/returns-policy");
     expect(await screen.findByRole("heading", { level: 1, name: "Returns policy" })).toBeVisible();
     expect(await screen.findByText(/for 7 days after delivery/)).toBeVisible();
-    expect(screen.getByText(/final-year student project/)).toBeVisible();
+    expect(screen.getByText(/student project/)).toBeVisible();
   });
 
   it("lists delivery areas on the help page and links them from the footer", async () => {

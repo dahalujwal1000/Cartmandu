@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { json, mockApi, problem } from "./mockApi";
+import { EMPTY_CART, json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
 afterEach(() => {
@@ -53,6 +53,26 @@ describe("coming back from the gateway", () => {
       "href",
       "/products",
     );
+  });
+
+  it("leads back to the cart when the unpaid items are in it again", async () => {
+    let cancelled = false;
+    mockApi({
+      "GET /api/v1/cart": () => json({ ...EMPTY_CART, item_count: cancelled ? 2 : 0 }),
+      "POST /api/v1/payments/p1/confirm": () => {
+        cancelled = true;
+        return json({ ...RESULT, status: "failed", failure_reason: "cancelled_by_buyer" });
+      },
+    });
+
+    renderApp("/checkout/payment/p1?result=failed");
+
+    expect(await screen.findByRole("heading", { name: "Payment not completed" })).toBeVisible();
+    expect(
+      screen.getByText("The order was cancelled and its items are back in your cart."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Go to cart" })).toHaveAttribute("href", "/cart");
+    expect(screen.queryByRole("link", { name: "Keep shopping" })).not.toBeInTheDocument();
   });
 
   it("lets the buyer check again while the gateway has not decided", async () => {

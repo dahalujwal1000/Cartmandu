@@ -6,7 +6,7 @@ Only escrow changes order state: this module verifies with the gateway, then ask
 
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.modules.cart import service as cart_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Checkout, Order, OrderStatus, PaymentMethod
 from app.modules.payments import qr, repository
@@ -180,6 +181,52 @@ def resume(session: Session, checkout: Checkout) -> Initiation | None:
     return initiation
 
 
+@dataclass(frozen=True)
+class Due:
+    """What a buyer still has to pay online for a checkout, and until when."""
+
+    amount_paisa: int
+    method: str
+    pay_by: datetime
+
+
+def due(session: Session, checkout_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Due]:
+    """The payments buyers can still make, by checkout. Past the timeout there are none: the
+    sweep is about to cancel those orders."""
+    if not checkout_ids:
+        return {}
+    timeout = timedelta(minutes=get_settings().payment_timeout_minutes)
+    payments = repository.open_for_checkouts(session, checkout_ids, datetime.now(UTC) - timeout)
+    return {
+        p.checkout_id: Due(p.amount_paisa, p.gateway, p.created_at + timeout)
+        for p in payments
+        if gateway_for(PaymentMethod(p.gateway)) is not None
+    }
+
+
+def pay_again(session: Session, checkout: Checkout) -> Initiation | None:
+    """Where to send a buyer who comes back to pay, or None when there is nothing left to pay.
+
+    The provider is asked first. A buyer whose money already arrived (they paid, but never came
+    back) goes to the result page, which captures it, instead of paying a second time. A page
+    the provider has closed is replaced; one that is still open is used again.
+    """
+    payment = repository.latest_open(session, checkout.id)
+    if payment is None or checkout.id not in due(session, [checkout.id]):
+        return None
+    gateway = gateway_for(PaymentMethod(payment.gateway))
+    if gateway is None:
+        return None
+    known = _verify(gateway, payment, {})
+    if known.status == "completed":
+        return Initiation(url=return_url(payment.id))
+    if known.status == "pending":
+        return resume(session, checkout)
+    initiation = _initiate(gateway, payment, checkout)
+    session.commit()
+    return initiation
+
+
 def _expired(expires_at: object) -> bool:
     try:
         moment = datetime.fromisoformat(str(expires_at))
@@ -217,15 +264,19 @@ def confirm(
     gateway = gateway_for(PaymentMethod(payment.gateway))
     if checkout is None or gateway is None:
         raise PaymentMethodUnavailableError()
-    try:
-        result = gateway.verify(payment, params)
-    except GatewayUnavailable as exc:
-        log.warning("payment %s could not be verified: %s", payment.id, exc)
-        raise PaymentGatewayUnavailableError() from exc
+    result = _verify(gateway, payment, params)
     if result.status == "pending":
         return payment  # the buyer may still be paying; nothing changes yet
     _settle(session, payment, checkout, result, request_id=request_id)
     return payment
+
+
+def _verify(gateway: PaymentGateway, payment: Payment, params: Mapping[str, str]) -> Verification:
+    try:
+        return gateway.verify(payment, params)
+    except GatewayUnavailable as exc:
+        log.warning("payment %s could not be verified: %s", payment.id, exc)
+        raise PaymentGatewayUnavailableError() from exc
 
 
 def _settle(
@@ -290,7 +341,8 @@ def _cancel_waiting(
     reason: str | None,
     request_id: str | None,
 ) -> None:
-    """T6: the order was never paid. Escrow releases its stock. Does not commit."""
+    """T6: the order was never paid. Escrow releases its stock, and its items go back in the
+    cart so the buyer can try again. Does not commit."""
     escrow_service.transition(
         session,
         order.id,
@@ -300,6 +352,12 @@ def _cancel_waiting(
         reason=reason,
         request_id=request_id,
         commit=False,
+    )
+    cart_service.put_back(
+        session,
+        {item.offer_id: item.quantity for item in order.items},
+        user_id=order.checkout.buyer_id,
+        guest_token_hash=order.checkout.guest_token_hash,
     )
 
 

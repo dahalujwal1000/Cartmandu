@@ -1,0 +1,51 @@
+/*
+ * What opens over the page: drawers, the phone search, the sign-in sheet (DESIGN.md, Overlays).
+ * Each leaves the way it came, a little faster, and the dark ground fades with it. The page works
+ * again from the first moment of leaving; hooks/useLeaving.ts then removes the pop-up.
+ * --away and --away-opacity say where a pop-up comes from and goes to.
+ */
+.overlay:not([open]) {
+  z-index: 50;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overlay[open],
+  .overlay[open]::backdrop {
+    animation: overlay-in 180ms ease-out;
+  }
+
+  .overlay::backdrop {
+    --away: none;
+    --away-opacity: 0;
+  }
+
+  /* `allow-discrete` keeps a closed <dialog> in sight, above the page, until it has left. */
+  .overlay,
+  .overlay::backdrop {
+    transition: 150ms ease-out allow-discrete;
+    transition-property: transform, opacity, display, overlay;
+  }
+
+  .overlay:not([open]),
+  .overlay:not([open])::backdrop {
+    transform: var(--away, none);
+    opacity: var(--away-opacity, 1);
+  }
+
+  /* The sign-in sheet is no <dialog>: its frame says that the ground and the sheet are leaving. */
+  [data-leaving] > * {
+    animation: none;
+    transform: var(--away, none);
+    opacity: var(--away-opacity, 1);
+    transition: 180ms ease-out;
+    transition-property: transform, opacity;
+  }
+
+  @keyframes overlay-in {
+    from {
+      transform: var(--away, none);
+      opacity: var(--away-opacity, 1);
+    }
+  }
+}

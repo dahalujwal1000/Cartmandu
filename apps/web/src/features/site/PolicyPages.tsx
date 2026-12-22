@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { api, toApiError } from "../../api/client";
+import { Box, Loading } from "../../components/Skeletons";
 import { formatNpr, formatNumber } from "../../lib/money";
 
 function usePolicies() {
@@ -35,13 +36,15 @@ function Page({
       <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
         {t(`site.${name}.title`)}
       </h1>
-      <p className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800">
-        {t("site.studentProject")}
-      </p>
       {policies.isPending ? (
-        <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <Loading className="space-y-8">
+          {["h-30", "h-24", "h-24", "h-30"].map((height, i) => (
+            <div key={i} className="space-y-3">
+              <Box className="h-6 w-48 rounded" />
+              <Box className={`rounded ${height}`} />
+            </div>
+          ))}
+        </Loading>
       ) : policies.isError ? (
         <p role="alert" className="text-red-700">
           {t("site.unavailable")}
@@ -51,6 +54,9 @@ function Page({
           {children(policies.data, i18n.language)}
         </div>
       )}
+      <p className="border-t border-stone-200 pt-4 text-sm text-stone-600">
+        {t("site.studentProject")}
+      </p>
     </article>
   );
 }

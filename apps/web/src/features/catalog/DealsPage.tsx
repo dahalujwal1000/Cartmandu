@@ -4,9 +4,9 @@ import { cartErrorKey } from "../cart/errors";
 import { useDeals, useCategories, type DealSort } from "./api";
 import { DealCard } from "./DealCard";
 import { useState } from "react";
+import { Loading } from "../../components/Skeletons";
 import { CampaignLinks, OfferFilters } from "../sales/OfferFilters";
-
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
+import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
 
 /** Real deals (Nepal roadmap N8): today's price at least 10% below the offer's own 30-day
  * median. A discount from the printed MRP alone never counts. */
@@ -38,9 +38,9 @@ export function DealsPage() {
         onSort={setSort}
       />
       {deals.isPending ? (
-        <div aria-busy="true" className="h-60 animate-pulse rounded-xl bg-stone-200">
-          <p className="sr-only">{t("common.loading")}</p>
-        </div>
+        <Loading>
+          <SkeletonCards />
+        </Loading>
       ) : deals.isError ? (
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(deals.error))}
@@ -51,7 +51,7 @@ export function DealsPage() {
         </p>
       ) : (
         <>
-          <ul className={GRID}>
+          <ul className={CARD_GRID}>
             {items.map((d) => (
               <DealCard key={d.offer_id} deal={d} />
             ))}

@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { KIND_LOOK } from "../features/notifications/kinds";
+import en from "../i18n/en.json";
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
@@ -112,6 +114,51 @@ describe("notifications", () => {
     await waitFor(() =>
       expect(requests.some((r) => r.url.endsWith("/api/v1/notifications/read"))).toBe(true),
     );
+  });
+
+  it("groups updates by day, newest first", async () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    signedIn(BUYER, {
+      "GET /api/v1/notifications": () =>
+        json({
+          items: [
+            { ...note("3", "buyer.order_shipped"), created_at: daysAgo(0) },
+            { ...note("2", "buyer.order_confirmed"), created_at: daysAgo(1) },
+            note("1", "buyer.payment_received"),
+          ],
+          total: 3,
+          unread: 0,
+          next_offset: null,
+        }),
+    });
+
+    renderApp("/notifications");
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(within(today).getByText(/Order CM-001001-3 is on its way/)).toBeVisible();
+    const yesterday = screen.getByRole("region", { name: "Yesterday" });
+    expect(within(yesterday).getByText(/Order CM-001001-2 is confirmed/)).toBeVisible();
+    const older = screen.getByRole("region", { name: /^Wed,? 9 Dec \(23 Mangsir 2083 BS\)/ });
+    expect(within(older).getByText(/your payment for order CM-001001-1/)).toBeVisible();
+    // The day is in the heading; the line only needs the time.
+    expect(within(older).getByText("10:45")).toBeVisible();
+  });
+
+  it("has an icon for every kind of update the app can word", () => {
+    const kinds = Object.entries(en.notifications.kinds).flatMap(([who, texts]) =>
+      Object.keys(texts).map((kind) => `${who}.${kind}`),
+    );
+    expect(kinds.filter((kind) => !(kind in KIND_LOOK))).toEqual([]);
+  });
+
+  it("does not bring up the demo's server log", async () => {
+    signedIn(BUYER, {
+      "GET /api/v1/notifications": () =>
+        json({ items: [], total: 0, unread: 0, next_offset: null }),
+    });
+    renderApp("/notifications");
+    await screen.findByText("Nothing yet. Order updates will appear here.");
+    expect(screen.queryByText(/server log/i)).not.toBeInTheDocument();
   });
 
   it("says when there is nothing yet", async () => {

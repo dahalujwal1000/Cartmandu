@@ -1,96 +1,71 @@
-import { useTranslation } from "react-i18next";
-import { productName } from "../../lib/productName";
-import { useQueries } from "@tanstack/react-query";
-import { productQuery } from "../catalog/api";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import type { ProductDetail } from "../../api/client";
-import { useCurrentSales, useSale } from "../sales/api";
-import "./showcase.css";
 
-type Pick = { offerId?: string; slug: string; name: string; src: string };
-const collection = [
-  "amazon-basics-volume-limited-wired-over-ear-headphones-for-kids-with-two-ports-for-sharing",
-  "solimo-25-ltrs-green-casual-backpack",
-  "symbol-mens-red-sneakers",
-];
+import type { ProductSummary } from "../../api/client";
+import { productName } from "../../lib/productName";
+import { mismatched } from "../catalog/ProductImage";
+import { useSale } from "../sales/api";
 
-function packshot(p: ProductDetail, lang: string): Pick[] {
-  const image = p.images.find((i) => i.source === "abo");
-  return image && p.variants.some((v) => v.offers.some((o) => o.stock > 0))
-    ? [{ slug: p.slug, name: productName(p, lang), src: image.thumb }]
-    : [];
-}
+export type HeroItem = { product: ProductSummary; offer_id?: string };
 
-export function HeroShowcase({ recent }: { recent: ProductDetail[] }) {
-  const { i18n } = useTranslation();
-  const sale = useCurrentSales().data?.find((event) => event.status === "running");
-  const picks = recent.flatMap((p) => packshot(p, i18n.language));
-  return sale && sale.available_offers > 0 ? (
-    <Festival slug={sale.slug} recent={picks} />
-  ) : (
-    <Display picks={picks} />
+/** Only participating offers belong beside a sale. No unrelated catalogue fallbacks. */
+export function SaleShowcase({ slug, desktop }: { slug: string; desktop: boolean }) {
+  const sale = useSale(slug).data;
+  if (sale?.event.status !== "running") return null;
+  return (
+    <HeroShowcase
+      items={sale.items.filter((item) => item.units_left > 0)}
+      count={desktop ? 3 : 1}
+    />
   );
 }
 
-function Festival({ slug, recent }: { slug: string; recent: Pick[] }) {
-  const { i18n } = useTranslation();
-  const event = useSale(slug).data;
-  const offers = event?.event.status === "running" ? event.items : [];
-  const sale = offers.flatMap(({ product: p, units_left, offer_id }) =>
-    units_left > 0 && p.in_stock && p.image?.source === "abo"
-      ? [
-          {
-            slug: p.slug,
-            name: productName(p, i18n.language),
-            src: p.image.thumb,
-            offerId: offer_id,
-          },
-        ]
-      : [],
-  );
-  return <Display picks={[...sale, ...recent]} />;
-}
-
-function Display({ picks }: { picks: Pick[] }) {
+/** Keep the campaign link available if a photo fails. A backup must come from the same set. */
+export function HeroShowcase({ items, count }: { items: HeroItem[]; count: number }) {
   const { i18n } = useTranslation();
   const [failed, setFailed] = useState<string[]>([]);
-  const defaults = useQueries({
-    queries: collection.map((slug) => ({
-      ...productQuery(slug),
-      staleTime: 60000,
-      retry: false,
-      enabled: picks.filter((p) => !failed.includes(p.src)).length < 3,
-    })),
-  });
-  const fallback = defaults.flatMap((r) => (r.data ? packshot(r.data, i18n.language) : []));
-  const products: Pick[] = [];
-  for (const pick of [...picks, ...fallback]) {
-    if (
-      !failed.includes(pick.src) &&
-      !products.some((p) => p.slug === pick.slug || p.src === pick.src)
-    )
-      products.push(pick);
-    if (products.length === 3) break;
+  const photos: HeroItem[] = [];
+  for (const item of items) {
+    const { image, slug, in_stock } = item.product;
+    if (!in_stock || !image?.thumb || failed.includes(image.thumb)) continue;
+    if (image.url && mismatched(image)) continue;
+    if (photos.some(({ product }) => product.slug === slug || product.image?.thumb === image.thumb))
+      continue;
+    photos.push(item);
+    if (photos.length === count) break;
   }
-  if (!products.length) return <div aria-hidden="true" />;
+
+  if (!photos.length) return null;
   return (
     <div className="showcase">
-      {products.map((p) => (
-        <Link
-          key={p.slug}
-          lang="en"
-          to={"/products/" + p.slug + (p.offerId ? "?offer=" + encodeURIComponent(p.offerId) : "")}
-          title={p.name}
-        >
-          <img
-            src={p.src}
-            alt={p.name}
-            onError={() => setFailed((prev) => [...prev, p.src])}
-            decoding="async"
-          />
-        </Link>
-      ))}
+      {photos.map(({ product, offer_id }) => {
+        const image = product.image!;
+        return (
+          <Link
+            key={product.slug}
+            draggable={false}
+            to={
+              "/products/" +
+              product.slug +
+              (offer_id ? "?offer=" + encodeURIComponent(offer_id) : "")
+            }
+            className="relative min-w-0 overflow-hidden rounded-lg bg-white focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-brass-300 md:rounded-xl"
+          >
+            <img
+              src={image.thumb}
+              alt={productName(product, i18n.language)}
+              draggable={false}
+              decoding="async"
+              onError={() => setFailed((prev) => [...prev, image.thumb])}
+              className={
+                "absolute inset-0 size-full " +
+                (image.source === "abo" ? "object-contain p-[7%]" : "object-cover")
+              }
+            />
+          </Link>
+        );
+      })}
     </div>
   );
 }

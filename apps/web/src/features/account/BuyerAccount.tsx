@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import type { User, OrderSummary } from "../../api/client";
 import { Avatar } from "../../components/Panel";
+import { Box, Loading } from "../../components/Skeletons";
 import { Icon } from "../../components/icons";
 import { useSectionInView } from "../../components/WorkLayout";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -153,6 +154,12 @@ export function BuyerAccount({ user }: { user: User }) {
         </nav>
       </aside>
       <div className="min-w-0 space-y-3 md:col-start-2 md:space-y-6 [&_section[id]]:scroll-mt-(--section-offset)">
+        {orders.isPending && (
+          // The card's height, so the sections below it stay where they are when it arrives.
+          <Loading>
+            <Box className="h-35.5 rounded-xl" />
+          </Loading>
+        )}
         {latest && <LatestOrder order={latest} newest={!ACTIVE_STATUSES.includes(latest.status)} />}
         <ProfileSection user={user} compact={phone} />
         <AddressBook />

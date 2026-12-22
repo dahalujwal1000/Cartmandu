@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.modules.catalog.models import Offer, PriceHistory, Product
+from app.modules.catalog.models import Offer, PriceHistory, Product, SaleEvent, SaleOffer
 from app.modules.notifications.models import Notification
 from app.modules.users.models import User
 from app.modules.wishlist import service
@@ -29,6 +29,21 @@ def save(c: TestClient, slug: str = KETTLE) -> Any:
 def reprice(session: Session, offer_id: uuid.UUID, price: int, *, at: datetime) -> None:
     session.execute(update(Offer).where(Offer.id == offer_id).values(price_paisa=price))
     session.add(PriceHistory(offer_id=offer_id, price_paisa=price, recorded_at=at))
+    session.commit()
+
+
+def put_on_sale(session: Session, offer_id: uuid.UUID, price: int, *, admin: User) -> None:
+    now = datetime.now(UTC)
+    event = SaleEvent(
+        slug="test-sale",
+        name_en="Test sale",
+        starts_at=now - timedelta(hours=1),
+        ends_at=now + timedelta(hours=1),
+        created_by=admin.id,
+    )
+    session.add(event)
+    session.flush()
+    session.add(SaleOffer(event_id=event.id, offer_id=offer_id, sale_price_paisa=price, unit_cap=5))
     session.commit()
 
 
@@ -118,6 +133,20 @@ class TestAlerts:
         assert alerts(db_session, buyer) == ["buyer.price_drop"]
         note = as_user(buyer).get(f"{API}/notifications").json()["items"][0]
         assert (note["product_slug"], note["product_name"]) == (KETTLE, "Kettle")
+        assert note["price_paisa"] == 180_000 + note_fee(db_session, shop)
+
+    def test_a_running_sale_is_a_price_drop(
+        self, db_session: Session, shop: dict[str, Any], as_user: Callable[[User], TestClient]
+    ) -> None:
+        backdate_history(db_session, shop["kettle"], 10)
+        buyer = named(db_session, "Maya Gurung")
+        save(as_user(buyer))
+
+        put_on_sale(db_session, shop["kettle"], 180_000, admin=buyer)
+
+        assert run(db_session).price_drops == 1
+        assert run(db_session).price_drops == 0  # told once
+        note = as_user(buyer).get(f"{API}/notifications").json()["items"][0]
         assert note["price_paisa"] == 180_000 + note_fee(db_session, shop)
 
     def test_a_drop_that_undoes_a_recent_rise_is_not_a_discount(

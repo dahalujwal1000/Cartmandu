@@ -25,8 +25,7 @@ const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 /**
  * A product photo, or a neutral placeholder when there is none or it fails to load.
  * Unsplash photos are hotlinked and fill the frame. Amazon Berkeley Objects photos are packshots
- * on white, served by the web app: they sit whole inside the frame, and multiply blending turns
- * their white into the frame's paper tone.
+ * on white, served by the web app: they sit whole on a white tile, so a white product looks white.
  */
 export function ProductImage({ image, size, className = "" }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -84,12 +83,12 @@ export function ProductImage({ image, size, className = "" }: Props) {
       onError={() => setFailed(src)}
       className={
         image.source === "abo"
-          ? "h-full w-full object-contain p-[7%] mix-blend-multiply"
+          ? "h-full w-full object-contain p-[7%]"
           : `bg-stone-100 object-cover ${className}`
       }
     />
   );
-  return image.source === "abo" ? <div className={`bg-stone-100 ${className}`}>{img}</div> : img;
+  return image.source === "abo" ? <div className={`packshot ${className}`}>{img}</div> : img;
 }
 
 export function mismatched(image: Image) {
