@@ -173,9 +173,12 @@ class ProductDetail(BaseModel):
     is_local_product: bool
     images: list[ImageResponse]
     variants: list[VariantResponse]
-    price_history: list[PricePoint] = Field(description="Last 30 days, one point per day")
+    price_history: list[PricePoint] = Field(
+        description="Last 30 days, one point per day; today's is what a shopper pays now"
+    )
     lowest_in_30_days: bool = Field(
-        description="Today's lowest offer price is the lowest of the last 30 days"
+        description="Today's lowest price with stock is the lowest of the last 30 days, "
+        "and at least 5% less than on 7 or more of them"
     )
     rating_average: float | None = Field(
         default=None, description="Published reviews, one decimal; null without reviews"

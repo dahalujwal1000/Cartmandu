@@ -12,6 +12,7 @@ import { withSession } from "../cart/api";
 export const sellerKey = ["seller"] as const;
 const listingsKey = [...sellerKey, "listings"] as const;
 const dashboardKey = [...sellerKey, "dashboard"] as const;
+const returnsKey = [...sellerKey, "returns"] as const;
 
 export type OrderView = "to_ship" | "failed_delivery" | "on_the_way" | "awaiting_payment";
 
@@ -168,10 +169,29 @@ export function usePayouts() {
   });
 }
 
+/** Return requests waiting for me, longest first, a page at a time. */
 export function useSellerReturns() {
-  return useQuery({
-    queryKey: [...sellerKey, "returns"],
-    queryFn: () => withSession(() => api.GET("/api/v1/seller/returns")),
+  return useInfiniteQuery({
+    queryKey: [...returnsKey, "waiting"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/seller/returns", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
+/** My orders that Cartmandu is deciding, a page at a time. */
+export function useSellerDisputes() {
+  return useInfiniteQuery({
+    queryKey: [...returnsKey, "disputes"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/seller/disputes", { params: { query: { offset: pageParam } } }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
   });
 }
 
@@ -189,7 +209,7 @@ export function useDecideReturn(orderId: string) {
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...sellerKey, "returns"] });
+      void queryClient.invalidateQueries({ queryKey: returnsKey });
       void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
       void queryClient.invalidateQueries({ queryKey: dashboardKey });
     },

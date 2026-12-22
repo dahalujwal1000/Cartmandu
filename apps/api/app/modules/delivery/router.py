@@ -10,7 +10,7 @@ from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.checkout.schemas import AddressSnapshot
-from app.modules.delivery import service
+from app.modules.delivery import codes, service
 from app.modules.delivery.schemas import (
     FailedRequest,
     OtpState,
@@ -51,6 +51,7 @@ def _response(view: service.RiderTask) -> RiderTaskResponse:
             expires_at=otp.expires_at,
             attempts_left=max(settings.otp_max_attempts - otp.attempts, 0),
             reissues_left=max(settings.otp_max_reissues - otp.reissue_count, 0),
+            on_order_page=codes.on_order_page(),
         )
         if otp
         else None,

@@ -43,7 +43,8 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
   const { t, i18n } = useTranslation();
   const steps = order.payment_method === "cod" ? CASH_STEPS : PREPAID_STEPS;
   const step = stepOf(order);
-  const expected = ON_ITS_WAY.includes(order.status) && expectedText(order, i18n.language, t);
+  const onItsWay = ON_ITS_WAY.includes(order.status);
+  const expected = onItsWay && expectedText(order, i18n.language, t);
   const money = moneyLine(order, i18n.language, t);
 
   return (
@@ -59,6 +60,9 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
         <div className="space-y-1.5 border-t border-stone-100 pt-4 text-sm">
           {expected && <p className="font-medium text-stone-800">{expected}</p>}
           {money && <p className={money.tone}>{money.text}</p>}
+          {onItsWay && order.delivery_code_on_page && (
+            <p className="text-stone-700">{t("orders.code.comesHere")}</p>
+          )}
         </div>
       )}
     </section>

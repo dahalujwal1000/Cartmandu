@@ -23,7 +23,7 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | --- | --- | --- |
 | 2.1 | Pay sellers after the return window | Needs a decision (changes escrow) |
 | 2.2 | Shipping deadline, then automatic cancel and refund | Needs a decision (changes escrow) |
-| 2.3 | Delivery code that reaches the buyer on the live site | To do |
+| 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, not live yet. See I1 below |
 | 2.4 | Seller score | To do |
 | 2.5 | Dispute steps with dates and evidence | To do |
 
@@ -109,8 +109,38 @@ How it works:
 - New on the server: one small table, `GET /festival/look`, `GET /festival/picks` and
   `PUT /admin/festival/look`. Nothing existing changes its shape.
 
+## Seven reported problems
+
+Reported and checked on 2026-12-23, in the order of the report. The owner approved I1 to I4 for the
+code; they are built and tested, and reach the live site with the next deploy. I5 to I7 change the
+hosting account, so they wait for the owner.
+
+| # | Reported | True? | Fix | Status |
+| --- | --- | --- | --- | --- |
+| I1 | On the live site the delivery code reaches nobody, so no order there can be completed the normal way | Yes | The buyer or guest opens the code on the order page while the rider is at the door. Only a hash is stored, and nothing is logged. ADR 0039 | **Done**, not live yet |
+| I2 | The price graph and the "Lowest price in 30 days" badge count sellers without stock | Yes, 1 of 695 products that day | Today's price comes from sellers with stock. The badge also needs a real drop: at least 5% less than on 7 or more of the 30 days | **Done**, not live yet |
+| I3 | After a failed payment the page says the items are back in the cart when they are not | Only if a seller withdraws an item meanwhile, or the buyer has put fewer of it in the cart again | The page names what did not come back | **Done**, not live yet |
+| I4 | A seller sees at most 50 returns and 50 disputes | Yes | 25 at a time, longest waiting first, with "Show more" to the last one | **Done**, not live yet |
+| I5 | Uploaded photos are lost with the next deploy on Railway | Yes. Catalogue photos are part of the app and safe | A disk on Railway for the uploads folder | Needs a decision |
+| I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | Railway's scheduled runs | Needs a decision |
+| I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has no backup | A first backup of the live database, a copy on another computer, and the uploads in the backup | Needs a decision |
+
 ## Log
 
+- **2026-12-23, I1 to I4, not deployed.** Good to know:
+  - The setting is `OTP_SENDER`. `order_page` shows the code to the buyer; `console` (the default on
+    a developer's computer) writes it to the API log, as before. The hosted set-ups choose
+    `order_page` by themselves.
+  - The badge was on 657 of the 695 live products and told buyers nothing. With the new rule it
+    would be on 234. If no price changes it goes away by itself, because the cheaper price has
+    become the usual one.
+  - `GET /seller/returns` and `GET /seller/disputes` now give a page with the total and the next
+    offset (they gave the newest 50). New: `POST /orders/{id}/delivery-code`. No migration.
+  - Checks: all API, web and end-to-end tests, lint, types and build. Then in real browsers on a
+    throwaway copy of the shop, in English and Nepali: three orders from placing to delivery (a
+    guest, a signed-in buyer, a gift), failed eSewa payments with all, some and none of the items
+    back, and a seller with 31 returns and 28 disputes. Not tested on a real phone, Safari or
+    Firefox.
 - **2026-12-22, deployed.** Everything below is on GitHub `main` and on the live site.
   A deploy now also brings new photos and texts to products that are
   already in the shop (`start.py migrate`), and leaves prices, stock and accounts alone. Before,

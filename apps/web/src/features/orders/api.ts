@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import {
   api,
+  type DeliveryCode,
   type OrderDetail,
   type OrderStatus,
   type PaymentRedirect,
@@ -44,6 +45,26 @@ export function useOrders(enabled = true, q = "", status?: OrderStatus) {
   });
 }
 
+const DOOR_CODE_MS = 5_000;
+const WAITING_MS = 15_000;
+const ON_THE_WAY_MS = 30_000;
+
+/** How soon to look again while the page is open. Where no SMS is sent, only this page can tell
+ * the buyer that the rider has arrived, or that a new code is ready (ADR 0039). */
+function lookAgainAfter(order?: OrderDetail): number | false {
+  const codeOnPage = order?.delivery_code_on_page;
+  switch (order?.status) {
+    case "DELIVERED_AWAITING_OTP":
+      return codeOnPage ? DOOR_CODE_MS : WAITING_MS;
+    case "SHIPPED":
+      return codeOnPage ? ON_THE_WAY_MS : false;
+    case "PAYMENT_PENDING":
+      return WAITING_MS;
+    default:
+      return false;
+  }
+}
+
 export function useOrder(orderId: string) {
   return useQuery({
     queryKey: [...ordersKey, "detail", orderId],
@@ -51,12 +72,32 @@ export function useOrder(orderId: string) {
       withSession(() =>
         api.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: orderId } } }),
       ),
-    // At the door and before paying, the order can change while the page is open.
-    refetchInterval: (query) =>
-      ["DELIVERED_AWAITING_OTP", "PAYMENT_PENDING"].includes(query.state.data?.status ?? "")
-        ? 15000
-        : false,
+    refetchInterval: (query) => lookAgainAfter(query.state.data),
     retry: false,
+  });
+}
+
+/** The code for the rider at the door, where no SMS is sent (ADR 0039). Safe to repeat. */
+export function useOpenDeliveryCode(orderId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = [...ordersKey, "detail", orderId];
+  return useMutation({
+    mutationFn: () =>
+      withSession<DeliveryCode>(() =>
+        api.POST("/api/v1/orders/{order_id}/delivery-code", {
+          params: { path: { order_id: orderId } },
+        }),
+      ),
+    onSuccess: async (code) => {
+      // The rider may have asked for a new code since the order was read: this one counts.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<OrderDetail>(
+        queryKey,
+        (order) => order && { ...order, delivery_code_expires_at: code.expires_at },
+      );
+    },
+    // Perhaps the rider has confirmed or left meanwhile: show the order as it is now.
+    onError: () => void queryClient.invalidateQueries({ queryKey }),
   });
 }
 

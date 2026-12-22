@@ -20,6 +20,9 @@ class OtpState(BaseModel):
     expires_at: datetime
     attempts_left: int
     reissues_left: int
+    on_order_page: bool = Field(
+        default=False, description="No SMS is sent: the buyer opens the code on the order page"
+    )
 
 
 class RiderTaskResponse(BaseModel):

@@ -13,7 +13,8 @@ demo is synthetic, and no payment moves real money. Start the stack and load the
 
 Switch between English and Nepali with the language switcher in the header. Development messages
 show in two places: `make otp` prints delivery codes, sign-in codes and reset links, and
-http://localhost:8025 (Mailpit) shows every email.
+http://localhost:8025 (Mailpit) shows every email. With `OTP_SENDER=order_page` in `.env`, as on a
+hosted demo, the buyer opens the delivery code on the order page instead.
 
 ## Navigation
 
@@ -42,23 +43,25 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    district there to see the dates for it. A product that can't arrive in time isn't shown.
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
    stock, a delivery estimate for your area and 30 days of price history.
-   Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest in 30 days"
-   marks a real low. The page also shows the shop, its ratings, reviews with photos, and
+   Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest price in 30 days"
+   marks a real low: at least 5% less than it cost for a week or more of those days, from a seller
+   with stock. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
 3. **Cart and checkout.** Add to cart and open the cart. Removed something by mistake? Press **Undo**. Choose a quantity on the product page. **Buy now** takes only that product to checkout; anything else stays in your cart, unticked. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
    landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
    (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
    step you can choose **Collect from a pickup point** instead of delivery to the address:
-   points in your district come first, and each parcel's delivery costs Rs. 50 less. You get an
-   SMS when the parcel is at the counter; give your delivery code there to collect it.
+   points in your district come first, and each parcel's delivery costs Rs. 50 less. You are
+   told when the parcel is at the counter; give your delivery code there to collect it.
 4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.
    An online order that is not paid yet shows **Pay now** with the time left: after 30 minutes it
-   is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart.
-   Give the rider your six-digit code only after you have the parcel. If the code expires,
-   ask the rider to send another. The delivery message contains the code.
+   is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart,
+   and the page names any that did not. Give the rider your six-digit code only after you have the
+   parcel. If the code expires, ask the rider for another. It comes by SMS, or where no SMS is sent,
+   such as on a hosted demo, press **Show my code** on the order page when the rider is at the door.
 5. **After delivery.** Open the order and choose **Rate this product** (only verified purchases can
    be reviewed), or report a problem. The order page then says what became of it. Within the return window (7 days) you can ask for a return. The seller refunds or
    rejects it, and an admin settles a dispute.
@@ -107,7 +110,8 @@ or **Hidden** in the summary to open that inventory view.
    show under the review. Buyers' messages are under Messages (the speech-bubble icon, with the
    unread count). Reply there; contact details and links are hidden in both directions.
 4. **Returns.** Refund or reject a return request, with a reason, or send it to Cartmandu.
-   Orders Cartmandu is deciding are listed below, with what the buyer wrote.
+   Orders Cartmandu is deciding are listed below, with what the buyer wrote. **Show more** opens
+   the rest of a long list.
 5. **Payouts and restock.** Payouts lists money released from escrow after delivery, less the
    platform commission. Restock shows what to order now, from the demand forecast, and what is
    out of stock. One button shows the other listings.
@@ -138,13 +142,13 @@ application before the shop can sell.
    orders, the amount to collect.
    Cash in hand shows collections less cash handed to the hub. If a refresh fails, check
    the time of the last balance and tap Retry.
-2. At the door, check the cash amount and hand over the parcel. Ask for the six-digit code. If it expired, press **Send the buyer a new code**. Enter English or Nepali digits. For a cash order,
+2. At the door, check the cash amount and hand over the parcel. Ask for the six-digit code. On a hosted demo the buyer opens it on their order page. If it expired, press **Send the buyer a new code**. Enter English or Nepali digits. For a cash order,
    collect the amount shown and tick the cash box before confirming. Open **Address and parcel**
    to check the destination or items again. The right code completes the
    delivery, and escrow releases the money to the seller. After 5 wrong tries the order goes to
    an admin as a dispute.
 3. A task marked "To pickup point" goes to the counter shown, not the buyer's door. Press
-   "I have arrived" when the parcel is at the counter: the buyer gets an SMS and comes with the
+   "I have arrived" when the parcel is at the counter: the buyer is told and comes with the
    code, which is entered as at a door.
 4. If you cannot deliver, record why (buyer not home, refused the parcel, wrong or unclear
    address, could not reach the buyer, or other). The order becomes a

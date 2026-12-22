@@ -108,8 +108,8 @@ evidence are in [docs/phase-status.md](docs/phase-status.md).
 
 | Check | Result |
 | --- | --- |
-| API tests (unit + integration on real PostgreSQL) | 1,322 passing, 96% coverage |
-| Web tests (Vitest + Testing Library) | 611 passing |
+| API tests (unit + integration on real PostgreSQL) | 1,350 passing, 96% coverage |
+| Web tests (Vitest + Testing Library) | 626 passing |
 | ML service tests | 107 passing |
 | End-to-end | Playwright buy flow and axe accessibility checks (WCAG 2.1 A/AA) |
 | Static checks | ruff, mypy (strict), ESLint, Prettier, `tsc` |

@@ -778,9 +778,7 @@ describe("gift orders (N4)", () => {
     await user.type(message, "Happy Dashain!");
 
     expect(within(review).getByText("14 / 200")).toBeInTheDocument();
-    expect(
-      within(review).getByText(/We text the delivery code to the phone on the delivery address/),
-    ).toBeVisible();
+    expect(within(review).getByText(/At the door the rider asks for a 6-digit code/)).toBeVisible();
     expect(
       within(review).getByText("With cash on delivery, the recipient pays Rs. 2,000 at the door."),
     ).toBeVisible();

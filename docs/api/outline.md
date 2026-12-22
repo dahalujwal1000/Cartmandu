@@ -15,7 +15,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | **Catalogue and search** | | | |
 | GET | `/categories` | public | 2 (done) |
 | GET | `/products?q=&category=&sort=&min_price=&max_price=&limit=&cursor=` (`sort=relevance` default with `q`; response has `match`) | public | 2 (done) |
-| GET | `/products/{slug}` (variants, offers by landed price, 30-day price history, `lowest_in_30_days`) | public | 2 (done) |
+| GET | `/products/{slug}` (variants, offers by landed price, 30-day price history, `lowest_in_30_days`; today's price and the badge count only sellers with stock) | public | 2 (done) |
 | GET | `/search/suggest?q=` (rate limited, ADR 0004) | public | 2 (done) |
 | GET | `/locations` (7 provinces, 77 districts) | public | 2 (done) |
 | GET | `/delivery/estimate?district=&offer_id=` (repeat `offer_id`, up to 20; ADR 0005) | public | 2 (done) |
@@ -35,10 +35,11 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/coupons/validate` | buyer or guest | 3 |
 | POST | `/checkout` **(idem)** (`expected_total_paisa`; `deposit_method` when a high-risk COD deposit applies; reserves stock, creates one order per seller, returns a payment redirect for eSewa/Khalti or the deposit; ADR 0006, 0007) | buyer or guest | 3 (done) |
 | **Orders and payments** | | | |
-| GET | `/orders` (cursor pages, optional `q`, `status`, `active_first`), `/orders/{id}` (timeline, `can_cancel`, nullable `delivery_code_expires_at`) | buyer (own) or guest (this browser) | 3 (done) |
+| GET | `/orders` (cursor pages, optional `q`, `status`, `active_first`), `/orders/{id}` (timeline, `can_cancel`, nullable `delivery_code_expires_at`, `delivery_code_on_page`) | buyer (own) or guest (this browser) | 3 (done) |
+| POST | `/orders/{id}/delivery-code` (the code for the rider at the door, only with `OTP_SENDER=order_page`; safe to repeat; 409 `delivery_code_not_ready`; ADR 0039) | buyer or guest (own) | 3 (done) |
 | POST | `/orders/{id}/cancel` **(idem)** (cancels, or refunds from escrow if money is held) | buyer or guest (own) | 3 (done) |
 | POST | `/orders/{id}/pay` (back to the open payment of an unpaid order; safe to repeat, one payment per checkout; 409 `payment_not_open`; ADR 0009) | buyer or guest (own) | 3 (done) |
-| POST | `/payments/{payment_id}/confirm` (verifies with the gateway server-side, then T4 or T6 for each order) | buyer or guest (own checkout) | 3 (done, mock adapter) |
+| POST | `/payments/{payment_id}/confirm` (verifies with the gateway server-side, then T4 or T6 for each order; after a failed payment `unpaid_items` says how much of each item is back in the cart) | buyer or guest (own checkout) | 3 (done, mock adapter) |
 | POST | `/payments/callback/esewa`, `/payments/callback/khalti` | gateway (verified) | 3 |
 | POST | `/orders/{id}/return`, `/orders/{id}/dispute` | buyer | 3 |
 | **Reviews** | | | |
@@ -52,6 +53,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/seller/products/import?dry_run=` (raw `text/csv` body, 1 MB, 1,000 rows; dry run by default, applies all rows or none) | seller | 3 (done) |
 | GET | `/seller/products/export` (CSV in the import's format) | seller (own) | 3 (done) |
 | GET | `/seller/orders?view=to_ship\|failed_delivery\|on_the_way\|awaiting_payment&q=&offset=` (25 a page; no view: all, newest first; work to do: longest waiting first; `q` is an order number or product) | seller (own) | 3 (done, ADR 0008) |
+| GET | `/seller/returns?offset=` (to decide), `/seller/disputes?offset=` (Cartmandu is deciding); longest waiting first, 25 a page with `total` and `next_offset` | seller (own) | 3 (done, ADR 0022) |
 | GET | `/seller/dashboard` (orders to act on, returns to decide, unanswered questions, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
 | GET | `/seller/analytics?days=7\|30` (per product: views, add-to-carts, orders, item sales, conversion, returns; the totals; and the first four for every day) | seller (own) | 3 (done, ADR 0037) |
 | GET | `/seller/payouts?offset=` (released, taken back, commission, held; history from the ledger) | seller (own) | 3 (done) |

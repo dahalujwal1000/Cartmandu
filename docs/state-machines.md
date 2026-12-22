@@ -92,7 +92,7 @@ Roles: `buyer`, `seller` (owner of the order only), `rider` (assigned rider only
 | T9 | `COD_PENDING` | `SHIPPED` | seller | rider assigned | none |
 | T10 | `COD_PENDING` | `CANCELLED` | buyer, seller, admin | no deposit held | none |
 | T10b | `COD_PENDING` | `REFUNDED` | buyer, seller, admin | deposit held in escrow | escrow -> buyer (deposit) |
-| T11 | `SHIPPED` | `DELIVERED_AWAITING_OTP` | rider | rider at address; OTP generated and sent to buyer | none |
+| T11 | `SHIPPED` | `DELIVERED_AWAITING_OTP` | rider | rider at address; OTP generated and sent to buyer, or opened by them on the order page (ADR 0039) | none |
 | T12 | `SHIPPED` | `FAILED_DELIVERY` | rider | reason code required | none |
 | T13 | `DELIVERED_AWAITING_OTP` | `COMPLETED` | rider | OTP hash matches, not expired, attempts < 5; COD cash collected flag set for COD | prepaid: escrow -> seller + platform. COD: buyer -> cod_collected, then cod_collected -> seller + platform (deposit from escrow counted toward total) |
 | T14 | `DELIVERED_AWAITING_OTP` | `FAILED_DELIVERY` | rider | reason code required | none |
@@ -134,7 +134,8 @@ or `REFUNDED`.
 | `ISSUED` / `EXPIRED` | `LOCKED` | 5th wrong attempt, or re-issue limit hit (moves order via T15) |
 
 Codes are 6 digits from `secrets`, stored only as a hash, sent to the console or a local mail
-catcher in development. Wrong attempts are counted per delivery attempt across re-issues, so a new
+catcher in development. Where no SMS is sent, the buyer opens the code on the order page: it is then
+worked out from the server's secret, and still only its hash is stored (ADR 0039). Wrong attempts are counted per delivery attempt across re-issues, so a new
 code does not reset the count (ADR 0008).
 
 ## 7. Phase 1 design review (AGENTS.md 12.4)

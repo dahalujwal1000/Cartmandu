@@ -14,6 +14,7 @@ from app.modules.cart import service as cart_service
 from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot, PaymentRedirect
+from app.modules.delivery import codes as delivery_codes
 from app.modules.delivery import service as delivery_service
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import (
@@ -31,6 +32,7 @@ from app.modules.orders.schemas import (
     BuyAgainLine,
     BuyAgainMiss,
     BuyAgainResult,
+    DeliveryCode,
     GiftSlip,
     GiftSlipItem,
     IssueRequest,
@@ -111,6 +113,14 @@ def list_orders(
 def get_order(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> OrderDetail:
     order = _owned_order(session, shopper, order_id)
     return detail(session, order)
+
+
+def open_delivery_code(
+    session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
+) -> DeliveryCode:
+    order = _owned_order(session, shopper, order_id)
+    opened = delivery_codes.open_code(session, order.id)
+    return DeliveryCode(code=opened.code, expires_at=opened.expires_at)
 
 
 def pay(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> PaymentRedirect:
@@ -369,6 +379,7 @@ def detail(session: Session, order: Order) -> OrderDetail:
         delivery_code_expires_at=delivery_service.code_expiry(session, order.id)
         if order.status == OrderStatus.DELIVERED_AWAITING_OTP
         else None,
+        delivery_code_on_page=delivery_codes.on_order_page(),
         items=[item_response(i) for i in order.items],
         subtotal_paisa=order.subtotal_paisa,
         delivery_fee_paisa=order.delivery_fee_paisa,

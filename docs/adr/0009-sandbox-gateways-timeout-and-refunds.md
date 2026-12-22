@@ -113,7 +113,9 @@ disagreed, the server's behaviour is recorded below and pinned in tests.
 - **The items go back in the cart.** When an unpaid order is cancelled (T6: the payment failed, was
   cancelled, or timed out), its items return to the cart they came from, in the same transaction.
   A line the buyer added again stays as it is, the usual limits hold, and withdrawn offers stay
-  out. A buyer who cancels the order themselves gets nothing back in the cart.
+  out. A buyer who cancels the order themselves gets nothing back in the cart. The answer to
+  `/confirm` lists what was ordered and how much of it is in the cart now (`unpaid_items`), so
+  the page names what did not come back (2026-12-23).
 - **Pay later.** `POST /orders/{id}/pay` leads back to the payment while the 30 minutes last. It
   is the same payment for every order placed together, and the time does not start again.
 - **Nobody pays twice.** The gateway is asked first. If the money already arrived (the buyer paid

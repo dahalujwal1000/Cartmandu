@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -18,6 +17,7 @@ import { ChatButton } from "../chat/ChatButton";
 import { AfterDelivery } from "./AfterDelivery";
 import { useOrder } from "./api";
 import { CancelOrder } from "./CancelOrder";
+import { DoorPanel } from "./DoorPanel";
 import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PayPanel } from "./PayNow";
@@ -50,7 +50,8 @@ export function OrderPage() {
       </Loading>
     );
   }
-  if (order.isError) {
+  // Only the first load: a refresh that fails must not take the order, or the code, off the screen.
+  if (order.isLoadingError) {
     return (
       <div className="space-y-3 py-10 text-center">
         <p role="alert">{t(cartErrorKey(order.error))}</p>
@@ -63,32 +64,12 @@ export function OrderPage() {
   return <OrderView order={order.data} />;
 }
 
-function DeliveryCodeNote({ expires }: { expires?: string | null }) {
-  const { t } = useTranslation();
-  const [now, setNow] = useState(Date.now);
-  const remaining = expires ? Date.parse(expires) - now : Infinity;
-  useEffect(() => {
-    if (!Number.isFinite(remaining) || remaining <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(remaining, 60000));
-    return () => clearTimeout(timer);
-  }, [remaining]);
-  return (
-    <p className="max-w-xl text-pretty text-brand-100">
-      {t(remaining <= 0 ? "shopUI.buyerExpired" : "orders.atDoorNote")}
-    </p>
-  );
-}
-
 function OrderView({ order }: { order: OrderDetail }) {
   const { t, i18n } = useTranslation();
   const user = useCurrentUser();
   const lang = i18n.language;
-  const prepaid = order.payment_method !== "cod";
   const closed = order.status === "CANCELLED" || order.status === "REFUNDED";
   const canRate = order.status === "COMPLETED" && user.data?.role === "buyer";
-
-  const cashDue = order.total_paisa - order.deposit_paisa;
-  const atDoor = order.status === "DELIVERED_AWAITING_OTP";
 
   return (
     <div className="space-y-6">
@@ -117,29 +98,7 @@ function OrderView({ order }: { order: OrderDetail }) {
 
       <PayPanel order={order} />
 
-      {atDoor && (
-        // The peak of the whole journey: the rider is here and the code releases the money.
-        <section
-          role="status"
-          aria-labelledby="door-heading"
-          className="overflow-hidden rounded-2xl bg-brand-900 text-white"
-        >
-          <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-7">
-            <h2
-              id="door-heading"
-              className="text-[1.75rem] leading-tight font-semibold sm:text-4xl"
-            >
-              {t("orders.atDoorTitle")}
-            </h2>
-            {!prepaid && (
-              <p className="font-display text-2xl font-semibold text-brass-300">
-                {t("orders.atDoorCash", { amount: formatNpr(cashDue, lang) })}
-              </p>
-            )}
-            <DeliveryCodeNote expires={order.delivery_code_expires_at} />
-          </div>
-        </section>
-      )}
+      {order.status === "DELIVERED_AWAITING_OTP" && <DoorPanel order={order} />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">

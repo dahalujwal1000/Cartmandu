@@ -112,6 +112,7 @@ export type PaymentResult = components["schemas"]["PaymentResult"];
 export type Refund = components["schemas"]["RefundResponse"];
 export type OrderSummary = components["schemas"]["OrderSummary"];
 export type OrderDetail = components["schemas"]["OrderDetail"];
+export type DeliveryCode = components["schemas"]["DeliveryCode"];
 export type OrderList = components["schemas"]["OrderList"];
 export type OrderStatus = OrderSummary["status"];
 export type BuyAgainResult = components["schemas"]["BuyAgainResult"];

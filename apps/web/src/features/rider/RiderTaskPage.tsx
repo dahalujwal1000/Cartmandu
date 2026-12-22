@@ -264,6 +264,7 @@ function CodeForm({ task }: { task: RiderTask }) {
                   {t("rider.codeExpires", { time: formatDateTime(otp.expires_at, lang) })}
                 </span>
               )}
+              {otp.on_order_page && <span className="block">{t("rider.codeOnPage")}</span>}
             </>
           )}
         </p>

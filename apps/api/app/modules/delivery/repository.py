@@ -22,6 +22,16 @@ def lock_task(session: Session, task_id: uuid.UUID) -> DeliveryTask | None:
     ).first()
 
 
+def lock_latest_task(session: Session, order_id: uuid.UUID) -> DeliveryTask | None:
+    return session.scalars(
+        select(DeliveryTask)
+        .where(DeliveryTask.order_id == order_id)
+        .order_by(DeliveryTask.attempt_no.desc())
+        .limit(1)
+        .with_for_update()
+    ).first()
+
+
 def lock_otp(session: Session, task_id: uuid.UUID) -> DeliveryOtp | None:
     return session.scalars(
         select(DeliveryOtp).where(DeliveryOtp.delivery_task_id == task_id).with_for_update()

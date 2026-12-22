@@ -1088,6 +1088,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/delivery-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open the code for the rider at the door, where no SMS is sent (ADR 0039)
+     * @description Safe to repeat: it shows the same code until the rider asks for a new one.
+     */
+    post: operations["open_delivery_code_api_v1_orders__order_id__delivery_code_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}/buy-again": {
     parameters: {
       query?: never;
@@ -1384,8 +1404,25 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Returns to decide, and open disputes */
+    /** Returns to decide, longest waiting first */
     get: operations["list_returns_api_v1_seller_returns_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/disputes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My orders that Cartmandu is deciding */
+    get: operations["list_disputes_api_v1_seller_disputes_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3896,6 +3933,22 @@ export interface components {
        */
       confirm: string;
     };
+    /**
+     * DeliveryCode
+     * @description The code to give the rider at the door, where no SMS is sent (ADR 0039).
+     */
+    DeliveryCode: {
+      /**
+       * Code
+       * @description 6 digits; the same ones until the rider asks for a new code
+       */
+      code: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+    };
     /** DeliveryEstimateResponse */
     DeliveryEstimateResponse: {
       /** District */
@@ -5014,6 +5067,12 @@ export interface components {
       payment_due?: components["schemas"]["PaymentDue"] | null;
       /** Delivery Code Expires At */
       delivery_code_expires_at?: string | null;
+      /**
+       * Delivery Code On Page
+       * @description No SMS is sent: the buyer opens the delivery code here once the rider arrives
+       * @default false
+       */
+      delivery_code_on_page: boolean;
       /** Items */
       items: components["schemas"]["OrderItemResponse"][];
       /** Subtotal Paisa */
@@ -5189,6 +5248,12 @@ export interface components {
       attempts_left: number;
       /** Reissues Left */
       reissues_left: number;
+      /**
+       * On Order Page
+       * @description No SMS is sent: the buyer opens the code on the order page
+       * @default false
+       */
+      on_order_page: boolean;
     };
     /**
      * OtpStatus
@@ -5358,6 +5423,11 @@ export interface components {
        * @description Why it failed (e.g. cancelled_by_buyer, expired), or paid_after_cancel_refund_due when it arrived after the orders were cancelled
        */
       failure_reason: string | null;
+      /**
+       * Unpaid Items
+       * @description After a failed payment: what was ordered, and how much is back in the cart
+       */
+      unpaid_items?: components["schemas"]["UnpaidItem"][];
     };
     /**
      * PaymentStatus
@@ -5646,12 +5716,12 @@ export interface components {
       variants: components["schemas"]["VariantResponse"][];
       /**
        * Price History
-       * @description Last 30 days, one point per day
+       * @description Last 30 days, one point per day; today's is what a shopper pays now
        */
       price_history: components["schemas"]["PricePoint"][];
       /**
        * Lowest In 30 Days
-       * @description Today's lowest offer price is the lowest of the last 30 days
+       * @description Today's lowest price with stock is the lowest of the last 30 days, and at least 5% less than on 7 or more of them
        */
       lowest_in_30_days: boolean;
       /**
@@ -7019,15 +7089,14 @@ export interface components {
       requested_at: string;
       issue: components["schemas"]["IssueResponse"] | null;
     };
-    /** SellerReturnList */
-    SellerReturnList: {
+    /** SellerReturnPage */
+    SellerReturnPage: {
       /** Items */
       items: components["schemas"]["SellerReturn"][];
-      /**
-       * Disputes
-       * @description Orders Cartmandu is deciding: nothing for me to do
-       */
-      disputes?: components["schemas"]["SellerReturn"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** SellerReviewOut */
     SellerReviewOut: {
@@ -7379,6 +7448,26 @@ export interface components {
       enabled: boolean;
       /** Recovery Codes Left */
       recovery_codes_left: number;
+    };
+    /**
+     * UnpaidItem
+     * @description An item of an order that was cancelled because its payment failed.
+     */
+    UnpaidItem: {
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /**
+       * Quantity
+       * @description How many were ordered
+       */
+      quantity: number;
+      /**
+       * In Cart
+       * @description How many of those are in the buyer's cart now, 0 if none
+       */
+      in_cart: number;
     };
     /** UnreadCount */
     UnreadCount: {
@@ -9666,6 +9755,44 @@ export interface operations {
       };
     };
   };
+  open_delivery_code_api_v1_orders__order_id__delivery_code_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveryCode"];
+        };
+      };
+      /** @description No code now: the rider is not there, or it has expired */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   buy_again_api_v1_orders__order_id__buy_again_post: {
     parameters: {
       query?: never;
@@ -10215,7 +10342,9 @@ export interface operations {
   };
   list_returns_api_v1_seller_returns_get: {
     parameters: {
-      query?: never;
+      query?: {
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -10228,7 +10357,47 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["SellerReturnList"];
+          "application/json": components["schemas"]["SellerReturnPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_disputes_api_v1_seller_disputes_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerReturnPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

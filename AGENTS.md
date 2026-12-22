@@ -382,6 +382,7 @@ Rules:
 - 6 digits, generated with a cryptographically secure generator
 - Store only a hash; expire after 10 minutes; 5 attempts; then lock and move to dispute
 - In development the OTP goes to console logs or a local mail catcher; never to a real phone number
+- A hosted demo sends no SMS (`OTP_SENDER=order_page`): the buyer opens the code on the order page while the rider is at the door. It is worked out from the server's secret on request, so still only a hash is stored (ADR 0039)
 
 ### 8.5 Nepal-specific rules
 

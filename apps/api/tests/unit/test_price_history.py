@@ -13,6 +13,7 @@ from app.modules.catalog.service import (
     decode_cursor,
     encode_cursor,
     is_lowest_in_window,
+    with_todays_price,
 )
 
 TODAY = date(2026, 12, 6)
@@ -78,16 +79,39 @@ def test_empty_history_gives_no_points() -> None:
 
 
 def points(*prices: int) -> list[PricePoint]:
-    return [PricePoint(day=TODAY - timedelta(days=i), price_paisa=p) for i, p in enumerate(prices)]
+    """One price a day, oldest first; the last one is today's."""
+    return [
+        PricePoint(day=TODAY - timedelta(days=len(prices) - 1 - i), price_paisa=p)
+        for i, p in enumerate(prices)
+    ]
+
+
+def test_todays_point_is_what_a_shopper_pays_now() -> None:
+    history = points(1000, 900, 900)
+
+    assert [p.price_paisa for p in with_todays_price(history, 800)] == [1000, 900, 800]  # a sale
+    # The cheapest seller has sold out, so today costs more than the recorded price.
+    assert [p.price_paisa for p in with_todays_price(history, 950)] == [1000, 900, 950]
+    assert with_todays_price(history, None) == history  # nobody sells it
+    assert with_todays_price([], 800) == []
+
+
+DEAR_WEEK = (1000,) * 7
 
 
 @pytest.mark.parametrize(
     ("current", "history", "expected"),
     [
-        (900, points(1000, 1000, 900), True),  # dropped to the lowest
-        (900, points(900, 900, 900), False),  # never changed: no badge
-        (950, points(1000, 900, 950), False),  # was cheaper earlier in the window
-        (None, points(1000), False),  # no active offer
+        (900, points(*DEAR_WEEK, 900), True),  # the lowest, after a week at 10% more
+        (900, points(*DEAR_WEEK, *[900] * 20), True),  # and still the lowest three weeks later
+        (950, points(*DEAR_WEEK, 950), True),  # 5% is enough
+        (960, points(*DEAR_WEEK, 960), False),  # 4% is noise
+        (900, points(*[900] * 30), False),  # never changed
+        (950, points(900, *DEAR_WEEK, 950), False),  # was cheaper earlier in the window
+        (900, points(*[900] * 9, *[5000] * 6, 900), False),  # a few dear days do not make a drop
+        (900, points(1000, 1000, 900), False),  # three days say nothing about thirty
+        (1000, points(*DEAR_WEEK, 900), False),  # today's cheapest seller has no stock left
+        (None, points(*DEAR_WEEK, 900), False),  # no active offer
         (900, [], False),  # no history
     ],
 )

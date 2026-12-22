@@ -62,7 +62,8 @@ Only nginx (8080) and the Mailpit inbox (8026) are published, on 127.0.0.1. Set 
 in `.env` to reach the shop from another device on the network.
 
 **Settings the production stack sets for you:** `APP_ENV=production`, `COOKIE_SECURE=true`,
-`LOG_FORMAT=json`, `EMAIL_SENDER=smtp` (to Mailpit), `ESEWA_MODE=sandbox`, `KHALTI_MODE=off`.
+`LOG_FORMAT=json`, `EMAIL_SENDER=smtp` (to Mailpit), `ESEWA_MODE=sandbox`, `KHALTI_MODE=off`,
+`OTP_SENDER=order_page` (no SMS: the buyer opens the delivery code on the order page, ADR 0039).
 Override the payment modes with `PROD_ESEWA_MODE` and `PROD_KHALTI_MODE`. `mock` is refused in
 production, and Khalti needs your own sandbox key. Set `PROD_WEB_URL` if the site is not on
 http://localhost:8080.

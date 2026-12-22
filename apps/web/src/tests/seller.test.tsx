@@ -101,7 +101,14 @@ function signedIn(user: object = SELLER) {
     "GET /api/v1/auth/me": () => json(user),
     // Every seller page reads the dashboard for the restock count on its tab.
     "GET /api/v1/seller/dashboard": () => json(DASHBOARD),
+    // The returns page also lists disputes: none, unless a test says otherwise.
+    "GET /api/v1/seller/disputes": () => json(issues()),
   };
+}
+
+/** One page of returns or disputes. */
+function issues(items: object[] = [], total = items.length, next_offset: number | null = null) {
+  return { items, total, next_offset };
 }
 
 describe("seller overview", () => {
@@ -718,7 +725,7 @@ describe("seller returns", () => {
     let waiting = [RETURN_REQUEST];
     const { requests } = mockApi({
       ...signedIn(),
-      "GET /api/v1/seller/returns": () => json({ items: waiting }),
+      "GET /api/v1/seller/returns": () => json(issues(waiting)),
       "POST /api/v1/seller/returns/r1/decision": () => {
         waiting = [];
         return json({ ...RETURN_REQUEST, status: "REFUNDED" });
@@ -742,17 +749,17 @@ describe("seller returns", () => {
   it("shows a dispute Cartmandu is deciding, with nothing to press", async () => {
     mockApi({
       ...signedIn(),
-      "GET /api/v1/seller/returns": () =>
-        json({
-          items: [],
-          disputes: [
+      "GET /api/v1/seller/returns": () => json(issues()),
+      "GET /api/v1/seller/disputes": () =>
+        json(
+          issues([
             {
               ...RETURN_REQUEST,
               status: "DISPUTED",
               issue: { ...RETURN_REQUEST.issue, reason: "missing_items", details: "No charger" },
             },
-          ],
-        }),
+          ]),
+        ),
     });
     renderApp("/seller/returns");
 
@@ -762,10 +769,50 @@ describe("seller returns", () => {
     expect(within(section).queryByRole("button")).toBeNull();
   });
 
+  it("shows the rest of a long list on request, returns and disputes apart", async () => {
+    const page = (kind: string) => (request: Request) => {
+      const offset = Number(new URL(request.url).searchParams.get("offset"));
+      const number = `${kind}-${offset + 1}`;
+      return json(issues([{ ...RETURN_REQUEST, id: number, number }], 2, offset ? null : 1));
+    };
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/returns": page("R"),
+      "GET /api/v1/seller/disputes": page("D"),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/returns");
+    const waiting = await screen.findByRole("region", { name: "Waiting for you" });
+    const disputes = await screen.findByRole("region", { name: "Cartmandu is deciding" });
+    await user.click(within(waiting).getByRole("button", { name: "Show more" }));
+
+    expect(await within(waiting).findByText("Order R-2")).toBeVisible();
+    expect(within(waiting).getByText("Order R-1")).toBeVisible();
+    expect(within(waiting).queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(requests.filter((r) => r.url.includes("/seller/disputes"))).toHaveLength(1);
+
+    await user.click(within(disputes).getByRole("button", { name: "Show more" }));
+    expect(await within(disputes).findByText("Order D-2")).toBeVisible();
+  });
+
+  it("still lists the returns when the disputes cannot be read", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/returns": () => json(issues([RETURN_REQUEST])),
+      "GET /api/v1/seller/disputes": () => problem(500, "internal_error"),
+    });
+
+    renderApp("/seller/returns");
+
+    expect(await screen.findByText("Cracked lid")).toBeVisible();
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
+
   it("asks for a note before rejecting", async () => {
     const { requests } = mockApi({
       ...signedIn(),
-      "GET /api/v1/seller/returns": () => json({ items: [RETURN_REQUEST] }),
+      "GET /api/v1/seller/returns": () => json(issues([RETURN_REQUEST])),
       "POST /api/v1/seller/returns/r1/decision": () =>
         json({ ...RETURN_REQUEST, status: "COMPLETED" }),
     });
@@ -784,7 +831,7 @@ describe("seller returns", () => {
   });
 
   it("has a Returns tab in the seller panel", async () => {
-    mockApi({ ...signedIn(), "GET /api/v1/seller/returns": () => json({ items: [] }) });
+    mockApi({ ...signedIn(), "GET /api/v1/seller/returns": () => json(issues()) });
 
     renderApp("/seller/returns");
     expect(await screen.findByRole("link", { name: "Returns" })).toHaveAttribute(

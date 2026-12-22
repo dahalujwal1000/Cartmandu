@@ -31,7 +31,7 @@ Nepali-made goods are one category among many, not the identity.
 
 ## Operating Context
 
-- Buyers browse and pay on phones on variable connections. Cash on delivery is common. A rider arrives, the buyer receives a 6-digit code (in development it appears in the API log; there is no SMS), and gives it to the rider only once the parcel is in hand.
+- Buyers browse and pay on phones on variable connections. Cash on delivery is common. A rider arrives, the buyer receives a 6-digit code (there is no SMS: in development it appears in the API log, on a hosted demo the buyer opens it on the order page), and gives it to the rider only once the parcel is in hand.
 - Riders work from a list of deliveries: they tap "I have arrived", enter the buyer's code, tick that they collected the cash for COD, or record why delivery failed.
 - Sellers see their own orders and ship them; a rider is assigned automatically.
 - Prices are NPR shown as `Rs. 1,250`, stored as integer paisa. Times display in Asia/Kathmandu.

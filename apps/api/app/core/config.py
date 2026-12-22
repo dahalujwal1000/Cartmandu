@@ -65,9 +65,10 @@ class Settings(BaseSettings):
     pickup_discount_paisa: int = 5_000
     # Payment adapters: "off" hides the method, "mock" simulates it locally (dev and tests only),
     # "sandbox" talks to the provider's test environment. Never production (AGENTS.md rule 1).
-    # Delivery codes (AGENTS.md 8.4). "console" logs the code in development and test only;
-    # there is no real SMS sender (never text a real phone).
-    otp_sender: Literal["console"] = "console"
+    # Delivery codes (AGENTS.md 8.4). "console" stands in for SMS: it logs the code, in development
+    # and test only. "order_page" sends nothing: the buyer opens the code on the order page, for a
+    # hosted demo (ADR 0039). There is no real SMS sender (never text a real phone).
+    otp_sender: Literal["console", "order_page"] = "console"
     otp_ttl_minutes: int = 10
     otp_max_attempts: int = 5
     otp_max_reissues: int = 3

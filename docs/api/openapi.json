@@ -3062,6 +3062,53 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/delivery-code": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Open the code for the rider at the door, where no SMS is sent (ADR 0039)",
+        "description": "Safe to repeat: it shows the same code until the rider asks for a new one.",
+        "operationId": "open_delivery_code_api_v1_orders__order_id__delivery_code_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryCode"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No code now: the rider is not there, or it has expired"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}/buy-again": {
       "post": {
         "tags": [
@@ -3901,15 +3948,84 @@
         "tags": [
           "seller"
         ],
-        "summary": "Returns to decide, and open disputes",
+        "summary": "Returns to decide, longest waiting first",
         "operationId": "list_returns_api_v1_seller_returns_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SellerReturnList"
+                  "$ref": "#/components/schemas/SellerReturnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/disputes": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My orders that Cartmandu is deciding",
+        "operationId": "list_disputes_api_v1_seller_disputes_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReturnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10640,6 +10756,27 @@
         ],
         "title": "DeleteAccount"
       },
+      "DeliveryCode": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "6 digits; the same ones until the rider asks for a new code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "DeliveryCode",
+        "description": "The code to give the rider at the door, where no SMS is sent (ADR 0039)."
+      },
       "DeliveryEstimateResponse": {
         "properties": {
           "district": {
@@ -13351,6 +13488,12 @@
             ],
             "title": "Delivery Code Expires At"
           },
+          "delivery_code_on_page": {
+            "type": "boolean",
+            "title": "Delivery Code On Page",
+            "description": "No SMS is sent: the buyer opens the delivery code here once the rider arrives",
+            "default": false
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemResponse"
@@ -13744,6 +13887,12 @@
           "reissues_left": {
             "type": "integer",
             "title": "Reissues Left"
+          },
+          "on_order_page": {
+            "type": "boolean",
+            "title": "On Order Page",
+            "description": "No SMS is sent: the buyer opens the code on the order page",
+            "default": false
           }
         },
         "type": "object",
@@ -14062,6 +14211,14 @@
             ],
             "title": "Failure Reason",
             "description": "Why it failed (e.g. cancelled_by_buyer, expired), or paid_after_cancel_refund_due when it arrived after the orders were cancelled"
+          },
+          "unpaid_items": {
+            "items": {
+              "$ref": "#/components/schemas/UnpaidItem"
+            },
+            "type": "array",
+            "title": "Unpaid Items",
+            "description": "After a failed payment: what was ordered, and how much is back in the cart"
           }
         },
         "type": "object",
@@ -14795,12 +14952,12 @@
             },
             "type": "array",
             "title": "Price History",
-            "description": "Last 30 days, one point per day"
+            "description": "Last 30 days, one point per day; today's is what a shopper pays now"
           },
           "lowest_in_30_days": {
             "type": "boolean",
             "title": "Lowest In 30 Days",
-            "description": "Today's lowest offer price is the lowest of the last 30 days"
+            "description": "Today's lowest price with stock is the lowest of the last 30 days, and at least 5% less than on 7 or more of them"
           },
           "rating_average": {
             "anyOf": [
@@ -18030,7 +18187,7 @@
         ],
         "title": "SellerReturn"
       },
-      "SellerReturnList": {
+      "SellerReturnPage": {
         "properties": {
           "items": {
             "items": {
@@ -18039,20 +18196,29 @@
             "type": "array",
             "title": "Items"
           },
-          "disputes": {
-            "items": {
-              "$ref": "#/components/schemas/SellerReturn"
-            },
-            "type": "array",
-            "title": "Disputes",
-            "description": "Orders Cartmandu is deciding: nothing for me to do"
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
           }
         },
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "total",
+          "next_offset"
         ],
-        "title": "SellerReturnList"
+        "title": "SellerReturnPage"
       },
       "SellerReviewOut": {
         "properties": {
@@ -18965,6 +19131,44 @@
           "recovery_codes_left"
         ],
         "title": "TwoFactorStatus"
+      },
+      "UnpaidItem": {
+        "properties": {
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "How many were ordered"
+          },
+          "in_cart": {
+            "type": "integer",
+            "title": "In Cart",
+            "description": "How many of those are in the buyer's cart now, 0 if none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_en",
+          "name_ne",
+          "quantity",
+          "in_cart"
+        ],
+        "title": "UnpaidItem",
+        "description": "An item of an order that was cancelled because its payment failed."
       },
       "UnreadCount": {
         "properties": {

@@ -131,6 +131,24 @@ describe("rider", () => {
     expect(await verify.json()).toEqual({ code: "123456", cash_collected: true });
   });
 
+  it("says where the buyer finds the code when no SMS is sent", async () => {
+    asRider({
+      "GET /api/v1/rider/tasks/t1": () =>
+        json({ ...ARRIVED, otp: { ...ARRIVED.otp, on_order_page: true } }),
+    });
+    renderApp("/rider/tasks/t1");
+    expect(await screen.findByLabelText("Buyer's 6-digit code")).toHaveAccessibleDescription(
+      /The buyer opens it on their order page\./,
+    );
+  });
+
+  it("says nothing about the order page when the code went out by SMS", async () => {
+    asRider({ "GET /api/v1/rider/tasks/t1": () => json(ARRIVED) });
+    renderApp("/rider/tasks/t1");
+    await screen.findByLabelText("Buyer's 6-digit code");
+    expect(screen.queryByText(/order page/)).toBeNull();
+  });
+
   it("flags an expired delivery code", async () => {
     asRider({
       "GET /api/v1/rider/tasks/t1": () =>

@@ -134,6 +134,12 @@ def view(session: Session, shopper: Shopper) -> CartResponse:
     return _build(session, _find(session, shopper))
 
 
+def quantities(session: Session, shopper: Shopper) -> dict[uuid.UUID, int]:
+    """Offer -> how many of it are in the cart now, ticked or not."""
+    cart = _find(session, shopper)
+    return {item.offer_id: item.quantity for item in cart.items} if cart else {}
+
+
 def checkout_view(session: Session, shopper: Shopper) -> CartResponse:
     """The ticked lines only (N11): what checkout quotes and orders."""
     return _build(session, _find(session, shopper), only_selected=True)

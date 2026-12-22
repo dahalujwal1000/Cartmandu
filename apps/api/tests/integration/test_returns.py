@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.modules.escrow import service as escrow_service
@@ -233,6 +233,38 @@ def test_seller_lists_return_requests(seller_client: TestClient, returned: uuid.
     assert items[0]["requested_at"]
 
 
+@pytest.mark.parametrize(("kind", "queue"), [("return", "returns"), ("problem", "disputes")])
+def test_a_seller_can_page_through_every_return_and_dispute(
+    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient,
+    seller_client: TestClient,
+    db_session: Session,
+    offers: dict[str, uuid.UUID],  # noqa: F811
+    delivered: uuid.UUID,
+    kind: str,
+    queue: str,
+) -> None:
+    monkeypatch.setattr("app.modules.sellers.service.ORDER_PAGE_SIZE", 2)
+    order_ids = [delivered]
+    for _ in range(2):
+        add(client, offers["O1"])
+        order_ids.append(uuid.UUID(place(client).json()["orders"][0]["id"]))
+        deliver(db_session, order_ids[-1])
+    for order_id in order_ids:
+        r = ask(client, order_id, kind, {"reason": "damaged", "details": "Cracked lid"})
+        assert r.status_code == 200, r.text
+    for hours, order_id in enumerate(reversed(order_ids)):  # the first one waits the longest
+        since = datetime.now(UTC) - timedelta(hours=hours)
+        db_session.execute(update(Order).where(Order.id == order_id).values(updated_at=since))
+
+    first = seller_client.get(f"{API}/seller/{queue}").json()
+    rest = seller_client.get(f"{API}/seller/{queue}", params={"offset": 2}).json()
+
+    assert (len(first["items"]), first["total"], first["next_offset"]) == (2, 3, 2)
+    assert (len(rest["items"]), rest["total"], rest["next_offset"]) == (1, 3, None)
+    assert [i["id"] for i in first["items"] + rest["items"]] == [str(i) for i in order_ids]
+
+
 def test_refund_on_cod_returns_the_cash_part(
     seller_client: TestClient, client: TestClient, db_session: Session, returned: uuid.UUID
 ) -> None:
@@ -383,10 +415,10 @@ def test_a_reported_problem_reaches_the_seller_and_the_admin_in_the_buyers_words
     body = {"reason": "missing_items", "details": "No charger in the box"}
     assert ask(client, delivered, "problem", body).status_code == 200
 
-    page = seller_client.get(f"{API}/seller/returns").json()
-    assert page["items"] == []
-    assert [d["id"] for d in page["disputes"]] == [str(delivered)]
-    assert page["disputes"][0]["issue"]["details"] == "No charger in the box"
+    assert seller_client.get(f"{API}/seller/returns").json()["items"] == []
+    disputes = seller_client.get(f"{API}/seller/disputes").json()
+    assert [d["id"] for d in disputes["items"]] == [str(delivered)]
+    assert disputes["items"][0]["issue"]["details"] == "No charger in the box"
 
     case = admin_client.get(f"{API}/admin/disputes").json()["items"][0]
     assert case["issue"]["reason"] == "missing_items"

@@ -93,6 +93,10 @@ class IssueRequest(BaseModel):
 
 class OrderDetail(OrderSummary):
     delivery_code_expires_at: datetime | None = None
+    delivery_code_on_page: bool = Field(
+        default=False,
+        description="No SMS is sent: the buyer opens the delivery code here once the rider arrives",
+    )
     items: list[OrderItemResponse]
     subtotal_paisa: int
     delivery_fee_paisa: int
@@ -119,6 +123,13 @@ class OrderDetail(OrderSummary):
     )
     is_gift: bool = False
     gift_message: str | None = Field(default=None, description="Plain text, as typed (N4)")
+
+
+class DeliveryCode(BaseModel):
+    """The code to give the rider at the door, where no SMS is sent (ADR 0039)."""
+
+    code: str = Field(description="6 digits; the same ones until the rider asks for a new code")
+    expires_at: datetime
 
 
 class OrderList(BaseModel):

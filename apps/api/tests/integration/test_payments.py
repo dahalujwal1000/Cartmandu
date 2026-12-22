@@ -236,6 +236,7 @@ class TestEsewaSandbox:
             "method": "esewa",
             "status": "completed",
             "failure_reason": None,
+            "unpaid_items": [],
         }
         assert statuses(client, body) == {"PAID_HELD"}
         held = escrow_service.balances(db_session, uuid.UUID(body["orders"][0]["id"]))
@@ -653,6 +654,99 @@ class TestUnpaidItemsGoBackToTheCart:
             assert r.status_code == 200, r.text
 
         assert cart_lines(client) == {}
+
+
+def came_back(result: Any) -> dict[str, tuple[int, int]]:
+    """Product name -> (how many were ordered, how many are in the cart)."""
+    return {i["name_en"]: (i["quantity"], i["in_cart"]) for i in result.json()["unpaid_items"]}
+
+
+@pytest.mark.usefixtures("mock_esewa")
+class TestTheAnswerSaysWhatCameBack:
+    @pytest.mark.parametrize("signed_in", [False, True])
+    def test_everything(
+        self,
+        client: TestClient,
+        db_session: Session,
+        offers: dict[str, uuid.UUID],
+        signed_in: bool,
+    ) -> None:
+        if signed_in:
+            login(client, make_user(db_session))
+        checkout(client, offers, "esewa")
+
+        failed = pay_result(client, only_payment(db_session), "failure")
+
+        assert came_back(failed) == {"Kettle": (1, 1), "Shawl": (1, 1)}
+
+    def test_but_not_a_withdrawn_offer_whatever_else_the_cart_holds(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        for ref in ("O1", "O2"):
+            withdrawn = db_session.get(Offer, offers[ref])
+            assert withdrawn is not None
+            withdrawn.is_active = False
+        db_session.commit()
+
+        failed = pay_result(client, only_payment(db_session), "failure")
+
+        assert came_back(failed) == {"Kettle": (1, 0), "Shawl": (1, 0)}
+
+    def test_and_how_many_when_fewer_were_added_again_meanwhile(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        def add_kettles(quantity: int) -> None:
+            body = {"offer_id": str(offers["O1"]), "quantity": quantity}
+            assert client.post(f"{API}/cart/items", json=body, headers=headers(client)).is_success
+
+        add_kettles(2)
+        assert place(client, "esewa").status_code == 201
+        add_kettles(1)  # this line stays as the buyer left it
+
+        failed = pay_result(client, only_payment(db_session), "failure")
+
+        assert came_back(failed) == {"Kettle": (2, 1)}
+
+    def test_a_reload_tells_what_is_in_the_cart_by_then(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+        payment = only_payment(db_session)
+        pay_result(client, payment, "failure")
+        groups = client.get(f"{API}/cart").json()["groups"]
+        [kettle] = [i for g in groups for i in g["items"] if i["name_en"] == "Kettle"]
+        client.delete(f"{API}/cart/items/{kettle['id']}", headers=headers(client))
+
+        again = pay_result(client, payment, "failure")
+
+        assert came_back(again) == {"Kettle": (1, 0), "Shawl": (1, 1)}
+
+    def test_an_order_the_buyer_cancelled_first_is_left_out(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        orders = checkout(client, offers, "esewa").json()["orders"]
+        first = client.get(f"{API}/orders/{orders[0]['id']}").json()
+        r = client.post(
+            f"{API}/orders/{first['id']}/cancel",
+            json={"reason": None},
+            headers=headers(client, f"cancel-{first['id']}"),
+        )
+        assert r.status_code == 200, r.text
+
+        failed = pay_result(client, only_payment(db_session), "failure")
+
+        assert first["items"][0]["name_en"] not in came_back(failed)
+        assert list(came_back(failed).values()) == [(1, 1)]
+
+    def test_nothing_after_a_payment_that_went_through(
+        self, client: TestClient, db_session: Session, offers: dict[str, uuid.UUID]
+    ) -> None:
+        checkout(client, offers, "esewa")
+
+        paid = pay_result(client, only_payment(db_session), "success")
+
+        assert paid.json()["status"] == "completed" and paid.json()["unpaid_items"] == []
 
 
 @pytest.mark.usefixtures("mock_esewa")

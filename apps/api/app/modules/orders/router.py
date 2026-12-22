@@ -16,6 +16,7 @@ from app.modules.orders import service
 from app.modules.orders.schemas import (
     BuyAgainResult,
     CancelRequest,
+    DeliveryCode,
     GiftSlip,
     IssueRequest,
     OrderDetail,
@@ -68,6 +69,19 @@ def pay_for_order(
 ) -> PaymentRedirect:
     """Safe to repeat: there is one payment per checkout, and it is never started twice."""
     return service.pay(session, shopper, order_id)
+
+
+@router.post(
+    "/{order_id}/delivery-code",
+    dependencies=LIMITED,
+    summary="Open the code for the rider at the door, where no SMS is sent (ADR 0039)",
+    responses={409: {"description": "No code now: the rider is not there, or it has expired"}},
+)
+def open_delivery_code(
+    order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession
+) -> DeliveryCode:
+    """Safe to repeat: it shows the same code until the rider asks for a new one."""
+    return service.open_delivery_code(session, shopper, order_id)
 
 
 @router.post(

@@ -58,7 +58,8 @@ no SMS, what counts toward the attempt limit, and what a rider may see.
 - **Seller picks the rider.** Closer to some marketplaces, but needs a rider directory in the
   seller panel and gives sellers data about riders. Automatic assignment is simpler and fair.
 - **Showing the code on the buyer's order page.** Convenient for a demo, but it would need the
-  code stored in a readable form, which AGENTS.md 8.4 forbids.
+  code stored in a readable form, which AGENTS.md 8.4 forbids. (Since 2026-12-23 a hosted demo
+  does show it, without storing it: ADR 0039.)
 - **Resetting attempts with each new code.** Gives a guesser 5 tries per code (20 in total).
   Rejected.
 - **Automatic refund after the third failed attempt.** Saves admin work, but some failures

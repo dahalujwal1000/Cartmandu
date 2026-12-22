@@ -22,6 +22,8 @@ x-api-env: &api-env
   EMAIL_SENDER: smtp
   SMTP_HOST: mailpit
   SMTP_PORT: "1025"
+  # No SMS is sent: buyers open their delivery code on the order page (ADR 0039).
+  OTP_SENDER: ${PROD_OTP_SENDER:-order_page}
 
 services:
   db:

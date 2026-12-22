@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { OrderDetail } from "../../api/client";
+import { formatTime } from "../../lib/dates";
+import { formatNpr } from "../../lib/money";
+import { useOpenDeliveryCode } from "./api";
+
+const CLOCK_MS = 60_000;
+
+/** The peak of the whole journey: the rider is here and the code releases the money. */
+export function DoorPanel({ order }: { order: OrderDetail }) {
+  const { t, i18n } = useTranslation();
+  const expired = useExpired(order.delivery_code_expires_at);
+  const cashDue = order.total_paisa - order.deposit_paisa;
+
+  return (
+    <section
+      aria-labelledby="door-heading"
+      className="overflow-hidden rounded-2xl bg-brand-900 text-white"
+    >
+      <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-7">
+        <div role="status" className="space-y-3">
+          <h2 id="door-heading" className="text-[1.75rem] leading-tight font-semibold sm:text-4xl">
+            {t("orders.atDoorTitle")}
+          </h2>
+          {order.payment_method === "cod" && (
+            <p className="font-display text-2xl font-semibold text-brass-300">
+              {t("orders.atDoorCash", { amount: formatNpr(cashDue, i18n.language) })}
+            </p>
+          )}
+        </div>
+        {expired ? (
+          <Note>{t("shopUI.buyerExpired")}</Note>
+        ) : order.delivery_code_on_page ? (
+          <CodeOnPage order={order} />
+        ) : (
+          <Note>{t("orders.atDoorNote")}</Note>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="max-w-xl text-pretty text-brand-100">{children}</p>;
+}
+
+/** Where no SMS is sent (ADR 0039). The code is fetched only when the buyer asks for it, and it
+ * lives in this component's memory only. */
+function CodeOnPage({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation();
+  const request = useOpenDeliveryCode(order.id);
+  // Once the rider asks for a new code the old digits are wrong: they must not stay on screen.
+  const opened = request.data?.expires_at === order.delivery_code_expires_at && request.data;
+
+  return (
+    <>
+      <Note>
+        {order.is_gift
+          ? t("orders.code.gift", { name: order.address.recipient_name })
+          : t("orders.code.note")}
+      </Note>
+      {opened ? (
+        <Digits key={opened.code} code={opened.code} expires={opened.expires_at} />
+      ) : (
+        <button
+          type="button"
+          disabled={request.isPending}
+          onClick={() => request.mutate()}
+          className="btn min-h-12 bg-brass-400 px-6 text-base text-brand-900 hover:bg-brass-300 active:bg-brass-200 disabled:opacity-70 max-sm:w-full"
+        >
+          {t("orders.code.show")}
+        </button>
+      )}
+      {request.isError && (
+        <p role="alert" className="font-medium text-brass-200">
+          {t("orders.code.failed")}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Large enough for the rider to read from the buyer's phone. */
+function Digits({ code, expires }: { code: string; expires: string }) {
+  const { t, i18n } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  // The button that was pressed is gone: move on to what it brought, which is then read out.
+  useEffect(() => box.current?.focus(), []);
+
+  return (
+    <div ref={box} tabIndex={-1} className="space-y-1">
+      <p className="text-sm font-semibold text-brand-100">{t("orders.code.label")}</p>
+      <p className="money font-display text-5xl leading-tight font-bold tracking-[0.18em] sm:text-6xl">
+        <span aria-hidden="true">{code}</span>
+        <span className="sr-only">{[...code].join(" ")}</span>
+      </p>
+      <p className="text-sm text-brand-100">
+        {t("orders.code.until", { time: formatTime(expires, i18n.language) })}
+      </p>
+    </div>
+  );
+}
+
+/** Whether the code's time is up, also when that happens while the page is open. */
+function useExpired(expires?: string | null): boolean {
+  const [now, setNow] = useState(Date.now);
+  const remaining = expires ? Date.parse(expires) - now : Infinity;
+  useEffect(() => {
+    if (!Number.isFinite(remaining) || remaining <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(remaining, CLOCK_MS));
+    return () => clearTimeout(timer);
+  }, [remaining]);
+  return remaining <= 0;
+}

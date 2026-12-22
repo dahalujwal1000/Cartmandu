@@ -68,6 +68,9 @@ from app.modules.users import service as users_service
 Kind = repository.Kind
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
 PRICE_HISTORY_DAYS = 30
+# The "Lowest price in 30 days" badge: at least this much less than on this many of those days.
+LOWEST_MIN_DROP_PERCENT = 5
+LOWEST_MIN_DEARER_DAYS = 7
 MAX_PAGE_SIZE = 60
 
 
@@ -444,8 +447,8 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
     window_start = _day_start(_local_day(now) - timedelta(days=PRICE_HISTORY_DAYS - 1))
     history = repository.price_history_since(session, [o.id for o in active], window_start)
     points = daily_lowest_prices(history, today=_local_day(now))
-    current = min((o.price_paisa for o in active), default=None)
     buyable = [o for o in active if o.stock > 0] or active  # as on the cards (_offer_stats)
+    current = min((o.price_paisa for o in buyable), default=None)
 
     parent = product.category.parent
     return ProductDetail(
@@ -464,7 +467,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
         material=product.attributes.get("material"),
         images=[ImageResponse(**img) for img in product.images],
         variants=variants,
-        price_history=with_todays_price(points, min(map(item_price, active), default=None)),
+        price_history=with_todays_price(points, min(map(item_price, buyable), default=None)),
         lowest_in_30_days=is_lowest_in_window(current, points),
         rating_average=rating_average(product.rating_count, product.rating_sum),
         rating_count=product.rating_count,
@@ -575,20 +578,23 @@ def daily_lowest_prices(
 
 
 def with_todays_price(points: Sequence[PricePoint], price: int | None) -> list[PricePoint]:
-    """The points with the last one lowered to today's price. The history records regular prices
-    only, so a running sale would otherwise be missing from the chart."""
-    if not points or price is None or price >= points[-1].price_paisa:
+    """The points with today's set to what a shopper pays now, before delivery. The history
+    records regular prices only, so it misses a running sale, and it does not know who has stock."""
+    if not points or price is None:
         return list(points)
     return [*points[:-1], PricePoint(day=points[-1].day, price_paisa=price)]
 
 
 def is_lowest_in_window(current_price: int | None, points: Sequence[PricePoint]) -> bool:
-    """True only when today's price is the window's lowest AND the price was higher at some
-    point in the window. A price that never changed does not earn the badge."""
-    if current_price is None or not points:
+    """Today's price is the window's lowest, and for a week or more of it the item cost clearly
+    more. A few rupees less earn no badge, and neither does a price raised for a day or two."""
+    dearest_first = sorted((p.price_paisa for p in points), reverse=True)
+    if current_price is None or len(dearest_first) < LOWEST_MIN_DEARER_DAYS:
         return False
-    prices = [p.price_paisa for p in points]
-    return current_price <= min(prices) and max(prices) > current_price
+    dearer = dearest_first[LOWEST_MIN_DEARER_DAYS - 1]
+    return current_price <= dearest_first[-1] and current_price * 100 <= dearer * (
+        100 - LOWEST_MIN_DROP_PERCENT
+    )
 
 
 # --- Catalogue import (used by scripts/import_catalogue.py) ----------------------------------

@@ -17,6 +17,7 @@ from app.core.db import get_db
 from app.modules.catalog.models import Offer, Product, ProductVariant
 from app.modules.catalog.service import import_catalogue
 from app.modules.delivery import service as delivery_service
+from app.modules.delivery.codes import ConsoleOtpSender
 from app.modules.delivery.models import DeliveryOtp, DeliveryTask, OtpStatus, TaskStatus
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.models import LedgerAccount
@@ -537,9 +538,7 @@ def test_console_sender_logs_the_code_in_development(caplog: pytest.LogCaptureFi
     logger.addHandler(caplog.handler)
     logger.setLevel(logging.INFO)
     try:
-        delivery_service.ConsoleOtpSender().send(
-            phone="9800000033", order_number="CM-001001-1", code="123456"
-        )
+        ConsoleOtpSender().send(phone="9800000033", order_number="CM-001001-1", code="123456")
     finally:
         logger.removeHandler(caplog.handler)
     assert "delivery code for order CM-001001-1 to 9800000033: 123456" in caplog.text

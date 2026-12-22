@@ -30,7 +30,7 @@ from app.modules.sellers.schemas import (
     SellerOrder,
     SellerOrderList,
     SellerPayouts,
-    SellerReturnList,
+    SellerReturnPage,
 )
 from app.modules.users.service import User, UserRole
 
@@ -106,9 +106,22 @@ def ship(
     )
 
 
-@router.get("/returns", dependencies=LIMITED, summary="Returns to decide, and open disputes")
-def list_returns(seller: Seller, session: DbSession) -> SellerReturnList:
-    return service.list_returns(session, seller.id)
+@router.get("/returns", dependencies=LIMITED, summary="Returns to decide, longest waiting first")
+def list_returns(
+    seller: Seller,
+    session: DbSession,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> SellerReturnPage:
+    return service.list_returns(session, seller.id, offset=offset)
+
+
+@router.get("/disputes", dependencies=LIMITED, summary="My orders that Cartmandu is deciding")
+def list_disputes(
+    seller: Seller,
+    session: DbSession,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> SellerReturnPage:
+    return service.list_disputes(session, seller.id, offset=offset)
 
 
 @router.post(

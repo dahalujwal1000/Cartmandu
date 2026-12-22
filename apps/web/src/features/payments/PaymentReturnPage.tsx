@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError, type PaymentResult } from "../../api/client";
-import { useCart } from "../cart/api";
+import { formatNumber } from "../../lib/money";
+import { productName } from "../../lib/productName";
 import { useConfirmPayment } from "../orders/api";
 
 const REFUND_DUE = "paid_after_cancel_refund_due";
@@ -19,8 +20,6 @@ export function PaymentReturnPage() {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const confirm = useConfirmPayment(paymentId);
-  // Watched from the start, so confirming can refresh it before the result shows.
-  const cart = useCart();
   // The gateway's return values, passed through as they are (the API accepts up to 20).
   const params = useMemo(
     () => Object.fromEntries([...search.entries()].slice(0, 20)) as Record<string, string>,
@@ -74,23 +73,17 @@ export function PaymentReturnPage() {
   }
 
   return (
-    <Outcome
-      result={result}
-      itemsAreBack={(cart.data?.item_count ?? 0) > 0}
-      onRetry={() => confirm.mutate(params)}
-      retrying={confirm.isPending}
-    />
+    <Outcome result={result} onRetry={() => confirm.mutate(params)} retrying={confirm.isPending} />
   );
 }
 
 type OutcomeProps = {
   result: PaymentResult;
-  itemsAreBack: boolean;
   onRetry: () => void;
   retrying: boolean;
 };
 
-function Outcome({ result, itemsAreBack, onRetry, retrying }: OutcomeProps) {
+function Outcome({ result, onRetry, retrying }: OutcomeProps) {
   const { t } = useTranslation();
   const method = t(`checkout.payment.${result.method}`, { defaultValue: result.method });
 
@@ -123,6 +116,8 @@ function Outcome({ result, itemsAreBack, onRetry, retrying }: OutcomeProps) {
   }
 
   const reason = result.failure_reason ?? "";
+  const items = result.unpaid_items ?? [];
+  const someAreBack = items.some((item) => item.in_cart > 0);
   return (
     <Panel title={t("payment.return.failed")}>
       <p>
@@ -131,16 +126,46 @@ function Outcome({ result, itemsAreBack, onRetry, retrying }: OutcomeProps) {
           method,
         })}
       </p>
-      <p>{t(itemsAreBack ? "payment.return.backInCart" : "payment.return.failedBody")}</p>
+      <WhatCameBack items={items} />
       <div className="flex flex-wrap gap-3">
-        <Link to={itemsAreBack ? "/cart" : "/products"} className="btn-primary">
-          {t(itemsAreBack ? "payment.return.toCart" : "payment.return.keepShopping")}
+        <Link to={someAreBack ? "/cart" : "/products"} className="btn-primary">
+          {t(someAreBack ? "payment.return.toCart" : "payment.return.keepShopping")}
         </Link>
         <Link to="/orders" className="btn-secondary">
           {t("orders.title")}
         </Link>
       </div>
     </Panel>
+  );
+}
+
+/** What the API found in the cart just now: a withdrawn item, for example, does not come back. */
+function WhatCameBack({ items }: { items: NonNullable<PaymentResult["unpaid_items"]> }) {
+  const { t, i18n } = useTranslation();
+  const missing = items.filter((item) => item.in_cart < item.quantity);
+  if (items.length === 0) return <p>{t("payment.return.failedBody")}</p>;
+  if (missing.length === 0) return <p>{t("payment.return.backInCart")}</p>;
+  if (items.every((item) => item.in_cart === 0)) return <p>{t("payment.return.noneInCart")}</p>;
+  return (
+    <div className="space-y-2">
+      <p id="not-back">{t("payment.return.notAllInCart")}</p>
+      <ul
+        aria-labelledby="not-back"
+        className="list-disc space-y-1 pl-5 font-medium text-stone-900"
+      >
+        {missing.map((item, index) => (
+          <li key={index}>
+            {item.in_cart === 0
+              ? productName(item, i18n.language)
+              : t("payment.return.onlySome", {
+                  name: productName(item, i18n.language),
+                  back: formatNumber(item.in_cart, i18n.language),
+                  ordered: formatNumber(item.quantity, i18n.language),
+                })}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

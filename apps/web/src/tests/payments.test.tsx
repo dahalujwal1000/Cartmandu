@@ -16,7 +16,12 @@ const RESULT = {
   method: "esewa",
   status: "completed",
   failure_reason: null,
+  unpaid_items: [],
 };
+
+const FAILED = { ...RESULT, status: "failed", failure_reason: "cancelled_by_buyer" };
+const KETTLE = { name_en: "Electric Kettle", name_ne: "इलेक्ट्रिक केतली", quantity: 3, in_cart: 3 };
+const SHAWL = { name_en: "Wool Shawl", name_ne: null, quantity: 1, in_cart: 1 };
 
 const NO_ORDERS = { "GET /api/v1/orders": () => json({ items: [], next_cursor: null }) };
 
@@ -55,14 +60,9 @@ describe("coming back from the gateway", () => {
     );
   });
 
-  it("leads back to the cart when the unpaid items are in it again", async () => {
-    let cancelled = false;
+  it("leads back to the cart when all the unpaid items are in it again", async () => {
     mockApi({
-      "GET /api/v1/cart": () => json({ ...EMPTY_CART, item_count: cancelled ? 2 : 0 }),
-      "POST /api/v1/payments/p1/confirm": () => {
-        cancelled = true;
-        return json({ ...RESULT, status: "failed", failure_reason: "cancelled_by_buyer" });
-      },
+      "POST /api/v1/payments/p1/confirm": () => json({ ...FAILED, unpaid_items: [KETTLE, SHAWL] }),
     });
 
     renderApp("/checkout/payment/p1?result=failed");
@@ -73,6 +73,51 @@ describe("coming back from the gateway", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Go to cart" })).toHaveAttribute("href", "/cart");
     expect(screen.queryByRole("link", { name: "Keep shopping" })).not.toBeInTheDocument();
+  });
+
+  it("names the items that did not come back, and how many are missing", async () => {
+    mockApi({
+      "POST /api/v1/payments/p1/confirm": () =>
+        json({
+          ...FAILED,
+          unpaid_items: [
+            { ...KETTLE, in_cart: 2 },
+            { ...SHAWL, in_cart: 0 },
+            { ...SHAWL, name_en: "Clay Lamp" },
+          ],
+        }),
+    });
+
+    renderApp("/checkout/payment/p1?result=failed");
+
+    const missing = await screen.findByRole("list", {
+      name: "The order was cancelled. Its items are back in your cart, except:",
+    });
+    expect(
+      within(missing)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Electric Kettle (only 2 of 3)", "Wool Shawl"]);
+    expect(screen.getByRole("link", { name: "Go to cart" })).toBeVisible();
+  });
+
+  it("does not take other things in the cart for the unpaid items", async () => {
+    mockApi({
+      "GET /api/v1/cart": () => json({ ...EMPTY_CART, item_count: 4 }),
+      "POST /api/v1/payments/p1/confirm": () =>
+        json({ ...FAILED, unpaid_items: [{ ...SHAWL, in_cart: 0 }] }),
+    });
+
+    renderApp("/checkout/payment/p1?result=failed");
+
+    expect(
+      await screen.findByText("The order was cancelled, and its items are not in your cart."),
+    ).toBeVisible();
+    expect(screen.queryByText(/back in your cart/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Keep shopping" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
   });
 
   it("lets the buyer check again while the gateway has not decided", async () => {

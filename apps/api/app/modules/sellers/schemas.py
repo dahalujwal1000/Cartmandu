@@ -44,11 +44,10 @@ class SellerReturn(SellerOrder):
     issue: IssueResponse | None
 
 
-class SellerReturnList(BaseModel):
+class SellerReturnPage(BaseModel):
     items: list[SellerReturn]
-    disputes: list[SellerReturn] = Field(
-        default_factory=list, description="Orders Cartmandu is deciding: nothing for me to do"
-    )
+    total: int
+    next_offset: int | None
 
 
 class ReturnDecision(BaseModel):

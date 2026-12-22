@@ -120,6 +120,7 @@ it("selects the linked seller without calling it the cheapest", async () => {
   );
   expect(screen.getByText("Rs. 2,400 item + Rs. 150 estimated delivery")).toBeVisible();
   expect(screen.getByText("Item price before delivery · 30 days")).toBeVisible();
+  expect(screen.getByText(/Today counts only sellers with stock\./)).toBeVisible();
 });
 
 describe("money formatting", () => {

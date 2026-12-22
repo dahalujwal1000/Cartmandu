@@ -49,7 +49,7 @@ from app.modules.sellers.schemas import (
     SellerOrderList,
     SellerPayouts,
     SellerReturn,
-    SellerReturnList,
+    SellerReturnPage,
     TopProduct,
 )
 from app.modules.users import service as users_service
@@ -120,15 +120,30 @@ def list_orders(
     )
 
 
-def list_returns(session: Session, seller_id: uuid.UUID, *, limit: int = 50) -> SellerReturnList:
+def list_returns(session: Session, seller_id: uuid.UUID, *, offset: int = 0) -> SellerReturnPage:
     """Return requests on my orders, longest waiting first (ADR 0022)."""
-    returns, _ = escrow_service.return_requests(session, seller_id=seller_id, limit=limit, offset=0)
-    disputes, _ = escrow_service.disputed_orders(
-        session, seller_id=seller_id, limit=limit, offset=0
+    rows = escrow_service.return_requests(
+        session, seller_id=seller_id, limit=ORDER_PAGE_SIZE, offset=offset
     )
-    return SellerReturnList(
-        items=_issue_views(session, returns, S.RETURN_REQUESTED),
-        disputes=_issue_views(session, disputes, S.DISPUTED),
+    return _issue_page(session, *rows, S.RETURN_REQUESTED, offset)
+
+
+def list_disputes(session: Session, seller_id: uuid.UUID, *, offset: int = 0) -> SellerReturnPage:
+    """My orders that Cartmandu is deciding: nothing for me to do."""
+    rows = escrow_service.disputed_orders(
+        session, seller_id=seller_id, limit=ORDER_PAGE_SIZE, offset=offset
+    )
+    return _issue_page(session, *rows, S.DISPUTED, offset)
+
+
+def _issue_page(
+    session: Session, orders: Sequence[Order], total: int, status: OrderStatus, offset: int
+) -> SellerReturnPage:
+    end = offset + len(orders)
+    return SellerReturnPage(
+        items=_issue_views(session, orders, status),
+        total=total,
+        next_offset=end if orders and end < total else None,
     )
 
 

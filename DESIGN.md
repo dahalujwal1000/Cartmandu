@@ -325,10 +325,10 @@ There are eleven themes: Classic (Cartmandu's own navy) and ten festivals. They 
 ### Money Thread (signature)
 A horizontal ordered list of 3 to 5 knots joined by a 2px line, each step labelled underneath in caption text. Reached steps are filled gold and the line fills to the current knot, which carries `aria-current="step"` and a halo. On the navy shell, unreached knots are hollow navy; on cream they are hollow cream-rule. A preview with no step reached (before placing an order) shows gold outline knots with full-strength labels. The fill animates once on arrival (`thread-fill`, 700ms, cubic-bezier(0.16, 1, 0.3, 1)); reduced-motion users get the finished state.
 
-The buyer protection dialog explains payment, receipt and OTP confirmation without displaying a sample code. The account summary links to the active delivery. The order page shows the remaining cash due and explains expired delivery codes. It never reveals the real delivery code.
+The buyer protection dialog explains payment, receipt and OTP confirmation without displaying a sample code. The account summary links to the active delivery. The order page shows the remaining cash due and explains expired delivery codes. It shows the delivery code only where no SMS is sent, and only after the buyer presses “Show my code” (ADR 0039).
 
 ### At-Door Card (signature)
-A full-width navy feature card at the top of the order page while the rider waits: Merriweather headline "Your rider is at the door", the cash due in gold, then the instruction to give the code only once the parcel is in hand. It is the largest element on the page in that state.
+A full-width navy feature card at the top of the order page while the rider waits: Merriweather headline "Your rider is at the door", the cash due in gold, then the instruction to give the code only once the parcel is in hand. It is the largest element on the page in that state. Where no SMS is sent, one gold button, “Show my code”, opens the six digits in white Merriweather (3rem, 3.75rem from 640px) with the time they work until, large enough for the rider to read from the buyer’s phone.
 
 ## Do's and Don'ts
 

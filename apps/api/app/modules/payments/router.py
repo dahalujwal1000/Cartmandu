@@ -10,7 +10,9 @@ from app.modules.auth.dependencies import CurrentShopper
 from app.modules.escrow import service as escrow_service
 from app.modules.orders import service as orders_service
 from app.modules.payments import service
+from app.modules.payments.models import PaymentStatus
 from app.modules.payments.schemas import ConfirmRequest, PaymentResult
+from app.modules.payments.unpaid import unpaid_items
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 confirm_limiter = RateLimiter("payment-confirm", limit=20, window_seconds=60)
@@ -44,6 +46,9 @@ def confirm_payment(
         method=payment.gateway,
         status=payment.status,
         failure_reason=payment.failure_reason,
+        unpaid_items=unpaid_items(session, shopper, checkout)
+        if payment.status is PaymentStatus.FAILED
+        else [],
     )
 
 

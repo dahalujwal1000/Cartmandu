@@ -5,20 +5,17 @@ right, was the cash collected) and asks `escrow.service` for the transition, in 
 database transaction as its own rows.
 """
 
-import hashlib
 import hmac
-import logging
-import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
 
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.delivery import repository
+from app.modules.delivery.codes import code_hash, new_code, sender
 from app.modules.delivery.models import (
     CashHandover,
     DeliveryOtp,
@@ -41,7 +38,6 @@ __all__ = [
 ]
 
 S = OrderStatus
-log = logging.getLogger("app.delivery")
 
 # Orders a seller may hand to a rider: first shipment, or a retry after a failed attempt (T16).
 SHIPPABLE = (S.PAID_HELD, S.COD_PENDING, S.FAILED_DELIVERY)
@@ -85,40 +81,6 @@ class OtpLockedError(ConflictError):
 class CashNotCollectedError(DomainError):
     code = "cod_cash_required"
     title = "Collect the cash and tick the box before confirming a cash-on-delivery order"
-
-
-# --- Sending the code ------------------------------------------------------------------------
-
-
-class OtpSender(Protocol):
-    def send(self, *, phone: str, order_number: str, code: str) -> None: ...
-
-
-class ConsoleOtpSender:
-    """Development stand-in for SMS (AGENTS.md 8.4): writes the code to the API log.
-
-    The code itself is logged only in development and test; elsewhere just the fact it was sent.
-    """
-
-    def send(self, *, phone: str, order_number: str, code: str) -> None:
-        if get_settings().app_env in ("development", "test"):
-            log.info("delivery code for order %s to %s: %s", order_number, phone, code)
-        else:  # pragma: no cover - no real environment runs the console sender
-            log.info("delivery code sent for order %s", order_number)
-
-
-def sender() -> OtpSender:
-    return ConsoleOtpSender()
-
-
-def _new_code() -> str:
-    return f"{secrets.randbelow(1_000_000):06d}"
-
-
-def _hash(task_id: uuid.UUID, code: str) -> str:
-    """HMAC with a server secret: a leaked table alone cannot be brute-forced offline."""
-    key = get_settings().jwt_secret.encode()
-    return hmac.new(key, f"delivery-otp:{task_id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
 # --- Read views ------------------------------------------------------------------------------
@@ -258,11 +220,11 @@ def arrived(
         request_id=request_id,
         commit=False,
     )
-    code = _new_code()
+    code = new_code()
     session.add(
         DeliveryOtp(
             delivery_task_id=task.id,
-            code_hash=_hash(task.id, code),
+            code_hash=code_hash(task.id, code),
             expires_at=now + timedelta(minutes=get_settings().otp_ttl_minutes),
             status=OtpStatus.ISSUED,
         )
@@ -307,8 +269,8 @@ def resend(
     if otp.reissue_count >= settings.otp_max_reissues:
         _lock(session, task, otp, request_id)
         raise OtpLockedError()
-    code = _new_code()
-    otp.code_hash = _hash(task.id, code)
+    code = new_code()
+    otp.code_hash = code_hash(task.id, code)
     otp.expires_at = now + timedelta(minutes=settings.otp_ttl_minutes)
     otp.reissue_count += 1
     otp.status = OtpStatus.ISSUED
@@ -389,7 +351,7 @@ def verify(
     if cod and not cash_collected:
         raise CashNotCollectedError()  # checked first: a forgotten tick must not cost an attempt
 
-    if not hmac.compare_digest(otp.code_hash, _hash(task.id, code)):
+    if not hmac.compare_digest(otp.code_hash, code_hash(task.id, code)):
         otp.attempts += 1
         if otp.attempts >= settings.otp_max_attempts:
             _lock(session, task, otp, request_id)

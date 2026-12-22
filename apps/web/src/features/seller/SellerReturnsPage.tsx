@@ -8,12 +8,17 @@ import { formatNpr } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { BuyerWords } from "../orders/BuyerWords";
 import { OrderItems } from "./OrderItems";
-import { useDecideReturn, useSellerReturns } from "./api";
+import { useDecideReturn, useSellerDisputes, useSellerReturns } from "./api";
 
-/** Return requests on my orders, oldest first (ADR 0022). */
+type IssueList = ReturnType<typeof useSellerReturns>;
+const rows = (list: IssueList) => list.data?.pages.flatMap((page) => page.items) ?? [];
+
+/** Return requests on my orders and open disputes, longest waiting first (ADR 0022). */
 export function SellerReturnsPage() {
   const { t } = useTranslation();
   const returns = useSellerReturns();
+  const disputes = useSellerDisputes();
+  const waiting = rows(returns);
 
   return (
     <div className="space-y-5">
@@ -25,48 +30,77 @@ export function SellerReturnsPage() {
         <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
         </div>
-      ) : returns.isError ? (
-        <p role="alert" className="text-red-700">
-          {t(cartErrorKey(returns.error))}
-        </p>
       ) : (
         <>
-          {returns.data.items.length === 0 ? (
-            <EmptyState title={t("seller.returns.none")} />
-          ) : (
+          {waiting.length > 0 ? (
             <section aria-labelledby="waiting" className="space-y-3">
               <h2 id="waiting" className="panel-title">
                 {t("seller.returns.waiting")}
               </h2>
               <ul className="space-y-3">
-                {returns.data.items.map((item) => (
+                {waiting.map((item) => (
                   <ReturnRow key={item.id} item={item} />
                 ))}
               </ul>
+              <ListEnd list={returns} />
             </section>
+          ) : returns.isError ? (
+            <ListEnd list={returns} />
+          ) : (
+            <EmptyState title={t("seller.returns.none")} />
           )}
-          {!!returns.data.disputes?.length && (
-            <section aria-labelledby="disputes" className="space-y-3">
-              <div className="space-y-1">
-                <h2 id="disputes" className="panel-title">
-                  {t("seller.returns.disputes")}
-                </h2>
-                <p className="text-sm text-pretty text-stone-600">
-                  {t("seller.returns.disputesBody")}
-                </p>
-              </div>
-              <ul className="space-y-3">
-                {returns.data.disputes.map((item) => (
-                  <li key={item.id} className="surface space-y-3 p-4 sm:p-5">
-                    <Facts item={item} since="seller.returns.disputedSince" />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <Disputes list={disputes} />
         </>
       )}
     </div>
+  );
+}
+
+function Disputes({ list }: { list: IssueList }) {
+  const { t } = useTranslation();
+  const items = rows(list);
+  if (items.length === 0) return <ListEnd list={list} />;
+  return (
+    <section aria-labelledby="disputes" className="space-y-3">
+      <div className="space-y-1">
+        <h2 id="disputes" className="panel-title">
+          {t("seller.returns.disputes")}
+        </h2>
+        <p className="text-sm text-pretty text-stone-600">{t("seller.returns.disputesBody")}</p>
+      </div>
+      <ul className="space-y-3">
+        {items.map((item) => (
+          <li key={item.id} className="surface space-y-3 p-4 sm:p-5">
+            <Facts item={item} since="seller.returns.disputedSince" />
+          </li>
+        ))}
+      </ul>
+      <ListEnd list={list} />
+    </section>
+  );
+}
+
+/** The next page, and what went wrong if one did not come. The rows already here stay. */
+function ListEnd({ list }: { list: IssueList }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {list.isError && (
+        <p role="alert" className="text-red-700">
+          {t(cartErrorKey(list.error))}
+        </p>
+      )}
+      {list.hasNextPage && (
+        <button
+          type="button"
+          disabled={list.isFetchingNextPage}
+          onClick={() => void list.fetchNextPage()}
+          className="btn-secondary max-sm:w-full"
+        >
+          {t("seller.payouts.showMore")}
+        </button>
+      )}
+    </>
   );
 }
 

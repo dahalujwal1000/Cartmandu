@@ -171,6 +171,31 @@ class TestProductPage:
         assert client.get(f"{API}/products/product-t5").json()["lowest_in_30_days"] is False
         assert client.get(f"{API}/products/product-t2").json()["lowest_in_30_days"] is False
 
+    def test_a_sold_out_seller_sets_neither_todays_price_nor_the_badge(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        cheaper = [(40, 3000), (5, 2500)]
+        offers = [
+            offer("S3", 2500, stock=0, history=cheaper),
+            offer("S4", 2700, history=[(40, 3000), (5, 2700)]),
+        ]
+        item = product("T6", name="Foxtrot Teddy", offers=offers)
+        import_catalogue(
+            db_session, [seller("S3"), seller("S4")], [item], demo_password="test-password-123"
+        )
+
+        body = client.get(f"{API}/products/product-t6").json()
+
+        prices = [p["price_paisa"] for p in body["price_history"]]
+        assert prices[-1] == body["best_price_paisa"] == 2700  # what a shopper can buy it for
+        assert prices[-2] == 2500  # past days stay as recorded: who had stock then is unknown
+        assert body["lowest_in_30_days"] is False
+
+    def test_without_any_stock_the_chart_keeps_the_last_price(self, client: TestClient) -> None:
+        body = client.get(f"{API}/products/product-t3").json()
+
+        assert body["price_history"][-1]["price_paisa"] == 3000
+
     def test_inactive_offers_are_hidden(self, client: TestClient, db_session: Session) -> None:
         cheapest = db_session.scalar(select(Offer).where(Offer.price_paisa == 1150))
         assert cheapest is not None

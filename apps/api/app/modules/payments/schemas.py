@@ -10,6 +10,15 @@ class ConfirmRequest(BaseModel):
     params: dict[str, str] = Field(max_length=20)
 
 
+class UnpaidItem(BaseModel):
+    """An item of an order that was cancelled because its payment failed."""
+
+    name_en: str
+    name_ne: str | None
+    quantity: int = Field(description="How many were ordered")
+    in_cart: int = Field(description="How many of those are in the buyer's cart now, 0 if none")
+
+
 class PaymentResult(BaseModel):
     payment_id: uuid.UUID
     checkout_id: uuid.UUID
@@ -23,4 +32,8 @@ class PaymentResult(BaseModel):
             "Why it failed (e.g. cancelled_by_buyer, expired), or "
             "paid_after_cancel_refund_due when it arrived after the orders were cancelled"
         )
+    )
+    unpaid_items: list[UnpaidItem] = Field(
+        default_factory=list,
+        description="After a failed payment: what was ordered, and how much is back in the cart",
     )

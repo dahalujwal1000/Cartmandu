@@ -29,6 +29,8 @@ env.update(
 )
 env.setdefault("RUN_JOBS", "false")
 env.setdefault("ML_SERVICE_URL", "")
+# The demo sends no SMS: buyers open their delivery code on the order page (ADR 0039).
+env.setdefault("OTP_SENDER", "order_page")
 env["PYTHONPATH"] = os.getcwd()
 mode = sys.argv[1:]
 if mode == ["migrate"]:
