@@ -100,6 +100,54 @@ describe("category page", () => {
     ).toBe(true);
   });
 
+  it("excludes deals and already shown products from later sections", async () => {
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/deals": () =>
+        json({
+          items: [
+            {
+              product: product(1, "Sale boot"),
+              offer_id: "o1",
+              seller_name: "Patan Mart",
+              price_paisa: 80000,
+              usual_price_paisa: 100000,
+              drop_percent: 20,
+            },
+          ],
+          next_cursor: null,
+        }),
+      "GET /api/v1/products": (req) =>
+        json({
+          items: [
+            product(1, "Sale boot"),
+            product(2, "Top boot"),
+            ...(new URL(req.url).searchParams.get("sort") === "newest"
+              ? [product(3, "Fresh boot")]
+              : []),
+          ],
+          next_cursor: null,
+        }),
+    });
+    renderApp("/c/mens-fashion");
+    expect(await screen.findByRole("heading", { name: "Fresh boot" })).toBeVisible();
+    expect(screen.getAllByRole("heading", { name: "Sale boot" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Top boot" })).toHaveLength(1);
+    expect(
+      within(screen.getByRole("region", { name: "New arrivals" })).getAllByRole("listitem"),
+    ).toHaveLength(1);
+  });
+
+  it("omits an empty second section on a short catalogue", async () => {
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/products": () => json({ items: [product(1, "Only boot")], next_cursor: null }),
+    });
+    renderApp("/c/mens-fashion");
+    expect(await screen.findByRole("heading", { name: "Only boot" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "New arrivals" })).toBeNull();
+  });
+
   it("points to all categories when the category is unknown", async () => {
     mockApi({ "GET /api/v1/categories/nope": () => problem(404, "category_not_found") });
     renderApp("/c/nope");

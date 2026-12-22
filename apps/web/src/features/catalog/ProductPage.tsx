@@ -107,10 +107,11 @@ export function ProductPage() {
   const requested = offers.find((o) => o.id === offerId && o.stock > 0);
   const best = requested ?? cheapest;
   const total = best ? price(best) : null;
+  const bestEstimate = best ? estimates.data?.get(best.id) : undefined;
   const off = total != null ? discountPercent(total, product.mrp_paisa) : null;
   const low = product.lowest_in_30_days && total === product.best_price_paisa;
   return (
-    <article className="space-y-5 md:space-y-8 max-sm:pb-24">
+    <article className="space-y-3 md:space-y-8 max-sm:pb-24">
       <nav aria-label={t("catalog.breadcrumb")} className="text-sm text-stone-600">
         <ol className="flex flex-wrap gap-1">
           <li>
@@ -152,16 +153,19 @@ export function ProductPage() {
       )}
       <div className="grid gap-4 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
         <Gallery key={product.id} product={product} />
-        <div className="space-y-6">
+        <div className="space-y-4 md:space-y-6">
           <div className="space-y-2">
-            {product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
-            <div className="flex items-start justify-between gap-3">
+            {!phone && product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
+            <div className="flex items-center justify-between gap-3 md:items-start">
+              {phone && product.brand && (
+                <p className="text-sm text-stone-500 wrap-anywhere">{product.brand}</p>
+              )}
               {!phone && (
                 <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
                   {productName(product, i18n.language)}
                 </h1>
               )}
-              <div className="mt-1 flex shrink-0 items-start gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2 md:mt-1">
                 <ShareButton slug={product.slug} name={productName(product, i18n.language)} />
                 <SaveButton slug={product.slug} name={productName(product, i18n.language)} />
               </div>
@@ -224,13 +228,19 @@ export function ProductPage() {
                   </>
                 )}
               </p>
-              <p className="text-sm text-stone-600">
-                {quoted
-                  ? t("shopUI.delivered", { district })
-                  : district
-                    ? t("shopUI.pending")
-                    : t("catalog.landedNote")}
-              </p>
+              {best && (
+                <p className="text-sm text-stone-700">
+                  {t(bestEstimate ? "catalog.deliveryBreakdown" : "catalog.estimateBreakdown", {
+                    item: formatNpr(best.sale_price_paisa ?? best.price_paisa, lang),
+                    fee: formatNpr(bestEstimate?.fee_paisa ?? best.delivery_fee_paisa, lang),
+                  })}
+                </p>
+              )}
+              {district && (
+                <p className="text-sm text-stone-600">
+                  {quoted ? t("shopUI.delivered", { district }) : t("shopUI.pending")}
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-stone-600">{t("catalog.unavailable")}</p>
@@ -248,7 +258,7 @@ export function ProductPage() {
               offer={best}
               district={district}
               onDistrict={setDistrict}
-              estimate={estimates.data?.get(best.id)}
+              estimate={bestEstimate}
             />
           )}
 
@@ -321,7 +331,7 @@ function Gallery({ product }: { product: ProductDetail }) {
       <ProductImage
         image={image}
         size="full"
-        className="aspect-square w-full rounded-2xl max-md:max-h-[34svh] md:max-h-[32rem]"
+        className="aspect-square w-full rounded-2xl max-md:max-h-[clamp(10rem,calc(60svh-13rem),34svh)] md:max-h-[32rem]"
       />
       <ImageCredit image={image} />
       {product.images.length > 1 && (

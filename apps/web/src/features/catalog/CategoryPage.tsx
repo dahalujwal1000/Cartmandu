@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { ApiError } from "../../api/client";
+import { ApiError, type ProductSummary } from "../../api/client";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
 import { DealCard } from "./DealCard";
@@ -43,7 +43,7 @@ export function CategoryPage() {
   const name = categoryName(category, lang);
   const children = category.children ?? [];
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 sm:space-y-10">
       <div className="space-y-3">
         {parent && (
           <Link
@@ -77,81 +77,85 @@ export function CategoryPage() {
           {t("categoryPage.everything", { name })}
         </Link>
       </div>
-      <Deals slug={category.slug} />
-      <Products
-        slug={category.slug}
-        sort="rating"
-        id="top-rated"
-        title={t("categoryPage.topRated")}
-      />
-      <Products
-        slug={category.slug}
-        sort="newest"
-        id="new-arrivals"
-        title={t("catalog.newArrivals")}
-      />
+      <CategoryProducts slug={category.slug} />
     </div>
   );
 }
 
-function Deals({ slug }: { slug: string }) {
-  const { t } = useTranslation();
-  const deals = useDeals(4, slug);
-  const items = deals.data?.pages[0]?.items ?? [];
-  if (items.length === 0) return null;
-  return (
-    <Section id="category-deals" title={t("deals.title")} viewAll="/deals">
-      <ul className={GRID}>
-        {items.map((d) => (
-          <DealCard key={d.offer_id} deal={d} />
-        ))}
-      </ul>
-    </Section>
-  );
-}
+const ROW_SIZE = 8;
+const DEAL_COUNT = 4;
 
-function Products({
-  slug,
-  sort,
-  id,
-  title,
-}: {
-  slug: string;
-  sort: "rating" | "newest";
-  id: string;
-  title: string;
-}) {
+// Reserve enough candidates to fill each section after removing earlier products.
+function CategoryProducts({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const query = useProducts({ category: slug, sort }, 8);
-  const items = query.data?.pages[0]?.items ?? [];
+  const deals = useDeals(DEAL_COUNT, slug);
+  const rated = useProducts({ category: slug, sort: "rating" }, ROW_SIZE + DEAL_COUNT);
+  const newest = useProducts({ category: slug, sort: "newest" }, ROW_SIZE * 2 + DEAL_COUNT);
+  const offers = deals.data?.pages[0]?.items ?? [];
+  const shown = new Set(offers.map((offer) => offer.product.id));
+  const top = (rated.data?.pages[0]?.items ?? [])
+    .filter((p) => !shown.has(p.id))
+    .slice(0, ROW_SIZE);
+  for (const product of top) shown.add(product.id);
+  const fresh = (newest.data?.pages[0]?.items ?? [])
+    .filter((p) => !shown.has(p.id))
+    .slice(0, ROW_SIZE);
+  const hasRatings = top.every((p) => p.rating_count && p.rating_average != null);
+
+  if (deals.isPending || rated.isPending || newest.isPending) {
+    return (
+      <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
+        <span className="sr-only">{t("common.loading")}</span>
+      </div>
+    );
+  }
   return (
-    <Section
-      id={id}
-      title={
-        sort === "rating" && items.some((p) => !p.rating_count || p.rating_average == null)
-          ? t("shopUI.explore")
-          : title
-      }
-      viewAll={`/products?category=${slug}&sort=${sort}`}
-    >
-      {query.isPending ? (
-        <div aria-busy="true" className="h-48 animate-pulse rounded-xl bg-stone-200">
-          <span className="sr-only">{t("common.loading")}</span>
-        </div>
-      ) : query.isError ? (
+    <>
+      {offers.length > 0 && (
+        <Section id="category-deals" title={t("deals.title")} viewAll="/deals">
+          <ul className={GRID}>
+            {offers.map((deal) => (
+              <DealCard key={deal.offer_id} deal={deal} />
+            ))}
+          </ul>
+        </Section>
+      )}
+      {top.length > 0 && (
+        <Section
+          id="top-rated"
+          title={hasRatings ? t("categoryPage.topRated") : t("shopUI.explore")}
+          viewAll={hasRatings ? `/products?category=${slug}&sort=rating` : undefined}
+        >
+          <Cards products={top} />
+        </Section>
+      )}
+      {fresh.length > 0 && (
+        <Section
+          id="new-arrivals"
+          title={t("catalog.newArrivals")}
+          viewAll={`/products?category=${slug}&sort=newest`}
+        >
+          <Cards products={fresh} />
+        </Section>
+      )}
+      {rated.isError || newest.isError ? (
         <p role="alert" className="text-red-700">
           {t("home.loadError")}
         </p>
-      ) : items.length === 0 ? (
+      ) : !offers.length && !top.length && !fresh.length ? (
         <p className="text-stone-600">{t("categoryPage.empty")}</p>
-      ) : (
-        <ul className={GRID}>
-          {items.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </ul>
-      )}
-    </Section>
+      ) : null}
+    </>
+  );
+}
+
+function Cards({ products }: { products: ProductSummary[] }) {
+  return (
+    <ul className={GRID}>
+      {products.map((p) => (
+        <ProductCard key={p.id} product={p} />
+      ))}
+    </ul>
   );
 }
 
@@ -163,22 +167,24 @@ function Section({
 }: {
   id: string;
   title: string;
-  viewAll: string;
+  viewAll?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby={id} className="space-y-5">
+    <section aria-labelledby={id} className="space-y-3 sm:space-y-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={id} className="text-2xl leading-snug font-bold text-stone-900">
+        <h2 id={id} className="text-xl sm:text-2xl leading-snug font-bold text-stone-900">
           {title}
         </h2>
-        <Link
-          to={viewAll}
-          className="inline-flex min-h-11 items-center text-[0.875rem] font-semibold text-brand-700 hover:underline"
-        >
-          {t("catalog.viewAll")}
-        </Link>
+        {viewAll && (
+          <Link
+            to={viewAll}
+            className="inline-flex min-h-11 shrink-0 items-center text-[0.875rem] font-semibold text-brand-700 hover:underline"
+          >
+            {t("catalog.viewAll")}
+          </Link>
+        )}
       </div>
       {children}
     </section>

@@ -175,7 +175,7 @@ export function ProductListPage() {
           className="field mt-1 sm:w-32 lg:w-full"
         />
       </label>
-      <button type="submit" className="btn-primary max-sm:hidden lg:w-full">
+      <button type="submit" className="btn-primary max-lg:hidden lg:w-full">
         {t("catalog.apply")}
       </button>
       {hasPrice && (
@@ -232,7 +232,7 @@ export function ProductListPage() {
           </aside>
         )}
         <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-end gap-3 sm:justify-end max-sm:sticky max-sm:top-[7.5rem] max-sm:z-20 max-sm:bg-stone-50 max-sm:py-2">
+          <div className="browse-controls flex flex-wrap items-end gap-3 sm:justify-end max-sm:sticky max-sm:top-[var(--browse-header-height)] max-sm:z-20 max-sm:bg-stone-50 max-sm:py-2">
             <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-row lg:items-center lg:gap-3">
               <span className="text-stone-600 max-sm:sr-only">{t("catalog.sortBy")}</span>
               <select
@@ -279,21 +279,32 @@ export function ProductListPage() {
                 </div>
               )}
               {filterOpen && (
-                <Drawer title={t("catalog.filters")} close={() => setFilterOpen(false)}>
+                <Drawer
+                  title={t("catalog.filters")}
+                  close={() => setFilterOpen(false)}
+                  footer={
+                    <button type="submit" form="price-filter" className="btn-primary w-full">
+                      {t("catalog.showResults")}
+                    </button>
+                  }
+                >
                   <div
                     className="space-y-5 p-4"
                     onClick={(event) => {
                       if ((event.target as HTMLElement).closest("a")) setFilterOpen(false);
                     }}
                   >
-                    {categoriesNav}
                     {priceForm}
                     {refine}
-                  </div>
-                  <div className="sticky bottom-0 border-t border-stone-200 bg-white p-4">
-                    <button type="submit" form="price-filter" className="btn-primary w-full">
-                      {t("catalog.showResults")}
-                    </button>
+                    <details className="group border-t border-stone-200 pt-2">
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium after:content-['＋'] group-open:after:content-['−']">
+                        {t("catalog.categories")}
+                        {selected && (
+                          <span className="ml-auto text-sm text-brand-700">{categoryTitle}</span>
+                        )}
+                      </summary>
+                      {categoriesNav}
+                    </details>
                   </div>
                 </Drawer>
               )}
@@ -330,7 +341,7 @@ function RefineRow({
   ];
 
   return (
-    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+    <div className="flex flex-col items-stretch gap-2 lg:gap-3">
       <label className="flex min-h-11 items-center gap-2.5">
         <input
           type="checkbox"
@@ -341,8 +352,11 @@ function RefineRow({
         {t("catalog.fourUp")}
       </label>
       {shown.length > 0 && (
-        <details className="group min-w-0 lg:w-full" open={chosen.length > 0}>
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium after:content-['＋'] group-open:after:content-['−']">
+        <details
+          className="group min-w-0 border-t border-stone-200 pt-2 lg:w-full lg:border-none lg:pt-0"
+          open={chosen.length > 0}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium max-lg:after:ml-auto after:content-['＋'] group-open:after:content-['−']">
             {t("catalog.brand")}
             {chosen.length > 0 && (
               <span className="rounded-full bg-brand-800 px-2 text-xs text-white">

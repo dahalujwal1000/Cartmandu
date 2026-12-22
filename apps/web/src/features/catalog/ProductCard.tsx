@@ -43,6 +43,8 @@ export function ProductCard({
   };
 }) {
   const { t, i18n } = useTranslation();
+  const name = productName(product, i18n.language);
+  const category = categoryName(product.category, i18n.language);
   const price = product.best_price_paisa;
   const off = price != null ? discountPercent(price, product.mrp_paisa) : null;
   const box = useRef<HTMLLIElement>(null);
@@ -54,11 +56,11 @@ export function ProductCard({
       data-sponsored={sponsored ? "true" : undefined}
       className="group relative flex min-w-0 flex-col rounded-xl focus-within:ring-2 focus-within:ring-brand-600 focus-within:ring-offset-4 focus-within:ring-offset-stone-50"
     >
-      <div className="overflow-hidden rounded-xl bg-stone-100">
+      <div className="aspect-square w-full overflow-hidden rounded-xl bg-stone-100">
         <ProductImage
           image={product.image}
           size="thumb"
-          className="aspect-square w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className="size-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
         />
       </div>
       {/* Above the card link's overlay, so it gets its own clicks. */}
@@ -67,30 +69,26 @@ export function ProductCard({
           <AdChip kind="sponsored" tone="sponsored" />
         </span>
       )}
-      <SaveButton
-        slug={product.slug}
-        name={productName(product, i18n.language)}
-        className="absolute top-2 right-2 z-10"
-      />
-      <div className="flex flex-1 flex-col pt-3">
+      <SaveButton slug={product.slug} name={name} className="absolute top-2 right-2 z-10" />
+      <div className="flex flex-1 flex-col pt-2 sm:pt-3">
         {!promotion && (
-          <p className="hidden sm:block text-[0.8125rem] text-stone-600">
-            {categoryName(product.category, i18n.language)}
-          </p>
+          <p className="hidden sm:block text-[0.8125rem] text-stone-600">{category}</p>
         )}
-        <h3 className="mt-0.5 wrap-anywhere line-clamp-2 min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
+        <h3 className="mt-0.5 wrap-anywhere min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
             to={`/products/${product.slug}${promotion ? "?offer=" + encodeURIComponent(promotion.offerId) : ""}`}
             onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >
-            {productName(product, i18n.language)}
+            <span className="line-clamp-2">
+              {product.name_ne === category ? product.name_en : name}
+            </span>
           </Link>
         </h3>
         {product.rating_average != null && (product.rating_count ?? 0) > 0 && (
           <p
-            className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600"
+            className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600 max-sm:order-1"
             aria-label={t("catalog.ratingLabel", {
               average: formatNumber(product.rating_average, i18n.language),
               count: product.rating_count,
@@ -108,14 +106,14 @@ export function ProductCard({
             </span>
           </p>
         )}
-        <div className="mt-auto pt-2">
+        <div className="pt-1 sm:mt-auto sm:pt-2">
           {promotion ? (
             <>
               {promotion.preview && (
                 <p className="text-xs font-semibold text-brand-800">{t("sale.previewPrice")}</p>
               )}
               <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
-                <strong className="money text-lg">
+                <strong className="money text-[1.0625rem] sm:text-lg">
                   {formatNpr(promotion.price, i18n.language)}
                 </strong>
                 <s className="money text-sm text-stone-600">
@@ -169,12 +167,19 @@ export function ProductCard({
           )}
           {sponsored && (
             <p className="mt-1 text-xs text-stone-600">
-              {t("ads.promotedBy", { brand: sponsored.brand })} ·{" "}
-              <WhyThisAd brand={sponsored.brand} audience={sponsored.audience} />
+              <span className="max-sm:sr-only">
+                {t("ads.promotedBy", { brand: sponsored.brand })}
+              </span>
+              <span aria-hidden="true" className="sm:hidden">
+                {sponsored.brand}
+              </span>{" "}
+              · <WhyThisAd brand={sponsored.brand} audience={sponsored.audience} />
             </p>
           )}
         </div>
-        {footer && <div className="relative z-10 mt-2 flex flex-col gap-2">{footer}</div>}
+        {footer && (
+          <div className="relative z-10 mt-2 flex flex-col gap-2 max-sm:order-2">{footer}</div>
+        )}
       </div>
     </li>
   );

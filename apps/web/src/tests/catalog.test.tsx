@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -118,6 +118,8 @@ it("selects the linked seller without calling it the cheapest", async () => {
   expect((await screen.findByText("Selected offer from")).parentElement).toHaveTextContent(
     "New Pasal",
   );
+  expect(screen.getByText("Rs. 2,400 item + Rs. 150 estimated delivery")).toBeVisible();
+  expect(screen.getByText("Item price before delivery · 30 days")).toBeVisible();
 });
 
 describe("money formatting", () => {
@@ -138,6 +140,36 @@ describe("money formatting", () => {
 });
 
 describe("product list", () => {
+  it("resets new product pages but leaves filters and Back restoration alone", async () => {
+    const scroll = vi.fn();
+    vi.stubGlobal("scrollY", 900);
+    vi.stubGlobal("scrollTo", scroll);
+    try {
+      mockApi({
+        "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+        "GET /api/v1/products/shoe-1": () => json(DETAIL),
+      });
+      const user = userEvent.setup();
+      const { router } = renderApp("/products?q=shoe");
+      await user.selectOptions(screen.getByLabelText("Sort by"), "Top rated");
+      expect(scroll).not.toHaveBeenCalled();
+      await user.click(await screen.findByRole("link", { name: "Running Shoe 1" }));
+      await screen.findByRole("heading", { name: "Running Shoe 1", level: 1 });
+      expect(scroll).toHaveBeenCalledWith(0, 0);
+      scroll.mockClear();
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      expect(scroll).not.toHaveBeenCalled();
+      await act(async () => {
+        await router.navigate("/products/shoe-1#reviews");
+      });
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows product cards with prices, discount and sellers", async () => {
     mockApi({
       "GET /api/v1/categories": () => json(CATEGORIES),
@@ -260,6 +292,13 @@ describe("ratings and brands", () => {
       renderApp("/products");
       await user.click(await screen.findByRole("button", { name: /Filters/ }));
       const drawer = within(screen.getByRole("dialog"));
+      const categories = drawer
+        .getByText("Categories", { selector: "summary" })
+        .closest("details")!;
+      expect(categories.open).toBe(false);
+      await user.click(within(categories).getByText("Categories"));
+      expect(categories.open).toBe(true);
+      expect(within(categories).getByRole("link", { name: "Men's Fashion" })).toBeVisible();
       await user.type(drawer.getAllByRole("spinbutton")[0]!, "100");
       await user.click(drawer.getByRole("checkbox", { name: "4 stars and up" }));
       await user.click(drawer.getByRole("button", { name: "Show results" }));
@@ -498,6 +537,7 @@ describe("product page", () => {
 
     await screen.findByRole("heading", { level: 1 });
     expect(screen.getByRole("link", { name: "पुरुष फेसन" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "जुत्ता चप्पल" })).toBeInTheDocument();
     expect(screen.getAllByText("रु. २,५००")[0]).toHaveClass("text-3xl");
   });
 });

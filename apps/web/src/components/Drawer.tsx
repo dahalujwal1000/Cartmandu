@@ -9,6 +9,7 @@ export function Drawer({
   centered = false,
   menu = false,
   busy = false,
+  footer,
 }: {
   title: string;
   close: () => void;
@@ -16,6 +17,7 @@ export function Drawer({
   centered?: boolean;
   menu?: boolean;
   busy?: boolean;
+  footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -59,7 +61,7 @@ export function Drawer({
           : `fixed inset-y-0 m-0 h-dvh max-h-none w-full overflow-y-auto overscroll-contain bg-white text-stone-900 shadow-xl backdrop:bg-brand-900/40 motion-safe:open:animate-[drawer-in_180ms_ease-out] ${menu ? "mr-auto max-w-[min(21rem,91vw)] [--entry:-100%]" : "ml-auto max-w-xl [--entry:100%]"}`
       }
     >
-      <div className="min-h-full">
+      <div className={footer ? "flex min-h-full flex-col" : "min-h-full"}>
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-white py-2 pl-5 pr-3">
           <h2 id={id} className="panel-title wrap-anywhere">
             {title}
@@ -75,6 +77,11 @@ export function Drawer({
           </button>
         </div>
         {children}
+        {footer && (
+          <div className="sticky bottom-0 mt-auto border-t border-stone-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            {footer}
+          </div>
+        )}
       </div>
     </dialog>
   );
