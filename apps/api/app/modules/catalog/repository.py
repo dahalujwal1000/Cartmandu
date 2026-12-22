@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, cast
@@ -24,7 +24,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import Session, aliased, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.modules.catalog.models import (
     Category,
@@ -624,12 +624,13 @@ def lock_product(session: Session, product_id: uuid.UUID) -> None:
 
 
 def variants_by_skus(session: Session, skus: Sequence[str]) -> Sequence[ProductVariant]:
+    """Those that are for sale or can be. A SKU that sizes replaced is not among them."""
     if not skus:
         return []
     return session.scalars(
         select(ProductVariant)
         .join(Product, Product.id == ProductVariant.product_id)
-        .where(ProductVariant.sku.in_(skus), Product.deleted_at.is_(None))
+        .where(ProductVariant.sku.in_(skus), _in_the_shop())
         .options(joinedload(ProductVariant.product))
     ).all()
 
@@ -647,6 +648,24 @@ def seller_offers_for_variants(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return session.scalars(query).all()
+
+
+def own_products(
+    session: Session, seller_id: uuid.UUID, names: Collection[str]
+) -> Sequence[Product]:
+    """The products this seller added under one of these names, in any case; the newest last."""
+    if not names:
+        return []
+    return session.scalars(
+        select(Product)
+        .where(
+            Product.created_by_seller_id == seller_id,
+            Product.deleted_at.is_(None),
+            func.lower(Product.name_en).in_({name.lower() for name in names}),
+        )
+        .options(selectinload(Product.variants))
+        .order_by(Product.created_at, Product.id)
+    ).all()
 
 
 def sku_exists(session: Session, sku: str) -> bool:

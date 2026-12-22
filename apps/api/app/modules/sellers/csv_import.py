@@ -1,7 +1,8 @@
 """Reading and writing a seller's listings CSV (pure functions, unit tested; ADR 0010).
 
 One row per SKU. A SKU the catalogue knows updates the seller's offer (or starts one); a new SKU
-creates a product, which needs `name_en` and `category`. Money is in rupees with at most two
+creates a product, which needs `name_en` and `category`. New SKUs with the same name and category
+and a `size` each are the sizes of one product (ADR 0040). Money is in rupees with at most two
 decimals and becomes integer paisa here, never a float. Values that start like a spreadsheet
 formula are written with a leading apostrophe and read back without it.
 """
@@ -15,6 +16,7 @@ from decimal import Decimal
 from typing import TypeVar
 
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.sizes import MAX_SIZE_LENGTH
 
 MAX_BYTES = 1_000_000
 MAX_ROWS = 1_000
@@ -22,6 +24,7 @@ COLUMNS = (
     "sku",
     "name_en",
     "name_ne",
+    "size",
     "category",
     "brand",
     "description",
@@ -36,6 +39,7 @@ REQUIRED = ("sku", "price_npr", "stock")
 EXPORT_COLUMNS = (
     "sku",
     "name_en",
+    "size",
     "category",
     "brand",
     "mrp_npr",
@@ -45,7 +49,14 @@ EXPORT_COLUMNS = (
     "cod_available",
     "active",
 )
-TEXT_LIMITS = {"name_en": 200, "name_ne": 200, "brand": 80, "category": 80, "description": 4000}
+TEXT_LIMITS = {
+    "name_en": 200,
+    "name_ne": 200,
+    "size": MAX_SIZE_LENGTH,
+    "brand": 80,
+    "category": 80,
+    "description": 4000,
+}
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 _MONEY = re.compile(r"^\d+(\.\d{1,2})?$")
 _MONEY_PREFIX = re.compile(r"^(rs\.?|npr|रु\.?)\s*", re.IGNORECASE)
@@ -74,6 +85,7 @@ class Row:
     active: bool | None = None
     name_en: str | None = None
     name_ne: str | None = None
+    size: str | None = None
     category: str | None = None
     brand: str | None = None
     description: str | None = None
@@ -177,7 +189,7 @@ def _row(line: int, cells: dict[str, str]) -> tuple[Row | None, list[Problem]]:
     cod = c.read("cod_available", to_bool)
     active = c.read("active", to_bool)
     name_en, name_ne, brand = c.text("name_en"), c.text("name_ne"), c.text("brand")
-    category, description = c.text("category"), c.text("description")
+    category, description, size = c.text("category"), c.text("description"), c.text("size")
     if c.problems or sku is None or price is None or stock is None:
         return None, c.problems
     row = Row(
@@ -190,6 +202,7 @@ def _row(line: int, cells: dict[str, str]) -> tuple[Row | None, list[Problem]]:
         active=active,
         name_en=name_en,
         name_ne=name_ne,
+        size=size,
         category=category.lower() if category else None,
         brand=brand,
         description=description,
@@ -286,6 +299,7 @@ def write(listings: Iterable[catalog_service.ListingInfo]) -> str:
                 for v in (
                     item.sku,
                     item.name_en,
+                    item.variant_attributes.get("size"),
                     item.category_slug,
                     item.brand,
                     rupees(item.mrp_paisa) if item.mrp_paisa is not None else None,

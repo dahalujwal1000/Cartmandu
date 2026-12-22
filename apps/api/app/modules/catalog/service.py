@@ -10,7 +10,7 @@ import re
 import secrets
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, cast
@@ -745,6 +745,7 @@ class OfferChanges:
 class SizeStock:
     size: str
     stock: int
+    sku: str | None = None  # made from the product's own if left out
 
 
 @dataclass(frozen=True)
@@ -771,18 +772,26 @@ class NewListing:
 
 
 @dataclass(frozen=True)
+class ProductFacts:
+    """A product's own facts, which a CSV row cannot change once the product exists."""
+
+    mrp_paisa: int | None
+    name_en: str
+    name_ne: str | None
+    brand: str | None
+    description: str | None
+    category_slug: str
+    sizes: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
 class SkuState:
     """What the catalogue knows about a SKU, for one seller (the CSV import's starting point)."""
 
     sku: str
-    mrp_paisa: int | None
+    size: str | None
     offer: ListingInfo | None  # this seller's offer, if they already sell it
-    # The product's own facts, which a CSV row cannot change once the product exists.
-    name_en: str = ""
-    name_ne: str | None = None
-    brand: str | None = None
-    description: str | None = None
-    category_slug: str = ""
+    product: ProductFacts
 
 
 @dataclass(frozen=True)
@@ -799,7 +808,19 @@ class UpdateOffer:
     changes: OfferChanges
 
 
-ListingChange = NewListing | AddOffer | UpdateOffer
+NameAndCategory = tuple[str, str]  # the English name in lower case, the category's slug
+
+
+@dataclass(frozen=True)
+class AddSize:
+    """One more size of a product this seller added, which an earlier change may have created."""
+
+    product: NameAndCategory
+    size: SizeStock
+    changes: OfferChanges
+
+
+ListingChange = NewListing | AddSize | AddOffer | UpdateOffer
 
 
 def _listing(offer: Offer) -> ListingInfo:
@@ -1080,10 +1101,14 @@ def _add_sizes(
         if size in known:
             raise SizeTakenError(f"{size} is already there")
         known.add(size)
-        sku = sized_sku(base_sku, size)
+        sku = item.sku or sized_sku(base_sku, size)
+        if sku is None or repository.sku_exists(session, sku):
+            if item.sku:
+                raise SkuTakenError()
+            sku = _new_sku(session)
         variant = ProductVariant(
             product_id=product.id,
-            sku=_new_sku(session) if sku is None or repository.sku_exists(session, sku) else sku,
+            sku=sku,
             attributes={"size": size},
             position=place,
         )
@@ -1210,23 +1235,55 @@ def sku_states(session: Session, seller_id: uuid.UUID, skus: Sequence[str]) -> d
         offer = offers.get(v.id)
         if offer is not None:
             offer.variant = v
-        product = v.product
         states[v.sku] = SkuState(
             sku=v.sku,
-            mrp_paisa=product.mrp_paisa,
+            size=v.attributes.get("size"),
             offer=_listing(offer) if offer is not None else None,
-            name_en=product.name_en,
-            name_ne=product.name_ne,
-            brand=product.brand,
-            description=product.description,
-            category_slug=product.category.slug,
+            product=_facts(v.product),
         )
     return states
+
+
+def _facts(product: Product) -> ProductFacts:
+    return ProductFacts(
+        mrp_paisa=product.mrp_paisa,
+        name_en=product.name_en,
+        name_ne=product.name_ne,
+        brand=product.brand,
+        description=product.description,
+        category_slug=product.category.slug,
+        sizes=frozenset(str(v.attributes["size"]) for v in product.variants if v.attributes),
+    )
+
+
+def _own_products(
+    session: Session, seller_id: uuid.UUID, names: Collection[str]
+) -> dict[NameAndCategory, Product]:
+    found = repository.own_products(session, seller_id, names)
+    return {(p.name_en.lower(), p.category.slug): p for p in found}
+
+
+def own_products(
+    session: Session, seller_id: uuid.UUID, names: Collection[str]
+) -> dict[NameAndCategory, ProductFacts]:
+    """The products this seller added under one of these names."""
+    return {
+        key: _facts(product) for key, product in _own_products(session, seller_id, names).items()
+    }
 
 
 def taken_skus(session: Session, skus: Sequence[str]) -> set[str]:
     """SKUs already used by any product, including ones removed from the shop."""
     return repository.existing_skus(session, list(skus))
+
+
+def _add_size(session: Session, seller_id: uuid.UUID, change: AddSize, now: datetime) -> None:
+    product = _own_products(session, seller_id, [change.product[0]]).get(change.product)
+    if product is None:
+        raise ProductNotFoundError()
+    repository.lock_product(session, product.id)
+    session.expire(product, ["variants"])
+    _add_sizes(session, seller_id, product, [change.size], change.changes, "", now)
 
 
 def apply_listing_changes(
@@ -1238,7 +1295,7 @@ def apply_listing_changes(
 ) -> None:
     """Apply a checked CSV import in one transaction: all rows or none."""
     moment = now or datetime.now(UTC)
-    skus = [c.sku for c in changes if not isinstance(c, NewListing)]
+    skus = [c.sku for c in changes if isinstance(c, AddOffer | UpdateOffer)]
     variants = {v.sku: v for v in repository.variants_by_skus(session, skus)}
     locked = {
         o.variant_id: o
@@ -1250,6 +1307,9 @@ def apply_listing_changes(
         for change in changes:
             if isinstance(change, NewListing):
                 _create(session, seller_id, change, moment)
+                continue
+            if isinstance(change, AddSize):
+                _add_size(session, seller_id, change, moment)
                 continue
             variant = variants.get(change.sku)
             if variant is None:

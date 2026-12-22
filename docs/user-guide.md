@@ -117,6 +117,7 @@ or **Hidden** in the summary to open that inventory view.
    them later; **Edit**, then **Divide it into sizes**, does it for one that had none. Upload product
    photos (checked, resized and stripped of location data), or import and export a CSV in bulk. Use **Find an existing product**
    before creating a new listing. For a match, use its SKU in the CSV with your price and stock.
+   In the CSV a product that comes in sizes has one line per size, with the size in its own column.
    A product you have not finished stays in this browser tab, without its photos, until you add it
    or tap **Start again**.
 3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies

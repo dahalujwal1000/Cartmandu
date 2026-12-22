@@ -17,13 +17,14 @@ const COLUMNS = [
   "active",
   "name_en",
   "name_ne",
+  "size",
   "category",
   "brand",
   "description",
   "mrp_npr",
 ] as const;
 const REQUIRED = new Set(["sku", "price_npr", "stock"]);
-const ACTIONS = ["create", "add", "update", "unchanged"] as const;
+const ACTIONS = ["create", "size", "add", "update", "unchanged"] as const;
 const SECTION = "surface space-y-3 p-4 sm:p-5";
 
 /** Download listings as CSV, then check and save an edited file: a dry run first, always. */
@@ -148,6 +149,8 @@ const STALE_CODES = new Set([
   "product_not_found",
   "offer_not_found",
   "sku_taken",
+  "size_taken",
+  "too_many_sizes",
   "category_not_found",
 ]);
 
@@ -171,9 +174,10 @@ function Report({
   onSave: () => void;
 }) {
   const { t } = useTranslation();
-  const changes = report.created + report.added + report.updated;
+  const changes = report.created + report.sizes + report.added + report.updated;
   const tally = {
     create: report.created,
+    size: report.sizes,
     add: report.added,
     update: report.updated,
     unchanged: report.unchanged,
@@ -259,9 +263,14 @@ function Report({
             rows={changing.map((row) => [
               String(row.line),
               row.sku,
-              t(`seller.import.actions.${row.action}`, {
-                fields: row.fields.map((f) => t(`seller.import.fieldNames.${f}`)).join(", "),
-              }),
+              [
+                t(`seller.import.actions.${row.action}`, {
+                  fields: row.fields.map((f) => t(`seller.import.fieldNames.${f}`)).join(", "),
+                }),
+                row.size,
+              ]
+                .filter(Boolean)
+                .join(" · "),
             ])}
           />
           <button

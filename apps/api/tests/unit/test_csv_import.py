@@ -190,8 +190,8 @@ def listing(**overrides: object) -> ListingInfo:
 def test_export_reads_back_as_the_same_values() -> None:
     text = csv_import.write([listing()])
 
-    assert text.startswith("\ufeffsku,name_en,category,brand,mrp_npr,price_npr,stock,")
-    assert "K-1,Electric Kettle,home-lifestyle,Himali,2500,1999.50,4,100,yes,no" in text
+    assert text.startswith("\ufeffsku,name_en,size,category,brand,mrp_npr,price_npr,stock,")
+    assert "K-1,Electric Kettle,,home-lifestyle,Himali,2500,1999.50,4,100,yes,no" in text
     rows, problems = parse(text.encode())
     assert problems == []
     row = rows[0]
@@ -205,3 +205,14 @@ def test_export_defuses_spreadsheet_formulas_and_import_restores_them() -> None:
     assert "'=HYPERLINK(1)" in text and "'+brand" in text
     rows, _ = parse(text.encode())
     assert rows[0].name_en == "=HYPERLINK(1)" and rows[0].brand == "+brand"
+
+
+def test_a_size_is_one_line_of_at_most_16_characters() -> None:
+    header = "sku,price_npr,stock,size\n"
+
+    [row], problems = parse(f"{header}SH-1,900,2, EU  41 \n".encode())
+    none, too_long = parse(f"{header}SH-2,900,2,{'x' * 17}\n".encode())
+
+    assert (row.size, problems) == ("EU 41", [])
+    assert none == []
+    assert [(p.column, p.code) for p in too_long] == [("size", "too_long")]

@@ -238,24 +238,30 @@ class ImportProblem(BaseModel):
     code: str
 
 
+ImportAction = Literal["create", "size", "add", "update", "unchanged"]
+
+
 class ImportRow(BaseModel):
     line: int
     sku: str
-    action: Literal["create", "add", "update", "unchanged"] = Field(
-        description="create: new product; add: start selling a catalogue product; "
-        "update: change your offer; unchanged: nothing to do"
+    action: ImportAction = Field(
+        description="create: new product; size: one more size of a product you added, or that an "
+        "earlier line creates; add: start selling a catalogue product; update: change your "
+        "offer; unchanged: nothing to do"
     )
+    size: str | None = Field(default=None, description="The size a create or a size line adds")
     fields: list[str] = Field(description="What an update changes")
     ignored: list[str] = Field(
         default_factory=list,
         description="Product columns that differ from the catalogue but a CSV does not change "
-        "for a product that already exists (name, category, brand, description, MRP)",
+        "for a product that already exists (name, category, brand, description, MRP, size)",
     )
 
 
 class ImportReport(BaseModel):
     applied: bool = Field(description="True only when the file had no problems and was saved")
     created: int
+    sizes: int = Field(description="New sizes, beside the first one of each new product")
     added: int
     updated: int
     unchanged: int

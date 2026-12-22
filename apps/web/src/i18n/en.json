@@ -1299,6 +1299,8 @@
       "counts": {
         "create_one": "{{count}} new product",
         "create_other": "{{count}} new products",
+        "size_one": "{{count}} new size",
+        "size_other": "{{count}} new sizes",
         "add_one": "{{count}} product to start selling",
         "add_other": "{{count}} products to start selling",
         "update_one": "{{count}} update",
@@ -1326,6 +1328,7 @@
       },
       "actions": {
         "create": "New product",
+        "size": "New size",
         "add": "Start selling",
         "update": "Update: {{fields}}",
         "unchanged": "No change"
@@ -1362,7 +1365,11 @@
         "unknown_category": "Unknown category code. See the list below.",
         "price_above_mrp": "The price is higher than the MRP.",
         "unknown": "There is a problem with this value.",
-        "sku_taken": "This SKU belonged to a product removed from the shop. Use another SKU."
+        "sku_taken": "This SKU belonged to something that is no longer in the shop. Use another SKU.",
+        "needs_size": "This product comes in sizes. Write one line per size, each with its own SKU.",
+        "in_one_size": "You sell this product in one size. First divide it into sizes under Products.",
+        "size_taken": "This product has this size already, or an earlier line adds it.",
+        "too_many_sizes": "A product can have at most 30 sizes."
       },
       "columnsTitle": "What goes in each column",
       "columnsIntro": "The first row names the columns, in any order. sku, price_npr and stock are required. An empty cell keeps the current value. A SKU the shop does not have yet creates a new product, which also needs name_en and category.",
@@ -1371,6 +1378,7 @@
         "sku": "The product's code. A SKU the shop already has adds or updates your offer for that product.",
         "name_en": "Product name in English (new products).",
         "name_ne": "Product name in Nepali (new products).",
+        "size": "Size, such as EU 41, M or 32 (new SKUs). Write one line per size, each with its own SKU: lines with the same name and category become one product.",
         "category": "Category code from the list below (new products).",
         "brand": "Brand (new products).",
         "description": "Feature bullets, one per line (new products).",

@@ -372,6 +372,7 @@ describe("seller CSV import", () => {
   const REPORT = {
     applied: false,
     created: 0,
+    sizes: 0,
     added: 0,
     updated: 1,
     unchanged: 1,
@@ -435,6 +436,35 @@ describe("seller CSV import", () => {
     ]);
     expect(imports[2]!.headers.get("Content-Type")).toBe("text/csv");
     expect(await imports[2]!.text()).toBe("sku,price_npr,stock\r\nK-1,1950,9\r\n");
+  });
+
+  it("shows the sizes a file adds, and counts them apart from new products", async () => {
+    mockApi({
+      ...signedIn(),
+      "POST /api/v1/seller/products/import": () =>
+        json({
+          ...REPORT,
+          created: 1,
+          sizes: 2,
+          updated: 0,
+          unchanged: 0,
+          rows: [
+            { line: 2, sku: "TB-41", action: "create", size: "EU 41", fields: [] },
+            { line: 3, sku: "TB-42", action: "size", size: "EU 42", fields: [] },
+            { line: 4, sku: "TB-43", action: "size", size: "EU 43", fields: [] },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/seller/products/import");
+    await user.upload(await screen.findByLabelText("CSV file"), new File(["x"], "boots.csv"));
+
+    expect(await screen.findByText("1 new product · 2 new sizes")).toBeInTheDocument();
+    const rows = within(screen.getByRole("table"));
+    expect(rows.getByRole("row", { name: "2 TB-41 New product · EU 41" })).toBeInTheDocument();
+    expect(rows.getByRole("row", { name: "3 TB-42 New size · EU 42" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save 3 changes" })).toBeEnabled();
   });
 
   it("says which product details a CSV leaves alone, and when saving finds the shop changed", async () => {

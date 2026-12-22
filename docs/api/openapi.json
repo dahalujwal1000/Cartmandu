@@ -12280,6 +12280,11 @@
             "type": "integer",
             "title": "Created"
           },
+          "sizes": {
+            "type": "integer",
+            "title": "Sizes",
+            "description": "New sizes, beside the first one of each new product"
+          },
           "added": {
             "type": "integer",
             "title": "Added"
@@ -12311,6 +12316,7 @@
         "required": [
           "applied",
           "created",
+          "sizes",
           "added",
           "updated",
           "unchanged",
@@ -12333,12 +12339,25 @@
             "type": "string",
             "enum": [
               "create",
+              "size",
               "add",
               "update",
               "unchanged"
             ],
             "title": "Action",
-            "description": "create: new product; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do"
+            "description": "create: new product; size: one more size of a product you added, or that an earlier line creates; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size",
+            "description": "The size a create or a size line adds"
           },
           "fields": {
             "items": {
@@ -12354,7 +12373,7 @@
             },
             "type": "array",
             "title": "Ignored",
-            "description": "Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP)"
+            "description": "Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP, size)"
           }
         },
         "type": "object",

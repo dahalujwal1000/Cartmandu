@@ -16,7 +16,7 @@ from app.modules.questions import service as questions_service
 from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
 from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
-from app.modules.sellers import csv_import, service
+from app.modules.sellers import csv_import, listing_import, service
 from app.modules.sellers.schemas import (
     ImportReport,
     ListingPage,
@@ -237,7 +237,7 @@ def import_products(
     data: Annotated[bytes, Depends(csv_body)],
     dry_run: bool = True,
 ) -> ImportReport:
-    return service.import_listings(session, seller.id, data, apply=not dry_run)
+    return listing_import.import_listings(session, seller.id, data, apply=not dry_run)
 
 
 @router.get(
@@ -249,7 +249,7 @@ def import_products(
 )
 def export_products(seller: Seller, session: DbSession) -> Response:
     return Response(
-        content=service.export_listings(session, seller.id),
+        content=listing_import.export_listings(session, seller.id),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="cartmandu-listings.csv"'},
     )

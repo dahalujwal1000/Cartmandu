@@ -482,7 +482,7 @@ class TestCsvExport:
         text = r.content.decode("utf-8-sig")
         lines = text.strip().splitlines()
         assert lines[0] == ",".join(csv_import.EXPORT_COLUMNS)
-        assert "SKU-K1,Kettle,mens-fashion-footwear,Testbrand,,2000,8,100,yes,yes" in lines
+        assert "SKU-K1,Kettle,,mens-fashion-footwear,Testbrand,,2000,8,100,yes,yes" in lines
         report = upload(sa, *lines).json()
         assert report["problems"] == []
         assert {row["action"] for row in report["rows"]} == {"unchanged"}

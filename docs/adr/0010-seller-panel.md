@@ -57,6 +57,9 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
    - A new SKU already used by a product removed from the shop is reported in the check
      (`sku_taken`), so the check never passes a file that saving would refuse.
    - Imports have their own rate limit (10 a minute).
+   - Since ADR 0040 there is a `size` column. New SKUs with the same name and category and a size
+     each are the sizes of one product. A new SKU with a size also adds that size to a product the
+     seller added before. A known SKU keeps its size; a different one is reported, not applied.
 6. **CSV export** writes every listing in the import's format, with a byte-order mark so Excel
    reads Nepali text. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets
    a leading apostrophe, so a spreadsheet does not run it as a formula (CSV injection); the
@@ -95,6 +98,5 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
 
 - No photo upload: seller-created products show the placeholder.
 - A CSV cannot delete an offer; `active=no` hides it, which keeps order history intact.
-- Products have one variant when created here; variants with sizes or colours come from the
-  catalogue import only.
+- Products had one variant when created here. Since ADR 0040 they can come in sizes.
 - A seller cannot change a product's name or category after creating it.

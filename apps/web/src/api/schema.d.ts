@@ -4538,6 +4538,11 @@ export interface components {
       applied: boolean;
       /** Created */
       created: number;
+      /**
+       * Sizes
+       * @description New sizes, beside the first one of each new product
+       */
+      sizes: number;
       /** Added */
       added: number;
       /** Updated */
@@ -4557,10 +4562,15 @@ export interface components {
       sku: string;
       /**
        * Action
-       * @description create: new product; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do
+       * @description create: new product; size: one more size of a product you added, or that an earlier line creates; add: start selling a catalogue product; update: change your offer; unchanged: nothing to do
        * @enum {string}
        */
-      action: "create" | "add" | "update" | "unchanged";
+      action: "create" | "size" | "add" | "update" | "unchanged";
+      /**
+       * Size
+       * @description The size a create or a size line adds
+       */
+      size?: string | null;
       /**
        * Fields
        * @description What an update changes
@@ -4568,7 +4578,7 @@ export interface components {
       fields: string[];
       /**
        * Ignored
-       * @description Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP)
+       * @description Product columns that differ from the catalogue but a CSV does not change for a product that already exists (name, category, brand, description, MRP, size)
        */
       ignored?: string[];
     };

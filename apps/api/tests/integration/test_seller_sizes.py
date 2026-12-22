@@ -395,3 +395,154 @@ def test_a_product_that_another_shop_sells_too_keeps_its_one_size(
     assert refused.status_code == 409
     assert refused.json()["code"] == "product_shared"
     assert shop_page(sa, boot["product_slug"]) == [("", "BOOT", [2, 9])]
+
+
+# --- Sizes in the CSV file ------------------------------------------------------------------------
+
+HEADER = "sku,name_en,category,size,price_npr,stock,mrp_npr"
+
+
+def upload(c: TestClient, *lines: str, save: bool = False) -> dict[str, Any]:
+    r = c.post(
+        f"{API}/seller/products/import?dry_run={str(not save).lower()}",
+        content=("\r\n".join(lines) + "\r\n").encode(),
+        headers={**csrf_headers(c), "Content-Type": "text/csv"},
+    )
+    assert r.status_code == 200, r.text
+    report: dict[str, Any] = r.json()
+    return report
+
+
+def boot_row(sku: str, size: str, price: int = 3500, stock: int = 1, mrp: str = "") -> str:
+    return f"{sku},Himal trek boot,mens-fashion-footwear,{size},{price},{stock},{mrp}"
+
+
+def download(c: TestClient) -> list[str]:
+    text = c.get(f"{API}/seller/products/export").content.decode("utf-8-sig")
+    return text.splitlines()
+
+
+def slug_of(c: TestClient, name: str) -> str:
+    slug: str = listings(c, q=name)[0]["product_slug"]
+    return slug
+
+
+def problems(report: dict[str, Any]) -> list[tuple[int, str, str]]:
+    return [(p["line"], p["column"], p["code"]) for p in report["problems"]]
+
+
+def test_the_downloaded_file_has_the_size_and_reads_back_unchanged(sa: TestClient) -> None:
+    lines = download(sa)
+
+    assert lines[0].split(",")[:3] == ["sku", "name_en", "size"]
+    sizes = [line.split(",")[2] for line in lines if ",Walking shoe," in line]
+    assert sizes == [i["variant_attributes"]["size"] for i in shoes(sa)]
+    again = upload(sa, *lines)
+    assert {row["action"] for row in again["rows"]} == {"unchanged"}
+    assert all(row["ignored"] == [] for row in again["rows"])
+
+
+def test_lines_that_differ_in_their_size_make_one_product(sa: TestClient) -> None:
+    lines = [
+        HEADER,
+        boot_row("TB-42", "42", stock=3),
+        boot_row("TB-41", "eu41", stock=2),
+        boot_row("TB-43", "EU 43", price=3600, stock=0),
+    ]
+
+    check = upload(sa, *lines)
+    saved = upload(sa, *lines, save=True)
+
+    assert problems(check) == []
+    assert (check["created"], check["sizes"]) == (1, 2)
+    assert [(r["action"], r["size"]) for r in check["rows"]] == [
+        ("create", "EU 42"),
+        ("size", "EU 41"),
+        ("size", "EU 43"),
+    ]
+    assert saved["applied"] is True
+    assert shop_page(sa, slug_of(sa, "Himal")) == [
+        ("EU 41", "TB-41", [2]),
+        ("EU 42", "TB-42", [3]),
+        ("EU 43", "TB-43", [0]),
+    ]
+    assert [i["price_paisa"] for i in listings(sa, q="Himal")] == [350_000, 350_000, 360_000]
+    assert {r["action"] for r in upload(sa, *lines)["rows"]} == {"unchanged"}
+
+
+def test_a_line_adds_a_size_to_a_product_the_seller_added(sa: TestClient) -> None:
+    boot = create(sa, sizes=[{"size": "EU 41", "stock": 3}]).json()
+
+    saved = upload(
+        sa,
+        HEADER,
+        "TB-40,HIMAL  Trek Boot,mens-fashion-footwear,40,3400,6,5000",
+        save=True,
+    )
+
+    assert saved["applied"] is True, saved
+    [row] = saved["rows"]
+    assert (row["action"], row["size"], row["ignored"]) == ("size", "EU 40", ["mrp_npr"])
+    assert shop_page(sa, boot["product_slug"]) == [
+        ("EU 40", "TB-40", [6]),
+        ("EU 41", "BOOT-EU41", [3]),
+    ]
+
+
+def test_the_check_finds_the_sizes_that_saving_would_refuse(sa: TestClient) -> None:
+    create(sa, sizes=[{"size": "EU 41", "stock": 3}], mrp_paisa=400_000)
+    create(sa, name_en="Camp slipper", sku="SLIP", stock=3)
+
+    report = upload(
+        sa,
+        HEADER,
+        boot_row("TB-41", "41"),  # it has this one
+        boot_row("TB-42", "42"),
+        boot_row("TB-42B", "eu 42"),  # an earlier line adds it
+        boot_row("TB-43", "43", price=4500),  # above the MRP of the product
+        boot_row("TB-X", "a size with a very long name"),
+        "SLIP-41,Camp slipper,mens-fashion-footwear,41,900,2,",
+        boot_row("TB-NONE", ""),
+    )
+
+    assert problems(report) == [
+        (2, "size", "size_taken"),
+        (4, "size", "size_taken"),
+        (5, "price_npr", "price_above_mrp"),
+        (6, "size", "too_long"),
+        (7, "size", "in_one_size"),
+        (8, "size", "needs_size"),
+    ]
+
+
+def test_a_file_can_not_give_a_product_more_than_30_sizes(sa: TestClient) -> None:
+    lines = [boot_row(f"TB-{n}", f"{n} cm") for n in range(1, 32)]
+
+    assert problems(upload(sa, HEADER, *lines)) == [(32, "size", "too_many_sizes")]
+
+
+@pytest.mark.parametrize("kept_for_a_cart", [False, True])
+def test_a_file_from_before_the_sizes_does_not_bring_the_old_listing_back(
+    sa: TestClient, client: TestClient, kept_for_a_cart: bool
+) -> None:
+    boot = create(sa, stock=9).json()
+    old_file = download(sa)
+    if kept_for_a_cart:
+        client.post(f"{API}/cart/items", json={"offer_id": boot["offer_id"], "quantity": 1})
+    assert add_sizes(sa, boot["offer_id"], ("41", 4)).status_code == 201
+
+    report = upload(sa, *old_file, save=True)
+    without_names = upload(sa, "sku,price_npr,stock", "BOOT,3500,9", save=True)
+
+    line = next(n for n, text in enumerate(old_file, 1) if text.startswith("BOOT,"))
+    assert problems(report) == [(line, "size", "needs_size")]
+    assert without_names["applied"] is False
+    assert shop_page(client, boot["product_slug"]) == [("EU 41", "BOOT-EU41", [4])]
+
+
+def test_a_file_does_not_change_the_size_of_a_listing(sa: TestClient) -> None:
+    first = shoes(sa)[0]
+
+    report = upload(sa, "sku,size,price_npr,stock", f"{first['sku']},EU 45,2500,1")
+
+    assert report["rows"][0]["ignored"] == ["size"]
