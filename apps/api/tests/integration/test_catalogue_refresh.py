@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.catalog.importing import ProductRecord, import_catalogue, refresh_details
 from app.modules.catalog.models import Offer
-from app.modules.catalog.service import ProductRecord, import_catalogue, refresh_details
 from tests.factories.catalog import offer, product, seller
 
 API = "/api/v1"

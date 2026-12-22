@@ -3,8 +3,8 @@ Load the synthetic catalogue into the database (`make seed`).
 
 Reads data/catalogue/{products,sellers,images}.json, plus products_abo.json (about 500 products
 from the Amazon Berkeley Objects dataset, built by scripts/build_abo_catalogue.py), and calls the
-catalogue service, which creates or updates sellers, categories, products, one variant per
-product, seller offers and price history. Safe to re-run.
+catalogue import, which creates or updates sellers, categories, products, their variants, seller
+offers and price history. Safe to re-run.
 
 Conversions and synthetic rules (documented here and in data/data_sources.md):
 - Money: catalogue files hold whole NPR; the database stores integer paisa (x 100).
@@ -21,6 +21,9 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
   (Unsplash or Wikimedia Commons), and products without one get none.
 - ABO products also carry a description (feature bullets, one per line), colour and material.
   The other products take theirs from descriptions.json (own text, one point per line).
+- Sizes: sizes.json lists which shoes and clothes come in which sizes. The sizes are SYNTHETIC,
+  and so is the split of a listing's stock over them (some sizes are sold out). Every other
+  product has one variant without options.
 - Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
   so the Demo 1 walk-through can show saved-address checkout without registering first.
 - Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
@@ -35,9 +38,9 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 Usage (from the repo root, with `make up` running):
     make seed
 
-With `--details` it only brings photos, descriptions, colour and material of products that are
-already there up to date, and leaves prices, stock and accounts alone. A deploy does that
-(infra/railway/start.py).
+With `--details` it only brings photos, descriptions, colour, material and sizes of products that
+are already there up to date, and leaves prices, total stock and accounts alone. A deploy does
+that (infra/railway/start.py).
 """
 
 from __future__ import annotations
@@ -56,7 +59,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 from app.core.db import get_sessionmaker  # noqa: E402
-from app.modules.catalog.service import (  # noqa: E402
+from app.modules.catalog.importing import (  # noqa: E402
     OfferRecord,
     ProductRecord,
     SellerRecord,
@@ -176,6 +179,8 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
     descriptions = json.loads(
         (CATALOGUE / "descriptions.json").read_text(encoding="utf-8")
     )
+    size_groups = json.loads((CATALOGUE / "sizes.json").read_text(encoding="utf-8"))
+    sizes = {ref: tuple(g["sizes"]) for g in size_groups for ref in g["products"]}
 
     seller_records = [
         SellerRecord(
@@ -235,6 +240,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 description=p.get("description") or descriptions.get(p["product_id"]),
                 colour=p.get("colour"),
                 material=p.get("material"),
+                sizes=sizes.get(p["product_id"], ()),
             )
         )
     return seller_records, product_records
@@ -345,7 +351,7 @@ def main() -> None:
     sellers, products = build_records(now)
     if sys.argv[1:] == ["--details"]:
         with get_sessionmaker()() as session:
-            print(f"Photos and texts updated: {refresh_details(session, products)}")
+            print(f"Products brought up to date: {refresh_details(session, products)}")
         return
     password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     with get_sessionmaker()() as session:

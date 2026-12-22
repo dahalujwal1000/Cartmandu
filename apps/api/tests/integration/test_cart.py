@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.modules.auth.cookies import CART_COOKIE
 from app.modules.cart import service as cart_service
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.users.service import UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, login, make_user

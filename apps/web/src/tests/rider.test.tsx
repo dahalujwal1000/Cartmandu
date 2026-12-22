@@ -49,7 +49,7 @@ const TASK = {
     lng: null,
     quality_flags: [],
   },
-  items: [{ name_en: "Electric Kettle", name_ne: null, quantity: 1 }],
+  items: [{ name_en: "Electric Kettle", name_ne: null, variant_attributes: {}, quantity: 1 }],
   ships_from_district: "Kathmandu",
   otp: null,
 };
@@ -86,6 +86,23 @@ describe("rider", () => {
       "href",
       "/rider",
     );
+  });
+
+  it("names the size of what is in the parcel", async () => {
+    const shoe = {
+      name_en: "Running Shoe",
+      name_ne: null,
+      variant_attributes: { size: "EU 41" },
+      quantity: 1,
+    };
+    asRider({
+      "GET /api/v1/rider/tasks/t1": () => json({ ...TASK, items: [shoe] }),
+      "GET /api/v1/rider/tasks": () => json({ items: [TASK] }),
+    });
+
+    renderApp("/rider/tasks/t1");
+
+    expect(await screen.findByText("Size: EU 41")).toBeVisible();
   });
 
   it("marks arrival, then needs the code and the cash tick", async () => {
@@ -304,7 +321,7 @@ describe("seller orders", () => {
     const line = (await screen.findByText("जुत्ता")).closest("li")!;
     expect(line).toHaveTextContent("× २");
     expect(line).toHaveTextContent(item!.name_en);
-    expect(line).toHaveTextContent("42");
+    expect(line).toHaveTextContent("साइज: 42");
   });
 
   it("ships an order with a fresh request key", async () => {

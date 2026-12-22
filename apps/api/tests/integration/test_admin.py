@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 from app.core import ml
 from app.core.db import get_db
 from app.modules.admin.models import AuditLog
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.models import DeliveryTask, FailureReason
 from app.modules.escrow import service as escrow

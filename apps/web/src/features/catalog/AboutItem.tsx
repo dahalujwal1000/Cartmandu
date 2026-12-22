@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { ProductDetail } from "../../api/client";
+import { optionName } from "../../lib/options";
 
 /**
  * "About this item": colour, material and SKU, then the feature bullets (one per line of the
@@ -9,9 +10,13 @@ import type { ProductDetail } from "../../api/client";
 export function AboutItem({
   product,
   variant,
+  narrow = false,
+  className = "",
 }: {
   product: ProductDetail;
   variant?: ProductDetail["variants"][number];
+  narrow?: boolean; // half the page wide, so the points stay in one column
+  className?: string;
 }) {
   const { t } = useTranslation();
   const bullets = (product.description ?? "")
@@ -21,7 +26,10 @@ export function AboutItem({
   const facts = [
     { label: t("catalog.colour"), value: product.colour },
     { label: t("catalog.material"), value: product.material },
-    ...Object.entries(variant?.attributes ?? {}).map(([label, value]) => ({ label, value })),
+    ...Object.entries(variant?.attributes ?? {}).map(([key, value]) => ({
+      label: optionName(key, t),
+      value,
+    })),
     // Sellers quote the SKU to start selling a product the catalogue already has (CSV import).
     { label: t("catalog.sku"), value: variant?.sku },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
@@ -29,7 +37,10 @@ export function AboutItem({
   if (bullets.length === 0 && facts.length === 0) return null;
 
   return (
-    <section aria-labelledby="about-heading" className="space-y-3 border-t border-stone-200 pt-6">
+    <section
+      aria-labelledby="about-heading"
+      className={`space-y-3 border-t border-stone-200 pt-6 ${className}`}
+    >
       <h2 id="about-heading" className="text-lg font-semibold text-stone-900 md:text-2xl">
         {t("catalog.aboutItem")}
       </h2>
@@ -48,7 +59,7 @@ export function AboutItem({
       {bullets.length > 0 && (
         <ul
           lang="en"
-          className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-500 md:columns-2 md:gap-x-10"
+          className={`list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-500 ${narrow ? "" : "md:columns-2 md:gap-x-10"}`}
         >
           {bullets.map((line) => (
             <li key={line} className="break-inside-avoid">

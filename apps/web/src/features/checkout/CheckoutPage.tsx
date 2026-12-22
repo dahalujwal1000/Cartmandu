@@ -15,6 +15,7 @@ import { useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { KeepShopping } from "../storefront/KeepShopping";
 import { EmptyState } from "../../components/EmptyState";
+import { OptionText } from "../../components/OptionText";
 import { tickedCount, tickedItems } from "../cart/ticked";
 import { goToPayment, usePlaceOrder } from "../orders/api";
 import { useAddresses, useQuote, useSaveAddress } from "./api";
@@ -334,6 +335,10 @@ function SummaryItems({ cart }: { cart: Cart }) {
           <li key={item.id} className="flex justify-between gap-3">
             <span className="min-w-0 text-stone-700">
               <span className="line-clamp-2">{productName(item, lang)}</span>
+              <OptionText
+                attributes={item.variant_attributes}
+                className="block text-xs text-stone-600"
+              />
               <span className="text-xs text-stone-500">× {formatNumber(item.quantity, lang)}</span>
             </span>
             <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
@@ -584,6 +589,10 @@ function Review({
                 <li key={item.id} className="flex justify-between gap-3">
                   <span>
                     {productName(item, lang)} × {formatNumber(item.quantity, lang)}
+                    <OptionText
+                      attributes={item.variant_attributes}
+                      className="block font-medium text-stone-800"
+                    />
                   </span>
                   <span className="money">{formatNpr(item.line_total_paisa, lang)}</span>
                 </li>

@@ -328,7 +328,10 @@ On the product page the photos sit side by side in one rounded frame and the bro
 
 A tap opens the photo full screen on white, the photo's own background, so its colours are true. The close button is top right; previous, "Photo 2 of 5" and next sit together at the bottom, near the thumb. A second tap zooms in on that spot. Nothing animates: the only movement is the shopper's own. A photo that is missing or fails says "No photo yet" and does not open.
 
-From 48rem up the photos and the buy box stand side by side and both scroll with the page. "About this item" runs below them across the full width, with its points in two columns. Beside the photos it made that side far longer and left an empty column under them.
+From 48rem up the photos and the buy box stand side by side and both scroll with the page. "About this item" fills whichever side is shorter. With a size choice or a single photo the buying side is longer, so the text stands under the photos in one column. Otherwise it runs below both across the full width, with its points in two columns.
+
+### Size choice
+Under the price, in the buying column: a heading with the unit ("Size (EU)", "Size (waist in inches)") and one white key per size, 48 by 44px at least, wrapping onto a second row. The chosen key is navy with white text. A sold-out size is grey, crossed out and can't be chosen. Nothing is chosen in advance. Pressing a buying button without a size writes "Choose a size first" in red under the keys and takes the focus there. If the price depends on the size, the price says "From" until one is chosen.
 
 ### Price chart
 The product page's 30-day price is a 2px step line over three solid hairline gridlines, with round rupee amounts beside them and the first and last day below. The axis spans at least 30% of the price, so a 1% change looks like a small step, never a crash. The current, lowest and highest prices are written out underneath.

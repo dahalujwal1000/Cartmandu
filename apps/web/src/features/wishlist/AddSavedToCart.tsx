@@ -7,6 +7,7 @@ import { Icon } from "../../components/icons";
 import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { productQuery } from "../catalog/api";
+import { hasChoice } from "../catalog/choice";
 import { cheapestFirst } from "../catalog/offers";
 
 type Props = { slug: string; name: string };
@@ -18,7 +19,7 @@ function useAddProduct() {
   return useMutation({
     mutationFn: async (slug: string) => {
       const { variants } = await queryClient.fetchQuery(productQuery(slug));
-      const best = variants.length === 1 ? cheapestFirst(variants[0]?.offers ?? [])[0] : undefined;
+      const best = hasChoice(variants) ? undefined : cheapestFirst(variants[0]?.offers ?? [])[0];
       if (!best || best.stock <= 0) return false;
       await add.mutateAsync({ offerId: best.id });
       return true;

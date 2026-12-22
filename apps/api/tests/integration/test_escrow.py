@@ -14,8 +14,8 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer
-from app.modules.catalog.service import import_catalogue
 from app.modules.escrow import machine
 from app.modules.escrow import service as escrow
 from app.modules.escrow.models import (

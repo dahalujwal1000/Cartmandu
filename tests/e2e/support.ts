@@ -21,6 +21,20 @@ function apiLog(): string {
 }
 
 /**
+ * Shoes and clothes ask for a size before they go into the cart: picks the first one in stock.
+ * Returns how the size reads on orders, so a test can look for it there.
+ */
+export async function chooseSize(page: Page): Promise<RegExp> {
+  const key = page
+    .getByRole("group", { name: /^Size/ })
+    .locator("label:has(input:enabled)")
+    .first();
+  const size = (await key.innerText()).trim();
+  await key.click();
+  return new RegExp(`Size: (EU )?${size}\\b`);
+}
+
+/**
  * The delivery code the buyer would get by SMS. In development the API writes it to its log
  * (`make otp`); nothing else exposes it, so the test reads the log like a person would.
  */

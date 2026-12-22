@@ -4,7 +4,7 @@ import itertools
 import re
 from datetime import UTC, datetime, timedelta
 
-from app.modules.catalog.service import OfferRecord, ProductRecord, SellerRecord
+from app.modules.catalog.importing import OfferRecord, ProductRecord, SellerRecord
 
 # Relative to the real clock: the API computes the 30-day window from "now".
 NOW = datetime.now(UTC)

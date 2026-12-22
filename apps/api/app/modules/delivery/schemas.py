@@ -12,6 +12,7 @@ from app.modules.delivery.models import FailureReason, OtpStatus, TaskStatus
 class RiderItem(BaseModel):
     name_en: str
     name_ne: str | None
+    variant_attributes: dict[str, str] = Field(description="The size, to check at the door")
     quantity: int
 
 

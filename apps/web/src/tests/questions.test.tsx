@@ -106,7 +106,7 @@ describe("product questions", () => {
         {
           id: "v1",
           sku: "K-1",
-          label: null,
+          attributes: {},
           offers: [
             {
               id: "o1",

@@ -6402,6 +6402,13 @@ export interface components {
       name_en: string;
       /** Name Ne */
       name_ne: string | null;
+      /**
+       * Variant Attributes
+       * @description The size, to check at the door
+       */
+      variant_attributes: {
+        [key: string]: string;
+      };
       /** Quantity */
       quantity: number;
     };

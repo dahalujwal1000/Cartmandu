@@ -44,7 +44,12 @@ describe("gift slip", () => {
           recipient_name: "Maya Gurung",
           gift_message: MESSAGE,
           items: [
-            { name_en: "Electric Kettle", name_ne: null, variant_attributes: {}, quantity: 2 },
+            {
+              name_en: "Electric Kettle",
+              name_ne: null,
+              variant_attributes: { size: "2 L" },
+              quantity: 2,
+            },
           ],
         }),
     });
@@ -55,7 +60,7 @@ describe("gift slip", () => {
     expect(screen.getByText(/<b>Happy Tihar<\/b>, Aama!/)).toBeVisible();
     expect(sheet.querySelector("b")).toBeNull();
     expect(sheet).toHaveTextContent("For Maya Gurung");
-    expect(sheet).toHaveTextContent("Electric Kettle");
+    expect(sheet).toHaveTextContent("Electric KettleSize: 2 L");
     expect(sheet.textContent).not.toMatch(/Rs\.|रु/);
   });
 });

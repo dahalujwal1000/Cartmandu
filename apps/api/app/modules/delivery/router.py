@@ -42,7 +42,12 @@ def _response(view: service.RiderTask) -> RiderTaskResponse:
         cod_to_collect_paisa=view.cod_to_collect_paisa,
         address=AddressSnapshot.model_validate(view.order.checkout.address_snapshot),
         items=[
-            RiderItem(name_en=i.name_en, name_ne=i.name_ne, quantity=i.quantity)
+            RiderItem(
+                name_en=i.name_en,
+                name_ne=i.name_ne,
+                variant_attributes=i.variant_attributes,
+                quantity=i.quantity,
+            )
             for i in view.order.items
         ],
         ships_from_district=view.order.ships_from_district,

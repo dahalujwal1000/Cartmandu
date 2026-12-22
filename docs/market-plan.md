@@ -133,9 +133,9 @@ without the others. In order of what helps buyers and sellers most:
 
 | # | Who | What is weak now | Improvement | Status |
 | --- | --- | --- | --- | --- |
-| R1 | Buyer | Product photos are small, can't be swiped or enlarged. On a computer the photo follows the page and leaves an empty column under it | Swipe on a phone, full screen with zoom everywhere. "About this item" runs below, across the page | **Done** |
+| R1 | Buyer | Product photos are few and small, can't be swiped or enlarged. On a computer the photo follows the page and leaves an empty column under it | Up to five photos (480 products have more than one), swipe on a phone, full screen with zoom everywhere. The text fills the space beside or below them | **Done** |
 | R2 | Buyer | The price graph makes a 1% change look like a crash. At checkout "Continue" seems to do nothing when the mistake is off screen. Sign-in promises an SMS that never comes. A late order still says "Expected" | Four fixes that were finished earlier but never brought in | **Done** |
-| R3 | Buyer | Shoes and clothes have no sizes (1.1) | Choose a size with its own stock. Nothing is chosen for the buyer. The size shows in the cart, order, receipt and packing slip | To do |
+| R3 | Buyer | Shoes and clothes have no sizes (1.1) | Choose a size with its own stock. Nothing is chosen for the buyer. The size shows in the cart, order, receipt and packing slip | **Done** |
 | R4 | Buyer | No help in choosing a size (1.2) | Size guide for shoes and clothes, in centimetres | To do |
 | R5 | Seller | Sizes can't be added or managed | Stock per size in the new product form, sizes in the product list, restock and CSV file | To do |
 | R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes | To do |
@@ -155,6 +155,14 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R1 to R3, not deployed.** Good to know:
+  - Shoes, clothes and jeans (72 products) ask for a size. The sizes and their stock are demo data
+    (`data/catalogue/sizes.json`), as prices are. Decision record: ADR 0040.
+  - A shop that already runs gets the sizes and photos with
+    `python scripts/import_catalogue.py --details`, which every deploy does by itself. Prices, total
+    stock and orders stay. A shoe that lay in a cart without a size shows as no longer available.
+  - The API has a migration (`a2c4e6f8b0d2`). A delivery estimate takes up to 100 offers (it was 20),
+    and a rider's task lists the size.
 - **2026-12-23, I1 to I4, not deployed.** Good to know:
   - The setting is `OTP_SENDER`. `order_page` shows the code to the buyer; `console` (the default on
     a developer's computer) writes it to the API log, as before. The hosted set-ups choose

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -20,25 +20,50 @@ type Props = {
   phone: boolean;
   selected: boolean;
   offer: Offer;
+  quantity: number;
+  onQuantity: (quantity: number) => void;
   district: string;
   onDistrict: (district: string) => void;
   estimate: DeliveryEstimate | undefined;
+  /** Set while the buyer still has to choose a size: the buttons ask for it. */
+  onNeedChoice: (() => void) | undefined;
 };
 
 /**
  * The best offer, right under the price. On phones "Add to cart" and its answer ride in a bar
  * fixed to the bottom of the screen, where a thumb reaches them; wider screens keep them in place.
  */
-export function BuyBox({ phone, selected, offer, district, onDistrict, estimate }: Props) {
+export function BuyBox({
+  phone,
+  selected,
+  offer,
+  quantity: wanted,
+  onQuantity,
+  district,
+  onDistrict,
+  estimate,
+  onNeedChoice,
+}: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const navigate = useNavigate();
   const add = useAddToCart();
-  const [quantity, setQuantity] = useState(1);
   const inStock = offer.stock > 0;
+  // Until a size is chosen nobody knows its stock.
+  const most = onNeedChoice ? MAX_QUANTITY : Math.min(offer.stock, MAX_QUANTITY);
+  const quantity = Math.min(wanted, Math.max(most, 1));
   const buying = add.variables?.buyNow === true;
 
+  function handleAdd() {
+    if (onNeedChoice) onNeedChoice();
+    else add.mutate({ offerId: offer.id, quantity });
+  }
+
   function handleBuyNow() {
+    if (onNeedChoice) {
+      onNeedChoice();
+      return;
+    }
     add.mutate(
       { offerId: offer.id, quantity, buyNow: true },
       { onSuccess: (cart) => void navigate(cart.can_checkout ? "/checkout" : "/cart") },
@@ -49,7 +74,7 @@ export function BuyBox({ phone, selected, offer, district, onDistrict, estimate 
     <button
       type="button"
       disabled={!inStock || add.isPending}
-      onClick={() => add.mutate({ offerId: offer.id, quantity })}
+      onClick={handleAdd}
       className={phone ? "btn-primary shrink-0 px-6" : "btn-primary w-full"}
     >
       {!inStock
@@ -78,7 +103,14 @@ export function BuyBox({ phone, selected, offer, district, onDistrict, estimate 
       </p>
       <SaleNote offer={offer} quantity={quantity} />
       <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
-      {inStock && <QuantityPicker stock={offer.stock} value={quantity} onChange={setQuantity} />}
+      {inStock && (
+        <QuantityPicker
+          most={most}
+          stock={onNeedChoice ? undefined : offer.stock}
+          value={quantity}
+          onChange={onQuantity}
+        />
+      )}
       {!phone && addButton}
       {inStock && (
         <button
@@ -164,9 +196,14 @@ function SaleNote({ offer, quantity }: { offer: Offer; quantity: number }) {
   );
 }
 
-type QuantityProps = { stock: number; value: number; onChange: (quantity: number) => void };
+type QuantityProps = {
+  most: number;
+  stock: number | undefined;
+  value: number;
+  onChange: (quantity: number) => void;
+};
 
-function QuantityPicker({ stock, value, onChange }: QuantityProps) {
+function QuantityPicker({ most, stock, value, onChange }: QuantityProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   return (
@@ -180,13 +217,15 @@ function QuantityPicker({ stock, value, onChange }: QuantityProps) {
         onChange={(e) => onChange(Number(e.target.value))}
         className="field w-auto min-w-18 text-[0.95rem]"
       >
-        {Array.from({ length: Math.min(stock, MAX_QUANTITY) }, (_, i) => i + 1).map((n) => (
+        {Array.from({ length: most }, (_, i) => i + 1).map((n) => (
           <option key={n} value={n}>
             {formatNumber(n, i18n.language)}
           </option>
         ))}
       </select>
-      <span className="text-stone-600">{t("catalog.inStock", { count: stock })}</span>
+      {stock != null && (
+        <span className="text-stone-600">{t("catalog.inStock", { count: stock })}</span>
+      )}
     </div>
   );
 }

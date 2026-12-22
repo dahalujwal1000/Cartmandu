@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer
-from app.modules.catalog.service import import_catalogue
 from app.modules.escrow import service as escrow_service
 from app.modules.users.models import User, UserRole
 from tests.factories.catalog import offer, product, seller

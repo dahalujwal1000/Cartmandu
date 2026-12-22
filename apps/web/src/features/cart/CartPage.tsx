@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import { type CartItem, type CartSellerGroup } from "../../api/client";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { OptionText } from "../../components/OptionText";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { productName } from "../../lib/productName";
 import { ProductImage } from "../catalog/ProductImage";
@@ -238,7 +239,6 @@ function CartLine({ item, onRemoved }: { item: CartItem; onRemoved: OnRemoved })
   const ticked = item.selected !== false;
   // Keep the current quantity selectable even when stock has fallen below it.
   const choices = Math.max(item.max_quantity, item.quantity);
-  const attrs = Object.entries(item.variant_attributes);
   const quantityId = `qty-${item.id}`;
 
   return (
@@ -265,11 +265,10 @@ function CartLine({ item, onRemoved }: { item: CartItem; onRemoved: OnRemoved })
           >
             {productName(item, lang)}
           </Link>
-          {attrs.length > 0 && (
-            <p className="text-xs text-stone-600">
-              {attrs.map(([k, v]) => `${k}: ${v}`).join(", ")}
-            </p>
-          )}
+          <OptionText
+            attributes={item.variant_attributes}
+            className="block text-sm font-medium text-stone-800"
+          />
           <p className="text-sm text-stone-700">
             {formatNpr(item.unit_price_paisa, lang)}
             {item.cod_available && (

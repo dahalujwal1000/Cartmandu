@@ -44,7 +44,7 @@ headers, missing assets and all four models. It removes its own pod on exit.
 3. Use the staged web directory as a single Dockerfile service with one replica.
    Configure the variables below before starting the deployment. Only web needs
    a public HTTPS domain. The pre-deploy command migrates the database and brings
-   the photos and texts of catalogue products up to date, without touching prices, stock or
+   the photos, texts and sizes of catalogue products up to date, without touching prices, stock or
    accounts. /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
 
 | Web variable | Value |

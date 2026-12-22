@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.models import Checkout, LedgerAccount
 from app.modules.users.models import User

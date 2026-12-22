@@ -1,0 +1,334 @@
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
+
+import type { DeliveryEstimate, Offer, ProductDetail } from "../../api/client";
+import { discountPercent, formatNpr } from "../../lib/money";
+import { moveTo } from "../../lib/moveTo";
+import { productName } from "../../lib/productName";
+import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
+import { QuestionsSection } from "../questions/QuestionsSection";
+import { useProductRecommendations } from "../recommendations/api";
+import { RecommendationRow } from "../recommendations/RecommendationRow";
+import { RatingLine } from "../reviews/RatingLine";
+import { ReviewsSection } from "../reviews/ReviewsSection";
+import { useSaleBoundary } from "../sales/api";
+import { SaveButton } from "../wishlist/SaveButton";
+import { AboutItem } from "./AboutItem";
+import { categoryName } from "./api";
+import { BuyBox } from "./BuyBox";
+import { hasChoice, onePerSeller, type Variant } from "./choice";
+import { cheapestFirst, delivered } from "./offers";
+import { OptionPicker } from "./OptionPicker";
+import { PriceHistoryChart } from "./PriceHistoryChart";
+import { ProductGallery } from "./ProductGallery";
+import { SellerOffers } from "./SellerOffers";
+import { ShareButton } from "./ShareButton";
+
+type Estimates = Map<string, DeliveryEstimate> | undefined;
+
+/** Which offers the page shows and which one the buy box takes, for this size and address. */
+function pickOffers(
+  variants: Variant[],
+  chosen: Variant | undefined,
+  linkedId: string | null,
+  estimates: Estimates,
+) {
+  const price = (offer: Offer) => delivered(offer, estimates?.get(offer.id));
+  const every = variants.flatMap((variant) => variant.offers);
+  const offers = cheapestFirst(chosen ? chosen.offers : onePerSeller(every), price);
+  const cheapest = offers.find((offer) => offer.stock > 0);
+  // A sale card links to one offer. It stands for its seller: the size is the buyer's to choose.
+  const linked = every.find((offer) => offer.id === linkedId);
+  const linkedStock = every.some((o) => o.seller_id === linked?.seller_id && o.stock > 0);
+  const requested = offers.find((o) => o.seller_id === linked?.seller_id && o.stock > 0);
+  const best = requested ?? cheapest;
+  return { offers, cheapest, requested, best, linked: linkedStock ? linked : undefined, price };
+}
+
+export function ProductView({ product, phone }: { product: ProductDetail; phone: boolean }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const [params, setParams] = useSearchParams();
+  const [quantity, setQuantity] = useState(1);
+  const [asked, setAsked] = useState(false);
+  const picker = useRef<HTMLFieldSetElement>(null);
+  const { variants } = product;
+  const all = variants.flatMap((variant) => variant.offers);
+  useSaleBoundary(all.map((offer) => offer.sale?.ends_at));
+  const [district, setDistrict] = useDeliveryDistrict();
+  const estimates = useDeliveryEstimates(
+    district,
+    all.map((offer) => offer.id),
+  );
+  const recommendations = useProductRecommendations(product.slug);
+
+  const choice = hasChoice(variants);
+  const chosen = choice ? variants.find((v) => v.id === params.get("variant")) : variants[0];
+  const linkedId = params.get("offer");
+  // Sizes make the buying side longer, and a single photo has no row of small ones under it: then
+  // the description fills the space below the photo. Otherwise it goes below both, across the page.
+  const aboutBeside = choice || product.images.length < 2;
+  const { offers, cheapest, requested, best, linked, price } = pickOffers(
+    variants,
+    chosen,
+    linkedId,
+    estimates.data,
+  );
+  const quoted = !!district && offers.every((o) => o.stock <= 0 || estimates.data?.has(o.id));
+  const total = best ? price(best) : null;
+  const low = product.lowest_in_30_days && total === product.best_price_paisa;
+  const name = productName(product, lang);
+
+  function handleChoose(variantId: string) {
+    setParams(
+      (now) => {
+        now.set("variant", variantId);
+        return now;
+      },
+      { replace: true },
+    );
+  }
+
+  function askForChoice() {
+    setAsked(true);
+    const first = picker.current?.querySelector<HTMLInputElement>("input:enabled");
+    moveTo(picker.current, "center");
+    first?.focus({ preventScroll: true });
+  }
+  const onNeedChoice = choice && !chosen ? askForChoice : undefined;
+
+  return (
+    <article className="space-y-3 md:space-y-8 max-sm:pb-24">
+      <Breadcrumb product={product} />
+
+      {phone && <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{name}</h1>}
+      <div
+        className={`grid gap-4 md:grid-cols-2 md:gap-x-10 md:gap-y-6 lg:grid-cols-[1.1fr_1fr] ${aboutBeside ? "md:grid-rows-[auto_1fr]" : ""}`}
+      >
+        <ProductGallery images={product.images} />
+        <div className={`space-y-4 md:space-y-6 ${aboutBeside ? "md:row-span-2" : ""}`}>
+          <div className="space-y-2">
+            {!phone && product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
+            <div className="flex items-center justify-between gap-3 md:items-start">
+              {phone && product.brand && (
+                <p className="text-sm text-stone-500 wrap-anywhere">{product.brand}</p>
+              )}
+              {!phone && (
+                <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
+                  {name}
+                </h1>
+              )}
+              <div className="ml-auto flex shrink-0 items-center gap-2 md:mt-1">
+                <ShareButton slug={product.slug} name={name} />
+                <SaveButton slug={product.slug} name={name} />
+              </div>
+            </div>
+            <RatingLine product={product} />
+            <Facts local={product.is_local_product} low={low} />
+          </div>
+
+          {best ? (
+            <PriceBlock
+              total={price(best)}
+              from={!chosen && dependsOnChoice(variants, price)}
+              offer={best}
+              estimate={estimates.data?.get(best.id)}
+              mrp={product.mrp_paisa}
+              district={district}
+              quoted={quoted}
+            />
+          ) : (
+            <p className="text-stone-600">{t("catalog.unavailable")}</p>
+          )}
+
+          {choice && (
+            <OptionPicker
+              boxRef={picker}
+              variants={variants}
+              chosen={chosen}
+              onChoose={handleChoose}
+              asked={asked}
+            />
+          )}
+          {linkedId && !requested && best && (
+            <p role="status" className="text-sm text-madder-700">
+              {linked
+                ? t("options.sellerWithout", { seller: linked.seller_name })
+                : t("sale.noOffer")}
+            </p>
+          )}
+          {best && (
+            <BuyBox
+              key={best.id}
+              phone={phone}
+              selected={!!requested}
+              offer={best}
+              quantity={quantity}
+              onQuantity={setQuantity}
+              district={district}
+              onDistrict={setDistrict}
+              estimate={estimates.data?.get(best.id)}
+              onNeedChoice={onNeedChoice}
+            />
+          )}
+
+          {offers.length > 1 && (
+            <a
+              href="#offers-heading"
+              className="inline-flex min-h-11 items-center rounded-lg border border-brand-100 bg-brand-50 px-4 text-sm font-semibold text-brand-800 hover:underline"
+            >
+              {t("catalog.compareSellers", { count: offers.length })} ↓
+            </a>
+          )}
+        </div>
+        {aboutBeside && (
+          <AboutItem
+            product={product}
+            variant={chosen}
+            narrow
+            className="md:col-start-1 md:row-start-2"
+          />
+        )}
+      </div>
+
+      {!aboutBeside && <AboutItem product={product} variant={chosen} />}
+
+      <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
+        <SellerOffers
+          offers={offers}
+          cheapest={cheapest}
+          estimates={estimates.data}
+          productSlug={product.slug}
+          onNeedChoice={onNeedChoice}
+        />
+        <div className="surface p-5">
+          <PriceHistoryChart points={product.price_history} />
+        </div>
+      </div>
+
+      <ReviewsSection slug={product.slug} />
+      <QuestionsSection
+        slug={product.slug}
+        sellerIds={[...new Set(all.map((offer) => offer.seller_id))]}
+      />
+
+      <RecommendationRow
+        id="also-like-heading"
+        title={t("recommend.alsoLike")}
+        items={recommendations.data?.items ?? []}
+        here={product.slug}
+      />
+    </article>
+  );
+}
+
+/** Whether another size can cost something else: then the price above the choice is a "from". */
+function dependsOnChoice(variants: Variant[], price: (offer: Offer) => number): boolean {
+  const best = variants.flatMap((variant) => {
+    const prices = variant.offers.filter((offer) => offer.stock > 0).map(price);
+    return prices.length > 0 ? [Math.min(...prices)] : [];
+  });
+  return new Set(best).size > 1;
+}
+
+function Breadcrumb({ product }: { product: ProductDetail }) {
+  const { t, i18n } = useTranslation();
+  const above = [product.parent_category, product.category].filter((c) => c != null);
+  return (
+    <nav aria-label={t("catalog.breadcrumb")} className="text-sm text-stone-600">
+      <ol className="flex flex-wrap gap-1">
+        <li>
+          <Link to="/products" className="hover:text-brand-800 hover:underline">
+            {t("catalog.allProducts")}
+          </Link>
+        </li>
+        {above.map((category) => (
+          <li key={category.slug}>
+            <span aria-hidden="true" className="text-stone-500">
+              /{" "}
+            </span>
+            <Link
+              to={`/products?category=${category.slug}`}
+              className="hover:text-brand-800 hover:underline"
+            >
+              {categoryName(category, i18n.language)}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** One quiet line of facts instead of a pile of badges. */
+function Facts({ local, low }: { local: boolean; low: boolean }) {
+  const { t } = useTranslation();
+  if (!local && !low) return null;
+  return (
+    <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium text-stone-700">
+      {local && <span>{t("catalog.madeInNepal")}</span>}
+      {low && (
+        <span className="inline-flex items-center gap-1 text-juniper-700">
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+            <path
+              d="M8 3v10m0 0 4-4m-4 4L4 9"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {t("catalog.lowestIn30Days")}
+        </span>
+      )}
+    </p>
+  );
+}
+
+type PriceProps = {
+  total: number;
+  from: boolean;
+  offer: Offer;
+  estimate: DeliveryEstimate | undefined;
+  mrp: number | null;
+  district: string;
+  quoted: boolean;
+};
+
+function PriceBlock({ total, from, offer, estimate, mrp, district, quoted }: PriceProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const off = discountPercent(total, mrp);
+  return (
+    <div className="space-y-1.5">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        {from && <span className="text-stone-600">{t("options.from")}</span>}
+        <span className="money font-display text-3xl font-semibold text-stone-900 sm:text-[2.6rem]">
+          {formatNpr(total, lang)}
+        </span>
+        {off != null && mrp != null && (
+          <>
+            <span className="text-stone-500">
+              {t("catalog.mrp")} <s>{formatNpr(mrp, lang)}</s>
+            </span>
+            <span className="font-semibold text-madder-700">
+              {t("catalog.percentOff", { percent: off })}
+            </span>
+          </>
+        )}
+      </p>
+      <p className="text-sm text-stone-700">
+        {t(estimate ? "catalog.deliveryBreakdown" : "catalog.estimateBreakdown", {
+          item: formatNpr(offer.sale_price_paisa ?? offer.price_paisa, lang),
+          fee: formatNpr(estimate?.fee_paisa ?? offer.delivery_fee_paisa, lang),
+        })}
+      </p>
+      {district && (
+        <p className="text-sm text-stone-600">
+          {quoted ? t("shopUI.delivered", { district }) : t("shopUI.pending")}
+        </p>
+      )}
+    </div>
+  );
+}

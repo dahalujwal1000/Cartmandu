@@ -21,6 +21,7 @@ const ITEM = {
   name_ne: null,
   image: null,
   unit_price_paisa: 200000,
+  variant_attributes: {},
   quantity: 1,
   line_total_paisa: 200000,
 };

@@ -6,11 +6,11 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { deliveryCode, sellerEmail, signIn } from "./support";
+import { chooseSize, deliveryCode, sellerEmail, signIn } from "./support";
 
 /**
- * The release gate (AGENTS.md 11): a guest finds shoes by their Nepali name, checks out with
- * cash on delivery, the seller ships, the rider confirms delivery with the buyer's code and
+ * The release gate (AGENTS.md 11): a guest finds shoes by their Nepali name, picks a size, checks
+ * out with cash on delivery, the seller ships, the rider confirms delivery with the buyer's code and
  * escrow releases the money. Three people, three separate browsers, one real stack.
  */
 
@@ -34,6 +34,9 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   await expect(results.first()).toBeVisible();
   await results.first().click();
 
+  await buyer.getByRole("button", { name: "Add to cart" }).first().click();
+  await expect(buyer.getByText("Choose a size first")).toBeVisible();
+  const size = await chooseSize(buyer);
   await buyer.getByRole("button", { name: "Add to cart" }).first().click();
   await expect(buyer.getByText("Added to your cart.")).toBeVisible();
 
@@ -75,6 +78,7 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   await expect(
     buyer.getByText("Confirmed · pay on delivery").first(),
   ).toBeVisible();
+  await expect(buyer.getByText(size).first()).toBeVisible();
   const orderUrl = buyer.url();
 
   // --- Seller: hand the parcel to a rider ----------------------------------------------------
@@ -82,6 +86,7 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   await signIn(seller, sellerEmail(sellerName));
   await seller.goto("/seller/orders");
   const sellerCard = seller.locator("li", { hasText: `Order ${orderNumber}` });
+  await expect(sellerCard.getByText(size).first()).toBeVisible();
   await sellerCard
     .getByRole("button", { name: "Ship: hand to a rider" })
     .click();
@@ -114,6 +119,7 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   expect(task, `a demo rider was assigned order ${orderNumber}`).not.toBeNull();
   await task!.click();
 
+  await expect(rider.getByText(size).first()).toBeVisible();
   await rider.getByRole("button", { name: "I have arrived" }).click();
   const code = await deliveryCode(orderNumber);
   await rider.getByLabel("Buyer's 6-digit code").fill(code);

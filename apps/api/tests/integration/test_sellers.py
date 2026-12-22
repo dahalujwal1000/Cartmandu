@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, PriceHistory, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.escrow import service as escrow
 from app.modules.escrow.models import ActorRole, Order, OrderStatus, PaymentMethod
 from app.modules.sellers import csv_import

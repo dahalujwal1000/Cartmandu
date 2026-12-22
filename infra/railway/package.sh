@@ -10,7 +10,7 @@ npm --prefix apps/web run build
 cp -R apps/web/dist "$web/public"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
-cp data/catalogue/{descriptions,images,products,products_abo,sellers}.json "$web/data/catalogue/"
+cp data/catalogue/{descriptions,images,products,products_abo,sellers,sizes}.json "$web/data/catalogue/"
 # Photos that no product uses stay at home: the upload is large enough without them.
 python3 - "$web" <<'PY'
 import json

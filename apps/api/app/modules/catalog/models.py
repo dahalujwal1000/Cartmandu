@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -89,7 +90,9 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     category: Mapped[Category] = relationship(lazy="joined")
     variants: Mapped[list["ProductVariant"]] = relationship(
-        back_populates="product", lazy="selectin", order_by="ProductVariant.sku"
+        back_populates="product",
+        lazy="selectin",
+        order_by="(ProductVariant.position, ProductVariant.sku)",
     )
 
 
@@ -102,6 +105,8 @@ class ProductVariant(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     sku: Mapped[str] = mapped_column(String(60), unique=True)
     # {"size": "M", "colour": "Black"}; empty for single-variant products.
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # The place in the list a buyer chooses from: sizes go from small to large (ADR 0040).
+    position: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 
     product: Mapped[Product] = relationship(back_populates="variants")
     offers: Mapped[list["Offer"]] = relationship(back_populates="variant", lazy="selectin")

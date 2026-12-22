@@ -1,4 +1,5 @@
-"""Catalogue business rules: browsing, product pages, price history and the catalogue import.
+"""Catalogue business rules: browsing, product pages, price history, listings, deals and sales.
+The catalogue import is in importing.py.
 
 Other modules use this service, never the catalogue repository or models.
 """
@@ -10,7 +11,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
@@ -382,6 +383,12 @@ def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUI
     return repository.product_ids_sold_by(session, seller_id)
 
 
+def _choices(product: Product) -> list[ProductVariant]:
+    """The variants a buyer can choose from. A product that got its sizes later may still have the
+    old variant without one: it stays for the orders and carts that point at it (ADR 0040)."""
+    return [v for v in product.variants if v.attributes] or list(product.variants)
+
+
 def get_product(session: Session, slug: str, *, now: datetime | None = None) -> ProductDetail:
     product = repository.get_product_by_slug(session, slug)
     if product is None:
@@ -441,7 +448,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
                 )
             ],
         )
-        for v in product.variants
+        for v in _choices(product)
     ]
 
     window_start = _day_start(_local_day(now) - timedelta(days=PRICE_HISTORY_DAYS - 1))
@@ -597,199 +604,7 @@ def is_lowest_in_window(current_price: int | None, points: Sequence[PricePoint])
     )
 
 
-# --- Catalogue import (used by scripts/import_catalogue.py) ----------------------------------
-
-
-@dataclass(frozen=True)
-class SellerRecord:
-    ref: str
-    business_name: str
-    pan_vat_number: str
-    email: str
-    verified: bool
-    ships_from_district: str | None = None
-    vat_registered: bool = False
-
-
-@dataclass(frozen=True)
-class OfferRecord:
-    seller_ref: str
-    price_paisa: int
-    delivery_fee_paisa: int
-    stock: int
-    cod_available: bool
-    delivery_days_min: int
-    delivery_days_max: int
-    # (recorded_at, price_paisa), oldest first; the last entry must equal price_paisa.
-    price_history: list[tuple[datetime, int]] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class ProductRecord:
-    ref: str
-    sku: str
-    slug: str
-    name_en: str
-    name_ne: str | None
-    name_romanized: str
-    brand: str | None
-    category_slug: str
-    category_name_en: str
-    category_name_ne: str | None
-    subcategory_slug: str
-    subcategory_name_en: str
-    mrp_paisa: int | None
-    is_local_product: bool
-    product_type: str
-    images: list[dict[str, Any]]
-    offers: list[OfferRecord]
-    # Feature bullets, one per line; colour and material as listed by the source dataset.
-    description: str | None = None
-    colour: str | None = None
-    material: str | None = None
-
-
-@dataclass
-class ImportResult:
-    sellers_created: int = 0
-    categories_created: int = 0
-    products_created: int = 0
-    products_updated: int = 0
-    offers_created: int = 0
-    price_rows_created: int = 0
-
-
-def _set_details(product: Product, item: ProductRecord) -> None:
-    """The photos and texts of a catalogue product. A detail the files no longer have goes."""
-    attributes: dict[str, Any] = {
-        "is_local_product": item.is_local_product,
-        "type": item.product_type,
-    }
-    if item.colour:
-        attributes["colour"] = item.colour
-    if item.material:
-        attributes["material"] = item.material
-    product.description = item.description
-    product.attributes = attributes
-    product.images = item.images
-
-
-def refresh_details(session: Session, products: Sequence[ProductRecord]) -> int:
-    """Bring the photos and texts of a running shop's catalogue products up to date with the
-    catalogue files. Unlike an import it adds nothing, and leaves names, prices, stock and offers
-    as they are. Returns how many products changed."""
-    updated = 0
-    for item in products:
-        product = repository.get_product_by_ref(session, item.ref)
-        if product is not None:
-            _set_details(product, item)
-            updated += session.is_modified(product)
-    session.commit()
-    return updated
-
-
-def import_catalogue(
-    session: Session,
-    sellers: Sequence[SellerRecord],
-    products: Sequence[ProductRecord],
-    *,
-    demo_password: str,
-) -> ImportResult:
-    """Create or update sellers, categories, products, variants and offers. Safe to re-run:
-    rows are matched on stable keys (email, slug, external ref, SKU, variant+seller) and price
-    history is written only for offers created in this run, so it is never duplicated."""
-    result = ImportResult()
-
-    seller_ids: dict[str, uuid.UUID] = {}
-    for seller in sellers:
-        user = users_service.find_by_email(session, seller.email)
-        if user is None:
-            user = users_service.create_user(
-                session,
-                email=seller.email,
-                password=demo_password,
-                full_name=seller.business_name,
-                role=users_service.UserRole.SELLER,
-                seller=users_service.SellerDetails(
-                    seller.business_name, seller.pan_vat_number, seller.ships_from_district
-                ),
-            )
-            result.sellers_created += 1
-        users_service.set_ships_from(user, seller.ships_from_district)
-        users_service.set_vat_registered(user, seller.vat_registered)
-        if seller.verified:
-            users_service.mark_seller_verified(user)
-        seller_ids[seller.ref] = user.id
-
-    categories: dict[str, Category] = {}
-
-    def category(slug: str, name_en: str, name_ne: str | None, parent: Category | None) -> Category:
-        if slug in categories:
-            return categories[slug]
-        cat = repository.get_category_by_slug(session, slug)
-        if cat is None:
-            cat = Category(
-                slug=slug,
-                name_en=name_en,
-                name_ne=name_ne,
-                parent_id=parent.id if parent else None,
-                sort_order=len(categories),
-            )
-            repository.add(session, cat)
-            result.categories_created += 1
-        categories[slug] = cat
-        return cat
-
-    for item in products:
-        top = category(item.category_slug, item.category_name_en, item.category_name_ne, None)
-        sub = category(item.subcategory_slug, item.subcategory_name_en, None, top)
-
-        product = repository.get_product_by_ref(session, item.ref)
-        if product is None:
-            product = Product(external_ref=item.ref, category_id=sub.id, slug=item.slug, name_en="")
-            result.products_created += 1
-        else:
-            result.products_updated += 1
-        product.category_id = sub.id
-        product.slug = item.slug
-        product.name_en = item.name_en
-        product.name_ne = item.name_ne
-        product.name_romanized = item.name_romanized
-        product.brand = item.brand
-        product.mrp_paisa = item.mrp_paisa
-        _set_details(product, item)
-        repository.add(session, product)
-
-        variant = repository.get_variant_by_sku(session, item.sku)
-        if variant is None:
-            variant = ProductVariant(product_id=product.id, sku=item.sku, attributes={})
-            repository.add(session, variant)
-
-        for off in item.offers:
-            seller_id = seller_ids[off.seller_ref]
-            offer = repository.get_offer(session, variant.id, seller_id)
-            created = offer is None
-            if offer is None:
-                offer = Offer(variant_id=variant.id, seller_id=seller_id, price_paisa=1)
-                result.offers_created += 1
-            offer.price_paisa = off.price_paisa
-            offer.delivery_fee_paisa = off.delivery_fee_paisa
-            offer.stock = off.stock
-            offer.cod_available = off.cod_available
-            offer.delivery_days_min = off.delivery_days_min
-            offer.delivery_days_max = off.delivery_days_max
-            offer.is_active = True
-            repository.add(session, offer)
-            if created:
-                for recorded_at, price in off.price_history:
-                    repository.add(
-                        session,
-                        PriceHistory(offer_id=offer.id, price_paisa=price, recorded_at=recorded_at),
-                    )
-                    result.price_rows_created += 1
-
-    session.commit()
-    return result
+# --- Stock ---------------------------------------------------------------------------------------
 
 
 def reserve_stock(session: Session, quantities: Mapping[uuid.UUID, int]) -> None:
@@ -1631,6 +1446,23 @@ def current_sales(session: Session) -> list[CurrentSaleOut]:
     ]
 
 
+def _one_per_product(
+    rows: Sequence[tuple[SaleOffer, Offer]],
+) -> dict[tuple[uuid.UUID, uuid.UUID], tuple[SaleOffer, Offer, int]]:
+    """A seller's product once, however many of its sizes are in the sale: the size with the
+    lowest sale price, and the units left of every size at that price."""
+    listed: dict[tuple[uuid.UUID, uuid.UUID], tuple[SaleOffer, Offer, int]] = {}
+    for so, o in sorted(rows, key=lambda row: (row[0].sale_price_paisa, row[1].id)):
+        key = (o.variant.product_id, o.seller_id)
+        units = min(o.stock, so.unit_cap - so.units_sold)
+        if key not in listed:
+            listed[key] = (so, o, units)
+        elif so.sale_price_paisa == listed[key][0].sale_price_paisa:
+            first, first_offer, so_far = listed[key]
+            listed[key] = (first, first_offer, so_far + units)
+    return listed
+
+
 def sale_page(session: Session, slug: str) -> SalePageOut:
     event = repository.sale_event_by_slug(session, slug)
     if event is None:
@@ -1648,15 +1480,15 @@ def sale_page(session: Session, slug: str) -> SalePageOut:
     shops = users_service.get_seller_summaries(session, list({o.seller_id for _, o in rows}))
     items = [
         SaleItem(
-            product=_summary(products[o.variant.product_id]),
+            product=_summary(products[product_id]),
             offer_id=o.id,
-            seller_name=shop.business_name if (shop := shops.get(o.seller_id)) else "",
+            seller_name=shop.business_name if (shop := shops.get(seller_id)) else "",
             sale_price_paisa=so.sale_price_paisa,
             regular_price_paisa=o.price_paisa,
-            units_left=min(o.stock, so.unit_cap - so.units_sold),
+            units_left=units_left,
         )
-        for so, o in rows
-        if o.variant.product_id in products
+        for (product_id, seller_id), (so, o, units_left) in _one_per_product(rows).items()
+        if product_id in products
     ]
     items.sort(
         key=lambda i: (

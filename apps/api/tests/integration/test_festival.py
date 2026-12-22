@@ -14,8 +14,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.catalog.importing import OfferRecord, ProductRecord, import_catalogue
 from app.modules.catalog.models import Offer, Product
-from app.modules.catalog.service import OfferRecord, ProductRecord, import_catalogue
 from app.modules.users.models import User, UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, make_user

@@ -2424,7 +2424,7 @@
                 "type": "string",
                 "format": "uuid"
               },
-              "maxItems": 20,
+              "maxItems": 100,
               "title": "Offer Id"
             }
           }
@@ -16647,6 +16647,14 @@
             ],
             "title": "Name Ne"
           },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes",
+            "description": "The size, to check at the door"
+          },
           "quantity": {
             "type": "integer",
             "title": "Quantity"
@@ -16656,6 +16664,7 @@
         "required": [
           "name_en",
           "name_ne",
+          "variant_attributes",
           "quantity"
         ],
         "title": "RiderItem"

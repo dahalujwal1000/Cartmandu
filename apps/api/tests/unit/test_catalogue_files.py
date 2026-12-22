@@ -151,3 +151,45 @@ def test_every_kind_on_a_festival_shelf_exists_in_the_catalogue(
             and re.search(rf"\b(?:{starts})", p.name_en, re.IGNORECASE)
         ]
         assert found, kind
+
+
+# --- Sizes (ADR 0040) ----------------------------------------------------------------------------
+
+WORN = {"shoes", "boot", "sandal", "tshirt", "shirt", "jeans", "jacket", "kurta", "dress"}
+SKU_LENGTH = 60  # the column
+
+
+@pytest.fixture(scope="module")
+def size_groups() -> list[dict[str, Any]]:
+    data: list[dict[str, Any]] = json.loads((CATALOGUE / "sizes.json").read_text(encoding="utf-8"))
+    return data
+
+
+def test_everything_worn_has_sizes_and_nothing_else(records: tuple[list[Any], list[Any]]) -> None:
+    """A new shoe without a size could be ordered, but nobody would know which one to pack."""
+    _, products = records
+
+    without = [p.ref for p in products if p.product_type in WORN and not p.sizes]
+    unexpected = [p.ref for p in products if p.product_type not in WORN and p.sizes]
+
+    assert (without, unexpected) == ([], [])
+
+
+def test_every_product_in_the_sizes_file_exists_once(
+    size_groups: list[dict[str, Any]], records: tuple[list[Any], list[Any]]
+) -> None:
+    _, products = records
+    listed = [ref for group in size_groups for ref in group["products"]]
+
+    assert len(listed) == len(set(listed))
+    assert set(listed) <= {p.ref for p in products}
+
+
+def test_shoes_say_which_system_their_size_is_in(records: tuple[list[Any], list[Any]]) -> None:
+    _, products = records
+
+    for p in products:
+        if p.product_type in {"shoes", "boot", "sandal"}:
+            assert all(re.fullmatch(r"EU \d\d", size) for size in p.sizes), p.ref
+        assert len(p.sizes) == len(set(p.sizes))
+        assert all(len(f"{p.sku}-{size}") <= SKU_LENGTH for size in p.sizes), p.ref

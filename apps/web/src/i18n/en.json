@@ -1,7 +1,6 @@
 {
   "shopUI": {
     "recent": "Recently viewed",
-    "option": "Choose an option",
     "requestNew": "Request a fresh code or contact support if no attempts remain.",
     "help": "Search help",
     "noHelp": "No matching topics.",
@@ -555,6 +554,18 @@
     "zoomOut": "Zoom out of photo {{n}}",
     "hint": "Tap the photo to zoom in",
     "hintOut": "Tap again to zoom out"
+  },
+  "options": {
+    "size": "Size",
+    "sizeEu": "Size (EU)",
+    "sizeWaist": "Size (waist in inches)",
+    "colour": "Colour",
+    "other": "Option",
+    "choose": "Choose a size first",
+    "soldOut": "sold out",
+    "from": "From",
+    "inStock": "In stock",
+    "sellerWithout": "{{seller}} does not have this size. This is the best offer from another seller."
   },
   "search": {
     "back": "Back",

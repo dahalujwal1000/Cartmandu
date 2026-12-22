@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.users.service import User, UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, login, make_user
@@ -136,14 +136,16 @@ class TestLocationsAndEstimates:
         assert response.status_code == 400
         assert response.json()["code"] == "unknown_district"
 
-    def test_estimate_offer_limit(self, client: TestClient) -> None:
-        ids = [str(uuid.uuid4()) for _ in range(21)]
+    @pytest.mark.parametrize(("offers_asked", "status"), [(100, 200), (101, 422)])
+    def test_estimate_offer_limit(self, client: TestClient, offers_asked: int, status: int) -> None:
+        """Enough for a shoe: ten sellers with ten sizes each."""
+        ids = [str(uuid.uuid4()) for _ in range(offers_asked)]
 
         response = client.get(
             f"{API}/delivery/estimate", params={"district": "Kaski", "offer_id": ids}
         )
 
-        assert response.status_code == 422
+        assert response.status_code == status
 
 
 class TestAddresses:

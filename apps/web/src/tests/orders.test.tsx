@@ -346,6 +346,15 @@ describe("orders", () => {
     expect(within(history).getByText(/You$/)).toBeInTheDocument();
   });
 
+  it("names the size of an ordered item", async () => {
+    const shoe = { ...DETAIL.items[0], variant_attributes: { size: "EU 41" } };
+    signedIn({ "GET /api/v1/orders/ord1": () => json({ ...DETAIL, items: [shoe] }) });
+
+    renderApp("/orders/ord1");
+
+    expect(await screen.findByText("Size: EU 41")).toBeVisible();
+  });
+
   // DETAIL is expected by 9 Dec. Kathmandu is UTC+05:45, so 10 Dec starts there at 18:15 UTC.
   it("keeps the expected days until the last one ends in Nepal", async () => {
     pinClock("2026-12-09T18:14:00Z");

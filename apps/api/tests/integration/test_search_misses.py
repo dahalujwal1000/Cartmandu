@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.modules.catalog.service import encode_cursor, import_catalogue
+from app.modules.catalog.importing import import_catalogue
+from app.modules.catalog.service import encode_cursor
 from app.modules.users.models import UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, login, make_user

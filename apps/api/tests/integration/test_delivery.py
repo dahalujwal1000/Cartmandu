@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import get_db
+from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.service import import_catalogue
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.codes import ConsoleOtpSender
 from app.modules.delivery.models import DeliveryOtp, DeliveryTask, OtpStatus, TaskStatus
@@ -212,7 +212,7 @@ class TestCashOnDelivery:
         assert task["cod_to_collect_paisa"] == 210_000
         assert task["address"]["landmark"] == ADDRESS["landmark"]
         # A rider sees the cash to collect and nothing else about money (AGENTS.md 8.1).
-        assert set(task["items"][0]) == {"name_en", "name_ne", "quantity"}
+        assert set(task["items"][0]) == {"name_en", "name_ne", "variant_attributes", "quantity"}
         assert "total_paisa" not in task
 
         r = w["rider"].post(f"{API}/rider/tasks/{task['id']}/arrived", headers=h(w["rider"]))

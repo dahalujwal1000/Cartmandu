@@ -206,7 +206,9 @@ describe("rider and pickup points", () => {
             quality_flags: [],
             pickup_point: { id, name, district, address, opening_hours, phone },
           },
-          items: [{ name_en: "Electric Kettle", name_ne: null, quantity: 1 }],
+          items: [
+            { name_en: "Electric Kettle", name_ne: null, variant_attributes: {}, quantity: 1 },
+          ],
           ships_from_district: "Kathmandu",
           otp: null,
         }),

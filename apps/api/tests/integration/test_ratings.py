@@ -9,7 +9,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.modules.catalog.service import import_catalogue
+from app.modules.catalog.importing import import_catalogue
 from app.modules.reviews import fraud
 from app.modules.reviews import service as reviews_service
 from app.modules.users.models import User

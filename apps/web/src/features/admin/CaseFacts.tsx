@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { CaseOrder, DisputeCase } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { optionText } from "../../lib/options";
 import { BuyerWords } from "../orders/BuyerWords";
 
 /** After these, no money held and none to collect means the seller already has it. */
@@ -62,7 +63,11 @@ export function CaseFacts({
         <Fact
           label={t("admin.case.items")}
           value={order.items
-            .map((item) => t("admin.case.item", { name: item.name_en, qty: item.quantity }))
+            .map((item) => {
+              const option = optionText(item.variant_attributes, t);
+              const name = option ? `${item.name_en} (${option})` : item.name_en;
+              return t("admin.case.item", { name, qty: item.quantity });
+            })
             .join(", ")}
         />
         <Fact label={t("admin.case.placed")} value={formatDateTime(order.placed_at, lang)} />

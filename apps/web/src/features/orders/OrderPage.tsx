@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import type { OrderDetail, OrderStatus } from "../../api/client";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { OptionText } from "../../components/OptionText";
 import { formatDateTime } from "../../lib/dates";
 import { BuyAgainButton } from "./BuyAgainButton";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -129,6 +130,10 @@ function OrderView({ order }: { order: OrderDetail }) {
                     >
                       {productName(item, lang)}
                     </Link>
+                    <OptionText
+                      attributes={item.variant_attributes}
+                      className="block text-sm font-medium text-stone-800"
+                    />
                     <p className="text-sm text-stone-600">
                       {formatNpr(item.unit_price_paisa, lang)} × {formatNumber(item.quantity, lang)}
                     </p>

@@ -47,7 +47,11 @@ export function useDeliveryDistrict(): [string, (district: string) => void] {
   return [district, setDistrict];
 }
 
-export function useDeliveryEstimates(district: string, offerIds: string[]) {
+/** The server takes this many offers at once. */
+const MAX_OFFERS = 100;
+
+export function useDeliveryEstimates(district: string, every: string[]) {
+  const offerIds = every.slice(0, MAX_OFFERS);
   return useQuery({
     queryKey: ["delivery-estimate", district, offerIds],
     enabled: Boolean(district) && offerIds.length > 0,

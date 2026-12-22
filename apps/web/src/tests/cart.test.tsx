@@ -283,6 +283,15 @@ describe("cart page", () => {
     );
   });
 
+  it("names the size of an item", async () => {
+    const shoe = item({ variant_attributes: { size: "EU 41" } });
+    mockApi({ "GET /api/v1/cart": () => json(cartWith([shoe])) });
+
+    renderApp("/cart");
+
+    expect(await screen.findByText("Size: EU 41")).toBeVisible();
+  });
+
   it("changes the quantity and removes items", async () => {
     const { requests } = mockApi({
       "GET /api/v1/cart": () => json(cartWith([item()])),

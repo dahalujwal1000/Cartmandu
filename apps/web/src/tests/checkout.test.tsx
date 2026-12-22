@@ -167,6 +167,28 @@ describe("guest checkout", () => {
     expect(within(review).getByText("You pay in cash when the order arrives.")).toBeInTheDocument();
   });
 
+  it("names the size of every item, before and in the review", async () => {
+    const shoe = { ...ITEM, variant_attributes: { size: "EU 41" } };
+    mockApi({
+      "GET /api/v1/cart": () =>
+        json({ ...READY_CART, groups: [{ ...READY_CART.groups[0], items: [shoe] }] }),
+      "POST /api/v1/checkout/quote": async (request) => {
+        const { address } = (await request.json()) as { address: Record<string, unknown> };
+        const quote = quoteFor(address);
+        return json({ ...quote, shipments: [{ ...quote.shipments[0], items: [shoe] }] });
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/checkout");
+    expect((await screen.findAllByText("Size: EU 41")).length).toBeGreaterThan(0);
+
+    await fillAddress(user);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    const review = await screen.findByRole("region", { name: "2. Review your order" });
+    expect(within(review).getByText("Size: EU 41")).toBeVisible();
+  });
+
   it("counts and lists only the items being ordered, and says the rest stay", async () => {
     const shawl = { ...ITEM, id: "i2", offer_id: "o2", name_en: "Shawl", selected: false };
     const [group] = READY_CART.groups;

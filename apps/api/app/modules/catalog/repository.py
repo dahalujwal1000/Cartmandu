@@ -14,10 +14,13 @@ from sqlalchemy import (
     Subquery,
     and_,
     case,
+    delete,
+    exists,
     func,
     literal,
     or_,
     select,
+    tuple_,
     update,
 )
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -100,7 +103,7 @@ def _landed_price(sale: Subquery) -> ColumnElement[int]:
 
 
 def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
-    """Per product, over active offers: best price, offer count, total stock, any COD.
+    """Per product, over active offers: best price, how many sellers, total stock, any COD.
 
     The best price is what a shopper pays for one unit at `at`, delivery included: a running
     sale price counts, and a seller without stock only sets it when nobody has stock.
@@ -112,7 +115,8 @@ def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
         select(
             ProductVariant.product_id.label("product_id"),
             func.coalesce(buyable, func.min(landed)).label("best_price"),
-            func.count(Offer.id).label("offer_count"),
+            # Sellers, not listings: a seller has one listing per size.
+            func.count(Offer.seller_id.distinct()).label("offer_count"),
             func.coalesce(func.sum(Offer.stock), 0).label("total_stock"),
             func.bool_or(Offer.cod_available).label("cod_available"),
         )
@@ -468,6 +472,41 @@ def price_history_since(
     return session.scalars(query).all()
 
 
+def price_history_of(session: Session, offer_id: uuid.UUID) -> Sequence[PriceHistory]:
+    return session.scalars(
+        select(PriceHistory)
+        .where(PriceHistory.offer_id == offer_id)
+        .order_by(PriceHistory.recorded_at)
+    ).all()
+
+
+def delete_variant(session: Session, variant_id: uuid.UUID) -> None:
+    """Delete a variant with its offers and their price history. Raises IntegrityError when
+    something else (an order, a cart, a sale) points at one of the offers."""
+    offers = select(Offer.id).where(Offer.variant_id == variant_id)
+    session.execute(delete(PriceHistory).where(PriceHistory.offer_id.in_(offers)))
+    session.execute(delete(Offer).where(Offer.variant_id == variant_id))
+    session.execute(delete(ProductVariant).where(ProductVariant.id == variant_id))
+
+
+def empty_variant(session: Session, variant_id: uuid.UUID) -> None:
+    """Take every offer of a variant off sale, with nothing left to sell."""
+    session.execute(
+        update(Offer).where(Offer.variant_id == variant_id).values(is_active=False, stock=0)
+    )
+
+
+def _in_the_shop() -> ColumnElement[bool]:
+    """The product is not deleted, and the variant was not replaced by the product's sizes. (One
+    that was stays for the orders that point at it; its seller has a listing per size: ADR 0040.)"""
+    sized = aliased(ProductVariant)
+    replaced = and_(
+        ProductVariant.attributes == {},
+        exists().where(sized.product_id == ProductVariant.product_id, sized.attributes != {}),
+    )
+    return and_(Product.deleted_at.is_(None), ~replaced)
+
+
 def add(session: Session, obj: object) -> None:
     session.add(obj)
     session.flush()
@@ -490,7 +529,7 @@ def _seller_offers(seller_id: uuid.UUID, q: str | None, view: str, low_stock: in
         select(Offer)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
-        .where(Offer.seller_id == seller_id, Product.deleted_at.is_(None))
+        .where(Offer.seller_id == seller_id, _in_the_shop())
     )
     if q:
         pattern = f"%{_like_escape(q)}%"
@@ -535,9 +574,9 @@ def list_seller_offers(
     base = _seller_offers(seller_id, q, view, low_stock)
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     order = (
-        [Offer.stock, Product.name_en, Offer.id]
+        [Offer.stock, Product.name_en, ProductVariant.position, Offer.id]
         if view == "low_stock"
-        else [Product.name_en, Offer.id]
+        else [Product.name_en, Product.id, ProductVariant.position, Offer.id]
     )
     rows = session.scalars(
         base.options(joinedload(Offer.variant).joinedload(ProductVariant.product))
@@ -561,7 +600,7 @@ def seller_offer_counts(
         .select_from(Offer)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
-        .where(Offer.seller_id == seller_id, Product.deleted_at.is_(None))
+        .where(Offer.seller_id == seller_id, _in_the_shop())
     ).one()
     return int(row[0]), int(row[1]), int(row[2])
 
@@ -633,7 +672,7 @@ def offer_counts_by_seller(
         select(Offer.seller_id, func.count(), func.count().filter(Offer.is_active.is_(True)))
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
-        .where(Offer.seller_id.in_(seller_ids), Product.deleted_at.is_(None))
+        .where(Offer.seller_id.in_(seller_ids), _in_the_shop())
         .group_by(Offer.seller_id)
     ).all()
     return {seller: (int(every), int(shown)) for seller, every, shown in rows}
@@ -813,13 +852,16 @@ def sale_counts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple
 
 
 def available_sale_offer_counts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-    """Per event, the sale offers its public page lists: `sale_offers_of` plus the page's own
-    rules (still below the regular price, units left under the cap). Events with none are
-    missing from the result."""
+    """Per event, how many items its public page lists: `sale_offers_of` plus the page's own
+    rules (still below the regular price, units left under the cap), with the sizes of one
+    seller's product counted once. Events with none are missing from the result."""
     if not ids:
         return {}
     rows = session.execute(
-        select(SaleOffer.event_id, func.count())
+        select(
+            SaleOffer.event_id,
+            func.count(tuple_(ProductVariant.product_id, Offer.seller_id).distinct()),
+        )
         .join(Offer, Offer.id == SaleOffer.offer_id)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)

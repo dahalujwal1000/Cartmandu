@@ -32,7 +32,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Features
 
-All 61 tracked requirements are implemented and linked to tests in the
+All 62 tracked requirements are implemented and linked to tests in the
 [requirements traceability matrix](docs/requirements-traceability.md).
 
 ### For shoppers
@@ -41,6 +41,7 @@ All 61 tracked requirements are implemented and linked to tests in the
 - **Compare sellers** for the same product by total landed price (price plus delivery).
 - **Honest prices:** 30-day price history chart, a "Lowest in 30 days" badge, and *real deals* that are
   measured against each offer's own median price, not an inflated MRP.
+- **Sizes** for shoes and clothes, each with its own stock at every seller.
 - Product pages with up to five photos: swipe on a phone, tap for full screen and zoom.
 - **Festival calendar:** from two weeks before Teej, Dashain, Tihar, Holi, Lhosar, Eid, Christmas and
   more, the shop wears its decorations, greets in English and Nepali, and suggests what to buy,

@@ -1,4 +1,4 @@
-import { signIn } from "./support";
+import { chooseSize, signIn } from "./support";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -55,6 +55,10 @@ test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   ).toBeVisible();
   await check(page, "product");
 
+  await page.getByRole("button", { name: "Add to cart" }).first().click();
+  await expect(page.getByText("Choose a size first")).toBeVisible();
+  await check(page, "product, asking for a size");
+  await chooseSize(page);
   await page.getByRole("button", { name: "Add to cart" }).first().click();
   await expect(page.getByText("Added to your cart.")).toBeVisible();
   await page.goto("/cart");

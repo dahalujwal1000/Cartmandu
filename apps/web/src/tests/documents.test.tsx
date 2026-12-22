@@ -112,6 +112,6 @@ describe("packing slip", () => {
     expect(screen.getByText("Pulchowk, Ward 5, Lalitpur Metropolitan City")).toBeVisible();
     expect(screen.getByText("Landmark: Opposite the campus gate")).toBeVisible();
     expect(screen.getByText("Collect Rs. 2,000 in cash")).toBeVisible();
-    expect(screen.getByText("42, Black")).toBeVisible();
+    expect(screen.getByText("Size: 42 · Colour: Black")).toBeVisible();
   });
 });

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 import type { FailureReason, RiderTask } from "../../api/client";
+import { OptionText } from "../../components/OptionText";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
@@ -114,6 +115,10 @@ function TaskView({ task }: { task: RiderTask }) {
                       <span className="whitespace-nowrap">
                         × {formatNumber(item.quantity, lang)}
                       </span>
+                      <OptionText
+                        attributes={item.variant_attributes}
+                        className="block font-semibold"
+                      />
                     </li>
                   ))}
                 </ul>

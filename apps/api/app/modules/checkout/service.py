@@ -55,7 +55,7 @@ KATHMANDU = ZoneInfo("Asia/Kathmandu")
 COUPON_CODE_PATTERN = coupons.CODE_PATTERN
 normalise_code = coupons.normalise_code
 MAX_ADDRESSES = 10
-MAX_ESTIMATE_OFFERS = 20
+MAX_ESTIMATE_OFFERS = 100  # a shoe has an offer per seller and size
 MIN_LANDMARK_LENGTH = 5
 
 

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { SellerOrder } from "../../api/client";
+import { OptionText } from "../../components/OptionText";
 import { formatNumber } from "../../lib/money";
 import { ProductImage } from "../catalog/ProductImage";
 
@@ -13,7 +14,6 @@ export function OrderItems({ items }: { items: SellerOrder["items"] }) {
     <ul className="space-y-2 text-[0.95rem] text-stone-800">
       {items.map((item) => {
         const nepali = lang.startsWith("ne") && item.name_ne;
-        const options = Object.values(item.variant_attributes).join(", ");
         return (
           <li key={item.id} className="flex items-center gap-3">
             <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-stone-100 ring-1 ring-stone-200/70 ring-inset">
@@ -31,7 +31,10 @@ export function OrderItems({ items }: { items: SellerOrder["items"] }) {
                   {item.name_en}
                 </span>
               )}
-              {options && <span className="block text-sm text-stone-600">{options}</span>}
+              <OptionText
+                attributes={item.variant_attributes}
+                className="block text-sm font-semibold text-stone-900"
+              />
             </span>
           </li>
         );

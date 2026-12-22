@@ -511,7 +511,7 @@ describe("product page", () => {
     expect(within(main).queryAllByText(/Illustrative photo/)).toHaveLength(standIn ? 1 : 0);
   });
 
-  it("switches variants, seller and photo without mixing prices", async () => {
+  it("switches sizes, seller and photo without mixing prices", async () => {
     const user = userEvent.setup();
     mockApi({
       "GET /api/v1/products/shoe-1": () =>
@@ -519,21 +519,18 @@ describe("product page", () => {
           ...DETAIL,
           images: [IMAGE, { ...IMAGE, alt: "Side view", url: "/side.jpg" }],
           variants: [
-            ...DETAIL.variants,
+            { ...DETAIL.variants[0], attributes: { size: "EU 41" } },
             {
               id: "v2",
               sku: "SKU-2",
-              attributes: { size: "42" },
+              attributes: { size: "EU 42" },
               offers: [offer("o3", "Big Shoes", 310000, 0)],
             },
           ],
         }),
     });
     renderApp("/products/shoe-1");
-    await user.selectOptions(
-      await screen.findByRole("combobox", { name: "Choose an option" }),
-      "v2",
-    );
+    await user.click(await screen.findByRole("radio", { name: "42" }));
     expect(screen.getAllByText("Rs. 3,100")[0]).toHaveClass("text-3xl");
     expect(screen.queryByText("Patan Mart")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Photo 2" }));

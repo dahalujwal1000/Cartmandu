@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 import { api, type ApiError } from "../../api/client";
+import { OptionText } from "../../components/OptionText";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { withSession } from "../cart/api";
@@ -76,11 +77,10 @@ function Lines({ items, prices = true }: { items: Line[]; prices?: boolean }) {
           <tr key={i.id} className="border-b border-stone-100 align-top">
             <td className="py-2 pr-3" lang="en">
               {i.name_en}
-              {Object.keys(i.variant_attributes).length > 0 && (
-                <span className="block text-stone-600">
-                  {Object.values(i.variant_attributes).join(", ")}
-                </span>
-              )}
+              <OptionText
+                attributes={i.variant_attributes}
+                className="block font-semibold text-stone-800"
+              />
             </td>
             <td className="py-2 pr-3 text-right">{formatNumber(i.quantity, lang)}</td>
             {prices && (
@@ -280,7 +280,10 @@ export function GiftSlipPage() {
         <ul className="divide-y divide-stone-100 text-sm">
           {g.items.map((i, n) => (
             <li key={n} className="flex justify-between gap-3 py-2">
-              <span lang="en">{i.name_en}</span>
+              <span lang="en">
+                {i.name_en}
+                <OptionText attributes={i.variant_attributes} className="block text-stone-600" />
+              </span>
               <span>
                 {t("docs.gift.qty", { count: i.quantity, n: formatNumber(i.quantity, lang) })}
               </span>
