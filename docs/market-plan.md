@@ -38,14 +38,10 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 7 Special features | "Real price" badge and open-box delivery suggested first | Needs a decision |
 | 8 Real launch | Company, tax, payment contracts, SMS, courier, sellers | Needs a decision (ends "no real money") |
 
-**Found on 2026-12-22, belongs to phase 5, waiting for the owner's go.** When very many requests
-arrive at the same moment, the API can stop answering for 30 seconds or more, and then recovers.
-Nine browsers opening home pages at once did it on the local shop, and again on a throwaway copy.
-Normal use never did in ten days of logs. Cause: 40 worker threads share 15 database connections.
-Every connection was held by a finished request that needed a thread to send its answer, and every
-thread was waiting for a connection. Fix tried on the copy: let in only as many requests at a time
-as there are connections, the rest wait their turn. Under the same load there was then no freeze
-and no error. It is a few lines in `app/core`, and worth doing before a demo with many visitors.
+**Found and fixed on 2026-12-22 (belongs to phase 5).** When very many requests arrived at the same
+moment, the API could stop answering for 30 seconds or more. Requests now take turns for the
+database, so a rush makes them wait a little and never stand still. Cause, fix and measurement:
+[performance.md](performance.md#a-rush-of-requests-2026-12-22).
 
 ## Seller and admin panels
 

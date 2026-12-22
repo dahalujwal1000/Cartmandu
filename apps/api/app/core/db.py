@@ -1,10 +1,13 @@
 """Database engine, session factory and shared declarative base."""
 
+import asyncio
 import uuid
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, Uuid, create_engine, func, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -20,6 +23,10 @@ NAMING_CONVENTION = {
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
+
+# Connections one process may have open: a few kept ready, the rest only while it is busy.
+POOL_SIZE = 5
+POOL_OVERFLOW = 10
 
 
 class Base(DeclarativeBase):
@@ -46,7 +53,13 @@ class TimestampMixin:
 @lru_cache
 def get_engine() -> Engine:
     # hide_parameters: a failed query's values (names, phones, addresses) stay out of error logs.
-    return create_engine(get_settings().database_url, pool_pre_ping=True, hide_parameters=True)
+    return create_engine(
+        get_settings().database_url,
+        pool_size=POOL_SIZE,
+        max_overflow=POOL_OVERFLOW,
+        pool_pre_ping=True,
+        hide_parameters=True,
+    )
 
 
 @lru_cache
@@ -54,7 +67,24 @@ def get_sessionmaker() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
 
 
-def get_db() -> Iterator[Session]:
+@lru_cache
+def _turns() -> asyncio.Semaphore:
+    return asyncio.Semaphore(POOL_SIZE + POOL_OVERFLOW)
+
+
+async def request_turn() -> AsyncIterator[None]:
+    """Let in only as many requests as there are connections; the others wait without a thread.
+
+    A request keeps its connection until it is answered, and needs a free thread for each step on
+    the way. Without turns, a rush of requests fills every thread with waits for a connection,
+    those that have one find no thread to finish in, and the API stands still until the waits
+    time out.
+    """
+    async with _turns():
+        yield
+
+
+def get_db(_turn: Annotated[None, Depends(request_turn)]) -> Iterator[Session]:
     """FastAPI dependency yielding one session per request."""
     with get_sessionmaker()() as session:
         yield session

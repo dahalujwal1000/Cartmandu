@@ -11,6 +11,19 @@ cp -R apps/web/dist "$web/public"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
 cp data/catalogue/{descriptions,images,products,products_abo,sellers}.json "$web/data/catalogue/"
+# Photos that no product uses stay at home, so the upload is about 30 MB instead of 130.
+python3 - "$web" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+web = Path(sys.argv[1])
+products = json.loads((web / "data/catalogue/products_abo.json").read_text(encoding="utf-8"))
+used = {Path(image[size]).name for p in products for image in p["images"] for size in ("url", "thumb")}
+for photo in (web / "public/catalogue/abo").glob("*.webp"):
+    if photo.name not in used:
+        photo.unlink()
+PY
 cp apps/api/alembic.ini "$web/"
 cp infra/railway/{serve.py,start.py,railway.toml} "$web/"
 cp infra/railway/ml.toml "$ml/railway.toml"

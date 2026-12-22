@@ -15,7 +15,7 @@ bash infra/railway/package.sh
 ```
 
 The script builds the current working tree and prints a new temporary folder. Only
-its two service directories are deployment roots. Their contents include ignored
+its two service directories are deployment roots. Photos that no product uses are left out. Their contents include ignored
 photos and models that a Git checkout alone cannot reproduce. Regenerate after
 edits or a reboot. Keep the packages outside Git. Never include real user data,
 private uploads or environment files. Review the public Vite settings before building.

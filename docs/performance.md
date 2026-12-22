@@ -54,6 +54,22 @@ All endpoints pass. The catalogue numbers are mostly queueing: 20 requests at a 
 Python worker, so each waits for the others (the cart and checkout calls, made one at a time, take
 3 to 70 ms). Production would run several workers behind nginx (M13).
 
+## A rush of requests (2026-12-22)
+
+Nine browsers opening home pages at the same moment froze the local shop for about four minutes.
+In ten days of logs normal use never had.
+
+- **Cause.** FastAPI runs each step of a request in one of 40 threads, and one process has 15
+  database connections. A request keeps its connection until it is answered. In a rush all 40
+  threads waited for a connection, while the 15 requests that had one waited for a free thread to
+  send their answer. Nothing moved until the waits timed out after 30 seconds, and then it began
+  again. More connections alone would only need a bigger rush.
+- **Fix.** `request_turn` in `app/core/db.py` lets in as many requests as there are connections.
+  The others wait their turn without holding a thread, and are answered in order.
+- **Check.** `tests/integration/test_request_rush.py` sends 120 requests at once: it failed before
+  the fix, and takes a quarter of a second now. The nine browsers were repeated on a throwaway
+  copy: no error, and the health check always answered within 1.2 seconds.
+
 ## Limits of this check
 
 - One machine; no network between client, API and database.

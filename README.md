@@ -108,7 +108,7 @@ evidence are in [docs/phase-status.md](docs/phase-status.md).
 
 | Check | Result |
 | --- | --- |
-| API tests (unit + integration on real PostgreSQL) | 1,317 passing, 96% coverage |
+| API tests (unit + integration on real PostgreSQL) | 1,319 passing, 96% coverage |
 | Web tests (Vitest + Testing Library) | 611 passing |
 | ML service tests | 107 passing |
 | End-to-end | Playwright buy flow and axe accessibility checks (WCAG 2.1 A/AA) |
