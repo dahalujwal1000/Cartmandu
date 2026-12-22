@@ -53,6 +53,8 @@ number + SMS code as the main way in, email + password second, Google, "Keep me 
 - "Sign in" wording, as everywhere else on the site, instead of "Log in".
 - Perk copy changed to what Cartmandu does: no SMS order updates exist, and buyers cancel (with
   refund) rather than start returns.
+- The phone tab says that no real SMS is sent, instead of promising a texted code (2026-12-22).
+  Mobile number stays the first tab.
 - No Facebook button, no Terms/Privacy line (those pages do not exist), no separate top bar (the
   site header already has the language switch and links), Google only when configured.
 

@@ -263,7 +263,7 @@
       "tabPhone": "Mobile number",
       "tabEmail": "Email",
       "phoneLabel": "Mobile number",
-      "phoneHint": "We'll text a 6-digit code to this number.",
+      "phoneHint": "Demo: no real SMS is sent, so the code won't reach your phone. Signing in with email is easier.",
       "phoneError": "Enter a valid 10-digit mobile number starting with 9.",
       "sendFailed": "We couldn't send the code. Please try again.",
       "sendOtp": "Send code",

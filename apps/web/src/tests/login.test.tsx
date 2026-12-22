@@ -91,6 +91,19 @@ describe("sign-in popup", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says no SMS is sent before asking for a number", async () => {
+    mockApi();
+    const user = userEvent.setup();
+
+    renderApp("/products");
+    const dialog = await openPopup(user);
+
+    expect(
+      within(dialog).getByRole("textbox", { name: "Mobile number" }),
+    ).toHaveAccessibleDescription(/no real SMS is sent/);
+    expect(dialog).not.toHaveTextContent(/We'll text/);
+  });
+
   it("signs in with a texted code and stays on the page", async () => {
     const { requests } = mockApi({
       "POST /api/v1/auth/otp/request": () => json({ resend_after: 30 }, 202),
