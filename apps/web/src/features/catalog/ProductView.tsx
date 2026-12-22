@@ -17,7 +17,7 @@ import { SaveButton } from "../wishlist/SaveButton";
 import { AboutItem } from "./AboutItem";
 import { categoryName } from "./api";
 import { BuyBox } from "./BuyBox";
-import { hasChoice, onePerSeller, type Variant } from "./choice";
+import { hasChoice, inSize, onePerSeller, type Variant } from "./choice";
 import { cheapestFirst, delivered } from "./offers";
 import { OptionPicker } from "./OptionPicker";
 import { PriceHistoryChart } from "./PriceHistoryChart";
@@ -66,7 +66,9 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
   const recommendations = useProductRecommendations(product.slug);
 
   const choice = hasChoice(variants);
-  const chosen = choice ? variants.find((v) => v.id === params.get("variant")) : variants[0];
+  const chosen = choice
+    ? (variants.find((v) => v.id === params.get("variant")) ?? inSize(variants, params.get("size")))
+    : variants[0];
   const chart = sizeChart(product);
   const linkedId = params.get("offer");
   // Sizes make the buying side longer, and a single photo has no row of small ones under it: then
@@ -87,6 +89,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
     setParams(
       (now) => {
         now.set("variant", variantId);
+        now.delete("size");
         return now;
       },
       { replace: true },

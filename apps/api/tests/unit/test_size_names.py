@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.modules.catalog.sizes import clean_size, in_size_order, sized_sku
+from app.modules.catalog.sizes import by_kind, clean_size, in_size_order, sized_sku
 
 SHOES = "mens-fashion-footwear"
 CLOTHES = "mens-fashion-clothing"
@@ -56,3 +56,25 @@ def test_the_sku_of_a_size_ends_with_the_size() -> None:
 
 def test_a_size_in_nepali_letters_has_no_sku_of_its_own() -> None:
     assert sized_sku("SHOE-1", "सानो") is None
+
+
+def test_a_buyers_size_is_a_shoe_a_letter_or_a_waist() -> None:
+    found = [
+        ("EU 41", "sports-outdoor-team-sports"),
+        ("EU 41", "mens-fashion-footwear"),
+        ("EU 9.5", "mens-fashion-footwear"),
+        ("XL", "mens-fashion-clothing"),
+        ("S", "womens-fashion-ethnic-wear"),
+        ("32", "mens-fashion-clothing"),
+        ("30", "mens-fashion-clothing"),
+    ]
+
+    assert by_kind(found) == [
+        ("shoes", ["EU 9.5", "EU 41"]),
+        ("clothes", ["S", "XL"]),
+        ("waist", ["30", "32"]),
+    ]
+
+
+def test_other_sizes_are_nobodys_size() -> None:
+    assert by_kind([("500 ml", "groceries-drinks"), ("24", "home-kitchen"), ("UK 8", "x")]) == []

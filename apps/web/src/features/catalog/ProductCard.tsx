@@ -28,6 +28,7 @@ export function ProductCard({
   sponsored,
   promotion,
   offerId = promotion?.offerId,
+  size,
 }: {
   product: ProductSummary;
   note?: string;
@@ -44,12 +45,15 @@ export function ProductCard({
   };
   /** The one seller's offer the card speaks of: the product opens on it. */
   offerId?: string;
+  /** The size the shopper looked for: the product opens in it. */
+  size?: string;
 }) {
   const { t, i18n } = useTranslation();
   const name = productName(product, i18n.language);
   const category = categoryName(product.category, i18n.language);
   const price = product.best_price_paisa;
   const off = price != null ? discountPercent(price, product.mrp_paisa) : null;
+  const link = new URLSearchParams({ ...(offerId && { offer: offerId }), ...(size && { size }) });
   const box = useRef<HTMLLIElement>(null);
   useAdImpression(box, sponsored?.token);
 
@@ -76,7 +80,7 @@ export function ProductCard({
         <h3 className="mt-0.5 wrap-anywhere min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
-            to={`/products/${product.slug}${offerId ? "?offer=" + encodeURIComponent(offerId) : ""}`}
+            to={{ pathname: `/products/${product.slug}`, search: link.toString() }}
             onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >

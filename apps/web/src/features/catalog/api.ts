@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useQuery, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import categoryNames from "../../i18n/categoryNames.ne.json";
 
 import {
@@ -20,6 +26,7 @@ export interface ProductFilters {
   maxPrice?: number; // paisa
   minRating?: number;
   brands?: string[];
+  sizes?: string[]; // "EU 42": in stock in any of them
   seller?: string; // a shop slug
 }
 
@@ -38,9 +45,8 @@ export function useCategories() {
   });
 }
 
-export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled = true) {
-  return useInfiniteQuery<ProductPage>({
-    enabled,
+function productsQuery(filters: ProductFilters, limit: number) {
+  return infiniteQueryOptions<ProductPage>({
     queryKey: ["products", filters, limit],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
@@ -54,6 +60,7 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled 
             max_price: filters.maxPrice,
             min_rating: filters.minRating,
             brand: filters.brands?.length ? filters.brands : undefined,
+            size: filters.sizes?.length ? filters.sizes : undefined,
             seller: filters.seller,
             cursor: (pageParam as string | null) ?? undefined,
             limit,
@@ -65,6 +72,20 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled 
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+}
+
+export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled = true) {
+  return useInfiniteQuery({ ...productsQuery(filters, limit), enabled });
+}
+
+/** The brands and sizes in these results. While the next results load the old ones stay, so that
+ * a filter does not vanish under the finger that pressed it. */
+export function useFacets(filters: ProductFilters): ProductPage | undefined {
+  const query = useInfiniteQuery({
+    ...productsQuery(filters, PAGE_SIZE),
+    placeholderData: keepPreviousData,
+  });
+  return query.data?.pages[0];
 }
 
 export function useProduct(slug: string) {

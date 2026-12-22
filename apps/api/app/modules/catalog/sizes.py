@@ -4,13 +4,15 @@ by the sample catalogue (importing.py)."""
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import get_args
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.catalog import repository
 from app.modules.catalog.models import PriceHistory, ProductVariant
+from app.modules.catalog.schemas import SizeKind
 
 MAX_SIZES = 30  # of one product
 MAX_SIZE_LENGTH = 16  # "8-9 years", "100 x 200 cm"
@@ -18,6 +20,8 @@ SMALLEST_EU_SHOE = 15  # the first size a child wears; UK sizes end below it
 
 _LETTERS = ("XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "6XL")
 _SAME_LETTERS = {"2XS": "XXS", "2XL": "XXL", "XXXL": "3XL", "XXXXL": "4XL"}
+_EU_SHOE = re.compile(r"EU \d+(?:\.\d+)?")
+_WAIST = re.compile(r"\d{2}")
 _WITH_SYSTEM = re.compile(r"^(eu|uk|us)\s*(\d+(?:\.\d+)?)$", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _NEPALI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -43,6 +47,26 @@ def in_size_order(sizes: Sequence[str]) -> list[str]:
     if len({_NUMBER.sub("#", size) for size in sizes}) == 1 and _NUMBER.search(sizes[0]):
         return sorted(sizes, key=lambda size: [float(n) for n in _NUMBER.findall(size)])
     return list(sizes)
+
+
+def size_kind(size: str, category_slug: str) -> SizeKind | None:
+    """What a buyer knows their own size of. A plain number is a waist in inches, but only in
+    clothes. None for the rest: a bottle of 500 ml is nobody's size."""
+    if _EU_SHOE.fullmatch(size):
+        return "shoes"
+    if size in _LETTERS:
+        return "clothes"
+    clothes = "fashion" in category_slug and "footwear" not in category_slug
+    return "waist" if clothes and _WAIST.fullmatch(size) else None
+
+
+def by_kind(found: Iterable[tuple[str, str]]) -> list[tuple[SizeKind, list[str]]]:
+    """The buyer's sizes among these (size, category slug), each kind from small to large."""
+    kinds: dict[SizeKind, set[str]] = {kind: set() for kind in get_args(SizeKind)}
+    for size, category_slug in found:
+        if kind := size_kind(size, category_slug):
+            kinds[kind].add(size)
+    return [(kind, in_size_order(sorted(sizes))) for kind, sizes in kinds.items() if sizes]
 
 
 def sized_sku(base: str, size: str) -> str | None:

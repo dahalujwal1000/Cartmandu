@@ -959,6 +959,28 @@
             "description": "Any of these brands (repeat)"
           },
           {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In stock in any of these sizes, \"EU 42\" (repeat)",
+              "title": "Size"
+            },
+            "description": "In stock in any of these sizes, \"EU 42\" (repeat)"
+          },
+          {
             "name": "seller",
             "in": "query",
             "required": false,
@@ -15311,6 +15333,14 @@
             "title": "Brands",
             "description": "First page only: up to 20 brands in these results (before the brand filter), most products first"
           },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/SizeGroup"
+            },
+            "type": "array",
+            "title": "Sizes",
+            "description": "First page only: the sizes these results have in stock (before the size filter)"
+          },
           "match": {
             "type": "string",
             "enum": [
@@ -18970,6 +19000,34 @@
           "on_time_rate"
         ],
         "title": "ShopResponse"
+      },
+      "SizeGroup": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shoes",
+              "clothes",
+              "waist"
+            ],
+            "title": "Kind",
+            "description": "EU shoes, letters, or the waist of clothes in inches"
+          },
+          "sizes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sizes",
+            "description": "Small to large, as the size filter takes them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "sizes"
+        ],
+        "title": "SizeGroup"
       },
       "SizesRequest": {
         "properties": {

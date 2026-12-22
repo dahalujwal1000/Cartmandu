@@ -59,12 +59,14 @@ from app.modules.catalog.schemas import (
     SaleThemeIn,
     SellerSaleOffer,
     SellerSaleOut,
+    SizeGroup,
     SuggestProduct,
     SuggestResponse,
     VariantResponse,
 )
 from app.modules.catalog.sizes import (
     MAX_SIZES,
+    by_kind,
     carry_price_history,
     clean_size,
     put_in_order,
@@ -159,6 +161,7 @@ def list_products(
     max_price: int | None = None,
     min_rating: int | None = None,
     brands: Sequence[str] = (),
+    sizes: Sequence[str] = (),
     seller_id: uuid.UUID | None = None,
     seller: str | None = None,
     sort: ProductSort = ProductSort.RELEVANCE,
@@ -190,6 +193,7 @@ def list_products(
             max_price=max_price,
             min_rating=min_rating,
             brands=tuple(b.strip() for b in brands if b.strip()),
+            sizes=tuple(s.strip() for s in sizes if s.strip()),
             seller_id=seller_id,
         )
 
@@ -218,20 +222,19 @@ def list_products(
                 rows, match = found, looser
     items = [_summary(row) for row in rows[:limit]]
     next_cursor = encode_cursor(offset + limit, match=match) if len(rows) > limit else None
-    facets = (
-        [
+    page = ProductPage(
+        items=items, next_cursor=next_cursor, match="none" if query.is_empty else match
+    )
+    if include_facets and offset == 0:
+        page.brands = [
             BrandCount(brand=b, count=n)
             for b, n in repository.brand_counts(session, filters(match), limit=20, at=now)
         ]
-        if include_facets and offset == 0
-        else []
-    )
-    return ProductPage(
-        items=items,
-        next_cursor=next_cursor,
-        match="none" if query.is_empty else match,
-        brands=facets,
-    )
+        page.sizes = [
+            SizeGroup(kind=kind, sizes=found)
+            for kind, found in by_kind(repository.sizes_in_stock(session, filters(match), at=now))
+        ]
+    return page
 
 
 def _summary(row: repository.ProductRow) -> ProductSummary:

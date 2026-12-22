@@ -536,6 +536,13 @@
     "sku": "SKU",
     "fourUp": "4 stars and up",
     "brand": "Brand",
+    "size": "Size",
+    "sizeIs": "Size: {{size}}",
+    "sizes": {
+      "shoes": "Shoes (EU)",
+      "clothes": "Clothes",
+      "waist": "Waist in inches"
+    },
     "ratingLabel": "Rated {{average}} out of 5 from {{count}} reviews",
     "filters": "Filters",
     "unfilter": "Remove {{label}}",

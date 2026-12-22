@@ -14,6 +14,7 @@ from app.modules.catalog.schemas import (
     ProductPage,
     ProductSort,
 )
+from app.modules.catalog.sizes import MAX_SIZE_LENGTH
 from app.modules.search import service as search_service
 
 router = APIRouter(tags=["catalogue"])
@@ -45,6 +46,10 @@ def list_products(
     brand: Annotated[
         list[str] | None, Query(max_length=10, description="Any of these brands (repeat)")
     ] = None,
+    size: Annotated[
+        list[str] | None,
+        Query(max_length=20, description='In stock in any of these sizes, "EU 42" (repeat)'),
+    ] = None,
     seller: Annotated[
         str | None, Query(max_length=90, description="A shop slug: only its products")
     ] = None,
@@ -60,12 +65,13 @@ def list_products(
         max_price=max_price,
         min_rating=min_rating,
         brands=[b[:80] for b in brand or []],
+        sizes=[s[:MAX_SIZE_LENGTH] for s in size or []],
         seller=seller,
         sort=sort,
         cursor=cursor,
         limit=limit,
     )
-    unfiltered = not (category or min_price or max_price or min_rating or brand or seller)
+    unfiltered = not (category or min_price or max_price or min_rating or brand or size or seller)
     if q and (not page.items or page.match == "similar") and cursor is None and unfiltered:
         search_service.record_miss(session, q)  # N3: what shoppers look for and cannot find
     return page

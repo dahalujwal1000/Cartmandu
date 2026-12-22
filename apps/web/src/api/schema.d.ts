@@ -5839,6 +5839,11 @@ export interface components {
        */
       brands?: components["schemas"]["BrandCount"][];
       /**
+       * Sizes
+       * @description First page only: the sizes these results have in stock (before the size filter)
+       */
+      sizes?: components["schemas"]["SizeGroup"][];
+      /**
        * Match
        * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them, or 'similar' when nothing matched and these only look alike (a bigger misspelling)
        * @default none
@@ -7399,6 +7404,20 @@ export interface components {
       /** @description Last 90 days, delivered by the promised date; null under 10 deliveries */
       on_time_rate: components["schemas"]["ShopRate"] | null;
     };
+    /** SizeGroup */
+    SizeGroup: {
+      /**
+       * Kind
+       * @description EU shoes, letters, or the waist of clothes in inches
+       * @enum {string}
+       */
+      kind: "shoes" | "clothes" | "waist";
+      /**
+       * Sizes
+       * @description Small to large, as the size filter takes them
+       */
+      sizes: string[];
+    };
     /** SizesRequest */
     SizesRequest: {
       /** Sizes */
@@ -8461,6 +8480,8 @@ export interface operations {
         min_rating?: number | null;
         /** @description Any of these brands (repeat) */
         brand?: string[] | null;
+        /** @description In stock in any of these sizes, "EU 42" (repeat) */
+        size?: string[] | null;
         /** @description A shop slug: only its products */
         seller?: string | null;
         sort?: components["schemas"]["ProductSort"];

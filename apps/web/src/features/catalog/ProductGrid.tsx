@@ -55,6 +55,8 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
     return <NothingFound filters={filters} />;
   }
   const match = query.data.pages[0]?.match;
+  // A search in one size opens the product in that size.
+  const size = filters.sizes?.length === 1 ? filters.sizes[0] : undefined;
   const note =
     match === "any"
       ? t("search.partialMatch")
@@ -71,7 +73,7 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
       )}
       <ul className={CARD_GRID}>
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} size={size} />
         ))}
       </ul>
       {paged && query.hasNextPage && (
@@ -100,7 +102,11 @@ function NothingFound({ filters }: { filters: ProductFilters }) {
     : filters.category
       ? `/products?category=${filters.category}`
       : "/products";
-  const canWiden = narrowed || !!filters.brands?.length || !!(filters.q && filters.category);
+  const canWiden =
+    narrowed ||
+    !!filters.brands?.length ||
+    !!filters.sizes?.length ||
+    !!(filters.q && filters.category);
   return (
     <div className="space-y-8">
       <EmptyState

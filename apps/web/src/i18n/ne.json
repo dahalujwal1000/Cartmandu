@@ -536,6 +536,13 @@
     "sku": "SKU",
     "fourUp": "४ तारा र माथि",
     "brand": "ब्रान्ड",
+    "size": "साइज",
+    "sizeIs": "साइज: {{size}}",
+    "sizes": {
+      "shoes": "जुत्ता (EU)",
+      "clothes": "लुगा",
+      "waist": "कम्मर, इन्चमा"
+    },
     "ratingLabel": "{{count}} समीक्षाबाट ५ मा {{average}} मूल्याङ्कन",
     "filters": "फिल्टर",
     "unfilter": "{{label}} हटाउनुहोस्",

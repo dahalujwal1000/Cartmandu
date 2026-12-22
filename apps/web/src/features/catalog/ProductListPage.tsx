@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import type { ProductSort } from "../../api/client";
-import { categoryName, findCategory, type ProductFilters, useCategories, useProducts } from "./api";
+import { categoryName, findCategory, type ProductFilters, useCategories } from "./api";
 import { formatNumber } from "../../lib/money";
 import { Drawer } from "../../components/Drawer";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { BROWSE_SORTS, wantsFilters } from "./browse";
 import { ProductGrid } from "./ProductGrid";
+import { Refine } from "./Refine";
 import { usePageTitle } from "../../hooks/usePageTitle";
 
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
@@ -36,6 +37,7 @@ export function ProductListPage() {
     maxPrice: rupeesParam(params.get("max")),
     minRating: params.get("rating") === "4" ? 4 : undefined,
     brands: params.getAll("brand").filter(Boolean),
+    sizes: params.getAll("size").filter(Boolean),
   };
   const hasPrice = Boolean(params.get("min") || params.get("max"));
   const phone = useMediaQuery("(width < 64rem)", false);
@@ -55,14 +57,13 @@ export function ProductListPage() {
     setParams(next);
   }
 
-  function toggleBrand(brand: string) {
+  /** Several brands or sizes can be on at once. */
+  function toggle(key: "brand" | "size", value: string) {
     const next = new URLSearchParams(params);
-    const current = next.getAll("brand");
-    next.delete("brand");
-    const chosen = current.includes(brand)
-      ? current.filter((b) => b !== brand)
-      : [...current, brand];
-    for (const b of chosen) next.append("brand", b);
+    const before = next.getAll(key);
+    const after = before.includes(value) ? before.filter((v) => v !== value) : [...before, value];
+    next.delete(key);
+    for (const v of after) next.append(key, v);
     setParams(next);
   }
 
@@ -186,10 +187,11 @@ export function ProductListPage() {
     </form>
   );
   const refine = (
-    <RefineRow
+    <Refine
       filters={filters}
       onRating={(on) => update({ rating: on ? "4" : undefined })}
-      onBrand={toggleBrand}
+      onBrand={(brand) => toggle("brand", brand)}
+      onSize={(size) => toggle("size", size)}
     />
   );
   const applied = [
@@ -210,7 +212,14 @@ export function ProductListPage() {
     ...(filters.minRating
       ? [{ label: t("catalog.fourUp"), remove: () => update({ rating: undefined }) }]
       : []),
-    ...(filters.brands ?? []).map((brand) => ({ label: brand, remove: () => toggleBrand(brand) })),
+    ...(filters.sizes ?? []).map((size) => ({
+      label: t("catalog.sizeIs", { size }),
+      remove: () => toggle("size", size),
+    })),
+    ...(filters.brands ?? []).map((brand) => ({
+      label: brand,
+      remove: () => toggle("brand", brand),
+    })),
   ];
   return (
     <div className="space-y-5">
@@ -309,79 +318,6 @@ export function ProductListPage() {
           <ProductGrid filters={filters} />
         </div>
       </div>
-    </div>
-  );
-}
-
-/** "4 stars and up" and the brands in these results (first page of the same query, cached). */
-function RefineRow({
-  filters,
-  onRating,
-  onBrand,
-}: {
-  filters: ProductFilters;
-  onRating: (on: boolean) => void;
-  onBrand: (brand: string) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const products = useProducts(filters);
-  const brands = products.data?.pages[0]?.brands ?? [];
-  const chosen = filters.brands ?? [];
-  // Keep chosen brands visible even when the facet list no longer holds them.
-  const shown = [
-    ...brands,
-    ...chosen
-      .filter((b) => !brands.some((x) => x.brand === b))
-      .map((b) => ({ brand: b, count: 0 })),
-  ];
-
-  return (
-    <div className="flex flex-col items-stretch gap-2 lg:gap-3">
-      <label className="flex min-h-11 items-center gap-2.5">
-        <input
-          type="checkbox"
-          checked={filters.minRating === 4}
-          onChange={(e) => onRating(e.target.checked)}
-          className="h-5 w-5 accent-brand-700"
-        />
-        {t("catalog.fourUp")}
-      </label>
-      {shown.length > 0 && (
-        <details
-          className="group min-w-0 border-t border-stone-200 pt-2 lg:w-full lg:border-none lg:pt-0"
-          open={chosen.length > 0}
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium max-lg:after:ml-auto after:content-['＋'] group-open:after:content-['−']">
-            {t("catalog.brand")}
-            {chosen.length > 0 && (
-              <span className="rounded-full bg-brand-800 px-2 text-xs text-white">
-                {formatNumber(chosen.length, i18n.language)}
-              </span>
-            )}
-          </summary>
-          <fieldset className="mt-1 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1 lg:max-h-60 lg:overflow-y-auto">
-            <legend className="sr-only">{t("catalog.brand")}</legend>
-            {shown.map(({ brand, count }) => (
-              <label key={brand} className="flex min-h-10 items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(brand)}
-                  onChange={() => onBrand(brand)}
-                  className="h-5 w-5 accent-brand-700"
-                />
-                <span className="min-w-0 wrap-anywhere" lang="en">
-                  {brand}
-                </span>
-                {count > 0 && (
-                  <span className="text-sm text-stone-500">
-                    {formatNumber(count, i18n.language)}
-                  </span>
-                )}
-              </label>
-            ))}
-          </fieldset>
-        </details>
-      )}
     </div>
   );
 }

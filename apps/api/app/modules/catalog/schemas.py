@@ -82,6 +82,14 @@ class BrandCount(BaseModel):
     count: int
 
 
+SizeKind = Literal["shoes", "clothes", "waist"]
+
+
+class SizeGroup(BaseModel):
+    kind: SizeKind = Field(description="EU shoes, letters, or the waist of clothes in inches")
+    sizes: list[str] = Field(description="Small to large, as the size filter takes them")
+
+
 class ProductPage(BaseModel):
     items: list[ProductSummary]
     next_cursor: str | None
@@ -89,6 +97,11 @@ class ProductPage(BaseModel):
         default_factory=list,
         description="First page only: up to 20 brands in these results (before the brand "
         "filter), most products first",
+    )
+    sizes: list[SizeGroup] = Field(
+        default_factory=list,
+        description="First page only: the sizes these results have in stock (before the size "
+        "filter)",
     )
     match: Literal["all", "any", "similar", "none"] = Field(
         default="none",

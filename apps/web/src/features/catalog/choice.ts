@@ -11,6 +11,11 @@ export function hasChoice(variants: Variant[]): boolean {
   return variants.some((variant) => Object.keys(variant.attributes).length > 0);
 }
 
+/** The size a buyer searched for, if a seller has it in stock. */
+export function inSize(variants: Variant[], size: string | null): Variant | undefined {
+  return variants.find((v) => v.attributes.size === size && v.offers.some((o) => o.stock > 0));
+}
+
 /** One offer per seller, the best of their sizes: what can be compared before one is chosen. */
 export function onePerSeller(offers: Offer[]): Offer[] {
   const best = new Map<string, Offer>();

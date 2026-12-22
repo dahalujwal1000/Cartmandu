@@ -3,7 +3,7 @@
 import re
 import uuid
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Literal, cast
 
@@ -20,6 +20,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    true,
     tuple_,
     update,
 )
@@ -102,11 +103,22 @@ def _landed_price(sale: Subquery) -> ColumnElement[int]:
     return func.least(Offer.price_paisa, sale.c.price) + Offer.delivery_fee_paisa
 
 
-def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
+def _size() -> ColumnElement[str]:
+    return cast(ColumnElement[str], ProductVariant.attributes["size"].astext)
+
+
+def _in_size(sizes: Sequence[str]) -> ColumnElement[bool]:
+    return and_(_size().in_(sizes), Offer.stock > 0)
+
+
+def _offer_stats(
+    at: datetime, sizes: Sequence[str] = ()
+) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
     """Per product, over active offers: best price, how many sellers, total stock, any COD.
 
     The best price is what a shopper pays for one unit at `at`, delivery included: a running
-    sale price counts, and a seller without stock only sets it when nobody has stock.
+    sale price counts, and a seller without stock only sets it when nobody has stock. With
+    `sizes`, only offers with stock in one of them count.
     """
     sale = _sale_prices(at)
     landed = _landed_price(sale)
@@ -122,7 +134,7 @@ def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
         )
         .join(Offer, Offer.variant_id == ProductVariant.id)
         .outerjoin(sale, sale.c.offer_id == Offer.id)
-        .where(Offer.is_active.is_(True))
+        .where(Offer.is_active.is_(True), _in_size(sizes) if sizes else true())
         .group_by(ProductVariant.product_id)
     )
 
@@ -185,9 +197,10 @@ def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
     return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
 
 
-def _product_rows(at: datetime) -> tuple[Select[Any], Any]:
-    """Live products with their offer stats at `at`: the rows behind every product card."""
-    stats = _offer_stats(at).subquery()
+def _product_rows(at: datetime, sizes: Sequence[str] = ()) -> tuple[Select[Any], Any]:
+    """Live products with their offer stats at `at`: the rows behind every product card. With
+    `sizes`, what the card says is about those sizes."""
+    stats = _offer_stats(at, sizes).subquery()
     query = (
         select(
             Product,
@@ -228,11 +241,26 @@ class ProductFilters:
     max_price: int | None = None
     min_rating: int | None = None
     brands: Sequence[str] = ()
+    sizes: Sequence[str] = ()  # in stock in any of them
     seller_id: uuid.UUID | None = None  # products this seller has on sale (shop page)
 
 
+def _offered(f: ProductFilters) -> ColumnElement[bool]:
+    """The seller asked for has the product on sale; in a size asked for, with stock."""
+    offers = (
+        select(Offer.id)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .where(ProductVariant.product_id == Product.id, Offer.is_active.is_(True))
+    )
+    if f.seller_id is not None:
+        offers = offers.where(Offer.seller_id == f.seller_id)
+    if f.sizes:
+        offers = offers.where(_in_size(f.sizes))
+    return offers.exists()
+
+
 def _filtered(
-    query: Select[Any], stats: Any, f: ProductFilters, *, with_brands: bool = True
+    query: Select[Any], stats: Any, f: ProductFilters
 ) -> tuple[Select[Any], ColumnElement[float]]:
     relevance: ColumnElement[float] = literal(0.0)
     if f.search:
@@ -250,18 +278,9 @@ def _filtered(
         query = query.where(
             Product.rating_count > 0, Product.rating_sum >= f.min_rating * Product.rating_count
         )
-    if f.seller_id is not None:
-        query = query.where(
-            select(Offer.id)
-            .join(ProductVariant, ProductVariant.id == Offer.variant_id)
-            .where(
-                ProductVariant.product_id == Product.id,
-                Offer.seller_id == f.seller_id,
-                Offer.is_active.is_(True),
-            )
-            .exists()
-        )
-    if with_brands and f.brands:
+    if f.seller_id is not None or f.sizes:
+        query = query.where(_offered(f))
+    if f.brands:
         query = query.where(func.lower(Product.brand).in_([b.lower() for b in f.brands]))
     return query, relevance
 
@@ -281,7 +300,7 @@ def list_products(
     limit: int,
     at: datetime,
 ) -> list[ProductRow]:
-    query, stats = _product_rows(at)
+    query, stats = _product_rows(at, filters.sizes)
     query, relevance = _filtered(query, stats, filters)
     average = _average_rating()
     order = {
@@ -370,17 +389,45 @@ def brand_counts(
     session: Session, filters: ProductFilters, *, limit: int, at: datetime
 ) -> list[tuple[str, int]]:
     """Brands among the products matching every filter but the brand one, most first."""
-    stats = _offer_stats(at).subquery()
+    stats = _offer_stats(at, filters.sizes).subquery()
     query = cast(
         Select[Any],
         select(Product.brand, func.count())
         .outerjoin(stats, stats.c.product_id == Product.id)
         .where(Product.deleted_at.is_(None), Product.brand.is_not(None), Product.brand != ""),
     )
-    query, _ = _filtered(query, stats, filters, with_brands=False)
+    query, _ = _filtered(query, stats, replace(filters, brands=()))
     query = query.group_by(Product.brand).order_by(func.count().desc(), Product.brand).limit(limit)
     rows: Sequence[Any] = session.execute(query).all()
     return [(str(row[0]), int(row[1])) for row in rows]
+
+
+def sizes_in_stock(
+    session: Session, filters: ProductFilters, *, at: datetime
+) -> list[tuple[str, str]]:
+    """(size, category slug) of what is in stock among the products matching every filter but the
+    size one."""
+    stats = _offer_stats(at).subquery()
+    query = cast(
+        Select[Any],
+        select(_size(), Category.slug)
+        .distinct()
+        .select_from(Product)
+        .join(Category, Category.id == Product.category_id)
+        .join(ProductVariant, ProductVariant.product_id == Product.id)
+        .join(Offer, Offer.variant_id == ProductVariant.id)
+        .outerjoin(stats, stats.c.product_id == Product.id)
+        .where(
+            Product.deleted_at.is_(None),
+            _size().is_not(None),
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+        ),
+    )
+    if filters.seller_id is not None:
+        query = query.where(Offer.seller_id == filters.seller_id)
+    query, _ = _filtered(query, stats, replace(filters, sizes=()))
+    return [(str(size), str(slug)) for size, slug in session.execute(query).all()]
 
 
 def set_rating(session: Session, product_id: uuid.UUID, *, count: int, total: int) -> None:

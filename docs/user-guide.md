@@ -26,8 +26,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 ## Buyer
 
 1. **Find a product.** Type in the search box in English, Romanized Nepali or Devanagari:
-   `juta` and `जुत्ता` both find shoes. Narrow the list by category, price, rating and brand,
-   then sort it. On a phone, open **Filters**, enter a price range and tap **Show results**.
+   `juta` and `जुत्ता` both find shoes. Narrow the list by category, price, size, rating and brand,
+   then sort it. With a size chosen you see what is in stock in it, at that size's price, and a
+   product opens with the size already chosen. On a phone, open **Filters**, enter a price range and tap **Show results**.
    Remove a filter by tapping its chip. Cards show ratings when available and an estimated total including base delivery.
    The home page shows up to four recently viewed items from this browser. Use **How it works** for an explanation of buyer protection. On phones, the bottom bar links to shopping, orders and your account. Sign out to clear viewing history.
    **Deals and festival sales.** From Deals, open a running or upcoming festival or browse

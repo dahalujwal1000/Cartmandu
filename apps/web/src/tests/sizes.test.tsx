@@ -77,6 +77,21 @@ const added = (requests: Request[]) =>
   requests.filter((r) => r.method === "POST" && r.url.endsWith("/cart/items"));
 
 describe("choosing a size", () => {
+  it("opens in the size the buyer searched for", async () => {
+    const { user } = openShoe("/products/shoe?size=EU+41");
+
+    const picker = within(await sizes());
+    expect(picker.getByRole("radio", { name: "41" })).toBeChecked();
+    await user.click(picker.getByRole("radio", { name: "42" }));
+    expect(picker.getByRole("radio", { name: "42" })).toBeChecked();
+  });
+
+  it("chooses nothing when the size searched for has sold out since", async () => {
+    openShoe("/products/shoe?size=EU+43");
+
+    for (const size of within(await sizes()).getAllByRole("radio")) expect(size).not.toBeChecked();
+  });
+
   it("chooses nothing for the buyer, and says which system the sizes are in", async () => {
     openShoe();
 

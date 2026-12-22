@@ -184,7 +184,7 @@ The 1180px container has 16px side padding, increasing to 24px from 640px. Below
 
 Product pages have a Back arrow, search, Wishlist and Cart. A direct product link goes back to the catalogue. Buyer task pages open search from an icon. Standalone sign-in and registration pages on phones keep the mark, Home and the language switch. On desktop the 68px primary row stays pinned while the category links scroll away.
 
-New product pages open at the top. Back and Forward retain native scroll restoration. Below 640px, sort and filters sit directly beneath the browsing header at both heights. The filter drawer starts with price, rating and brand. Categories expand on demand and Show results stays at the bottom.
+New product pages open at the top. Back and Forward retain native scroll restoration. Below 640px, sort and filters sit directly beneath the browsing header at both heights. The filter drawer starts with price, size, rating and brand. Categories expand on demand and Show results stays at the bottom.
 
 The home carousel sits in line with the product grid. Its first collection is “Gifts from Nepal” on navy, followed by electronics, women’s fashion, home and living, and deals. Each panel has one gold shopping action and its own dark background. Skip missing or sold-out collections. With one panel, hide the controls. With none, offer “Start shopping” for the full catalogue. Ads stay in their labelled placements farther down the page.
 
@@ -333,6 +333,8 @@ From 48rem up the photos and the buy box stand side by side and both scroll with
 
 ### Size choice
 Under the price, in the buying column: a heading with the unit ("Size (EU)", "Size (waist in inches)") and one white key per size, 48 by 44px at least, wrapping onto a second row. The chosen key is navy with white text. A sold-out size is grey, crossed out and can't be chosen. Nothing is chosen in advance. Pressing a buying button without a size writes "Choose a size first" in red under the keys and takes the focus there. If the price depends on the size, the price says "From" until one is chosen.
+
+**Size filter:** in the product list the same keys, but several can be on. Shoes (EU), clothes and waist each have a small heading. The group is open where one kind of size is in the list (footwear) and folded where kinds are mixed. With a size chosen, a card's price and number of sellers are those of that size, and the product opens in it.
 
 "Size guide" with a ruler stands at the right end of the heading. It opens a small dialog: how to measure, one field for the measure (cm or inches), the answer in words with a button that chooses the size, and a table of this product's sizes with the matching row in brand-50. It only appears for sizes with a known measure: EU shoes, letters for men and women, waist in inches.
 
