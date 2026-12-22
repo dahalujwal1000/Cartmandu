@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ migrate: ## Apply Alembic migrations inside the api container
 
 seed: ## Load the synthetic catalogue (sellers, products, offers, price history) into the dev database
 	cd $(API_DIR) && DATABASE_URL="$${SEED_DATABASE_URL:-$$(python3 ../../scripts/dev_secrets.py host-url)}" uv run python ../../scripts/import_catalogue.py
+
+commons-photos: ## Download the Wikimedia Commons product photos (needs internet; a few MB)
+	cd $(API_DIR) && uv run --with pillow python ../../scripts/fetch_commons_photos.py
 
 abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its photos (needs internet; ~90 MB once)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/build_abo_catalogue.py

@@ -121,7 +121,8 @@ function Placeholder({ className, full }: { className: string; full: boolean }) 
 /**
  * Credit under the product photo. Unsplash asks for "Photo by <name> on Unsplash" with links to
  * both; those photos are stand-ins. ABO photos show the actual item and are CC BY 4.0, which asks
- * for the credit and a link to the license.
+ * for the credit and a link to the license. Wikimedia Commons photos are "commons-exact" when they
+ * show the very product and "commons" when they stand in for it.
  */
 export function ImageCredit({ image }: { image: Image | null | undefined }) {
   const { t } = useTranslation();
@@ -146,6 +147,20 @@ export function ImageCredit({ image }: { image: Image | null | undefined }) {
           CC BY 4.0
         </a>
         )
+      </p>
+    );
+  }
+
+  // The credit names the author and the licence; the file page links to the licence text.
+  if (image.source?.startsWith("commons") && image.credit_url) {
+    return (
+      <p className="text-[0.72rem] text-stone-500">
+        {t("catalog.photoBy")}{" "}
+        <a href={image.credit_url} className="underline" target="_blank" rel="noreferrer">
+          {image.credit_name}
+        </a>{" "}
+        · Wikimedia Commons
+        {image.source === "commons" && ` · ${t("catalog.illustrative")}`}
       </p>
     );
   }

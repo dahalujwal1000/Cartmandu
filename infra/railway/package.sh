@@ -10,7 +10,7 @@ npm --prefix apps/web run build
 cp -R apps/web/dist "$web/public"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
-cp data/catalogue/{images,products,products_abo,sellers}.json "$web/data/catalogue/"
+cp data/catalogue/{descriptions,images,products,products_abo,sellers}.json "$web/data/catalogue/"
 cp apps/api/alembic.ini "$web/"
 cp infra/railway/{serve.py,start.py,railway.toml} "$web/"
 cp infra/railway/ml.toml "$ml/railway.toml"

@@ -18,8 +18,9 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
   So some products show a recent drop ("Lowest in 30 days") and others a flat or rising price.
 - Images: products that carry their own `images` (the ABO products, photos served from
   apps/web/public/catalogue/abo) use them; the others take theirs from images.json
-  (scripts/fetch_unsplash_images.py), and products without one get none.
+  (Unsplash or Wikimedia Commons), and products without one get none.
 - ABO products also carry a description (feature bullets, one per line), colour and material.
+  The other products take theirs from descriptions.json (own text, one point per line).
 - Demo buyer: `buyer@example.com` (same password) with one saved, synthetic Lalitpur address,
   so the Demo 1 walk-through can show saved-address checkout without registering first.
 - Demo riders: `rider1@example.com` and `rider2@example.com` (same password). Riders cannot
@@ -122,6 +123,16 @@ def synthetic_history(
 
 
 def image_entry(img: dict) -> dict:
+    if img.get("source") == "commons":
+        # Creative Commons asks for the author and the licence; the file page links to both.
+        return {
+            "url": img["url"],
+            "thumb": img["thumb"],
+            "alt": img["alt"],
+            "credit_name": f"{img['photographer']}, {img['license']}",
+            "credit_url": img["photo_url"],
+            "source": "commons-exact" if img.get("exact") else "commons",
+        }
     return {
         "url": img["url"],
         "thumb": img["thumb"],
@@ -156,6 +167,9 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
         json.loads(images_file.read_text(encoding="utf-8"))
         if images_file.exists()
         else {}
+    )
+    descriptions = json.loads(
+        (CATALOGUE / "descriptions.json").read_text(encoding="utf-8")
     )
 
     seller_records = [
@@ -213,7 +227,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 product_type=p.get("type", ""),
                 images=own_images or ([image_entry(img)] if img else []),
                 offers=offers,
-                description=p.get("description") or None,
+                description=p.get("description") or descriptions.get(p["product_id"]),
                 colour=p.get("colour"),
                 material=p.get("material"),
             )
