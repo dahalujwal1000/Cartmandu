@@ -24,6 +24,8 @@ import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ProductGallery } from "./ProductGallery";
 import { SellerOffers } from "./SellerOffers";
 import { ShareButton } from "./ShareButton";
+import { SizeGuide } from "./SizeGuide";
+import { sizeChart } from "./sizeChart";
 
 type Estimates = Map<string, DeliveryEstimate> | undefined;
 
@@ -65,6 +67,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
 
   const choice = hasChoice(variants);
   const chosen = choice ? variants.find((v) => v.id === params.get("variant")) : variants[0];
+  const chart = sizeChart(product);
   const linkedId = params.get("offer");
   // Sizes make the buying side longer, and a single photo has no row of small ones under it: then
   // the description fills the space below the photo. Otherwise it goes below both, across the page.
@@ -143,13 +146,16 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
           )}
 
           {choice && (
-            <OptionPicker
-              boxRef={picker}
-              variants={variants}
-              chosen={chosen}
-              onChoose={handleChoose}
-              asked={asked}
-            />
+            <div className="relative">
+              <OptionPicker
+                boxRef={picker}
+                variants={variants}
+                chosen={chosen}
+                onChoose={handleChoose}
+                asked={asked}
+              />
+              {chart && <SizeGuide chart={chart} onChoose={handleChoose} />}
+            </div>
           )}
           {linkedId && !requested && best && (
             <p role="status" className="text-sm text-madder-700">

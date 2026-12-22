@@ -17,6 +17,7 @@ const PATHS = {
   arrow: "M4 12h16m-6-6 6 6-6 6",
   home: "M3 10l9-7 9 7v11h-7v-7h-4v7H3z",
   chevron: "m9 6 6 6-6 6",
+  ruler: "M3 17 17 3l4 4L7 21zM14 6l2 2m-5 1 2 2m-5 1 2 2m-5 1 2 2",
   box: "M21 8 12 3 3 8m18 0v8l-9 5m9-13-9 5m0 8-9-5V8m9 13v-8M3 8l9 5",
   store:
     "M4 10v10h16V10M3 6l1.5-3h15L21 6v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V6Zm6 14v-5h6v5",

@@ -44,7 +44,8 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
    stock, a delivery estimate for your area and 30 days of price history.
    For shoes and clothes, choose a size first: each has its own stock, and a crossed-out size is
-   sold out. The size shows in the cart and on the order. Then choose a district. Compare the updated delivery totals and check cash availability. "Lowest price in 30 days"
+   sold out. Not sure? **Size guide** shows how to measure: type your foot, chest or waist in cm or
+   inches and it names the size. The size shows in the cart and on the order. Then choose a district. Compare the updated delivery totals and check cash availability. "Lowest price in 30 days"
    marks a real low: at least 5% less than it cost for a week or more of those days, from a seller
    with stock. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.

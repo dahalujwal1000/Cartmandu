@@ -333,6 +333,8 @@ From 48rem up the photos and the buy box stand side by side and both scroll with
 ### Size choice
 Under the price, in the buying column: a heading with the unit ("Size (EU)", "Size (waist in inches)") and one white key per size, 48 by 44px at least, wrapping onto a second row. The chosen key is navy with white text. A sold-out size is grey, crossed out and can't be chosen. Nothing is chosen in advance. Pressing a buying button without a size writes "Choose a size first" in red under the keys and takes the focus there. If the price depends on the size, the price says "From" until one is chosen.
 
+"Size guide" with a ruler stands at the right end of the heading. It opens a small dialog: how to measure, one field for the measure (cm or inches), the answer in words with a button that chooses the size, and a table of this product's sizes with the matching row in brand-50. It only appears for sizes with a known measure: EU shoes, letters for men and women, waist in inches.
+
 ### Price chart
 The product page's 30-day price is a 2px step line over three solid hairline gridlines, with round rupee amounts beside them and the first and last day below. The axis spans at least 30% of the price, so a 1% change looks like a small step, never a crash. The current, lowest and highest prices are written out underneath.
 

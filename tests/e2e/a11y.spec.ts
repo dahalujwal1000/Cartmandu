@@ -54,6 +54,11 @@ test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
     page.getByRole("button", { name: "Add to cart" }).first(),
   ).toBeVisible();
   await check(page, "product");
+  await page.getByRole("button", { name: "Size guide" }).click();
+  await expect(page.getByRole("dialog", { name: "Size guide" })).toBeVisible();
+  await check(page, "size guide");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog")).toHaveCount(0); // it fades out, and axe would see that
 
   await page.getByRole("button", { name: "Add to cart" }).first().click();
   await expect(page.getByText("Choose a size first")).toBeVisible();
