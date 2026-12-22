@@ -7,7 +7,13 @@ import { renderApp } from "./renderApp";
 
 afterEach(() => {
   document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  vi.useRealTimers();
 });
+
+/** Fakes the date only, so Testing Library still waits on real timers. */
+function pinClock(iso: string) {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+}
 
 const BUYER = {
   id: "u1",
@@ -315,6 +321,7 @@ describe("orders", () => {
     expect(screen.getByText("Pay Rs. 1,890 in cash")).toBeVisible();
   });
   it("shows an order's progress, items and history", async () => {
+    pinClock("2026-12-08T06:00:00Z");
     signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
 
     renderApp("/orders/ord1");
@@ -338,6 +345,57 @@ describe("orders", () => {
     expect(within(history).getAllByRole("listitem")).toHaveLength(2);
     expect(within(history).getByText(/You$/)).toBeInTheDocument();
   });
+
+  // DETAIL is expected by 9 Dec. Kathmandu is UTC+05:45, so 10 Dec starts there at 18:15 UTC.
+  it("keeps the expected days until the last one ends in Nepal", async () => {
+    pinClock("2026-12-09T18:14:00Z");
+    signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
+
+    renderApp("/orders/ord1");
+
+    const progress = await screen.findByRole("region", { name: "Order progress" });
+    expect(progress).toHaveTextContent("Expected Tue 8 Dec");
+    expect(progress).not.toHaveTextContent("late");
+  });
+
+  it("says an order is late once its last expected day has passed", async () => {
+    pinClock("2026-12-09T18:15:00Z");
+    signedIn({ "GET /api/v1/orders/ord1": () => json(DETAIL) });
+
+    renderApp("/orders/ord1");
+
+    const progress = await screen.findByRole("region", { name: "Order progress" });
+    expect(progress).toHaveTextContent(
+      "This order is late. It was due by Wed 9 Dec (23 Mangsir 2083 BS). You can still cancel it.",
+    );
+    expect(progress).not.toHaveTextContent("Expected");
+  });
+
+  it("does not offer to cancel a late order that has shipped", async () => {
+    pinClock("2026-12-22T06:00:00Z");
+    const shipped = { ...DETAIL, status: "SHIPPED", can_cancel: false };
+    signedIn({ "GET /api/v1/orders/ord1": () => json(shipped) });
+
+    renderApp("/orders/ord1");
+
+    const progress = await screen.findByRole("region", { name: "Order progress" });
+    expect(progress).toHaveTextContent("This order is late.");
+    expect(progress).not.toHaveTextContent("cancel");
+  });
+
+  it.each(["PAYMENT_PENDING", "COMPLETED", "RETURN_REQUESTED", "DISPUTED"])(
+    "does not call an old order late when it is %s",
+    async (status) => {
+      pinClock("2026-12-22T06:00:00Z");
+      const old = { ...DETAIL, status, can_cancel: false };
+      signedIn({ "GET /api/v1/orders/ord1": () => json(old) });
+
+      renderApp("/orders/ord1");
+
+      const progress = await screen.findByRole("region", { name: "Order progress" });
+      expect(progress).not.toHaveTextContent(/late|Expected/);
+    },
+  );
 
   it("cancels an order with a reason", async () => {
     const { requests } = signedIn({

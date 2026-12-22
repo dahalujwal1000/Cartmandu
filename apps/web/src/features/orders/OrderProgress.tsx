@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import type { OrderDetail, OrderStatus } from "../../api/client";
 import { MoneyThread } from "../../components/MoneyThread";
-import { formatDay } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
+import { ArrivalNote } from "./ArrivalNote";
 
 type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
 
@@ -44,7 +44,6 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
   const steps = order.payment_method === "cod" ? CASH_STEPS : PREPAID_STEPS;
   const step = stepOf(order);
   const onItsWay = ON_ITS_WAY.includes(order.status);
-  const expected = onItsWay && expectedText(order, i18n.language, t);
   const money = moneyLine(order, i18n.language, t);
 
   return (
@@ -56,9 +55,9 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
         current={step ? steps.indexOf(step) : -1}
         steps={steps.map((key) => ({ key, label: t(`orders.steps.${key}`) }))}
       />
-      {(expected || money) && (
+      {(onItsWay || money) && (
         <div className="space-y-1.5 border-t border-stone-100 pt-4 text-sm">
-          {expected && <p className="font-medium text-stone-800">{expected}</p>}
+          {onItsWay && <ArrivalNote order={order} />}
           {money && <p className={money.tone}>{money.text}</p>}
           {onItsWay && order.delivery_code_on_page && (
             <p className="text-stone-700">{t("orders.code.comesHere")}</p>
@@ -67,12 +66,6 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
       )}
     </section>
   );
-}
-
-function expectedText(order: OrderDetail, lang: string, t: TFunction): string {
-  const from = formatDay(order.earliest_date, lang, { bs: true });
-  if (order.earliest_date === order.latest_date) return t("orders.expectedOn", { date: from });
-  return t("orders.expected", { from, to: formatDay(order.latest_date, lang, { bs: true }) });
 }
 
 /** Where the buyer's money is right now, in one plain sentence. Only states where the sentence

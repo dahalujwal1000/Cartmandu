@@ -857,6 +857,8 @@
     "progress": "Order progress",
     "expected": "Expected {{from}} to {{to}}",
     "expectedOn": "Expected {{date}}",
+    "late": "This order is late. It was due by {{date}}.",
+    "lateCancel": "You can still cancel it.",
     "heldNote": "Your payment is held by Cartmandu and only released to the seller after you confirm delivery.",
     "history": "History",
     "by": {

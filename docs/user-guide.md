@@ -59,6 +59,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.
+   Once the last expected day has passed, the page says the order is late.
    An online order that is not paid yet shows **Pay now** with the time left: after 30 minutes it
    is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart,
    and the page names any that did not. Give the rider your six-digit code only after you have the
