@@ -1,32 +1,36 @@
+/** Chrome ships no Nepali number format and would group the Western way (१२७,३७५). Indian English
+ *  groups as Nepal does (१,२७,३७५), in every browser and with either digits. */
+export const numberLocale = (language: string) =>
+  language.startsWith("ne") ? "en-IN-u-nu-deva" : "en-IN";
+
 /**
  * Money arrives from the API as integer paisa (1 NPR = 100 paisa) and is only formatted here.
  * Nepal groups digits the South Asian way (1,25,000). Nepali mode uses Devanagari digits.
  */
-const FORMATTERS = {
-  en: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }),
-  ne: new Intl.NumberFormat("ne-NP", { maximumFractionDigits: 2, numberingSystem: "deva" }),
-};
+const formatters = (options?: Intl.NumberFormatOptions) => ({
+  en: new Intl.NumberFormat(numberLocale("en"), options),
+  ne: new Intl.NumberFormat(numberLocale("ne"), options),
+});
+
+const FORMATTERS = formatters({ maximumFractionDigits: 2 });
+const EXACT_FORMATTERS = formatters({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function formatNpr(paisa: number, language: string = "en"): string {
   const lang = language.startsWith("ne") ? "ne" : "en";
-  const amount = FORMATTERS[lang].format(paisa / 100);
+  // Whole rupees stay short ("Rs. 330"); paisa always show both digits ("Rs. 313.50").
+  const formatter = paisa % 100 === 0 ? FORMATTERS[lang] : EXACT_FORMATTERS[lang];
+  const amount = formatter.format(paisa / 100);
   return lang === "ne" ? `रु. ${amount}` : `Rs. ${amount}`;
 }
 
-const COUNT_FORMATTERS = {
-  en: new Intl.NumberFormat("en-IN"),
-  ne: new Intl.NumberFormat("ne-NP", { numberingSystem: "deva" }),
-};
+const COUNT_FORMATTERS = formatters();
 
 /** Plain counts (items, quantities) in the same digits as prices. */
 export function formatNumber(value: number, language: string = "en"): string {
   return COUNT_FORMATTERS[language.startsWith("ne") ? "ne" : "en"].format(value);
 }
 
-const METRIC_FORMATTERS = {
-  en: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }),
-  ne: new Intl.NumberFormat("ne-NP", { maximumFractionDigits: 3, numberingSystem: "deva" }),
-};
+const METRIC_FORMATTERS = formatters({ maximumFractionDigits: 3 });
 
 /** A model metric such as 0.858, to three decimals, in the reader's digits. */
 export function formatMetric(value: number, language: string = "en"): string {

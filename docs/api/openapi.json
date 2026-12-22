@@ -3602,8 +3602,57 @@
         "tags": [
           "seller"
         ],
-        "summary": "My orders, newest first",
+        "summary": "My orders, newest first; queues to work through start with the longest waiting",
         "operationId": "list_orders_api_v1_seller_orders_get",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "to_ship",
+                    "failed_delivery",
+                    "on_the_way",
+                    "awaiting_payment"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Order number or product",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Order number or product"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3611,6 +3660,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerOrderList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3677,7 +3736,7 @@
         "tags": [
           "seller"
         ],
-        "summary": "Return requests on my orders, oldest first",
+        "summary": "Returns to decide, and open disputes",
         "operationId": "list_returns_api_v1_seller_returns_get",
         "responses": {
           "200": {
@@ -5860,6 +5919,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DecisionResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Every order, newest first, with a search",
+        "operationId": "list_orders_api_v1_admin_orders_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Order number, shop, product or delivery phone",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Order number, shop, product or delivery phone"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasePage"
                 }
               }
             }
@@ -8392,6 +8509,11 @@
             "type": "integer",
             "title": "Returns Waiting",
             "default": 0
+          },
+          "chat_reports": {
+            "type": "integer",
+            "title": "Chat Reports",
+            "default": 0
           }
         },
         "type": "object",
@@ -9168,6 +9290,173 @@
           "delivery_fee_paisa"
         ],
         "title": "CartSellerGroup"
+      },
+      "CaseOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "total_paisa": {
+            "type": "integer",
+            "title": "Total Paisa"
+          },
+          "deposit_paisa": {
+            "type": "integer",
+            "title": "Deposit Paisa"
+          },
+          "held_paisa": {
+            "type": "integer",
+            "title": "Held Paisa",
+            "description": "Money Cartmandu holds for this order now"
+          },
+          "cash_at_door_paisa": {
+            "type": "integer",
+            "title": "Cash At Door Paisa",
+            "description": "Cash the rider was to collect, not yet recorded (COD orders not completed)"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "seller_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Phone"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "buyer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Phone",
+            "description": "The phone given for the delivery"
+          },
+          "deliver_to_district": {
+            "type": "string",
+            "title": "Deliver To District"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "When the order entered its current status"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "The reason recorded with that change"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "total_paisa",
+          "deposit_paisa",
+          "held_paisa",
+          "cash_at_door_paisa",
+          "seller_name",
+          "buyer_name",
+          "deliver_to_district",
+          "items",
+          "since",
+          "why",
+          "delivery"
+        ],
+        "title": "CaseOrder"
+      },
+      "CasePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaseOrder"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "CasePage"
       },
       "CategoryIn": {
         "properties": {
@@ -10185,6 +10474,17 @@
             ],
             "title": "Rider Name"
           },
+          "rider_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rider Phone"
+          },
           "failure_reason": {
             "anyOf": [
               {
@@ -10306,9 +10606,32 @@
             "type": "string",
             "title": "Seller Name"
           },
+          "seller_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Phone"
+          },
           "buyer_name": {
             "type": "string",
             "title": "Buyer Name"
+          },
+          "buyer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Phone",
+            "description": "The phone given for the delivery"
           },
           "deliver_to_district": {
             "type": "string",
@@ -10358,6 +10681,17 @@
               "other"
             ],
             "title": "Origin"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the buyer said, if they did"
           },
           "refund_to_buyer_paisa": {
             "type": "integer",
@@ -10568,9 +10902,32 @@
             "type": "string",
             "title": "Seller Name"
           },
+          "seller_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Phone"
+          },
           "buyer_name": {
             "type": "string",
             "title": "Buyer Name"
+          },
+          "buyer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Phone",
+            "description": "The phone given for the delivery"
           },
           "deliver_to_district": {
             "type": "string",
@@ -15235,9 +15592,32 @@
             "type": "string",
             "title": "Seller Name"
           },
+          "seller_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Phone"
+          },
           "buyer_name": {
             "type": "string",
             "title": "Buyer Name"
+          },
+          "buyer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Phone",
+            "description": "The phone given for the delivery"
           },
           "deliver_to_district": {
             "type": "string",
@@ -16695,6 +17075,17 @@
             "title": "Restock Alerts",
             "description": "Listings the demand forecaster says to restock now",
             "default": 0
+          },
+          "returns_waiting": {
+            "type": "integer",
+            "title": "Returns Waiting",
+            "description": "Return requests I still have to decide",
+            "default": 0
+          },
+          "unanswered_questions": {
+            "type": "integer",
+            "title": "Unanswered Questions",
+            "default": 0
           }
         },
         "type": "object",
@@ -16978,11 +17369,28 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
           }
         },
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "total",
+          "next_offset"
         ],
         "title": "SellerOrderList"
       },
@@ -17305,6 +17713,14 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "disputes": {
+            "items": {
+              "$ref": "#/components/schemas/SellerReturn"
+            },
+            "type": "array",
+            "title": "Disputes",
+            "description": "Orders Cartmandu is deciding: nothing for me to do"
           }
         },
         "type": "object",

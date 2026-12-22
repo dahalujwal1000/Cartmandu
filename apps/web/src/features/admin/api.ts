@@ -54,6 +54,21 @@ export function useDecideSeller() {
   });
 }
 
+/** Every order, for looking one up by number, shop, product or delivery phone. */
+export function useAdminOrders(q: string) {
+  return useInfiniteQuery({
+    queryKey: [...adminKey, "orders", q],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/admin/orders", {
+          params: { query: { q: q || undefined, offset: pageParam } },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
+  });
+}
+
 export function useDisputes() {
   return useInfiniteQuery({
     queryKey: [...adminKey, "disputes"],

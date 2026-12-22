@@ -102,6 +102,8 @@ describe("notifications", () => {
         "GET /api/v1/notifications": () =>
           json({ items: [note("3", "seller.new_order")], total: 1, unread: 1, next_offset: null }),
         "POST /api/v1/notifications/read": () => json(null, 204),
+        "POST /api/v1/notifications/3/read": () => json(null, 204),
+        "GET /api/v1/seller/orders": () => json({ items: [], total: 0, next_offset: null }),
       },
     );
     const user = userEvent.setup();
@@ -114,6 +116,10 @@ describe("notifications", () => {
     await waitFor(() =>
       expect(requests.some((r) => r.url.endsWith("/api/v1/notifications/read"))).toBe(true),
     );
+
+    await user.click(within(list).getByText("New order CM-001001-3 to ship."));
+    expect(await screen.findByRole("searchbox")).toHaveValue("CM-001001-3");
+    expect(requests.some((r) => r.url.includes("/seller/orders?q=CM-001001-3"))).toBe(true);
   });
 
   it("groups updates by day, newest first", async () => {

@@ -87,22 +87,27 @@ On a phone, tap **Seller panel** above the page title to open the grouped menu. 
 screens the menu stays on the left. Select Overview to return to your shop summary. When the seven-day analytics view is empty, switch to 30 days or open your listings. Tap **Products**, **Low stock**
 or **Hidden** in the summary to open that inventory view.
 
-1. **Overview and orders.** Low stock appears first when the order queue is clear.
-   Edit the quantity there and tap **Save stock** to update just that quantity. Tap an order count
-   to open that group. The order list filters the latest 50 orders. Choose **All orders**
-   to clear the filter. Returns and disputes open under Returns.
-   Under Orders, print a packing slip for each order. It shows the
-   cash to collect for cash-on-delivery orders. Mark the order shipped when it leaves.
+1. **Overview and orders.** The menu counts orders to ship, returns to decide, questions to
+   answer and listings to restock. On a phone the order queue comes first; on a computer
+   low stock goes ahead of it when the queue is clear. Edit a low quantity right there and tap
+   **Save stock**. Tap an order count to open that group. Orders opens on **To ship**, longest waiting first; the other groups are
+   Send again, On the way, Waiting for payment and All orders. Search every order by number or
+   product. Each line shows the photo and the size or colour. Print the packing slip (it shows
+   the cash to collect for cash-on-delivery orders), then tap **Ship**: a message confirms it.
+   An order update in the bell opens that order.
 2. **Products and stock.** Edit prices and stock, upload product photos (checked, resized and
    stripped of location data), or import and export a CSV in bulk. Use **Find an existing product**
    before creating a new listing. For a match, use its SKU in the CSV with your price and stock.
+   A product you have not finished stays in this browser tab, without its photos, until you add it
+   or tap **Start again**.
 3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies
    show under the review. Buyers' messages are under Messages (the speech-bubble icon, with the
    unread count). Reply there; contact details and links are hidden in both directions.
-4. **Returns.** Refund or reject a return request, with a reason.
+4. **Returns.** Refund or reject a return request, with a reason, or send it to Cartmandu.
+   Orders Cartmandu is deciding are listed below, with what the buyer wrote.
 5. **Payouts and restock.** Payouts lists money released from escrow after delivery, less the
-   platform commission. Restock shows the demand forecast and flags products likely to run out
-   within the restock time.
+   platform commission. Restock shows what to order now, from the demand forecast, and what is
+   out of stock. One button shows the other listings.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    track record. Rates show once you have 10 orders.
 7. **Ads.** Promote your own in-stock products on the home page: choose where the ad shows
@@ -150,18 +155,23 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    Delivered sales use the confirmation date, include delivery fees and exclude refunded
    orders. Gross amounts precede coupon discounts. User and verified seller counts are
    current totals. Use the arrow keys on the chart to inspect adjacent dates.
-   Queues with pending decisions appear first. Check Chat reports and Ads
-   separately. The latest decisions come from the audit log.
+   Queues with pending decisions appear first. Check Ads separately. The latest decisions come
+   from the audit log.
 2. **Sellers.** Approve or reject applications after checking the business name and PAN/VAT
    number. Filter by Waiting, Verified or Rejected, or search; "No certificate yet" shows when
    the seller has not uploaded one. Verify opens a check of the shop name and certificate
    status. Choose Confirm verification or Cancel.
-3. **Disputes and returns.** Decide to refund the buyer or release the money to the seller. The
-   escrow ledger records each decision.
+3. **Orders, disputes and returns.** When someone calls, find the order under **Orders** by its
+   number, shop, product or delivery phone. Tap it for the payment, delivery and phone numbers.
+   In a dispute, read what the buyer wrote, call if you need to, then refund the buyer or release
+   the money to the seller. If the seller was already paid, the second choice is
+   **Close without a refund**. The escrow ledger records each decision.
 4. **Orders to review and reviews.** Cash orders the risk model marked high, with its reasons.
    Reviews the fake-review detector held back, to publish or remove. You can also hide a question
    or an answer, with a reason.
 5. **Coupons.** Create and end coupons.
+   **Categories.** Groups start closed; open one, or search by name. Rename, reorder or hide a
+   category. Delete appears only when it has no products and no subcategories, and asks twice.
    **Festival sales.** In Marketing → Sales, search the latest 50 campaigns or select a status.
    Counts include enrolled offers even after they sell out. Choose Create sale to schedule
    up to 31 days in Nepal time. Manage opens a buyer preview and actions for the current

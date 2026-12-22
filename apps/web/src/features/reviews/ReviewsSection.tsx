@@ -5,6 +5,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
 import { ApiError, type Review, type ReviewSort } from "../../api/client";
 import { Box, Loading } from "../../components/Skeletons";
 import { formatDate } from "../../lib/dates";
+import { numberLocale } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { SignInLink } from "../auth/login/LoginDialog";
 import {
@@ -192,7 +193,7 @@ function Summary({
   onFilter: (rating: number | null) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const number = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en-GB", {
+  const number = new Intl.NumberFormat(numberLocale(i18n.language), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });

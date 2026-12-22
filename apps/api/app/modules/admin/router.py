@@ -17,6 +17,7 @@ from app.modules.admin.schemas import (
     AdminUserPage,
     AuditEntity,
     AuditPage,
+    CasePage,
     CloseOrder,
     CouponChanges,
     CouponIn,
@@ -150,6 +151,18 @@ def decide_return(
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
+
+
+@router.get("/orders", dependencies=LIMITED, summary="Every order, newest first, with a search")
+def list_orders(
+    admin: Admin,
+    session: DbSession,
+    q: Annotated[
+        str, Query(max_length=100, description="Order number, shop, product or delivery phone")
+    ] = "",
+    offset: Offset = 0,
+) -> CasePage:
+    return service.list_orders(session, q=q, offset=offset)
 
 
 @router.get("/disputes", dependencies=LIMITED, summary="Orders in dispute, longest waiting first")

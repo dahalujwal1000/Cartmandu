@@ -39,17 +39,7 @@ export function ReturnsPage() {
         <ul className="space-y-4">
           {items.map((item) => (
             <li key={item.id} className="surface space-y-4 p-4 sm:p-5">
-              {item.issue && (
-                <p className="rounded-lg bg-stone-100 p-3">
-                  <span className="font-medium">
-                    {t(`orders.after.reason.${item.issue.reason}`)}
-                  </span>
-                  {item.issue.details && (
-                    <span className="block text-stone-700">{item.issue.details}</span>
-                  )}
-                </p>
-              )}
-              <CaseFacts order={item} />
+              <CaseFacts order={item} issue={item.issue} />
               <Decision item={item} onDone={setNotice} />
             </li>
           ))}

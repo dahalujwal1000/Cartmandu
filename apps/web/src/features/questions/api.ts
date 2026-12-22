@@ -48,6 +48,7 @@ export function useAnswer(slug?: string) {
     onSuccess: () => {
       if (slug) void queryClient.invalidateQueries({ queryKey: key(slug) });
       void queryClient.invalidateQueries({ queryKey: ["seller", "questions"] });
+      void queryClient.invalidateQueries({ queryKey: ["seller", "dashboard"] }); // the menu count
     },
   });
 }

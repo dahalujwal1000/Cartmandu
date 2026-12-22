@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -7,12 +8,19 @@ import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { useRestock } from "./api";
 import { sellerErrorKey } from "./errors";
+import { StockNote } from "./StockNote";
+
+/** Nothing left to sell counts too: with no sales there is no forecast, so no alert either. */
+const urgent = (item: RestockItem) => item.restock_needed || item.stock === 0;
 
 /** Forecast demand per listing and what to restock now (R26, ADR 0020). */
 export function RestockPage() {
   const { t, i18n } = useTranslation();
   const restock = useRestock();
   const page = restock.data;
+  const [all, setAll] = useState(false);
+  const needed = page?.items.filter(urgent) ?? [];
+  const others = page?.items.filter((item) => !urgent(item)) ?? [];
 
   return (
     <div className="space-y-5">
@@ -56,11 +64,26 @@ export function RestockPage() {
               </>
             )}
           </p>
-          <ul className="surface divide-y divide-stone-100 overflow-hidden">
-            {page.items.map((item) => (
-              <Row key={item.offer_id} item={item} days={page.horizon_days} />
-            ))}
-          </ul>
+          {needed.length > 0 ? (
+            <List items={needed} days={page.horizon_days} />
+          ) : (
+            <EmptyState title={t("seller.restock.nothing")} />
+          )}
+          {others.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={all}
+              className="btn-secondary max-sm:w-full"
+              onClick={() => setAll(!all)}
+            >
+              {all
+                ? t("seller.restock.hide")
+                : t(needed.length > 0 ? "seller.restock.others" : "seller.restock.all", {
+                    count: others.length,
+                  })}
+            </button>
+          )}
+          {all && <List items={others} days={page.horizon_days} />}
           <p className="max-w-[78ch] text-xs leading-relaxed text-pretty text-stone-500">
             {t("seller.restock.note")}
           </p>
@@ -70,11 +93,21 @@ export function RestockPage() {
   );
 }
 
+function List({ items, days }: { items: RestockItem[]; days: number }) {
+  return (
+    <ul className="surface divide-y divide-stone-100 overflow-hidden">
+      {items.map((item) => (
+        <Row key={item.offer_id} item={item} days={days} />
+      ))}
+    </ul>
+  );
+}
+
 function Row({ item, days }: { item: RestockItem; days: number }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const facts = [
-    t("seller.restock.inStock", { count: item.stock }),
+    item.stock > 0 ? t("seller.restock.inStock", { count: item.stock }) : null,
     t("seller.restock.soldWeek", { count: item.sold_last_7_days }),
     item.forecast_units !== null
       ? t("seller.restock.forecast", {
@@ -110,6 +143,7 @@ function Row({ item, days }: { item: RestockItem; days: number }) {
           <p className="text-sm text-pretty text-stone-600">{t("seller.restock.noForecast")}</p>
         )}
       </div>
+      {item.stock === 0 && <StockNote stock={0} low />}
       {item.restock_needed && (
         <span className="money rounded-full bg-brand-700 px-3 py-1 text-sm font-semibold text-white">
           {t("seller.restock.order", { count: item.suggested_quantity })}

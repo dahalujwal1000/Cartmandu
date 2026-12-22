@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/Panel";
 import type { SellerReturn } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
-import { formatNpr, formatNumber } from "../../lib/money";
+import { formatNpr } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
+import { BuyerWords } from "../orders/BuyerWords";
+import { OrderItems } from "./OrderItems";
 import { useDecideReturn, useSellerReturns } from "./api";
 
 /** Return requests on my orders, oldest first (ADR 0022). */
@@ -27,16 +29,65 @@ export function SellerReturnsPage() {
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(returns.error))}
         </p>
-      ) : returns.data.items.length === 0 ? (
-        <EmptyState title={t("seller.returns.none")} />
       ) : (
-        <ul className="space-y-3">
-          {returns.data.items.map((item) => (
-            <ReturnRow key={item.id} item={item} />
-          ))}
-        </ul>
+        <>
+          {returns.data.items.length === 0 ? (
+            <EmptyState title={t("seller.returns.none")} />
+          ) : (
+            <section aria-labelledby="waiting" className="space-y-3">
+              <h2 id="waiting" className="panel-title">
+                {t("seller.returns.waiting")}
+              </h2>
+              <ul className="space-y-3">
+                {returns.data.items.map((item) => (
+                  <ReturnRow key={item.id} item={item} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {!!returns.data.disputes?.length && (
+            <section aria-labelledby="disputes" className="space-y-3">
+              <div className="space-y-1">
+                <h2 id="disputes" className="panel-title">
+                  {t("seller.returns.disputes")}
+                </h2>
+                <p className="text-sm text-pretty text-stone-600">
+                  {t("seller.returns.disputesBody")}
+                </p>
+              </div>
+              <ul className="space-y-3">
+                {returns.data.disputes.map((item) => (
+                  <li key={item.id} className="surface space-y-3 p-4 sm:p-5">
+                    <Facts item={item} since="seller.returns.disputedSince" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </div>
+  );
+}
+
+/** The order, when it came back, what the buyer said and what was in it. */
+function Facts({ item, since }: { item: SellerReturn; since: string }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-sans text-base font-semibold tracking-normal">
+          {t("orders.number", { number: item.number })}
+        </h3>
+        <p className="money text-[1.0625rem] font-bold">{formatNpr(item.total_paisa, lang)}</p>
+      </div>
+      <p className="text-sm text-stone-600">
+        {t(since, { date: formatDateTime(item.requested_at, lang) })}
+      </p>
+      {item.issue && <BuyerWords issue={item.issue} />}
+      <OrderItems items={item.items} />
+    </>
   );
 }
 
@@ -51,29 +102,7 @@ function ReturnRow({ item }: { item: SellerReturn }) {
 
   return (
     <li className="surface space-y-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-sans text-base font-semibold tracking-normal">
-          {t("orders.number", { number: item.number })}
-        </h2>
-        <p className="money text-[1.0625rem] font-bold">{formatNpr(item.total_paisa, lang)}</p>
-      </div>
-      <p className="text-sm text-stone-600">
-        {t("seller.returns.requested", { date: formatDateTime(item.requested_at, lang) })}
-      </p>
-      {item.issue && (
-        <p className="rounded-lg bg-stone-100 p-3">
-          <span className="font-medium">{t(`orders.after.reason.${item.issue.reason}`)}</span>
-          {item.issue.details && <span className="block text-stone-700">{item.issue.details}</span>}
-        </p>
-      )}
-      <ul className="space-y-0.5 text-stone-700">
-        {item.items.map((line) => (
-          <li key={line.id}>
-            {formatNumber(line.quantity, lang)} ×{" "}
-            {lang.startsWith("ne") && line.name_ne ? line.name_ne : line.name_en}
-          </li>
-        ))}
-      </ul>
+      <Facts item={item} since="seller.returns.requested" />
 
       {step === "idle" && (
         <div className="flex flex-wrap gap-2">

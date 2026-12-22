@@ -370,6 +370,11 @@ describe("admin categories", () => {
     const user = userEvent.setup();
     renderApp("/admin/categories");
 
+    // Groups start closed; opening one shows its subcategories.
+    await screen.findByRole("textbox", { name: "English name of Men's Fashion" });
+    expect(screen.queryByRole("textbox", { name: "English name of Footwear" })).toBeNull();
+    expect(await rowFor("Men's Fashion")).toHaveTextContent("4 products");
+    await user.click(screen.getByRole("button", { name: "1 subcategory of Men's Fashion" }));
     const row = await rowFor("Footwear");
     expect(row).toHaveTextContent("4 products");
     await user.click(within(row).getByRole("button", { name: "Hide Footwear" }));
@@ -414,15 +419,29 @@ describe("admin categories", () => {
     expect(await requests.find((r) => r.method === "POST")!.json()).toEqual({ ids: ["c3", "c1"] });
   });
 
-  it("explains that a category with products can only be hidden", async () => {
-    admin({
-      "DELETE /api/v1/admin/categories/c2": () => problem(409, "category_in_use"),
+  it("finds a subcategory by name and offers no Delete while it has products", async () => {
+    admin();
+    const user = userEvent.setup();
+    renderApp("/admin/categories");
+
+    await user.type(await screen.findByRole("searchbox", { name: "Find a category" }), "foot");
+
+    const row = await rowFor("Footwear");
+    expect(within(row).queryByRole("button", { name: "Delete Footwear" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "English name of Kitchen" })).toBeNull();
+  });
+
+  it("deletes only on a second tap and explains a refusal", async () => {
+    const { requests } = admin({
+      "DELETE /api/v1/admin/categories/c3": () => problem(409, "category_in_use"),
     });
     const user = userEvent.setup();
     renderApp("/admin/categories");
 
-    const row = await rowFor("Footwear");
-    await user.click(within(row).getByRole("button", { name: "Delete Footwear" }));
+    const row = await rowFor("Kitchen");
+    await user.click(within(row).getByRole("button", { name: "Delete Kitchen" }));
+    expect(requests.some((r) => r.method === "DELETE")).toBe(false);
+    await user.click(within(row).getByRole("button", { name: "Really delete?" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This category still has products or subcategories. Hide it instead.",

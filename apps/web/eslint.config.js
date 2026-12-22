@@ -13,6 +13,13 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "@typescript-eslint/no-explicit-any": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value='ne-NP']",
+          message: "Chrome has no Nepali formats: use numberLocale (lib/money) or lib/dates.",
+        },
+      ],
     },
   },
 );

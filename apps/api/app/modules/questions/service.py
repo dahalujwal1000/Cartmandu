@@ -164,6 +164,16 @@ def answer(session: Session, author: User, question_id: uuid.UUID, body: str) ->
     return _outs(session, [question])[0]
 
 
+def unanswered_count(session: Session, seller_id: uuid.UUID) -> int:
+    """Questions on what the seller has on sale that they have not answered."""
+    where = _published(catalog_service.product_ids_sold_by(session, seller_id))
+    mine = exists().where(
+        ProductAnswer.question_id == ProductQuestion.id, ProductAnswer.author_id == seller_id
+    )
+    query = select(func.count()).select_from(ProductQuestion).where(where, ~mine)
+    return session.scalar(query) or 0
+
+
 def for_seller(session: Session, seller_id: uuid.UUID, *, offset: int) -> SellerQuestionPage:
     """Questions on what the seller has on sale; those they have not answered come first."""
     product_ids = catalog_service.product_ids_sold_by(session, seller_id)

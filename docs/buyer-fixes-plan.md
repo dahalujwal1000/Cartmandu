@@ -70,8 +70,8 @@ every fix.
 | | What | Why I did not just do it |
 | --- | --- | --- |
 | A | No product has sizes, not even shoes and clothes | Needs new catalogue data (sizes and stock for each size) |
-| B | 195 of 695 products have no description | Someone has to write them, or approve generated text |
-| C | Some photos show another brand (Nepal Tea shows Dilmah, "Bata" looks like Birkenstock) | Needs new photos, or other names for those products |
+| B | 195 of 695 products have no description | Done 2026-12-22, see `market-plan.md` 1.3 |
+| C | Some photos show another brand (Nepal Tea shows Dilmah, "Bata" looks like Birkenstock) | Mostly done 2026-12-22, see `market-plan.md` 1.4 |
 | D | The phone header has three different layouts | It is a rule in `DESIGN.md`; changing it changes the design |
 | E | Your sale "CHRISMAS" is misspelled and has no products | It is your data. Admin → Sales |
 

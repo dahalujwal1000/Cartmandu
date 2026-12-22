@@ -72,6 +72,57 @@ def entries(session: Session, order_id: uuid.UUID) -> Sequence[LedgerEntry]:
     ).all()
 
 
+def _order_number() -> ColumnElement[str]:
+    """The number people see ("CM-001001-1"), as SQL; needs Checkout joined."""
+    digits = cast(Checkout.number, String)
+    return func.concat(
+        "CM-", func.lpad(digits, func.greatest(6, func.length(digits)), "0"), "-", Order.seq
+    )
+
+
+def _mobile(q: str) -> str:
+    """A typed number as addresses store it: ten digits, without +977, spaces or Nepali digits."""
+    return "".join(str(int(ch)) for ch in q if ch.isdecimal())[-10:]
+
+
+def _named_like(q: str) -> ColumnElement[bool]:
+    return Order.items.any(
+        or_(
+            OrderItem.name_en.icontains(q, autoescape=True),
+            OrderItem.name_ne.icontains(q, autoescape=True),
+        )
+    )
+
+
+def panel_orders(
+    session: Session,
+    *,
+    seller_id: uuid.UUID | None = None,
+    statuses: Sequence[OrderStatus] = (),
+    q: str = "",
+    oldest_first: bool = False,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Order], int]:
+    """Orders for the seller panel (one seller, by number or product) or, without a seller, the
+    admin panel (every order, also by shop and delivery phone)."""
+    query = select(Order).join(Checkout, Checkout.id == Order.checkout_id)
+    if seller_id is not None:
+        query = query.where(Order.seller_id == seller_id)
+    if statuses:
+        query = query.where(Order.status.in_(statuses))
+    if q:
+        matches = [_order_number().icontains(q, autoescape=True), _named_like(q)]
+        if seller_id is None:
+            phone = Checkout.address_snapshot["phone"].astext
+            matches += [Order.seller_id.in_(matching_seller_ids(q)), phone == _mobile(q)]
+        query = query.where(or_(*matches))
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    order = Checkout.number if oldest_first else Checkout.number.desc()
+    rows = session.scalars(query.order_by(order, Order.seq).limit(limit).offset(offset)).all()
+    return rows, total
+
+
 def list_orders(
     session: Session,
     *,
@@ -99,20 +150,11 @@ def list_orders(
     if status is not None:
         query = query.where(Order.status == status)
     if q:
-        digits = cast(Checkout.number, String)
-        number = func.concat(
-            "CM-", func.lpad(digits, func.greatest(6, func.length(digits)), "0"), "-", Order.seq
-        )
         query = query.where(
             or_(
-                number.icontains(q, autoescape=True),
+                _order_number().icontains(q, autoescape=True),
                 Order.seller_id.in_(matching_seller_ids(q)),
-                Order.items.any(
-                    or_(
-                        OrderItem.name_en.icontains(q, autoescape=True),
-                        OrderItem.name_ne.icontains(q, autoescape=True),
-                    )
-                ),
+                _named_like(q),
             )
         )
     if active_first:

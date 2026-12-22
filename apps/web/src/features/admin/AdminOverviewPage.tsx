@@ -37,6 +37,11 @@ export function AdminOverviewPage() {
           label: "admin.overview.sellers",
           count: overview.data.pending_sellers,
         },
+        {
+          to: "/admin/chat-reports",
+          label: "admin.overview.chat",
+          count: overview.data.chat_reports ?? 0,
+        },
       ]
     : [];
   // Preserve priority within the active and empty queues.
@@ -71,12 +76,6 @@ export function AdminOverviewPage() {
       )}
       <div className="flex flex-wrap items-center gap-x-4 border-t border-stone-200 px-4 py-2 text-sm sm:px-5">
         <p className="text-stone-600">{t("admin.overview.other")}</p>
-        <Link
-          className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
-          to="/admin/chat-reports"
-        >
-          {t("admin.tabs.chat")}
-        </Link>
         <Link
           className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
           to="/admin/ads"

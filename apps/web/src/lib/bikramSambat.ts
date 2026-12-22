@@ -92,7 +92,8 @@ export function toBS(date: Date): BSDate | null {
   return null;
 }
 
-function devanagari(n: number): string {
+/** A whole number in Nepali digits, without grouping: a day or a year. */
+export function devanagari(n: number): string {
   return String(n).replace(/[0-9]/g, (d) => String.fromCharCode(0x0966 + Number(d)));
 }
 

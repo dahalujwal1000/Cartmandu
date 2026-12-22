@@ -291,6 +291,11 @@ def report(session: Session, user: User, message_id: uuid.UUID, reason: str) -> 
         session.commit()
 
 
+def open_report_count(session: Session) -> int:
+    query = select(func.count()).select_from(ChatMessage).where(ChatMessage.report_status == "open")
+    return session.scalar(query) or 0
+
+
 def open_reports(session: Session) -> list[ChatReportOut]:
     rows = session.scalars(
         select(ChatMessage)

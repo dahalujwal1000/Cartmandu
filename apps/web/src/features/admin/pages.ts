@@ -7,6 +7,7 @@ export { CategoriesPage } from "./CategoriesPage";
 export { ChatReportsPage } from "./ChatReportsPage";
 export { CouponsPage } from "./CouponsPage";
 export { DisputesPage } from "./DisputesPage";
+export { OrdersPage } from "./OrdersPage";
 export { FlaggedOrdersPage } from "./FlaggedOrdersPage";
 export { HeldReviewsPage } from "./HeldReviewsPage";
 export { ModelsPage } from "./ModelsPage";

@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { api, toApiError, type ApiError } from "../../api/client";
 import { Box, Loading } from "../../components/Skeletons";
 import { formatDay } from "../../lib/dates";
-import { formatNumber } from "../../lib/money";
+import { formatNumber, numberLocale } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductGrid } from "../catalog/ProductGrid";
 import { SkeletonCards } from "../catalog/SkeletonCards";
@@ -27,7 +27,7 @@ function useShop(slug: string) {
 }
 
 function percent(value: number, lang: string): string {
-  return new Intl.NumberFormat(lang.startsWith("ne") ? "ne-NP" : "en-IN", {
+  return new Intl.NumberFormat(numberLocale(lang), {
     style: "percent",
     maximumFractionDigits: 0,
   }).format(value);

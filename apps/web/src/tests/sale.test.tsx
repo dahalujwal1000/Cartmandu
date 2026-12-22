@@ -546,6 +546,19 @@ describe("admin sales", () => {
     expect(screen.getByText(/The festival calendar runs to/)).toBeVisible();
   });
 
+  it("warns when shoppers see a running sale that has no products", async () => {
+    const empty = "Shoppers see this sale, but it has no products. Ask sellers to join, or end it.";
+    admin({ "GET /api/v1/admin/sales": () => json([{ ...RUNNING, offer_count: 0 }]) });
+    const { unmount } = renderApp("/admin/sales");
+    expect(await screen.findByText(empty)).toBeVisible();
+    unmount();
+
+    admin({ "GET /api/v1/admin/sales": () => json([{ ...RUNNING, offer_count: 3 }]) });
+    renderApp("/admin/sales");
+    await screen.findByRole("button", { name: "Manage Dashain Sale" });
+    expect(screen.queryByText(empty)).toBeNull();
+  });
+
   it("warns when a running sale's theme doesn't fit its dates", async () => {
     const running = {
       ...RUNNING,

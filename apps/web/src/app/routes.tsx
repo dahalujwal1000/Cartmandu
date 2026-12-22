@@ -153,6 +153,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: admin("AdminOverviewPage") },
           { path: "sellers", element: admin("SellersPage") },
+          { path: "orders", element: admin("OrdersPage") },
           { path: "disputes", element: admin("DisputesPage") },
           { path: "returns", element: admin("ReturnsPage") },
           { path: "flagged", element: admin("FlaggedOrdersPage") },

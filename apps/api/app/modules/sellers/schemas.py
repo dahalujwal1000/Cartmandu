@@ -35,6 +35,8 @@ class SellerOrder(BaseModel):
 
 class SellerOrderList(BaseModel):
     items: list[SellerOrder]
+    total: int
+    next_offset: int | None
 
 
 class SellerReturn(SellerOrder):
@@ -44,6 +46,9 @@ class SellerReturn(SellerOrder):
 
 class SellerReturnList(BaseModel):
     items: list[SellerReturn]
+    disputes: list[SellerReturn] = Field(
+        default_factory=list, description="Orders Cartmandu is deciding: nothing for me to do"
+    )
 
 
 class ReturnDecision(BaseModel):
@@ -250,6 +255,8 @@ class SellerDashboard(BaseModel):
     restock_alerts: int = Field(
         default=0, description="Listings the demand forecaster says to restock now"
     )
+    returns_waiting: int = Field(default=0, description="Return requests I still have to decide")
+    unanswered_questions: int = 0
 
 
 class PayoutEntry(BaseModel):

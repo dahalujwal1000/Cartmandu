@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { numberLocale } from "../../lib/money";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -18,14 +19,11 @@ export function Countdown({ to, className = "" }: { to: string; className?: stri
   const compact = useMediaQuery("(width < 40rem)", false) && i18n.language.startsWith("ne");
   const now = useTicking(ref, still ? MINUTE : SECOND);
   const left = Math.max(0, Date.parse(to) - now);
-  const two = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en", {
+  const two = new Intl.NumberFormat(numberLocale(i18n.language), {
     minimumIntegerDigits: 2,
     useGrouping: false,
-    numberingSystem: i18n.language.startsWith("ne") ? "deva" : "latn",
   });
-  const one = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en", {
-    numberingSystem: i18n.language.startsWith("ne") ? "deva" : "latn",
-  });
+  const one = new Intl.NumberFormat(numberLocale(i18n.language));
   const parts = {
     d: one.format(Math.floor(left / DAY)),
     h: two.format(Math.floor((left % DAY) / HOUR)),

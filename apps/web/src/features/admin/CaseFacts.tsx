@@ -1,29 +1,59 @@
 import { useTranslation } from "react-i18next";
 
-import type { CaseOrder } from "../../api/client";
+import type { CaseOrder, DisputeCase } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { BuyerWords } from "../orders/BuyerWords";
+
+/** After these, no money held and none to collect means the seller already has it. */
+const DELIVERED = new Set(["COMPLETED", "RETURN_REQUESTED", "DISPUTED"]);
+/** Before these, the rider can still bring the cash. */
+const ENDED = new Set([...DELIVERED, "FAILED_DELIVERY", "REFUNDED", "CANCELLED"]);
 
 /** What every admin case shows: who, what, how much is held, and what happened at the door. */
-export function CaseFacts({ order }: { order: CaseOrder }) {
+export function CaseFacts({
+  order,
+  issue,
+  untitled = false,
+}: {
+  order: CaseOrder;
+  /** What the buyer reported, in the buyer's words. */
+  issue?: DisputeCase["issue"];
+  /** The row above already names the order. */
+  untitled?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const delivery = order.delivery;
+  const cash = order.cash_at_door_paisa;
+  const paidOut = order.held_paisa === 0 && cash === 0 && DELIVERED.has(order.status);
+  // The buyer's reason is not repeated; a seller's own note on the same case is.
+  const why = order.why === issue?.reason ? null : order.why;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="panel-title">{t("orders.number", { number: order.number })}</h2>
+        {!untitled && (
+          <h2 className="panel-title">{t("orders.number", { number: order.number })}</h2>
+        )}
         <p className="text-sm text-stone-600">
           {t("admin.case.since", {
-            status: t(`orders.status.${order.status}`),
+            status: t(`orders.status.${order.status}`, { context: "staff" }),
             at: formatDateTime(order.since, lang),
           })}
         </p>
       </div>
+      {issue && <BuyerWords issue={issue} />}
       <dl className="grid gap-x-6 gap-y-1.5 text-[0.95rem] sm:grid-cols-2">
-        <Fact label={t("admin.case.seller")} value={order.seller_name} />
-        <Fact label={t("admin.case.buyer")} value={order.buyer_name} />
+        <Fact label={t("admin.case.seller")} value={order.seller_name} phone={order.seller_phone} />
+        <Fact label={t("admin.case.buyer")} value={order.buyer_name} phone={order.buyer_phone} />
+        {delivery?.rider_name && (
+          <Fact
+            label={t("admin.case.riderName")}
+            value={delivery.rider_name}
+            phone={delivery.rider_phone}
+          />
+        )}
         <Fact label={t("admin.case.deliverTo")} value={order.deliver_to_district} />
         <Fact
           label={t("admin.case.payment")}
@@ -39,23 +69,27 @@ export function CaseFacts({ order }: { order: CaseOrder }) {
       </dl>
       {/* Brass: money Cartmandu holds for the buyer until someone decides. */}
       <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl bg-brass-50 px-4 py-3 text-brass-900">
-        <p>
-          {t("admin.case.held")}{" "}
-          <span className="money text-[1.0625rem] font-bold">
-            {formatNpr(order.held_paisa, lang)}
-          </span>
-        </p>
-        {order.cash_at_door_paisa > 0 && (
+        {paidOut ? (
+          <p>{t("admin.case.paidOut")}</p>
+        ) : (
           <p>
-            {t("admin.case.cashAtDoor")}{" "}
-            <span className="money font-semibold">{formatNpr(order.cash_at_door_paisa, lang)}</span>
+            {t("admin.case.held")}{" "}
+            <span className="money text-[1.0625rem] font-bold">
+              {formatNpr(order.held_paisa, lang)}
+            </span>
+          </p>
+        )}
+        {cash > 0 && (
+          <p>
+            {t(ENDED.has(order.status) ? "admin.case.cashAtDoor" : "admin.case.cashToCollect")}{" "}
+            <span className="money font-semibold">{formatNpr(cash, lang)}</span>
           </p>
         )}
       </div>
-      {order.why && (
+      {why && (
         <p className="text-[0.95rem] text-pretty text-stone-800">
           <span className="text-stone-600">{t("admin.case.why")}: </span>
-          <Why text={order.why} />
+          <Why text={why} />
         </p>
       )}
       {delivery && (
@@ -65,7 +99,6 @@ export function CaseFacts({ order }: { order: CaseOrder }) {
               count: delivery.attempts,
               number: formatNumber(delivery.attempts, lang),
             }),
-            delivery.rider_name && t("admin.case.rider", { name: delivery.rider_name }),
             delivery.wrong_codes > 0 && t("admin.case.wrongCodes", { count: delivery.wrong_codes }),
             delivery.code_resends > 0 && t("admin.case.resends", { count: delivery.code_resends }),
           ]
@@ -77,15 +110,26 @@ export function CaseFacts({ order }: { order: CaseOrder }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, phone }: { label: string; value: string; phone?: string | null }) {
   return (
-    <div className="flex flex-wrap gap-x-2">
+    <div className="flex flex-wrap items-baseline gap-x-2">
       <dt className="text-stone-600">{label}:</dt>
-      <dd className="min-w-0 break-words text-stone-900">{value}</dd>
+      <dd className="min-w-0 break-words text-stone-900">
+        {value}
+        {phone && (
+          <a
+            href={`tel:${phone}`}
+            className="money ml-2 inline-flex items-center py-1 font-semibold text-brand-700 underline max-sm:min-h-11"
+          >
+            {phone}
+          </a>
+        )}
+      </dd>
     </div>
   );
 }
 
+const BUYER_REASONS = new Set(["damaged", "wrong_item", "not_as_described", "missing_items"]);
 const FAILURE_REASONS = new Set(["not_home", "refused", "wrong_address", "unreachable", "other"]);
 
 /** A rider's failure is stored as "reason" or "reason: note"; anything else is free text. */
@@ -107,5 +151,6 @@ function Why({ text }: { text: string }) {
       </>
     );
   }
+  if (BUYER_REASONS.has(text)) return <>{t(`orders.after.reason.${text}`)}</>;
   return <span lang="en">{text}</span>;
 }

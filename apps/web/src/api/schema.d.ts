@@ -1299,7 +1299,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** My orders, newest first */
+    /** My orders, newest first; queues to work through start with the longest waiting */
     get: operations["list_orders_api_v1_seller_orders_get"];
     put?: never;
     post?: never;
@@ -1333,7 +1333,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Return requests on my orders, oldest first */
+    /** Returns to decide, and open disputes */
     get: operations["list_returns_api_v1_seller_returns_get"];
     put?: never;
     post?: never;
@@ -2098,6 +2098,23 @@ export interface paths {
     put?: never;
     /** Refund a return or reject it (with a reason) */
     post: operations["decide_return_api_v1_admin_returns__order_id__decide_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every order, newest first, with a search */
+    get: operations["list_orders_api_v1_admin_orders_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2981,6 +2998,11 @@ export interface components {
        * @default 0
        */
       returns_waiting: number;
+      /**
+       * Chat Reports
+       * @default 0
+       */
+      chat_reports: number;
     };
     /** AdminSaleOut */
     AdminSaleOut: {
@@ -3313,6 +3335,75 @@ export interface components {
        * @description One shipment per seller: the highest delivery fee among its ticked items, before any area surcharge (shown at checkout)
        */
       delivery_fee_paisa: number;
+    };
+    /** CaseOrder */
+    CaseOrder: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      /** Status */
+      status: string;
+      /** Payment Method */
+      payment_method: string;
+      /** Total Paisa */
+      total_paisa: number;
+      /** Deposit Paisa */
+      deposit_paisa: number;
+      /**
+       * Held Paisa
+       * @description Money Cartmandu holds for this order now
+       */
+      held_paisa: number;
+      /**
+       * Cash At Door Paisa
+       * @description Cash the rider was to collect, not yet recorded (COD orders not completed)
+       */
+      cash_at_door_paisa: number;
+      /** Seller Name */
+      seller_name: string;
+      /** Seller Phone */
+      seller_phone?: string | null;
+      /** Buyer Name */
+      buyer_name: string;
+      /**
+       * Buyer Phone
+       * @description The phone given for the delivery
+       */
+      buyer_phone?: string | null;
+      /** Deliver To District */
+      deliver_to_district: string;
+      /** Items */
+      items: components["schemas"]["OrderItemResponse"][];
+      /**
+       * Since
+       * Format: date-time
+       * @description When the order entered its current status
+       */
+      since: string;
+      /**
+       * Why
+       * @description The reason recorded with that change
+       */
+      why: string | null;
+      delivery: components["schemas"]["DeliveryInfo"] | null;
+    };
+    /** CasePage */
+    CasePage: {
+      /** Items */
+      items: components["schemas"]["CaseOrder"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** CategoryIn */
     CategoryIn: {
@@ -3743,6 +3834,8 @@ export interface components {
       attempts: number;
       /** Rider Name */
       rider_name: string | null;
+      /** Rider Phone */
+      rider_phone?: string | null;
       /** Failure Reason */
       failure_reason: string | null;
       /** Failure Note */
@@ -3799,8 +3892,15 @@ export interface components {
       cash_at_door_paisa: number;
       /** Seller Name */
       seller_name: string;
+      /** Seller Phone */
+      seller_phone?: string | null;
       /** Buyer Name */
       buyer_name: string;
+      /**
+       * Buyer Phone
+       * @description The phone given for the delivery
+       */
+      buyer_phone?: string | null;
       /** Deliver To District */
       deliver_to_district: string;
       /** Items */
@@ -3822,6 +3922,8 @@ export interface components {
        * @enum {string}
        */
       origin: "at_door" | "after_completion" | "return_contested" | "other";
+      /** @description What the buyer said, if they did */
+      issue?: components["schemas"]["IssueResponse"] | null;
       /** Refund To Buyer Paisa */
       refund_to_buyer_paisa: number;
       /**
@@ -3911,8 +4013,15 @@ export interface components {
       cash_at_door_paisa: number;
       /** Seller Name */
       seller_name: string;
+      /** Seller Phone */
+      seller_phone?: string | null;
       /** Buyer Name */
       buyer_name: string;
+      /**
+       * Buyer Phone
+       * @description The phone given for the delivery
+       */
+      buyer_phone?: string | null;
       /** Deliver To District */
       deliver_to_district: string;
       /** Items */
@@ -5872,8 +5981,15 @@ export interface components {
       cash_at_door_paisa: number;
       /** Seller Name */
       seller_name: string;
+      /** Seller Phone */
+      seller_phone?: string | null;
       /** Buyer Name */
       buyer_name: string;
+      /**
+       * Buyer Phone
+       * @description The phone given for the delivery
+       */
+      buyer_phone?: string | null;
       /** Deliver To District */
       deliver_to_district: string;
       /** Items */
@@ -6499,6 +6615,17 @@ export interface components {
        * @default 0
        */
       restock_alerts: number;
+      /**
+       * Returns Waiting
+       * @description Return requests I still have to decide
+       * @default 0
+       */
+      returns_waiting: number;
+      /**
+       * Unanswered Questions
+       * @default 0
+       */
+      unanswered_questions: number;
     };
     /** SellerDecision */
     SellerDecision: {
@@ -6621,6 +6748,10 @@ export interface components {
     SellerOrderList: {
       /** Items */
       items: components["schemas"]["SellerOrder"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
     };
     /** SellerPage */
     SellerPage: {
@@ -6756,6 +6887,11 @@ export interface components {
     SellerReturnList: {
       /** Items */
       items: components["schemas"]["SellerReturn"][];
+      /**
+       * Disputes
+       * @description Orders Cartmandu is deciding: nothing for me to do
+       */
+      disputes?: components["schemas"]["SellerReturn"][];
     };
     /** SellerReviewOut */
     SellerReviewOut: {
@@ -9778,7 +9914,12 @@ export interface operations {
   };
   list_orders_api_v1_seller_orders_get: {
     parameters: {
-      query?: never;
+      query?: {
+        view?: ("to_ship" | "failed_delivery" | "on_the_way" | "awaiting_payment") | null;
+        /** @description Order number or product */
+        q?: string;
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -9792,6 +9933,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerOrderList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -11344,6 +11494,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DecisionResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_orders_api_v1_admin_orders_get: {
+    parameters: {
+      query?: {
+        /** @description Order number, shop, product or delivery phone */
+        q?: string;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CasePage"];
         };
       };
       /** @description Validation Error */

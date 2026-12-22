@@ -125,10 +125,9 @@ export function Layout() {
                 >
                   <Link
                     to={panel?.to ?? "/"}
-                    aria-label={panel ? t(panel.label) : undefined}
                     className={`inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300 ${working ? "" : "justify-center max-lg:[&_svg]:size-[1.875rem]"}`}
                   >
-                    <Logo compact />
+                    <Logo compact />{" "}
                     {panel && (
                       <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
                         {t(panel.label)}

@@ -253,7 +253,47 @@ class TestAccess:
             "flagged_orders": 1,
             "held_reviews": 0,
             "returns_waiting": 0,
+            "chat_reports": 0,
         }
+
+
+class TestOrders:
+    def test_finds_an_order_by_number_shop_product_or_delivery_phone(
+        self, admin: TestClient, shop: dict[str, Any], db_session: Session
+    ) -> None:
+        first, second = place(db_session, shop), place(db_session, shop)
+        second.checkout.address_snapshot = {"district": "Lalitpur", "phone": "9800000077"}
+        db_session.commit()
+
+        def numbers(q: str) -> list[str]:
+            page = admin.get(f"{API}/admin/orders", params={"q": q}).json()
+            assert page["total"] == len(page["items"])
+            return [item["number"] for item in page["items"]]
+
+        assert numbers("") == [second.number, first.number]
+        assert numbers(first.number.lower()) == [first.number]
+        assert numbers("kettle") == numbers(shop["SA"].seller_profile.business_name) == numbers("")
+        for typed in ("9800000077", "+977 980-0000077", "९८००००००७७"):
+            assert numbers(typed) == [second.number]
+        assert numbers("no such order") == []
+
+    def test_shows_who_to_call(
+        self, admin: TestClient, shop: dict[str, Any], db_session: Session
+    ) -> None:
+        shop["SA"].phone, shop["rider"].phone = "9800000011", "9800000022"
+        order = disputed_at_door(db_session, shop)
+        order.checkout.address_snapshot = {"district": "Lalitpur", "phone": "9800000033"}
+        db_session.commit()
+
+        case = admin.get(f"{API}/admin/orders").json()["items"][0]
+
+        assert case["seller_phone"] == "9800000011" and case["buyer_phone"] == "9800000033"
+        assert case["delivery"]["rider_phone"] == "9800000022"
+
+    def test_is_for_admins_only(
+        self, as_user: Callable[..., TestClient], shop: dict[str, Any]
+    ) -> None:
+        assert as_user(shop["SB"]).get(f"{API}/admin/orders").status_code == 403
 
 
 # --- Sellers ---------------------------------------------------------------------------------

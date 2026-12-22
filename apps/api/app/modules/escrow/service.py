@@ -788,8 +788,34 @@ REVIEW_STATUSES = (S.FAILED_DELIVERY,)
 RISKY_STATUSES = (S.PAYMENT_PENDING, S.COD_PENDING, S.SHIPPED, S.DELIVERED_AWAITING_OTP)
 
 
-def disputed_orders(session: Session, *, limit: int, offset: int) -> tuple[Sequence[Order], int]:
-    return repository.admin_queue(session, statuses=DISPUTE_STATUSES, limit=limit, offset=offset)
+def panel_orders(
+    session: Session,
+    *,
+    seller_id: uuid.UUID | None = None,
+    statuses: Sequence[OrderStatus] = (),
+    q: str = "",
+    oldest_first: bool = False,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Order], int]:
+    """One seller's orders, or every order for an admin (no seller), with a search."""
+    return repository.panel_orders(
+        session,
+        seller_id=seller_id,
+        statuses=statuses,
+        q=q.strip(),
+        oldest_first=oldest_first,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def disputed_orders(
+    session: Session, *, seller_id: uuid.UUID | None = None, limit: int, offset: int
+) -> tuple[Sequence[Order], int]:
+    return repository.admin_queue(
+        session, statuses=DISPUTE_STATUSES, seller_id=seller_id, limit=limit, offset=offset
+    )
 
 
 def return_requests(

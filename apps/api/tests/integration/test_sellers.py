@@ -573,6 +573,43 @@ def trading(db_session: Session, shop: dict[str, Any]) -> dict[str, Any]:
 COMMISSION = 10_500  # 5% of Rs 2,100
 
 
+class TestOrderList:
+    def orders(self, c: TestClient, **params: Any) -> dict[str, Any]:
+        r = c.get(f"{API}/seller/orders", params=params)
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    def test_the_longest_waiting_order_is_never_lost_behind_newer_ones(
+        self,
+        sa: TestClient,
+        db_session: Session,
+        shop: dict[str, Any],
+        trading: dict[str, Any],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr("app.modules.sellers.service.ORDER_PAGE_SIZE", 2)
+        for _ in range(2):
+            place(db_session, trading["buyer"], shop["SA"].id, shop["offers"]["K1"])
+
+        first = self.orders(sa, view="to_ship")
+
+        assert first["items"][0]["number"] == trading["waiting"].number
+        assert (first["total"], first["next_offset"]) == (3, 2)
+        rest = self.orders(sa, view="to_ship", offset=2)
+        assert len(rest["items"]) == 1 and rest["next_offset"] is None
+
+    def test_searches_by_number_and_product(self, sa: TestClient, trading: dict[str, Any]) -> None:
+        number = trading["done"].number
+        assert [o["number"] for o in self.orders(sa, q=number.lower())["items"]] == [number]
+        assert self.orders(sa, q="kett")["total"] == 2
+        assert self.orders(sa, q="kett", view="to_ship")["total"] == 1
+        assert self.orders(sa, q="nothing")["items"] == []
+
+    @pytest.mark.usefixtures("trading")
+    def test_another_seller_finds_nothing(self, sb: TestClient) -> None:
+        assert self.orders(sb, q="kett")["total"] == 0
+
+
 @pytest.mark.usefixtures("trading")
 class TestDashboard:
     def test_what_to_do_and_what_sold(self, sa: TestClient) -> None:

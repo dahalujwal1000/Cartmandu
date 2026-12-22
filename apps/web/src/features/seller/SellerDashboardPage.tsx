@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { SellerDashboard } from "../../api/client";
 import { PageHeader } from "../../components/Panel";
 import { QueueList } from "../../components/QueueList";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { useCurrentUser } from "../auth/api";
 import { useState } from "react";
@@ -20,6 +21,7 @@ export function SellerDashboardPage() {
   const { t, i18n } = useTranslation();
   const { data: user } = useCurrentUser();
   const dashboard = useSellerDashboard();
+  const narrow = useMediaQuery("(width < 64rem)", false);
   const balance = usePayouts().data?.pages[0]?.balance_paisa;
   const listings = dashboard.data?.listings;
   const orders = dashboard.data?.orders;
@@ -46,6 +48,10 @@ export function SellerDashboardPage() {
           </>
         }
       />
+      {/* Phones: what needs doing comes before the figures. */}
+      {narrow && dashboard.data && !dashboard.isError && (
+        <NeedsYou orders={dashboard.data.orders} />
+      )}
       {listings && dashboard.data && !dashboard.isError && (
         <div className="surface overflow-hidden">
           <dl className="grid grid-cols-3 divide-x divide-stone-200 border-b border-stone-200 bg-white">
@@ -97,7 +103,7 @@ export function SellerDashboardPage() {
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="max-lg:contents lg:space-y-5">
-            <NeedsYou orders={dashboard.data.orders} />
+            {!narrow && <NeedsYou orders={dashboard.data.orders} />}
             <div className="max-lg:order-3">
               <Sales dashboard={dashboard.data} />
             </div>
@@ -216,7 +222,7 @@ function BestSellers({ items }: { items: SellerDashboard["top_products"] }) {
       </h2>
       <ol className="divide-y divide-stone-100">
         {items.map((item, index) => (
-          <li key={item.product_slug} className="flex items-center gap-3 py-2.5">
+          <li key={item.product_slug} className="relative flex items-center gap-3 py-2.5">
             <span className="money w-5 shrink-0 text-sm font-semibold text-stone-500">
               {formatNumber(index + 1, lang)}
             </span>
@@ -224,7 +230,7 @@ function BestSellers({ items }: { items: SellerDashboard["top_products"] }) {
               <Link
                 to={`/products/${item.product_slug}`}
                 lang="en"
-                className="line-clamp-1 font-medium text-stone-900 hover:text-brand-700 hover:underline"
+                className="line-clamp-1 font-medium text-stone-900 after:absolute after:inset-0 hover:text-brand-700 hover:underline"
               >
                 {item.name_en}
               </Link>

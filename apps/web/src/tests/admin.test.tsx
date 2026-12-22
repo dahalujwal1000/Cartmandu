@@ -611,4 +611,110 @@ describe("returns", () => {
     const card = await screen.findByRole("link", { name: /Returns waiting/ });
     expect(card).toHaveTextContent("3");
   });
+
+  it("counts reported chat messages with the other decisions", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/overview": () => json({ ...OVERVIEW, chat_reports: 2 }),
+    });
+
+    renderApp("/admin");
+    const waiting = await screen.findByRole("region", { name: "Waiting for a decision" });
+    expect(
+      await within(waiting).findByRole("link", { name: /Reported chat messages\s*2/ }),
+    ).toHaveAttribute("href", "/admin/chat-reports");
+    const tabs = screen.getByRole("navigation", { name: "Admin panel" });
+    expect(within(tabs).getByRole("link", { name: "Chat reports 2 waiting" })).toBeVisible();
+  });
+});
+
+describe("admin orders and cases", () => {
+  const PAGE = { total: 1, next_offset: null };
+
+  it("finds an order and shows who to call", async () => {
+    const { requests } = mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/orders": () =>
+        json({
+          ...PAGE,
+          items: [{ ...CASE, status: "DELIVERED_AWAITING_OTP", buyer_phone: "9800000033" }],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/orders");
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: /Order number/ }),
+      "CM-001042{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(requests.some((r) => r.url.includes("/admin/orders?q=CM-001042"))).toBe(true),
+    );
+    expect(await screen.findByRole("link", { name: "9800000033" })).toHaveAttribute(
+      "href",
+      "tel:9800000033",
+    );
+    expect(screen.queryByText(/at your door/)).toBeNull();
+    expect(screen.getAllByText(/Rider arrived · waiting for the code/)).toHaveLength(2);
+  });
+
+  it("keeps several orders short until one is opened", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/orders": () =>
+        json({
+          total: 2,
+          next_offset: null,
+          items: [
+            { ...CASE, status: "SHIPPED" },
+            { ...CASE, id: "o9", number: "CM-001044-1" },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/orders");
+
+    const row = (await screen.findByRole("heading", { name: "Order CM-001042-1" })).closest("li")!;
+    const details = row.querySelector("details")!;
+    expect(details.open).toBe(false);
+    await user.click(within(row).getByRole("heading", { name: "Order CM-001042-1" }));
+    expect(details.open).toBe(true);
+    expect(within(row).getByText("Cash to collect at the door:")).toBeInTheDocument();
+  });
+
+  it("shows the buyer's words and says no money moves when the seller was already paid", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/admin/disputes": () =>
+        json({
+          ...PAGE,
+          items: [
+            {
+              ...DISPUTE,
+              origin: "after_completion",
+              why: "missing_items",
+              cash_at_door_paisa: 0,
+              refund_to_buyer_paisa: 210000,
+              release_to_seller_paisa: 0,
+              commission_paisa: 0,
+              issue: {
+                kind: "problem",
+                reason: "missing_items",
+                details: "No charger in the box",
+                created_at: "2026-12-08T06:00:00Z",
+              },
+            },
+          ],
+        }),
+    });
+    renderApp("/admin/disputes");
+
+    expect(await screen.findByText("No charger in the box")).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Close without a refund/ })).toBeVisible();
+    expect(screen.getByText(/Patan Mart was already paid and keeps the money/)).toBeVisible();
+    expect(screen.getByText("Nothing is held: the seller was already paid.")).toBeVisible();
+    expect(screen.queryByText(/Rs\. 0/)).toBeNull();
+    expect(screen.queryByText("missing_items")).toBeNull();
+  });
 });

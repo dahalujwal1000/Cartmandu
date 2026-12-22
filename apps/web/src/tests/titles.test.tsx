@@ -51,6 +51,32 @@ describe("page titles", () => {
     await waitFor(() => expect(document.title).toBe("Help · Cartmandu"));
   });
 
+  it.each([
+    ["seller", "/seller/ads", "Ads"],
+    ["seller", "/seller/analytics", "Analytics"],
+    ["admin", "/admin/orders", "Orders"],
+    ["admin", "/admin/pickup-points", "Pickup points"],
+    ["admin", "/admin/chat-reports", "Chat reports"],
+    ["buyer", "/messages", "Messages"],
+  ])("names the %s page %s in the browser tab", async (role, path, title) => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    const seller = { business_name: "Patan Mart", status: "verified" };
+    mockApi({
+      "GET /api/v1/auth/me": () =>
+        json({
+          id: "u1",
+          email: `${role}@example.com`,
+          full_name: "Asha",
+          role,
+          is_guest: false,
+          seller_profile: role === "seller" ? seller : null,
+        }),
+    });
+    renderApp(path);
+    await waitFor(() => expect(document.title).toBe(`${title} · Cartmandu`));
+    document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  });
+
   it("names search results after the query", async () => {
     mockApi({});
     renderApp("/products?q=juta");

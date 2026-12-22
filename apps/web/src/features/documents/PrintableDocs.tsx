@@ -52,6 +52,7 @@ function State({ query }: { query: { isPending: boolean; isError: boolean; error
 type Line = {
   id: string;
   name_en: string;
+  variant_attributes: Record<string, unknown>;
   quantity: number;
   unit_price_paisa: number;
   line_total_paisa: number;
@@ -75,6 +76,11 @@ function Lines({ items, prices = true }: { items: Line[]; prices?: boolean }) {
           <tr key={i.id} className="border-b border-stone-100 align-top">
             <td className="py-2 pr-3" lang="en">
               {i.name_en}
+              {Object.keys(i.variant_attributes).length > 0 && (
+                <span className="block text-stone-600">
+                  {Object.values(i.variant_attributes).join(", ")}
+                </span>
+              )}
             </td>
             <td className="py-2 pr-3 text-right">{formatNumber(i.quantity, lang)}</td>
             {prices && (

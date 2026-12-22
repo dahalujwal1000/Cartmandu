@@ -55,6 +55,7 @@ class AdminOverview(BaseModel):
     flagged_orders: int
     held_reviews: int = 0
     returns_waiting: int = 0
+    chat_reports: int = 0
 
 
 # --- Sellers ---------------------------------------------------------------------------------
@@ -117,6 +118,7 @@ class SellerDecisionResult(BaseModel):
 class DeliveryInfo(BaseModel):
     attempts: int
     rider_name: str | None
+    rider_phone: str | None = None
     failure_reason: str | None
     failure_note: str | None
     wrong_codes: int
@@ -136,7 +138,9 @@ class CaseOrder(BaseModel):
         description="Cash the rider was to collect, not yet recorded (COD orders not completed)"
     )
     seller_name: str
+    seller_phone: str | None = None
     buyer_name: str
+    buyer_phone: str | None = Field(default=None, description="The phone given for the delivery")
     deliver_to_district: str
     items: list[OrderItemResponse]
     since: datetime = Field(description="When the order entered its current status")
@@ -144,8 +148,17 @@ class CaseOrder(BaseModel):
     delivery: DeliveryInfo | None
 
 
+class CasePage(BaseModel):
+    items: list[CaseOrder]
+    total: int
+    next_offset: int | None
+
+
 class DisputeCase(CaseOrder):
     origin: DisputeOrigin
+    issue: IssueResponse | None = Field(
+        default=None, description="What the buyer said, if they did"
+    )
     refund_to_buyer_paisa: int
     release_to_seller_paisa: int = Field(description="After the platform commission")
     commission_paisa: int

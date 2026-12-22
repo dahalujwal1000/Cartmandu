@@ -13,10 +13,19 @@ export const sellerKey = ["seller"] as const;
 const listingsKey = [...sellerKey, "listings"] as const;
 const dashboardKey = [...sellerKey, "dashboard"] as const;
 
-export function useSellerOrders() {
-  return useQuery({
-    queryKey: [...sellerKey, "orders"],
-    queryFn: () => withSession(() => api.GET("/api/v1/seller/orders")),
+export type OrderView = "to_ship" | "failed_delivery" | "on_the_way" | "awaiting_payment";
+
+export function useSellerOrders(view: OrderView | null, q: string) {
+  return useInfiniteQuery({
+    queryKey: [...sellerKey, "orders", view, q],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      withSession(() =>
+        api.GET("/api/v1/seller/orders", {
+          params: { query: { view, q: q || undefined, offset: pageParam } },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_offset ?? undefined,
   });
 }
 

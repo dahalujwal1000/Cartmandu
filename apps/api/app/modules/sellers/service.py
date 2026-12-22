@@ -2,6 +2,7 @@
 payouts (slice 4, ADR 0010). Every query is scoped to the signed-in seller."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -26,6 +27,7 @@ from app.modules.escrow.service import Actor, ActorRole, Order, OrderStatus
 from app.modules.forecasts import service as forecasts_service
 from app.modules.media import service as media_service
 from app.modules.orders import service as orders_service
+from app.modules.questions import service as questions_service
 from app.modules.sellers import csv_import
 from app.modules.sellers.schemas import (
     DashboardOrders,
@@ -80,28 +82,75 @@ def _view(session: Session, order: Order) -> SellerOrder:
     )
 
 
-def list_orders(session: Session, seller_id: uuid.UUID, *, limit: int = 50) -> SellerOrderList:
-    orders = escrow_service.list_orders(session, seller_id=seller_id, limit=limit)
-    return SellerOrderList(items=[_view(session, o) for o in orders])
+OrderView = Literal["to_ship", "failed_delivery", "on_the_way", "awaiting_payment"]
+# The dashboard counts and the order list use the same queues, so they always agree.
+VIEW_STATUSES: dict[OrderView, tuple[OrderStatus, ...]] = {
+    "to_ship": (S.PAID_HELD, S.COD_PENDING),
+    "failed_delivery": (S.FAILED_DELIVERY,),
+    "on_the_way": (S.SHIPPED, S.DELIVERED_AWAITING_OTP),
+    "awaiting_payment": (S.PLACED, S.PAYMENT_PENDING),
+}
+WORK_VIEWS: tuple[OrderView, ...] = ("to_ship", "failed_delivery")
+ORDER_PAGE_SIZE = 25
+
+
+def list_orders(
+    session: Session,
+    seller_id: uuid.UUID,
+    *,
+    view: OrderView | None = None,
+    q: str = "",
+    offset: int = 0,
+) -> SellerOrderList:
+    """My orders, newest first; a queue I have to work through starts with the longest waiting."""
+    orders, total = escrow_service.panel_orders(
+        session,
+        seller_id=seller_id,
+        statuses=VIEW_STATUSES[view] if view else (),
+        q=q,
+        oldest_first=view in WORK_VIEWS,
+        limit=ORDER_PAGE_SIZE,
+        offset=offset,
+    )
+    end = offset + len(orders)
+    return SellerOrderList(
+        items=[_view(session, o) for o in orders],
+        total=total,
+        next_offset=end if orders and end < total else None,
+    )
 
 
 def list_returns(session: Session, seller_id: uuid.UUID, *, limit: int = 50) -> SellerReturnList:
     """Return requests on my orders, longest waiting first (ADR 0022)."""
-    orders, _ = escrow_service.return_requests(session, seller_id=seller_id, limit=limit, offset=0)
+    returns, _ = escrow_service.return_requests(session, seller_id=seller_id, limit=limit, offset=0)
+    disputes, _ = escrow_service.disputed_orders(
+        session, seller_id=seller_id, limit=limit, offset=0
+    )
+    return SellerReturnList(
+        items=_issue_views(session, returns, S.RETURN_REQUESTED),
+        disputes=_issue_views(session, disputes, S.DISPUTED),
+    )
+
+
+def _issue_views(
+    session: Session, orders: Sequence[Order], status: OrderStatus
+) -> list[SellerReturn]:
+    """Orders with what the buyer last said about them and when they entered `status`."""
     ids = [o.id for o in orders]
     issues = orders_service.issues_for(session, ids)
-    asked = escrow_service.latest_events_into(session, ids, OrderStatus.RETURN_REQUESTED)
-    items = []
+    entered = escrow_service.latest_events_into(session, ids, status)
+    views = []
     for order in orders:
-        returns = [i for i in issues.get(order.id, []) if i.kind.value == "return"]
-        items.append(
+        said = issues.get(order.id, [])
+        event = entered.get(order.id)
+        views.append(
             SellerReturn(
                 **_view(session, order).model_dump(),
-                requested_at=asked[order.id].created_at if order.id in asked else order.updated_at,
-                issue=orders_service.issue_response(returns[0]) if returns else None,
+                requested_at=event.created_at if event else order.updated_at,
+                issue=orders_service.issue_response(said[-1]) if said else None,
             )
         )
-    return SellerReturnList(items=items)
+    return views
 
 
 def decide_return(
@@ -441,11 +490,13 @@ def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
     top = escrow_service.seller_top_items(session, seller_id, days=SALES_DAYS)
     low, _ = catalog_service.seller_listings(session, seller_id, view="low_stock", limit=5)
     return SellerDashboard(
+        returns_waiting=total(S.RETURN_REQUESTED),
+        unanswered_questions=questions_service.unanswered_count(session, seller_id),
         orders=DashboardOrders(
-            to_ship=total(S.PAID_HELD, S.COD_PENDING),
-            failed_delivery=total(S.FAILED_DELIVERY),
-            on_the_way=total(S.SHIPPED, S.DELIVERED_AWAITING_OTP),
-            awaiting_payment=total(S.PLACED, S.PAYMENT_PENDING),
+            to_ship=total(*VIEW_STATUSES["to_ship"]),
+            failed_delivery=total(*VIEW_STATUSES["failed_delivery"]),
+            on_the_way=total(*VIEW_STATUSES["on_the_way"]),
+            awaiting_payment=total(*VIEW_STATUSES["awaiting_payment"]),
             returns_and_disputes=total(S.RETURN_REQUESTED, S.DISPUTED),
             completed=total(S.COMPLETED),
             cancelled_or_refunded=total(S.CANCELLED, S.REFUNDED),

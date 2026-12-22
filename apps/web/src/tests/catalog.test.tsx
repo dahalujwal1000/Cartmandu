@@ -125,8 +125,14 @@ it("selects the linked seller without calling it the cheapest", async () => {
 describe("money formatting", () => {
   it("formats paisa as rupees with South Asian digit grouping", () => {
     expect(formatNpr(12500000)).toBe("Rs. 1,25,000");
-    expect(formatNpr(125050)).toBe("Rs. 1,250.5");
+    expect(formatNpr(125050)).toBe("Rs. 1,250.50");
     expect(formatNpr(12500000, "ne")).toBe("रु. १,२५,०००");
+  });
+
+  it("shows both paisa digits, or none", () => {
+    expect(formatNpr(31350)).toBe("Rs. 313.50");
+    expect(formatNpr(31300)).toBe("Rs. 313");
+    expect(formatNpr(12500050, "ne")).toBe("रु. १,२५,०००.५०");
   });
 
   it("computes the discount against MRP only when there is one", () => {
@@ -476,6 +482,32 @@ describe("product page", () => {
     ).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
     // The photo shows the actual item, so it is not labelled as a stand-in.
     expect(screen.queryByText(/Illustrative photo/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["commons", true],
+    ["commons-exact", false],
+  ])("credits a %s photo to its author and licence", async (source, standIn) => {
+    const photo = {
+      ...IMAGE,
+      credit_name: "A. Person, CC BY-SA 4.0",
+      credit_url: "https://commons.wikimedia.org/wiki/File:A.jpg",
+      source,
+    };
+    mockApi({
+      "GET /api/v1/products/shoe-1": () => json({ ...DETAIL, images: [photo] }),
+    });
+
+    renderApp("/products/shoe-1");
+
+    const main = await screen.findByRole("main");
+    expect(await within(main).findByRole("link", { name: photo.credit_name })).toHaveAttribute(
+      "href",
+      photo.credit_url,
+    );
+    expect(within(main).getByText(/Wikimedia Commons/)).toBeInTheDocument();
+    expect(within(main).queryByRole("link", { name: "Unsplash" })).not.toBeInTheDocument();
+    expect(within(main).queryAllByText(/Illustrative photo/)).toHaveLength(standIn ? 1 : 0);
   });
 
   it("switches variants, seller and photo without mixing prices", async () => {

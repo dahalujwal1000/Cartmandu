@@ -192,7 +192,35 @@ describe("seller overview", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "My shop" })).toHaveAttribute("href", "/seller");
+    expect(screen.getByRole("link", { name: "Cartmandu My shop" })).toHaveAttribute(
+      "href",
+      "/seller",
+    );
+  });
+
+  it("puts the order queue before the figures on a phone", async () => {
+    const queueComesFirst = () =>
+      !!(
+        screen
+          .getByRole("region", { name: "Order queue" })
+          .compareDocumentPosition(screen.getByRole("link", { name: "Low stock 1" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    mockApi(signedIn());
+    const { unmount } = renderApp("/seller");
+    await screen.findByRole("region", { name: "Order queue" });
+    expect(queueComesFirst()).toBe(false);
+    unmount();
+
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 64rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    renderApp("/seller");
+    await screen.findByRole("region", { name: "Order queue" });
+    expect(queueComesFirst()).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it("tells a seller waiting for verification what they can do", async () => {
@@ -555,6 +583,40 @@ const RESTOCK = {
   model_version: "forecast-1.0.0-test",
 };
 
+describe("seller work counts and drafts", () => {
+  it("counts what waits in the menu", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/dashboard": () =>
+        json({
+          ...DASHBOARD,
+          orders: { ...DASHBOARD.orders, failed_delivery: 1 },
+          returns_waiting: 1,
+          unanswered_questions: 4,
+        }),
+    });
+    renderApp("/seller");
+    const menu = await screen.findByRole("navigation", { name: "Seller panel" });
+    expect(await within(menu).findByRole("link", { name: "Orders 3 to ship" })).toBeVisible();
+    expect(within(menu).getByRole("link", { name: "Returns 1 to decide" })).toBeVisible();
+    expect(within(menu).getByRole("link", { name: "Questions 4 to answer" })).toBeVisible();
+  });
+
+  it("brings back a half-written product after leaving, until the seller starts again", async () => {
+    mockApi({ ...signedIn(), "GET /api/v1/categories": () => json(CATEGORIES) });
+    const user = userEvent.setup();
+    const first = renderApp("/seller/products/new");
+    await user.type(await screen.findByLabelText("Name in English"), "Brass lamp");
+    first.unmount();
+
+    renderApp("/seller/products/new");
+    expect(await screen.findByLabelText("Name in English")).toHaveValue("Brass lamp");
+    await user.click(screen.getByRole("button", { name: "Start again" }));
+    expect(screen.getByLabelText("Name in English")).toHaveValue("");
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
 describe("restock", () => {
   it("puts listings to restock first, with how many to order", async () => {
     mockApi({
@@ -567,6 +629,8 @@ describe("restock", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Restock" })).toBeVisible();
     expect(await screen.findByText("Order about 21")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Tiffin box" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show the other 2 listings" }));
     const [kettle, tiffin, mug] = screen
       .getAllByRole("listitem")
       .filter((li) => within(li).queryByRole("link", { name: /Kettle|Tiffin|mug/ }));
@@ -582,6 +646,25 @@ describe("restock", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("always shows a listing that is out of stock, even without a forecast", async () => {
+    const mug = RESTOCK.items[2]!;
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/restock": () =>
+        json({ ...RESTOCK, items: [RESTOCK.items[1], { ...mug, stock: 0 }], alerts: 0 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/seller/restock");
+
+    const row = (await screen.findByRole("link", { name: "Clay mug" })).closest("li")!;
+    expect(row).toHaveTextContent("Out of stock");
+    const others = screen.getByRole("button", { name: "Show the other listing" });
+    await user.click(others);
+    expect(screen.getByRole("link", { name: "Tiffin box" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Hide these listings" }));
+    expect(screen.queryByRole("link", { name: "Tiffin box" })).toBeNull();
   });
 
   it("points to the restock page from the overview", async () => {
@@ -654,6 +737,29 @@ describe("seller returns", () => {
     const post = requests.find((r) => r.url.endsWith("/decision"))!;
     expect(await post.json()).toEqual({ decision: "refund", note: null });
     expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("shows a dispute Cartmandu is deciding, with nothing to press", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/seller/returns": () =>
+        json({
+          items: [],
+          disputes: [
+            {
+              ...RETURN_REQUEST,
+              status: "DISPUTED",
+              issue: { ...RETURN_REQUEST.issue, reason: "missing_items", details: "No charger" },
+            },
+          ],
+        }),
+    });
+    renderApp("/seller/returns");
+
+    const section = await screen.findByRole("region", { name: "Cartmandu is deciding" });
+    expect(section).toHaveTextContent("Items missing");
+    expect(section).toHaveTextContent("No charger");
+    expect(within(section).queryByRole("button")).toBeNull();
   });
 
   it("asks for a note before rejecting", async () => {

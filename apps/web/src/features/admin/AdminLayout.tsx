@@ -34,6 +34,7 @@ export function AdminLayout() {
     {
       label: t("admin.ui.delivery"),
       items: [
+        item("/orders", "orders", "search"),
         item("/flagged", "flagged", "flag", overview?.flagged_orders),
         item("/returns", "returns", "box", overview?.returns_waiting),
         item("/disputes", "disputes", "shield", overview?.disputes),
@@ -44,7 +45,7 @@ export function AdminLayout() {
       label: t("admin.ui.moderation"),
       items: [
         item("/reviews", "reviews", "star", overview?.held_reviews),
-        item("/chat-reports", "chat", "chat"),
+        item("/chat-reports", "chat", "chat", overview?.chat_reports),
       ],
     },
     {

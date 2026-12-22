@@ -90,7 +90,7 @@ describe("packing slip", () => {
           payment_method: "cod",
           shop_name: "Patan Mart",
           ships_from_district: "Lalitpur",
-          items: [ITEM],
+          items: [{ ...ITEM, variant_attributes: { size: "42", colour: "Black" } }],
           address: {
             recipient_name: "Maya Gurung",
             phone: "9800000011",
@@ -112,5 +112,6 @@ describe("packing slip", () => {
     expect(screen.getByText("Pulchowk, Ward 5, Lalitpur Metropolitan City")).toBeVisible();
     expect(screen.getByText("Landmark: Opposite the campus gate")).toBeVisible();
     expect(screen.getByText("Collect Rs. 2,000 in cash")).toBeVisible();
+    expect(screen.getByText("42, Black")).toBeVisible();
   });
 });

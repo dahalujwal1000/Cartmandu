@@ -12,7 +12,7 @@ import { KycCard } from "./KycCard";
 export function SellerLayout() {
   const { t, i18n } = useTranslation();
   const { data: user } = useCurrentUser();
-  const alerts = useSellerDashboard().data?.restock_alerts ?? 0;
+  const dashboard = useSellerDashboard().data;
   const status = user?.seller_profile?.verification_status;
   const item = (to: string, label: string, icon: IconName, end = false) => ({
     to,
@@ -21,19 +21,37 @@ export function SellerLayout() {
     end,
   });
 
+  const counted = (link: ReturnType<typeof item>, count: number | undefined, words: string) => ({
+    ...link,
+    count: count ?? 0,
+    countText: formatNumber(count ?? 0, i18n.language),
+    countLabel: t(words),
+  });
+  // A missing count only hides its badge; it must never take the whole panel down.
+  const queues = dashboard?.orders;
+  const toShip = queues && queues.to_ship + queues.failed_delivery;
+
   const groups: WorkNavGroup[] = [
     { items: [item("/seller", "seller.tabs.overview", "home", true)] },
     {
       label: t("seller.groups.orders"),
       items: [
-        item("/seller/orders", "seller.tabs.orders", "box"),
-        item("/seller/returns", "seller.tabs.returns", "undo"),
+        counted(item("/seller/orders", "seller.tabs.orders", "box"), toShip, "seller.toShipCount"),
+        counted(
+          item("/seller/returns", "seller.tabs.returns", "undo"),
+          dashboard?.returns_waiting,
+          "seller.toDecideCount",
+        ),
       ],
     },
     {
       label: t("seller.groups.shoppers"),
       items: [
-        item("/seller/questions", "seller.tabs.questions", "chat"),
+        counted(
+          item("/seller/questions", "seller.tabs.questions", "chat"),
+          dashboard?.unanswered_questions,
+          "seller.toAnswerCount",
+        ),
         item("/seller/reviews", "seller.tabs.reviews", "star"),
       ],
     },
@@ -41,12 +59,11 @@ export function SellerLayout() {
       label: t("seller.groups.catalogue"),
       items: [
         item("/seller/products", "seller.tabs.products", "layers"),
-        {
-          ...item("/seller/restock", "seller.tabs.restock", "bolt"),
-          count: alerts,
-          countText: formatNumber(alerts, i18n.language),
-          countLabel: t("seller.restock.toRestock"),
-        },
+        counted(
+          item("/seller/restock", "seller.tabs.restock", "bolt"),
+          dashboard?.restock_alerts,
+          "seller.restock.toRestock",
+        ),
       ],
     },
     {

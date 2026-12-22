@@ -836,8 +836,10 @@
       "PAYMENT_PENDING": "Waiting for payment",
       "PAID_HELD": "Paid · held safely",
       "COD_PENDING": "Confirmed · pay on delivery",
+      "COD_PENDING_staff": "Confirmed · cash on delivery",
       "SHIPPED": "On the way",
       "DELIVERED_AWAITING_OTP": "Rider at your door",
+      "DELIVERED_AWAITING_OTP_staff": "Rider arrived · waiting for the code",
       "COMPLETED": "Delivered",
       "FAILED_DELIVERY": "Delivery attempt failed",
       "RETURN_REQUESTED": "Return requested",
@@ -1022,7 +1024,7 @@
   },
   "seller": {
     "nav": "My shop",
-    "ordersTitle": "Orders to fulfil",
+    "ordersTitle": "Orders",
     "cardBody": "Orders to ship, your products, sales and payouts.",
     "noOrders": "No orders yet.",
     "deliverTo": "To {{district}}",
@@ -1179,7 +1181,9 @@
       "submit": "Put on sale",
       "submitting": "Saving…",
       "back": "Back to products",
-      "photos": "Photos"
+      "photos": "Photos",
+      "draftBack": "Your unfinished product is back. Add its photos again.",
+      "draftClear": "Start again"
     },
     "import": {
       "title": "Import or export CSV",
@@ -1321,7 +1325,13 @@
       "order_other": "Order about {{count, number}}",
       "stale": "This forecast is from an earlier run: the latest run could not reach the forecaster. No restock alert until it does.",
       "noForecast": "No forecast yet: showing last week's sales.",
-      "note": "Forecasts follow each listing's own sales pattern, so they cannot see a sale or festival rush coming that has not shown up in your sales yet. The model was tested on synthetic shop data and a real online shop's sales: it shows the method works, not how accurate it will be for you."
+      "note": "Forecasts follow each listing's own sales pattern, so they cannot see a sale or festival rush coming that has not shown up in your sales yet. The model was tested on synthetic shop data and a real online shop's sales: it shows the method works, not how accurate it will be for you.",
+      "nothing": "No restock alerts now.",
+      "others_one": "Show the other listing",
+      "others_other": "Show the other {{count, number}} listings",
+      "all_one": "Show your listing",
+      "all_other": "Show all {{count, number}} listings",
+      "hide": "Hide these listings"
     },
     "returns": {
       "title": "Returns",
@@ -1337,7 +1347,11 @@
         "refund": "Yes, refund",
         "reject": "Reject return",
         "escalate": "Send to Cartmandu"
-      }
+      },
+      "disputes": "Cartmandu is deciding",
+      "disputesBody": "You do not need to do anything. Cartmandu may call you, and you will be told the result.",
+      "disputedSince": "In dispute since {{date}}",
+      "waiting": "Waiting for you"
     },
     "reviews": {
       "title": "Reviews",
@@ -1470,10 +1484,8 @@
       "money": "Money"
     },
     "noOrdersBody": "When a buyer's order for one of your products is confirmed, it appears here with a Ship button, and you get a New order notification.",
-    "filterOrders": "Filter orders",
     "allOrders": "All orders",
     "emptyView": "No matching orders",
-    "recentOrders": "Showing results from the latest 50 orders.",
     "quick": {
       "edit": "Edit stock for {{name}}",
       "saved": "Stock updated for {{name}}.",
@@ -1484,7 +1496,20 @@
       "find": "Find an existing product",
       "existing": "Open a match to check its SKU. Use that SKU in your CSV to add your price and stock.",
       "none": "No matches. Try another name or create a product."
-    }
+    },
+    "views": {
+      "to_ship": "To ship",
+      "failed_delivery": "Send again",
+      "on_the_way": "On the way",
+      "awaiting_payment": "Waiting for payment"
+    },
+    "orderSearch": "Order number or product",
+    "oldestFirst": "The longest waiting order comes first.",
+    "shipped": "Order {{number}} is handed to a rider. Put the packing slip in the parcel.",
+    "allShipped": "Nothing to ship right now",
+    "toShipCount": "to ship",
+    "toDecideCount": "to decide",
+    "toAnswerCount": "to answer"
   },
   "admin": {
     "nav": "Admin",
@@ -1512,12 +1537,13 @@
       "sales": "Sales",
       "categories": "Categories",
       "pickup": "Pickup points",
-      "chat": "Chat reports"
+      "chat": "Chat reports",
+      "orders": "Orders"
     },
     "overview": {
       "title": "Admin",
       "needsYou": "Waiting for a decision",
-      "allClear": "No pending decisions in these five queues.",
+      "allClear": "No decisions are waiting.",
       "disputes": "Orders in dispute",
       "flagged": "Orders to review",
       "sellers": "Sellers waiting for verification",
@@ -1526,7 +1552,8 @@
       "returns": "Returns waiting",
       "recent": "Recent decisions",
       "openAudit": "Open the audit log",
-      "other": "Review separately"
+      "other": "Review separately",
+      "chat": "Reported chat messages"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1601,7 +1628,10 @@
       "wrongCodes_one": "{{count}} wrong code",
       "wrongCodes_other": "{{count}} wrong codes",
       "resends_one": "code sent again {{count}} time",
-      "resends_other": "code sent again {{count}} times"
+      "resends_other": "code sent again {{count}} times",
+      "riderName": "Rider",
+      "paidOut": "Nothing is held: the seller was already paid.",
+      "cashToCollect": "Cash to collect at the door:"
     },
     "disputes": {
       "title": "Disputes",
@@ -1627,7 +1657,10 @@
       "released": "Order {{number}}: {{amount}} released to the seller.",
       "confirmRefund": "Refund {{amount}}",
       "confirmRelease": "Release {{amount}}",
-      "confirm": "Decide"
+      "confirm": "Decide",
+      "close": "Close without a refund",
+      "closeBody": "No money moves. {{seller}} was already paid and keeps the money.",
+      "closed": "Order {{number}}: closed without a refund."
     },
     "flagged": {
       "title": "Orders to review",
@@ -2006,7 +2039,8 @@
       "past": "Choose a future end time. Edited sales must also start in the future.",
       "tooLong": "A sale can last up to 31 days.",
       "cancelledOn": "Cancelled on",
-      "cancelledStatus": "Cancelled"
+      "cancelledStatus": "Cancelled",
+      "emptyRunning": "Shoppers see this sale, but it has no products. Ask sellers to join, or end it."
     },
     "categories": {
       "title": "Categories",
@@ -2050,7 +2084,13 @@
         "taken": "A category with this name already exists here.",
         "parent": "A subcategory goes under a top-level category.",
         "reorder": "The list changed. Reload and try again."
-      }
+      },
+      "find": "Find a category",
+      "none": "No category matches.",
+      "subs_one": "{{count, number}} subcategory",
+      "subs_other": "{{count, number}} subcategories",
+      "subsOf": "{{subs}} of {{name}}",
+      "deleteSure": "Really delete?"
     },
     "pickup": {
       "title": "Pickup points",
@@ -2120,6 +2160,14 @@
       "user": "Account",
       "export": "Export CSV",
       "loaded": "Showing {{n}} of {{total}}"
+    },
+    "orders": {
+      "title": "Orders",
+      "intro": "Find any order when a buyer, seller or rider calls. Nothing can be changed here.",
+      "search": "Order number, shop, product or delivery phone",
+      "none": "No orders found",
+      "count_one": "{{count, number}} order",
+      "count_other": "{{count, number}} orders"
     }
   },
   "footer": {

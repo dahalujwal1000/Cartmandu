@@ -21,13 +21,20 @@ const TONE: Record<OrderStatus, string> = {
 
 export const ORDER_STATUSES = Object.keys(TONE) as OrderStatus[];
 
-export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+/** `forStaff`: worded for the seller or an admin; the default speaks to the buyer. */
+export function OrderStatusBadge({
+  status,
+  forStaff,
+}: {
+  status: OrderStatus;
+  forStaff?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <span
       className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONE[status]}`}
     >
-      {t(`orders.status.${status}`)}
+      {t(`orders.status.${status}`, { context: forStaff ? "staff" : undefined })}
     </span>
   );
 }

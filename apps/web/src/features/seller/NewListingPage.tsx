@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -29,6 +29,26 @@ const EMPTY: NewListingForm = {
   cod_available: true,
 };
 
+/** The half-written form, kept in this browser tab only. Storage can be blocked: then no draft. */
+function readDraft(key: string): NewListingForm | null {
+  try {
+    const saved = sessionStorage.getItem(key);
+    return saved ? { ...EMPTY, ...(JSON.parse(saved) as Partial<NewListingForm>) } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(key: string, form: NewListingForm) {
+  try {
+    const started = JSON.stringify(form) !== JSON.stringify(EMPTY);
+    if (started) sessionStorage.setItem(key, JSON.stringify(form));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Private windows can refuse storage; the form itself still works.
+  }
+}
+
 /** A product the catalogue does not have yet, with the seller's offer for it. */
 export function NewListingPage() {
   const { t } = useTranslation();
@@ -36,7 +56,10 @@ export function NewListingPage() {
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
   const create = useCreateListing();
-  const [form, setForm] = useState<NewListingForm>(EMPTY);
+  const draftKey = `cartmandu.new-product.${user?.id ?? ""}`;
+  const [form, setForm] = useState<NewListingForm>(() => readDraft(draftKey) ?? EMPTY);
+  const [restored, setRestored] = useState(form !== EMPTY);
+  useEffect(() => writeDraft(draftKey, form), [draftKey, form]);
   const [errors, setErrors] = useState<FieldErrors<NewListingForm>>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const verified = user?.seller_profile?.verification_status === "verified";
@@ -64,7 +87,10 @@ export function NewListingPage() {
         photo_ids: photos.map((p) => p.id),
       },
       {
-        onSuccess: (item) => navigate("/seller/products", { state: { created: item.name_en } }),
+        onSuccess: (item) => {
+          writeDraft(draftKey, EMPTY);
+          navigate("/seller/products", { state: { created: item.name_en } });
+        },
         // Point at the field the server refused, not only at the bottom of a long form.
         onError: (error) => {
           const code = error instanceof ApiError ? error.problem.code : "";
@@ -112,6 +138,25 @@ export function NewListingPage() {
         </div>
       </div>
       {existing && <FindProduct />}
+      {restored && !existing && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-brand-50 px-4 py-2 text-brand-900"
+        >
+          {t("seller.newProduct.draftBack")}
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              setForm(EMPTY);
+              setErrors({});
+              setRestored(false);
+            }}
+          >
+            {t("seller.newProduct.draftClear")}
+          </button>
+        </div>
+      )}
       <form
         hidden={existing}
         noValidate

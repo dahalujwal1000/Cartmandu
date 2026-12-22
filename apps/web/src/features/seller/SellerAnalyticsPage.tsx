@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { ProductStats } from "../../api/client";
 import { EmptyState, PageHeader } from "../../components/Panel";
-import { formatNpr, formatNumber } from "../../lib/money";
+import { formatNpr, formatNumber, numberLocale } from "../../lib/money";
 import { useSellerAnalytics } from "./adsApi";
 import { sellerErrorKey } from "./errors";
 
@@ -39,7 +39,7 @@ export function SellerAnalyticsPage() {
   const pct = (v: number | null) =>
     v === null
       ? "—"
-      : new Intl.NumberFormat(lang.startsWith("ne") ? "ne-NP" : "en-IN", {
+      : new Intl.NumberFormat(numberLocale(lang), {
           style: "percent",
           maximumFractionDigits: 1,
         }).format(v);
@@ -98,7 +98,7 @@ export function SellerAnalyticsPage() {
         }
       />
       <details>
-        <summary className="cursor-pointer py-2 text-sm font-medium text-brand-700">
+        <summary className="cursor-pointer py-2 text-sm max-sm:py-3 font-medium text-brand-700">
           {t("seller.quick.metrics")}
         </summary>
         {t("seller.analytics.intro")}

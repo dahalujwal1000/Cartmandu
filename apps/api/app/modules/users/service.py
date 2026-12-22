@@ -355,6 +355,11 @@ def full_names(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, s
     return repository.names(session, list(set(user_ids)))
 
 
+def phones(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Contact numbers, for the admin panel only (an admin calls people to settle a case)."""
+    return repository.phones(session, list(set(user_ids)))
+
+
 def joined_at(session: Session, user_id: uuid.UUID) -> datetime | None:
     """When the account was made (the fake-review detector weighs new accounts)."""
     user = session.get(User, user_id)

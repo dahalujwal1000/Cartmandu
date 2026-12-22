@@ -22,6 +22,7 @@ from app.modules.admin.schemas import (
     AuditEntry,
     AuditPage,
     CaseOrder,
+    CasePage,
     CouponChanges,
     CouponIn,
     CouponOut,
@@ -159,6 +160,7 @@ def overview(session: Session) -> AdminOverview:
         flagged_orders=flagged,
         held_reviews=reviews_service.held_count(session),
         returns_waiting=escrow_service.open_return_count(session),
+        chat_reports=chat_service.open_report_count(session),
     )
 
 
@@ -270,6 +272,9 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
     names = users_service.full_names(
         session, [o.buyer_id for o in orders] + [d.rider_id for d in deliveries.values()]
     )
+    phones = users_service.phones(
+        session, [o.seller_id for o in orders] + [d.rider_id for d in deliveries.values()]
+    )
     rows = []
     for order in orders:
         event = events.get(order.id)
@@ -286,6 +291,8 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
             held_paisa=held.get(order.id, 0),
             cash_at_door_paisa=_cash_at_door(order),
             seller_name=seller.business_name if seller else "",
+            seller_phone=phones.get(order.seller_id),
+            buyer_phone=order.checkout.address_snapshot.get("phone"),
             buyer_name=names.get(order.buyer_id, ""),
             deliver_to_district=str(order.checkout.address_snapshot.get("district", "")),
             items=[orders_service.item_response(i) for i in order.items],
@@ -294,6 +301,7 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
             delivery=DeliveryInfo(
                 attempts=found.attempts,
                 rider_name=names.get(found.rider_id),
+                rider_phone=phones.get(found.rider_id),
                 failure_reason=found.failure_reason.value if found.failure_reason else None,
                 failure_note=found.failure_note,
                 wrong_codes=found.wrong_codes,
@@ -304,6 +312,13 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
         )
         rows.append((case, order, event))
     return rows
+
+
+def list_orders(session: Session, *, q: str = "", offset: int = 0) -> CasePage:
+    """Every order, newest first, for when someone calls about one."""
+    orders, total = escrow_service.panel_orders(session, q=q, limit=PAGE_SIZE, offset=offset)
+    items = [case for case, _, _ in _cases(session, orders)]
+    return CasePage(items=items, total=total, next_offset=_next(offset, len(items), total))
 
 
 def list_returns(session: Session, *, offset: int = 0) -> ReturnPage:
@@ -372,6 +387,7 @@ def decide_return(
 
 def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:
     orders, total = escrow_service.disputed_orders(session, limit=PAGE_SIZE, offset=offset)
+    issues = orders_service.issues_for(session, [o.id for o in orders])
     items = []
     for case, order, event in _cases(session, orders):
         if case.held_paisa > 0:
@@ -382,11 +398,13 @@ def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:
                 bal[escrow_service.LedgerAccount.SELLER]
                 + bal[escrow_service.LedgerAccount.PLATFORM]
             )
+        said = issues.get(order.id, [])
         released = case.held_paisa + case.cash_at_door_paisa
         commission = escrow_service.commission_paisa(released)
         items.append(
             DisputeCase(
                 **case.model_dump(),
+                issue=orders_service.issue_response(said[-1]) if said else None,
                 origin=ORIGINS.get(event.transition if event else None, "other"),
                 refund_to_buyer_paisa=refund,
                 release_to_seller_paisa=released - commission,

@@ -10,5 +10,6 @@ configure({ asyncUtilTimeout: 3000 });
 afterEach(() => {
   cleanup();
   localStorage.clear(); // every test starts as a first visit
+  sessionStorage.clear();
   vi.restoreAllMocks();
 });

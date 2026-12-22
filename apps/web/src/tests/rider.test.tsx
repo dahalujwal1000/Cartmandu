@@ -2,10 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
+import i18n from "../i18n";
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
-afterEach(() => {
+afterEach(async () => {
+  await i18n.changeLanguage("en");
   document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 });
 
@@ -80,7 +82,10 @@ describe("rider", () => {
     expect(link).toHaveAttribute("href", "/rider/tasks/t1");
     expect(screen.getByText("Landmark: Opposite the hospital gate")).toBeInTheDocument();
     expect(screen.getByText("Collect Rs. 2,100 in cash")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Deliveries" })).toHaveAttribute("href", "/rider");
+    expect(screen.getByRole("link", { name: "Cartmandu Deliveries" })).toHaveAttribute(
+      "href",
+      "/rider",
+    );
   });
 
   it("marks arrival, then needs the code and the cash tick", async () => {
@@ -213,45 +218,75 @@ describe("seller orders", () => {
     delivery_attempts: 0,
   };
 
-  it("filters the seller's order list from an overview link and lets them clear the filter", async () => {
+  it("opens on orders to ship and asks the server for each queue, search and page", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
-    const statuses = [
-      "COD_PENDING",
-      "PAID_HELD",
-      "SHIPPED",
-      "DELIVERED_AWAITING_OTP",
-      "PLACED",
-      "PAYMENT_PENDING",
-      "FAILED_DELIVERY",
-      "COMPLETED",
-    ];
+    const { requests } = mockApi({
+      "GET /api/v1/auth/me": () => json(SELLER),
+      "GET /api/v1/seller/orders": (request) => {
+        const offset = Number(new URL(request.url).searchParams.get("offset") ?? 0);
+        const order = { ...ORDER, id: `o${offset}`, number: `CM-${offset}` };
+        return json({ items: [order], total: 2, next_offset: offset ? null : 1 });
+      },
+    });
+    const user = userEvent.setup();
+    const asked = () =>
+      Object.fromEntries(
+        new URL(requests.filter((r) => r.url.includes("/seller/orders")).at(-1)!.url).searchParams,
+      );
+
+    renderApp("/seller/orders");
+    await screen.findByRole("heading", { name: "Order CM-0" });
+    expect(asked()).toMatchObject({ view: "to_ship", offset: "0" });
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByRole("heading", { name: "Order CM-1" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /^On the way/ }));
+    await waitFor(() => expect(asked()).toMatchObject({ view: "on_the_way" }));
+
+    await user.type(screen.getByRole("searchbox"), "CM-001{Enter}");
+    await waitFor(() => expect(asked()).toEqual({ q: "CM-001", offset: "0" }));
+  });
+
+  it("words the status for the seller, not for the buyer", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
     mockApi({
       "GET /api/v1/auth/me": () => json(SELLER),
       "GET /api/v1/seller/orders": () =>
         json({
-          items: statuses.map((status, i) => ({
-            ...ORDER,
-            id: String(i),
-            number: "CM-" + i,
-            status,
-          })),
+          items: [{ ...ORDER, status: "DELIVERED_AWAITING_OTP", can_ship: false }],
+          total: 1,
+          next_offset: null,
         }),
     });
-    const user = userEvent.setup();
-    renderApp("/seller/orders?view=to_ship");
-    await screen.findByRole("heading", { name: "Order CM-0" });
-    const numbers = () =>
-      screen.getAllByRole("heading", { name: /Order CM-/ }).map((node) => node.textContent);
-    expect(numbers()).toEqual(["Order CM-0", "Order CM-1"]);
-    const filter = screen.getByRole("combobox", { name: "Filter orders" });
-    await user.selectOptions(filter, "on_the_way");
-    expect(numbers()).toEqual(["Order CM-2", "Order CM-3"]);
-    await user.selectOptions(filter, "awaiting_payment");
-    expect(numbers()).toEqual(["Order CM-4", "Order CM-5"]);
-    await user.selectOptions(filter, "failed_delivery");
-    expect(numbers()).toEqual(["Order CM-6"]);
-    await user.selectOptions(filter, "");
-    expect(numbers()).toHaveLength(statuses.length);
+    renderApp("/seller/orders?view=on_the_way");
+    expect(await screen.findByText("Rider arrived · waiting for the code")).toBeVisible();
+    expect(screen.queryByText("Rider at your door")).toBeNull();
+  });
+
+  it("names the exact item to pack, also in Nepali where many share one name", async () => {
+    const [item] = ORDER.items;
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi({
+      "GET /api/v1/auth/me": () => json(SELLER),
+      "GET /api/v1/seller/orders": () =>
+        json({
+          items: [
+            {
+              ...ORDER,
+              items: [
+                { ...item, name_ne: "जुत्ता", variant_attributes: { size: "42" }, quantity: 2 },
+              ],
+            },
+          ],
+        }),
+    });
+    await i18n.changeLanguage("ne");
+    renderApp("/seller/orders");
+
+    const line = (await screen.findByText("जुत्ता")).closest("li")!;
+    expect(line).toHaveTextContent("× २");
+    expect(line).toHaveTextContent(item!.name_en);
+    expect(line).toHaveTextContent("42");
   });
 
   it("ships an order with a fresh request key", async () => {
@@ -273,6 +308,13 @@ describe("seller orders", () => {
 
     expect(await within(row).findByText("On the way")).toBeInTheDocument();
     expect(within(row).queryByRole("button")).not.toBeInTheDocument();
+    const told = screen
+      .getByText(/Order CM-001001-1 is handed to a rider/)
+      .closest<HTMLElement>("[role=status]")!;
+    expect(within(told).getByRole("link", { name: "Packing slip" })).toHaveAttribute(
+      "href",
+      "/seller/orders/o1/slip",
+    );
     const post = requests.find((r) => r.url.endsWith("/ship"))!;
     expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
   });

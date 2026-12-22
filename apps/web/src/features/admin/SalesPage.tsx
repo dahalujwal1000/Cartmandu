@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Drawer } from "../../components/Drawer";
 import { Icon } from "../../components/icons";
 import type { AdminSaleOut } from "../../api/client";
-import { formatTime, kathmanduIsoDay } from "../../lib/dates";
+import { formatDate, formatTime, kathmanduIsoDay } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ThemePicker } from "../sales/ThemePicker";
@@ -18,14 +18,6 @@ const tones = {
   upcoming: "bg-brass-50 text-stone-800",
   ended: "bg-stone-100 text-stone-700",
 };
-function dateLabel(iso: string, lang: string) {
-  return new Intl.DateTimeFormat(lang.startsWith("ne") ? "ne-NP" : "en-GB", {
-    timeZone: "Asia/Kathmandu",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(iso));
-}
 type Action = { kind: "create" } | { kind: "edit" | "manage" | "theme"; sale: AdminSaleOut };
 export function SalesPage() {
   const { t, i18n } = useTranslation();
@@ -150,6 +142,11 @@ export function SalesPage() {
                             {t("catalog.sellers", { count: sale.seller_count })}
                           </p>
                         )}
+                        {sale.status === "running" && sale.offer_count === 0 && (
+                          <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-sm font-medium text-red-800">
+                            {t("admin.sales.emptyRunning")}
+                          </p>
+                        )}
                       </td>
                       <td className="p-4" data-label={t("admin.sales.status")}>
                         <span
@@ -179,7 +176,7 @@ export function SalesPage() {
                             )}
                           >
                             <time dateTime={stamp}>
-                              {dateLabel(stamp, lang)}{" "}
+                              {formatDate(stamp, lang)}{" "}
                               <span className="text-stone-600 @[52rem]:block">
                                 {formatTime(stamp, lang)}
                               </span>

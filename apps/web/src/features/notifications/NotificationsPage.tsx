@@ -70,10 +70,14 @@ export function NotificationsPage() {
 
 function target(item: NotificationOut): string | null {
   if (item.kind === "seller.new_question") return "/seller/questions";
+  if (item.kind === "seller.return_requested" || item.kind === "seller.order_disputed")
+    return "/seller/returns";
   if (item.kind === "buyer.question_answered") return `/products/${item.product_slug}#questions`;
   if (item.product_slug) return `/products/${item.product_slug}`;
   if (!item.order_id) return null;
-  return item.audience === "seller" ? "/seller/orders" : `/orders/${item.order_id}`;
+  return item.audience === "seller"
+    ? `/seller/orders?view=all&q=${item.order_number ?? ""}`
+    : `/orders/${item.order_id}`;
 }
 
 function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) => void }) {

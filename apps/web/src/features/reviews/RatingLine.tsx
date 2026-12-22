@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { ProductDetail } from "../../api/client";
+import { numberLocale } from "../../lib/money";
 import { useReviews } from "./api";
 import { Stars } from "./ReviewsSection";
 
@@ -14,7 +15,7 @@ export function RatingLine({ product }: { product: ProductDetail }) {
     average: product.rating_average,
   };
   if (summary.count === 0 || summary.average == null) return null;
-  const average = new Intl.NumberFormat(i18n.language.startsWith("ne") ? "ne-NP" : "en-GB", {
+  const average = new Intl.NumberFormat(numberLocale(i18n.language), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(summary.average);

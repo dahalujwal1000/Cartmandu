@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatBS, toBS } from "../lib/bikramSambat";
-import { formatDateTime, formatDay } from "../lib/dates";
+import { formatDate, formatDateTime, formatDay } from "../lib/dates";
 
 /** Noon local time avoids any timezone edge in the test machine. */
 const ad = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
@@ -43,6 +43,13 @@ describe("dates with the BS option", () => {
     expect(formatDay("2026-04-14", "en", { bs: true })).toBe("Tue 14 Apr (1 Baisakh 2083 BS)");
     expect(formatDay("2026-04-14", "ne", { bs: true })).toMatch(/^१ बैशाख २०८३ \(.+\)$/);
     expect(formatDay("2026-04-14", "en")).toBe("Tue 14 Apr");
+  });
+
+  it("writes the AD date in Nepali too, even where the browser cannot", () => {
+    // 20:00 UTC on 31 December is 01:45 on 1 January in Kathmandu.
+    expect(formatDay("2026-12-22", "ne")).toBe("डिसेम्बर २२, मङ्गल");
+    expect(formatDate("2026-12-31T20:00:00Z", "ne")).toBe("२०२७ जनवरी १");
+    expect(formatDateTime("2026-12-31T20:00:00Z", "ne")).toBe("जनवरी १, १:४५");
   });
 
   it("uses the Kathmandu calendar day of a timestamp", () => {

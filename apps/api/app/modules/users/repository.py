@@ -99,6 +99,15 @@ def names(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
     return dict(session.execute(select(User.id, User.full_name).where(User.id.in_(user_ids))).all())
 
 
+def phones(session: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not user_ids:
+        return {}
+    rows = session.execute(
+        select(User.id, User.phone).where(User.id.in_(user_ids), User.phone.is_not(None))
+    ).all()
+    return {user_id: phone for user_id, phone in rows if phone}
+
+
 def get_by_google_sub(session: Session, sub: str) -> User | None:
     return session.scalar(select(User).where(User.google_sub == sub))
 

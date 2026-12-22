@@ -372,3 +372,29 @@ def test_buyers_and_sellers_cannot_use_the_admin_queue(
 ) -> None:
     assert client.get(f"{API}/admin/returns").status_code == 403
     assert seller_client.get(f"{API}/admin/returns").status_code == 403
+
+
+def test_a_reported_problem_reaches_the_seller_and_the_admin_in_the_buyers_words(
+    client: TestClient,
+    seller_client: TestClient,
+    admin_client: TestClient,
+    delivered: uuid.UUID,
+) -> None:
+    body = {"reason": "missing_items", "details": "No charger in the box"}
+    assert ask(client, delivered, "problem", body).status_code == 200
+
+    page = seller_client.get(f"{API}/seller/returns").json()
+    assert page["items"] == []
+    assert [d["id"] for d in page["disputes"]] == [str(delivered)]
+    assert page["disputes"][0]["issue"]["details"] == "No charger in the box"
+
+    case = admin_client.get(f"{API}/admin/disputes").json()["items"][0]
+    assert case["issue"]["reason"] == "missing_items"
+    assert case["issue"]["details"] == "No charger in the box"
+    assert case["release_to_seller_paisa"] == 0  # already paid: closing moves no money
+
+
+def test_the_seller_dashboard_counts_returns_to_decide(
+    seller_client: TestClient, returned: uuid.UUID
+) -> None:
+    assert seller_client.get(f"{API}/seller/dashboard").json()["returns_waiting"] == 1

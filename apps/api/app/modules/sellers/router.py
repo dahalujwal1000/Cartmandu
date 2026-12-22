@@ -70,9 +70,19 @@ async def csv_body(request: Request) -> bytes:
     return bytes(data)
 
 
-@router.get("/orders", dependencies=LIMITED, summary="My orders, newest first")
-def list_orders(seller: Seller, session: DbSession) -> SellerOrderList:
-    return service.list_orders(session, seller.id)
+@router.get(
+    "/orders",
+    dependencies=LIMITED,
+    summary="My orders, newest first; queues to work through start with the longest waiting",
+)
+def list_orders(
+    seller: Seller,
+    session: DbSession,
+    view: service.OrderView | None = None,
+    q: Annotated[str, Query(max_length=100, description="Order number or product")] = "",
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> SellerOrderList:
+    return service.list_orders(session, seller.id, view=view, q=q, offset=offset)
 
 
 @router.post(
@@ -96,7 +106,7 @@ def ship(
     )
 
 
-@router.get("/returns", dependencies=LIMITED, summary="Return requests on my orders, oldest first")
+@router.get("/returns", dependencies=LIMITED, summary="Returns to decide, and open disputes")
 def list_returns(seller: Seller, session: DbSession) -> SellerReturnList:
     return service.list_returns(session, seller.id)
 

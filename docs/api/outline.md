@@ -48,8 +48,8 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | PATCH | `/seller/offers/{id}` (price, stock, delivery, COD, visibility; price history; price not above MRP; verified sellers only) | seller (own) | 3 (done) |
 | POST | `/seller/products/import?dry_run=` (raw `text/csv` body, 1 MB, 1,000 rows; dry run by default, applies all rows or none) | seller | 3 (done) |
 | GET | `/seller/products/export` (CSV in the import's format) | seller (own) | 3 (done) |
-| GET | `/seller/orders` | seller (own) | 3 (done, ADR 0008) |
-| GET | `/seller/dashboard` (orders to act on, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
+| GET | `/seller/orders?view=to_ship\|failed_delivery\|on_the_way\|awaiting_payment&q=&offset=` (25 a page; no view: all, newest first; work to do: longest waiting first; `q` is an order number or product) | seller (own) | 3 (done, ADR 0008) |
+| GET | `/seller/dashboard` (orders to act on, returns to decide, unanswered questions, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
 | GET | `/seller/payouts?offset=` (released, taken back, commission, held; history from the ledger) | seller (own) | 3 (done) |
 | POST | `/seller/orders/{id}/ship` **(idem)** (rider assigned automatically; also re-ships after a failed attempt) | seller (own) | 3 (done) |
 | GET | `/seller/forecast?product_id=` | seller (own) | 4 |
@@ -61,6 +61,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | **Admin** | | | |
 | GET | `/admin/overview` (counts of what waits) | admin | 3 (done, ADR 0011) |
 | GET / POST | `/admin/sellers`, `/admin/sellers/{id}/verification` | admin | 3 (done) |
+| GET | `/admin/orders?q=&offset=` (every order, newest first; `q` is an order number, shop, product or delivery phone; read only) | admin | 3 (done) |
 | GET / POST | `/admin/disputes`, `/admin/disputes/{id}/resolve` **(idem)** | admin | 3 (done) |
 | GET / POST | `/admin/flagged-orders`, `/admin/flagged-orders/{id}/close` **(idem)** | admin | 3 (done) |
 | GET | `/admin/flagged-reviews` | admin | 4 |

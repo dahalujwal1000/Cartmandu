@@ -25,6 +25,8 @@ export function CategoriesPage() {
   });
   const [done, setDone] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string[]>([]);
   const report = { onDone: setDone, onProblem: setProblem };
 
   return (
@@ -52,6 +54,19 @@ export function CategoriesPage() {
       ) : (
         <>
           <AddForm tops={rows.data.filter((r) => r.parent_slug === null)} {...report} />
+          <input
+            type="search"
+            aria-label={t("admin.categories.find")}
+            placeholder={t("admin.categories.find")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="field w-full sm:max-w-sm"
+          />
+          {visible(rows.data, query, open).length === 0 && (
+            <p role="status" className="text-stone-600">
+              {t("admin.categories.none")}
+            </p>
+          )}
           <div className="surface @container">
             <table
               aria-label={t("admin.categories.tableLabel")}
@@ -69,8 +84,24 @@ export function CategoriesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {rows.data.map((row) => (
-                  <Row key={row.id} row={row} all={rows.data} {...report} />
+                {visible(rows.data, query, open).map((row) => (
+                  <Row
+                    key={row.id}
+                    row={row}
+                    all={rows.data}
+                    open={open.includes(row.slug)}
+                    onToggle={
+                      query.trim()
+                        ? undefined
+                        : () =>
+                            setOpen((now) =>
+                              now.includes(row.slug)
+                                ? now.filter((slug) => slug !== row.slug)
+                                : [...now, row.slug],
+                            )
+                    }
+                    {...report}
+                  />
                 ))}
               </tbody>
             </table>
@@ -79,6 +110,14 @@ export function CategoriesPage() {
       )}
     </div>
   );
+}
+
+/** Groups stay closed until opened; a search looks through every category. */
+function visible(rows: AdminCategory[], query: string, open: string[]): AdminCategory[] {
+  const words = query.trim().toLowerCase();
+  if (words)
+    return rows.filter((r) => `${r.name_en} ${r.name_ne ?? ""}`.toLowerCase().includes(words));
+  return rows.filter((r) => r.parent_slug === null || open.includes(r.parent_slug));
 }
 
 interface Report {
@@ -98,10 +137,24 @@ function useRefresh() {
 function Row({
   row,
   all,
+  open,
+  onToggle,
   onDone,
   onProblem,
-}: { row: AdminCategory; all: AdminCategory[] } & Report) {
+}: {
+  row: AdminCategory;
+  all: AdminCategory[];
+  open: boolean;
+  /** Missing during a search, when every match is already listed. */
+  onToggle?: () => void;
+} & Report) {
   const { t, i18n } = useTranslation();
+  const inside = all.filter((r) => r.parent_slug === row.slug);
+  const subs = inside.length;
+  // Its subcategories may be closed, so a group's number covers them too.
+  const products = inside.reduce((sum, r) => sum + r.product_count, row.product_count);
+  const subsText = t("admin.categories.subs", { count: subs });
+  const [sure, setSure] = useState(false);
   const refresh = useRefresh();
   const [nameEn, setNameEn] = useState(row.name_en);
   const [nameNe, setNameNe] = useState(row.name_ne ?? "");
@@ -198,9 +251,21 @@ function Row({
       </td>
       <td className="money px-3 py-2 whitespace-nowrap text-stone-600">
         {t("admin.categories.count", {
-          count: row.product_count,
-          n: formatNumber(row.product_count, i18n.language),
+          count: products,
+          n: formatNumber(products, i18n.language),
         })}
+        {subs > 0 && onToggle && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={t("admin.categories.subsOf", { subs: subsText, name })}
+            onClick={onToggle}
+            className="flex min-h-11 items-center gap-1 font-semibold text-brand-700"
+          >
+            {subsText}
+            <Icon name="chevron" className={`size-4 ${open ? "-rotate-90" : "rotate-90"}`} />
+          </button>
+        )}
       </td>
       <td className="py-2 pr-4 pl-3">
         <span className="flex flex-wrap items-center justify-end gap-0.5">
@@ -250,15 +315,23 @@ function Row({
           >
             {t(row.is_hidden ? "admin.categories.show" : "admin.categories.hide")}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-label={t("admin.categories.deleteLabel", { name })}
-            onClick={() => remove.mutate()}
-            className="btn px-3 text-red-800 hover:bg-red-50 disabled:text-stone-400"
-          >
-            {t("admin.categories.delete")}
-          </button>
+          {/* Only an empty category can go, and only on a second tap. */}
+          {row.product_count === 0 && subs === 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={sure ? undefined : t("admin.categories.deleteLabel", { name })}
+              onClick={() => (sure ? remove.mutate() : setSure(true))}
+              onBlur={() => setSure(false)}
+              className={
+                sure
+                  ? "btn-danger px-3"
+                  : "btn px-3 text-red-800 hover:bg-red-50 disabled:text-stone-400"
+              }
+            >
+              {t(sure ? "admin.categories.deleteSure" : "admin.categories.delete")}
+            </button>
+          )}
         </span>
       </td>
     </tr>

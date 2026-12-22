@@ -90,7 +90,13 @@ class TestQuestions:
         first = ask(buyer, "Is the handle hot?").json()
         ask(buyer, "Is it two litres?", slug="product-s1")
         seller = as_user(shop["SA"])
+
+        def waiting() -> int:
+            return int(seller.get(f"{API}/seller/dashboard").json()["unanswered_questions"])
+
+        assert waiting() == 2
         answer(seller, first["id"])
+        assert waiting() == 1
         items = seller.get(f"{API}/seller/questions").json()["items"]
         assert [(i["body"], i["answered_by_me"]) for i in items] == [
             ("Is it two litres?", False),

@@ -42,7 +42,7 @@ export function DisputesPage() {
               <p className="text-sm font-semibold text-brand-800">
                 {t(`admin.disputes.origin.${item.origin}`)}
               </p>
-              <CaseFacts order={item} />
+              <CaseFacts order={item} issue={item.issue} />
               <Decision item={item} onDone={setNotice} />
             </li>
           ))}
@@ -75,6 +75,8 @@ function Decision({ item, onDone }: { item: DisputeCase; onDone: (notice: string
   const needsCash = outcome === "release" && item.cash_at_door_paisa > 0;
   const refund = formatNpr(item.refund_to_buyer_paisa, lang);
   const release = formatNpr(item.release_to_seller_paisa, lang);
+  // The seller was paid at delivery: nothing is left to release, so closing moves no money.
+  const paidOut = item.release_to_seller_paisa === 0;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -89,7 +91,9 @@ function Decision({ item, onDone }: { item: DisputeCase; onDone: (notice: string
           onDone(
             outcome === "refund"
               ? t("admin.disputes.refunded", { number: item.number, amount: refund })
-              : t("admin.disputes.released", { number: item.number, amount: release }),
+              : paidOut
+                ? t("admin.disputes.closed", { number: item.number })
+                : t("admin.disputes.released", { number: item.number, amount: release }),
           ),
       },
     );
@@ -117,11 +121,17 @@ function Decision({ item, onDone }: { item: DisputeCase; onDone: (notice: string
           name={`outcome-${item.id}`}
           checked={outcome === "release"}
           onChange={() => setOutcome("release")}
-          title={t("admin.disputes.release", { amount: release })}
-          body={t("admin.disputes.releaseBody", {
-            seller: item.seller_name,
-            commission: formatNpr(item.commission_paisa, lang),
-          })}
+          title={
+            paidOut ? t("admin.disputes.close") : t("admin.disputes.release", { amount: release })
+          }
+          body={
+            paidOut
+              ? t("admin.disputes.closeBody", { seller: item.seller_name })
+              : t("admin.disputes.releaseBody", {
+                  seller: item.seller_name,
+                  commission: formatNpr(item.commission_paisa, lang),
+                })
+          }
         />
       </fieldset>
       {needsCash && (
@@ -165,7 +175,9 @@ function Decision({ item, onDone }: { item: DisputeCase; onDone: (notice: string
           : outcome === "refund"
             ? t("admin.disputes.confirmRefund", { amount: refund })
             : outcome === "release"
-              ? t("admin.disputes.confirmRelease", { amount: release })
+              ? paidOut
+                ? t("admin.disputes.close")
+                : t("admin.disputes.confirmRelease", { amount: release })
               : t("admin.disputes.confirm")}
       </button>
     </form>
