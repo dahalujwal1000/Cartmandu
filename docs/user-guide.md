@@ -49,7 +49,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    questions and answers. Ask a question if you have one, and use the heart to save the product.
 3. **Cart and checkout.** Add to cart and open the cart. Removed something by mistake? Press **Undo**. Choose a quantity on the product page. **Buy now** takes only that product to checkout; anything else stays in your cart, unticked. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
-   landmark. Apply a coupon if you have one, then pick cash on delivery, eSewa or Khalti
+   landmark. Ward, Tole and landmark are optional, but they help the rider find you. If a
+   required detail is missing, Continue takes you to it. Apply a coupon if you have one, then
+   pick cash on delivery, eSewa or Khalti
    (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
    step you can choose **Collect from a pickup point** instead of delivery to the address:
    points in your district come first, and each parcel's delivery costs Rs. 50 less. You are

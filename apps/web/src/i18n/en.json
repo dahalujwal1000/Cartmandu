@@ -639,9 +639,9 @@
       "province": "Province",
       "district": "District",
       "municipality": "Municipality / Rural municipality",
-      "ward": "Ward no.",
-      "tole": "Tole / Chowk",
-      "landmark": "Nearest landmark"
+      "ward": "Ward no. (optional)",
+      "tole": "Tole / Chowk (optional)",
+      "landmark": "Nearest landmark (optional)"
     },
     "hints": {
       "municipality": "e.g. Pokhara Metropolitan City",

@@ -272,7 +272,7 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 ### Inputs / Fields
 - **Style:** white, 1px cream-rule stroke, 8px radius, 44px tall, 1rem text, ink-quiet placeholder.
 - **Focus:** the stroke turns Navy Action with a 2px navy ring at 20% opacity.
-- **Error / Disabled:** an invalid field takes a red-600 stroke and a red-700 message below.
+- **Error / Disabled:** an invalid field takes a red-600 stroke and a red-700 message below. In the address form a failed submit moves focus to the first invalid field, and optional fields say so in their label.
 - **Header search** uses a 44px white field with a 10px radius. Desktop keeps a labelled Search button. On phones the whole field opens a full-screen search dialog with categories, recent queries and product suggestions with photos and prices. The list fits above the keyboard. Escape, Back and the arrow return to the previous screen. Selecting a result replaces the dialog in browser history.
 - **Recent searches** are the five latest distinct queries submitted in the mobile dialog on this browser. Clear removes them, as does sign-out or a change of account. Suggestion taps and abandoned drafts are excluded.
 

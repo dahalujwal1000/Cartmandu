@@ -114,7 +114,7 @@ async function fillAddress(user: UserEvent, phone = "+977 980-000-0002") {
   await user.selectOptions(province, "Gandaki");
   await user.selectOptions(screen.getByLabelText("District"), "Kaski");
   await user.type(screen.getByLabelText("Municipality / Rural municipality"), "Pokhara");
-  await user.type(screen.getByLabelText("Ward no."), "6");
+  await user.type(screen.getByLabelText("Ward no. (optional)"), "6");
 }
 
 describe("guest checkout", () => {
@@ -220,12 +220,12 @@ describe("guest checkout", () => {
     it("moves to the only wrong field, wherever it is in the form", async () => {
       const { user, submit } = await openForm();
       await fillAddress(user);
-      await user.clear(screen.getByLabelText("Ward no."));
-      await user.type(screen.getByLabelText("Ward no."), "99");
+      await user.clear(screen.getByLabelText("Ward no. (optional)"));
+      await user.type(screen.getByLabelText("Ward no. (optional)"), "99");
 
       await user.click(submit);
 
-      expect(screen.getByLabelText("Ward no.")).toHaveFocus();
+      expect(screen.getByLabelText("Ward no. (optional)")).toHaveFocus();
     });
 
     it("moves to a list too, and says what is missing there", async () => {
@@ -255,6 +255,20 @@ describe("guest checkout", () => {
         screen.queryByText("Enter a 10-digit mobile number starting with 9"),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("says which address fields can be skipped", async () => {
+    mockApi({ "GET /api/v1/cart": () => json(READY_CART) });
+
+    renderApp("/checkout");
+    await screen.findByText("You are checking out as a guest.");
+
+    const optional = screen.getAllByLabelText(/\(optional\)$/);
+    expect(optional).toEqual([
+      screen.getByLabelText(/^Ward no\./),
+      screen.getByLabelText(/^Tole/),
+      screen.getByLabelText(/^Nearest landmark/),
+    ]);
   });
 
   it("explains why cash on delivery is unavailable", async () => {
