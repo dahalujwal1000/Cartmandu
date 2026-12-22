@@ -45,7 +45,8 @@ function whole(message: string, min: number, max: number) {
 }
 
 export const quantitySchema = whole(`${V}.stock`, 0, MAX_STOCK);
-const offerFields = {
+/** The rules for each part of an offer, also used one at a time when sizes are edited together. */
+export const offerFields = {
   price_paisa: money(`${V}.price`, 1, MAX_PRICE_PAISA),
   stock: quantitySchema,
   delivery_fee_paisa: money(`${V}.fee`, 0, MAX_FEE_PAISA),

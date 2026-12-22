@@ -4102,7 +4102,7 @@
         "tags": [
           "seller"
         ],
-        "summary": "My listings (offers), 25 a page",
+        "summary": "My listings (offers), about 25 a page: a page always ends with whole products",
         "operationId": "list_products_api_v1_seller_products_get",
         "parameters": [
           {
@@ -4251,6 +4251,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/offers": {
+      "patch": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Change several of my listings at once, such as all sizes of a product",
+        "operationId": "update_offers_api_v1_seller_offers_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffersUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerListing"
+                  },
+                  "type": "array",
+                  "title": "Response Update Offers Api V1 Seller Offers Patch"
                 }
               }
             }
@@ -13135,6 +13180,107 @@
         ],
         "title": "NotificationSettingsUpdate"
       },
+      "OfferChange": {
+        "properties": {
+          "price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paisa"
+          },
+          "delivery_fee_paisa": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Fee Paisa"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "cod_available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cod Available"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "delivery_days_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Min"
+          },
+          "delivery_days_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Max"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id"
+        ],
+        "title": "OfferChange"
+      },
       "OfferEstimate": {
         "properties": {
           "offer_id": {
@@ -13409,6 +13555,25 @@
         "type": "object",
         "title": "OfferUpdate",
         "description": "Only the fields sent change."
+      },
+      "OffersUpdate": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OfferChange"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offers"
+        ],
+        "title": "OffersUpdate",
+        "description": "Several listings at once, such as every size of a product: all are saved, or none."
       },
       "OrderDetail": {
         "properties": {
@@ -15844,6 +16009,13 @@
             ],
             "title": "Name Ne"
           },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
           "image": {
             "anyOf": [
               {
@@ -15921,6 +16093,7 @@
           "product_slug",
           "name_en",
           "name_ne",
+          "variant_attributes",
           "image",
           "stock",
           "sold_last_7_days",
@@ -17687,6 +17860,14 @@
             "type": "string",
             "title": "Sku"
           },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes",
+            "description": "The size, if it comes in sizes"
+          },
           "category_slug": {
             "type": "string",
             "title": "Category Slug"
@@ -17773,6 +17954,7 @@
           "name_ne",
           "brand",
           "sku",
+          "variant_attributes",
           "category_slug",
           "image",
           "mrp_paisa",
@@ -18382,6 +18564,13 @@
             "type": "string",
             "title": "Product Name"
           },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
           "sale_price_paisa": {
             "type": "integer",
             "title": "Sale Price Paisa"
@@ -18403,6 +18592,7 @@
         "required": [
           "offer_id",
           "product_name",
+          "variant_attributes",
           "sale_price_paisa",
           "regular_price_paisa",
           "unit_cap",

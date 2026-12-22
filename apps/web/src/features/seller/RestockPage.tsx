@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { RestockItem } from "../../api/client";
+import { OptionText } from "../../components/OptionText";
 import { EmptyState, PageHeader } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
@@ -135,6 +136,10 @@ function Row({ item, days }: { item: RestockItem; days: number }) {
         >
           {item.name_en}
         </Link>
+        <OptionText
+          attributes={item.variant_attributes}
+          className="block text-sm font-semibold text-stone-900"
+        />
         <p className="text-sm text-stone-600">{facts.join(" · ")}</p>
         {item.stale && (
           <p className="text-sm text-pretty text-stone-600">{t("seller.restock.stale")}</p>

@@ -339,6 +339,7 @@ const KETTLE = {
   name_ne: null,
   brand: null,
   sku: "K-1",
+  variant_attributes: {},
   category_slug: "kitchen",
   image: null,
   mrp_paisa: null,
@@ -380,6 +381,7 @@ describe("seller opt-in", () => {
           {
             offer_id: "of1",
             product_name: "Electric Kettle",
+            variant_attributes: {},
             sale_price_paisa: 180_000,
             regular_price_paisa: 200_000,
             unit_cap: 5,

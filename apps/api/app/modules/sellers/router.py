@@ -21,6 +21,7 @@ from app.modules.sellers.schemas import (
     ImportReport,
     ListingPage,
     NewListingRequest,
+    OffersUpdate,
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
@@ -147,7 +148,11 @@ def decide_return(
     )
 
 
-@router.get("/products", dependencies=LIMITED, summary="My listings (offers), 25 a page")
+@router.get(
+    "/products",
+    dependencies=LIMITED,
+    summary="My listings (offers), about 25 a page: a page always ends with whole products",
+)
 def list_products(
     seller: Seller,
     session: DbSession,
@@ -177,6 +182,15 @@ def update_offer(
     offer_id: uuid.UUID, seller: Seller, session: DbSession, body: OfferUpdate
 ) -> SellerListing:
     return service.update_listing(session, seller.id, offer_id, body)
+
+
+@router.patch(
+    "/offers",
+    dependencies=LIMITED,
+    summary="Change several of my listings at once, such as all sizes of a product",
+)
+def update_offers(seller: Seller, session: DbSession, body: OffersUpdate) -> list[SellerListing]:
+    return service.update_listings(session, seller.id, body)
 
 
 @router.put(

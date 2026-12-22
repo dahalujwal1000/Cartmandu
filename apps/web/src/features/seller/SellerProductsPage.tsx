@@ -1,20 +1,27 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import type { ListingView, OfferUpdate, SellerListing } from "../../api/client";
-import { FormField } from "../../components/FormField";
-import { EmptyState, PageHeader, SkeletonRows, StatusChip } from "../../components/Panel";
-import { formatNpr, formatNumber, nprInput } from "../../lib/money";
-import { fieldErrors, type FieldErrors } from "../auth/schemas";
-import { ProductImage, mismatched } from "../catalog/ProductImage";
-import { useListings, useUpdateListing } from "./api";
+import type { ListingView, SellerListing } from "../../api/client";
+import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
+import { formatNumber } from "../../lib/money";
+import { useListings } from "./api";
 import { sellerErrorKey } from "./errors";
-import { offerEditSchema, type OfferEditForm } from "./schemas";
-import { PhotosEditor } from "./PhotosEditor";
-import { StockNote } from "./StockNote";
+import { COLUMNS, ListingRow } from "./ListingRow";
+import { SizedListing } from "./SizedListing";
 
 const VIEWS: ListingView[] = ["all", "low_stock", "hidden"];
+
+/** A product's sizes stand next to each other in the list: they belong in one row together. */
+function byProduct(items: SellerListing[]): SellerListing[][] {
+  const products: SellerListing[][] = [];
+  for (const item of items) {
+    const last = products.at(-1);
+    if (last?.[0]!.product_slug === item.product_slug) last.push(item);
+    else products.push([item]);
+  }
+  return products;
+}
 
 /** The seller's listings: search, a low-stock and a hidden view, and inline editing. */
 export function SellerProductsPage() {
@@ -150,16 +157,24 @@ export function SellerProductsPage() {
         <div className="surface @container">
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem] gap-x-3 rounded-t-xl border-b border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-600 @min-[49rem]:grid"
+            className={`hidden gap-x-3 rounded-t-xl border-b border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-600 @min-[49rem]:grid ${COLUMNS}`}
           >
             <span className="col-span-2">{t("seller.products.title")}</span>
             <span>{t("seller.products.fields.stock")}</span>
             <span className="text-right">{t("seller.products.fields.price")}</span>
           </div>
           <ul className="divide-y divide-stone-100">
-            {items.map((item) => (
-              <ListingRow key={item.offer_id} item={item} />
-            ))}
+            {byProduct(items).map((listings) =>
+              listings.length === 1 ? (
+                <ListingRow key={listings[0]!.offer_id} item={listings[0]!} />
+              ) : (
+                <SizedListing
+                  key={listings[0]!.offer_id}
+                  items={listings}
+                  filtered={q !== "" || view !== "all"}
+                />
+              ),
+            )}
           </ul>
         </div>
       )}
@@ -174,264 +189,5 @@ export function SellerProductsPage() {
         </button>
       )}
     </div>
-  );
-}
-
-// A row action: text until hovered, still a 44px target.
-const ACTION =
-  "inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-semibold text-brand-700 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-800";
-
-function ListingRow({ item }: { item: SellerListing }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
-  const [editing, setEditing] = useState<"offer" | "photos" | null>(null);
-  const [saved, setSaved] = useState(false);
-  const days = { min: item.delivery_days_min, max: item.delivery_days_max };
-  const close = (didSave: boolean) => {
-    setEditing(null);
-    setSaved(didSave);
-  };
-
-  return (
-    // Up to 1024px: picture and name on top, actions and price under them. Then one line.
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 @min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem]">
-      <div className="row-start-1 h-12 w-12 overflow-hidden rounded-lg bg-stone-100 ring-1 ring-stone-200/70 ring-inset">
-        <ProductImage image={item.image} size="thumb" className="h-full w-full" />
-      </div>
-      <div className="col-span-2 row-start-1 min-w-0 @min-[49rem]:col-span-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2
-            lang="en"
-            className="line-clamp-2 min-w-0 font-sans text-[0.975rem] leading-snug font-semibold tracking-normal text-stone-900"
-          >
-            {item.name_en}
-          </h2>
-          {(!item.image || mismatched(item.image)) && (
-            <span className="text-xs font-semibold text-amber-800">{t("catalog.noImage")}</span>
-          )}
-          {!item.is_active && <StatusChip>{t("seller.products.hidden")}</StatusChip>}
-          {saved && (
-            <span
-              role="status"
-              className="text-sm font-semibold whitespace-nowrap text-juniper-700"
-            >
-              {t("seller.products.saved")}
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-stone-600">
-          <span className="money">{t("seller.products.sku", { sku: item.sku })}</span>
-
-          <span aria-hidden="true" className="max-sm:hidden">
-            ·
-          </span>
-          <span className="max-sm:hidden">
-            {item.delivery_fee_paisa === 0
-              ? t("seller.products.freeDelivery", days)
-              : t("seller.products.delivery", {
-                  ...days,
-                  fee: formatNpr(item.delivery_fee_paisa, lang),
-                })}
-            {!item.cod_available && <> · {t("seller.products.noCod")}</>}
-          </span>
-        </p>
-      </div>
-      <div className="col-span-2 row-start-2 text-sm @min-[49rem]:col-span-1 @min-[49rem]:col-start-3 @min-[49rem]:row-start-1">
-        <StockNote stock={item.stock} low={item.low_stock} />
-      </div>
-      <p className="money col-start-3 row-start-2 text-right font-bold text-stone-900 @min-[49rem]:col-start-4 @min-[49rem]:row-start-1">
-        {formatNpr(item.price_paisa, lang)}
-      </p>
-      {editing === null && (
-        <div className="col-span-full row-start-3 -ml-3 flex flex-wrap items-center @min-[49rem]:col-span-1 @min-[49rem]:col-start-5 @min-[49rem]:row-start-1 @min-[49rem]:ml-0 @min-[49rem]:justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              setSaved(false);
-              setEditing("offer");
-            }}
-            className={ACTION}
-          >
-            {t("seller.products.edit")}
-            <span lang="en" className="sr-only">
-              {" "}
-              {item.name_en}
-            </span>
-          </button>
-          {item.can_edit_photos && (
-            <button
-              type="button"
-              onClick={() => {
-                setSaved(false);
-                setEditing("photos");
-              }}
-              className={ACTION}
-            >
-              {t("seller.products.photos")}
-              <span lang="en" className="sr-only">
-                {" "}
-                {item.name_en}
-              </span>
-            </button>
-          )}
-          <Link to={`/products/${item.product_slug}`} className={ACTION}>
-            {t("seller.products.viewInShop")}
-          </Link>
-        </div>
-      )}
-      {editing && (
-        <div className="col-span-full row-start-3 @min-[49rem]:row-start-2">
-          {editing === "offer" ? (
-            <ListingEditor item={item} onClose={close} />
-          ) : (
-            <PhotosEditor item={item} onClose={close} />
-          )}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function initialForm(item: SellerListing): OfferEditForm {
-  return {
-    price_paisa: nprInput(item.price_paisa),
-    stock: String(item.stock),
-    delivery_fee_paisa: nprInput(item.delivery_fee_paisa),
-    delivery_days_min: String(item.delivery_days_min),
-    delivery_days_max: String(item.delivery_days_max),
-    cod_available: item.cod_available,
-    is_active: item.is_active,
-  };
-}
-
-/** Edits price, stock, delivery and visibility in place; only changed fields are sent. */
-function ListingEditor({
-  item,
-  onClose,
-}: {
-  item: SellerListing;
-  onClose: (saved: boolean) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const update = useUpdateListing();
-  const [form, setForm] = useState<OfferEditForm>(() => initialForm(item));
-  const [errors, setErrors] = useState<FieldErrors<OfferEditForm>>({});
-  const [unchanged, setUnchanged] = useState(false);
-
-  function set<K extends keyof OfferEditForm>(key: K, value: OfferEditForm[K]) {
-    setForm((current) => ({ ...current, [key]: value }));
-    setUnchanged(false);
-  }
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = offerEditSchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
-      return;
-    }
-    const next = parsed.data;
-    const changes: OfferUpdate = {};
-    for (const key of Object.keys(next) as (keyof typeof next)[]) {
-      if (next[key] !== item[key]) Object.assign(changes, { [key]: next[key] });
-    }
-    // The MRP rule applies to a new price only, as on the server.
-    if (
-      changes.price_paisa != null &&
-      item.mrp_paisa !== null &&
-      changes.price_paisa > item.mrp_paisa
-    ) {
-      setErrors({ price_paisa: "seller.products.validation.priceAboveMrp" });
-      return;
-    }
-    setErrors({});
-    if (Object.keys(changes).length === 0) {
-      setUnchanged(true);
-      return;
-    }
-    update.mutate({ offerId: item.offer_id, changes }, { onSuccess: () => onClose(true) });
-  }
-
-  const field = (key: keyof OfferEditForm) => ({
-    value: form[key] as string,
-    error: errors[key] && t(errors[key]!),
-    onChange: (event: ChangeEvent<HTMLInputElement>) => set(key, event.target.value),
-  });
-
-  return (
-    <form noValidate onSubmit={onSubmit} className="mt-3 space-y-4 border-t border-stone-100 pt-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <FormField
-          label={t("seller.products.fields.price")}
-          inputMode="decimal"
-          hint={
-            item.mrp_paisa !== null
-              ? t("seller.products.mrpLimit", { amount: formatNpr(item.mrp_paisa, i18n.language) })
-              : undefined
-          }
-          {...field("price_paisa")}
-        />
-        <FormField
-          label={t("seller.products.fields.stock")}
-          inputMode="numeric"
-          {...field("stock")}
-        />
-        <FormField
-          label={t("seller.products.fields.deliveryFee")}
-          inputMode="decimal"
-          {...field("delivery_fee_paisa")}
-        />
-        <FormField
-          label={t("seller.products.fields.daysMin")}
-          inputMode="numeric"
-          {...field("delivery_days_min")}
-        />
-        <FormField
-          label={t("seller.products.fields.daysMax")}
-          inputMode="numeric"
-          {...field("delivery_days_max")}
-        />
-      </div>
-      <div className="flex flex-wrap gap-x-6">
-        <label className="flex min-h-11 items-center gap-2.5">
-          <input
-            type="checkbox"
-            checked={form.cod_available}
-            onChange={(event) => set("cod_available", event.target.checked)}
-          />
-          {t("seller.products.fields.cod")}
-        </label>
-        <label className="flex min-h-11 items-center gap-2.5">
-          <input
-            type="checkbox"
-            checked={form.is_active}
-            onChange={(event) => set("is_active", event.target.checked)}
-          />
-          {t("seller.products.fields.visible")}
-        </label>
-      </div>
-      {unchanged && (
-        <p role="status" className="text-sm text-stone-600">
-          {t("seller.products.noChanges")}
-        </p>
-      )}
-      {update.isError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
-          {t(sellerErrorKey(update.error))}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={update.isPending} className="btn-primary max-sm:flex-1">
-          {update.isPending ? t("seller.products.saving") : t("seller.products.save")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onClose(false)}
-          className="btn-secondary max-sm:flex-1"
-        >
-          {t("seller.products.cancel")}
-        </button>
-      </div>
-    </form>
   );
 }

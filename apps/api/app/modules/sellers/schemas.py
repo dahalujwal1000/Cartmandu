@@ -12,6 +12,7 @@ from app.modules.catalog.service import (
     MAX_DELIVERY_DAYS,
     MAX_DELIVERY_FEE_PAISA,
     MAX_PRICE_PAISA,
+    MAX_SIZES,
     MAX_STOCK,
 )
 from app.modules.checkout.schemas import AddressSnapshot
@@ -69,6 +70,7 @@ class SellerListing(BaseModel):
     name_ne: str | None
     brand: str | None
     sku: str
+    variant_attributes: dict[str, str] = Field(description="The size, if it comes in sizes")
     category_slug: str
     image: ImageResponse | None
     mrp_paisa: int | None
@@ -175,9 +177,26 @@ class OfferUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _something(self) -> Self:
-        if all(v is None for v in self.model_dump().values()):
+        if all(v is None for v in self.model_dump(exclude={"offer_id"}).values()):
             raise ValueError("send at least one field to change")
         return self
+
+
+class OfferChange(OfferUpdate):
+    offer_id: uuid.UUID
+
+
+class OffersUpdate(BaseModel):
+    """Several listings at once, such as every size of a product: all are saved, or none."""
+
+    offers: list[OfferChange] = Field(min_length=1, max_length=MAX_SIZES)
+
+    @field_validator("offers")
+    @classmethod
+    def _each_once(cls, value: list[OfferChange]) -> list[OfferChange]:
+        if len({o.offer_id for o in value}) < len(value):
+            raise ValueError("send each offer_id only once")
+        return value
 
 
 # --- CSV import --------------------------------------------------------------------------------

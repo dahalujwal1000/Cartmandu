@@ -37,6 +37,7 @@ from app.modules.sellers.schemas import (
     ListingCounts,
     ListingPage,
     NewListingRequest,
+    OffersUpdate,
     OfferUpdate,
     PackingSlip,
     PayoutEntry,
@@ -224,6 +225,7 @@ def listing_view(item: ListingInfo) -> SellerListing:
         name_ne=item.name_ne,
         brand=item.brand,
         sku=item.sku,
+        variant_attributes=item.variant_attributes,
         category_slug=item.category_slug,
         image=item.image,
         mrp_paisa=item.mrp_paisa,
@@ -255,13 +257,14 @@ def list_listings(
 ) -> ListingPage:
     size = catalog_service.LISTING_PAGE_SIZE
     items, total = catalog_service.seller_listings(
-        session, seller_id, q=q, view=view, offset=offset, limit=size
+        session, seller_id, q=q, view=view, offset=offset, limit=size, whole_products=True
     )
+    following = offset + len(items)
     return ListingPage(
         items=[listing_view(i) for i in items],
         total=total,
         counts=_counts(session, seller_id),
-        next_offset=offset + size if offset + size < total else None,
+        next_offset=following if following < total else None,
     )
 
 
@@ -329,6 +332,17 @@ def update_listing(
         session, seller_id, offer_id, OfferChanges(**body.model_dump())
     )
     return listing_view(item)
+
+
+def update_listings(
+    session: Session, seller_id: uuid.UUID, body: OffersUpdate
+) -> list[SellerListing]:
+    require_verified(session, seller_id)
+    changes = {
+        change.offer_id: OfferChanges(**change.model_dump(exclude={"offer_id"}))
+        for change in body.offers
+    }
+    return [listing_view(i) for i in catalog_service.update_listings(session, seller_id, changes)]
 
 
 # --- CSV import and export -----------------------------------------------------------------------

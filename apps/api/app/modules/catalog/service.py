@@ -11,7 +11,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
@@ -383,6 +383,11 @@ def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUI
     return repository.product_ids_sold_by(session, seller_id)
 
 
+def _options(variant: ProductVariant) -> dict[str, str]:
+    """What sets this variant apart, such as {"size": "EU 41"}."""
+    return {str(k): str(v) for k, v in variant.attributes.items()}
+
+
 def _choices(product: Product) -> list[ProductVariant]:
     """The variants a buyer can choose from. A product that got its sizes later may still have the
     old variant without one: it stays for the orders and carts that point at it (ADR 0040)."""
@@ -439,7 +444,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
         VariantResponse(
             id=v.id,
             sku=v.sku,
-            attributes={str(k): str(val) for k, val in v.attributes.items()},
+            attributes=_options(v),
             offers=[
                 offer_response(o)
                 for o in sorted(
@@ -523,7 +528,7 @@ def get_offer_infos(
             name_en=product.name_en,
             name_ne=product.name_ne,
             image=_first_image(product.images),
-            variant_attributes={str(k): str(v) for k, v in offer.variant.attributes.items()},
+            variant_attributes=_options(offer.variant),
             seller_id=offer.seller_id,
             price_paisa=offer.price_paisa,
             delivery_fee_paisa=offer.delivery_fee_paisa,
@@ -635,6 +640,7 @@ MAX_PRICE_PAISA = 100_000_000  # Rs 10,00,000: a typo guard, not a business rule
 MAX_DELIVERY_FEE_PAISA = 1_000_000  # Rs 10,000
 MAX_STOCK = 100_000
 MAX_DELIVERY_DAYS = 30
+MAX_SIZES = 30  # of one product
 LISTING_PAGE_SIZE = 25
 SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$")
 ListingView = Literal["all", "low_stock", "hidden"]
@@ -688,6 +694,7 @@ class ListingInfo:
     updated_at: datetime
     photos: tuple[ImageResponse, ...] = ()
     own_product: bool = False  # added by this seller, so they may change its photos
+    variant_attributes: dict[str, str] = field(default_factory=dict)  # the size (ADR 0040)
 
     @property
     def low_stock(self) -> bool:
@@ -783,6 +790,7 @@ def _listing(offer: Offer) -> ListingInfo:
         updated_at=offer.updated_at,
         photos=tuple(ImageResponse(**img) for img in product.images),
         own_product=product.created_by_seller_id == offer.seller_id,
+        variant_attributes=_options(variant),
     )
 
 
@@ -808,18 +816,30 @@ def seller_listings(
     view: ListingView = "all",
     offset: int = 0,
     limit: int = LISTING_PAGE_SIZE,
+    whole_products: bool = False,
 ) -> tuple[list[ListingInfo], int]:
-    """A page of the seller's own offers and how many match in total."""
+    """A page of the seller's own offers and how many match in total. With `whole_products` it runs
+    on past the limit to the last size of the product it would have ended in."""
     offers, total = repository.list_seller_offers(
         session,
         seller_id,
         q=(q or "").strip() or None,
         view=view,
         low_stock=LOW_STOCK,
-        limit=limit,
+        limit=limit + MAX_SIZES if whole_products else limit,
         offset=offset,
     )
+    if whole_products:
+        offers = offers[: _end_of_product(offers, limit)]
     return [_listing(o) for o in offers], total
+
+
+def _end_of_product(offers: Sequence[Offer], end: int) -> int:
+    while (
+        end < len(offers) and offers[end].variant.product_id == offers[end - 1].variant.product_id
+    ):
+        end += 1
+    return end
 
 
 def listing_counts(session: Session, seller_id: uuid.UUID) -> dict[ListingView, int]:
@@ -883,6 +903,32 @@ def update_listing(
         session.flush()
     session.commit()
     return _listing(offer)
+
+
+def update_listings(
+    session: Session,
+    seller_id: uuid.UUID,
+    changes: Mapping[uuid.UUID, OfferChanges],
+    *,
+    now: datetime | None = None,
+) -> list[ListingInfo]:
+    """Change several of the seller's own offers, such as all sizes of a product: all or none.
+    They are locked in id order, as checkout does, so the two can't block each other."""
+    moment = now or datetime.now(UTC)
+    offers: dict[uuid.UUID, Offer] = {}
+    try:
+        for offer_id in sorted(changes):
+            offer = repository.lock_seller_offer(session, seller_id, offer_id)
+            if offer is None or offer.variant.product.deleted_at is not None:
+                raise OfferNotFoundError()
+            _apply(session, offer, changes[offer_id], moment)
+            offers[offer_id] = offer
+        session.flush()
+    except DomainError:
+        session.rollback()
+        raise
+    session.commit()
+    return [_listing(offers[offer_id]) for offer_id in changes]
 
 
 class PhotosNotYoursError(PermissionDeniedError):
@@ -1536,6 +1582,7 @@ def _seller_sale_offer(row: SaleOffer, offer: Offer) -> SellerSaleOffer:
     return SellerSaleOffer(
         offer_id=offer.id,
         product_name=offer.variant.product.name_en,
+        variant_attributes=_options(offer.variant),
         sale_price_paisa=row.sale_price_paisa,
         regular_price_paisa=offer.price_paisa,
         unit_cap=row.unit_cap,

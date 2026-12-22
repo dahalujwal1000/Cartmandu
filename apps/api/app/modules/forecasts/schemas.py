@@ -11,6 +11,7 @@ class RestockItem(BaseModel):
     product_slug: str
     name_en: str
     name_ne: str | None
+    variant_attributes: dict[str, str]
     image: ImageResponse | None
     stock: int
     sold_last_7_days: int = Field(description="Units ordered in the last 7 full days")

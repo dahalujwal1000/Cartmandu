@@ -1455,7 +1455,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** My listings (offers), 25 a page */
+    /** My listings (offers), about 25 a page: a page always ends with whole products */
     get: operations["list_products_api_v1_seller_products_get"];
     put?: never;
     /** List a product the catalogue does not have yet */
@@ -1481,6 +1481,23 @@ export interface paths {
     head?: never;
     /** Change price, stock, delivery or visibility of my listing */
     patch: operations["update_offer_api_v1_seller_offers__offer_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/seller/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change several of my listings at once, such as all sizes of a product */
+    patch: operations["update_offers_api_v1_seller_offers_patch"];
     trace?: never;
   };
   "/api/v1/seller/offers/{offer_id}/photos": {
@@ -4928,6 +4945,28 @@ export interface components {
        */
       sms_updates?: boolean | null;
     };
+    /** OfferChange */
+    OfferChange: {
+      /** Price Paisa */
+      price_paisa?: number | null;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa?: number | null;
+      /** Stock */
+      stock?: number | null;
+      /** Cod Available */
+      cod_available?: boolean | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Delivery Days Min */
+      delivery_days_min?: number | null;
+      /** Delivery Days Max */
+      delivery_days_max?: number | null;
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+    };
     /** OfferEstimate */
     OfferEstimate: {
       /**
@@ -5026,6 +5065,14 @@ export interface components {
       delivery_days_min?: number | null;
       /** Delivery Days Max */
       delivery_days_max?: number | null;
+    };
+    /**
+     * OffersUpdate
+     * @description Several listings at once, such as every size of a product: all are saved, or none.
+     */
+    OffersUpdate: {
+      /** Offers */
+      offers: components["schemas"]["OfferChange"][];
     };
     /** OrderDetail */
     OrderDetail: {
@@ -6084,6 +6131,10 @@ export interface components {
       name_en: string;
       /** Name Ne */
       name_ne: string | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
       image: components["schemas"]["ImageResponse"] | null;
       /** Stock */
       stock: number;
@@ -6884,6 +6935,13 @@ export interface components {
       brand: string | null;
       /** Sku */
       sku: string;
+      /**
+       * Variant Attributes
+       * @description The size, if it comes in sizes
+       */
+      variant_attributes: {
+        [key: string]: string;
+      };
       /** Category Slug */
       category_slug: string;
       image: components["schemas"]["ImageResponse"] | null;
@@ -7170,6 +7228,10 @@ export interface components {
       offer_id: string;
       /** Product Name */
       product_name: string;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
       /** Sale Price Paisa */
       sale_price_paisa: number;
       /** Regular Price Paisa */
@@ -10535,6 +10597,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_offers_api_v1_seller_offers_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OffersUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"][];
         };
       };
       /** @description Validation Error */

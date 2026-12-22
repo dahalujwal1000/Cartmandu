@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/Panel";
 import type { SellerSaleOut } from "../../api/client";
 import { formatNpr, formatNumber, parseNpr } from "../../lib/money";
+import { nameWithOption } from "../../lib/options";
 import { saleName, useOptIn, useSellerSales } from "../sales/api";
 import { Countdown } from "../sales/Countdown";
 import { useListings } from "./api";
@@ -64,7 +65,7 @@ function SaleSection({ sale }: { sale: SellerSaleOut }) {
           {offers.map((o) => (
             <li key={o.offer_id} className="py-2">
               {t("seller.sales.joined", {
-                name: o.product_name,
+                name: nameWithOption(o.product_name, o.variant_attributes, t),
                 price: formatNpr(o.sale_price_paisa, lang),
                 sold: formatNumber(o.units_sold, lang),
                 cap: formatNumber(o.unit_cap, lang),
@@ -120,7 +121,7 @@ function OptInForm({ sale }: { sale: SellerSaleOut }) {
         onSuccess: () => {
           setDone(
             t("seller.sales.done", {
-              name: listing.name_en,
+              name: nameWithOption(listing.name_en, listing.variant_attributes, t),
               sale: saleName(sale.event, lang),
               price: formatNpr(paisa, lang),
             }),
@@ -150,7 +151,10 @@ function OptInForm({ sale }: { sale: SellerSaleOut }) {
           <option value="">{t("seller.sales.choose")}</option>
           {choices.map((l) => (
             <option key={l.offer_id} value={l.offer_id}>
-              {t("seller.sales.option", { name: l.name_en, price: formatNpr(l.price_paisa, lang) })}
+              {t("seller.sales.option", {
+                name: nameWithOption(l.name_en, l.variant_attributes, t),
+                price: formatNpr(l.price_paisa, lang),
+              })}
             </option>
           ))}
         </select>

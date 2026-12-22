@@ -148,6 +148,7 @@ def restock_page(session: Session, seller_id: uuid.UUID, *, now: datetime) -> Re
                 product_slug=x.product_slug,
                 name_en=x.name_en,
                 name_ne=x.name_ne,
+                variant_attributes=x.variant_attributes,
                 image=x.image,
                 stock=x.stock,
                 sold_last_7_days=sold,

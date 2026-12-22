@@ -306,6 +306,7 @@ class SaleOfferIn(BaseModel):
 class SellerSaleOffer(BaseModel):
     offer_id: uuid.UUID
     product_name: str
+    variant_attributes: dict[str, str]
     sale_price_paisa: int
     regular_price_paisa: int
     unit_cap: int

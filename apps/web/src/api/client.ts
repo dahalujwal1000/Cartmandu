@@ -141,6 +141,7 @@ export type ListingPage = components["schemas"]["ListingPage"];
 export type ListingView = "all" | "low_stock" | "hidden";
 export type NewListingRequest = components["schemas"]["NewListingRequest"];
 export type OfferUpdate = components["schemas"]["OfferUpdate"];
+export type OfferChange = components["schemas"]["OfferChange"];
 export type ImportReport = components["schemas"]["ImportReport"];
 export type SellerDashboard = components["schemas"]["SellerDashboard"];
 export type SalesPoint = components["schemas"]["SalesPoint"];

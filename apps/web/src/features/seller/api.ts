@@ -4,6 +4,7 @@ import {
   api,
   type ListingView,
   type NewListingRequest,
+  type OfferChange,
   type OfferUpdate,
   type SellerListing,
 } from "../../api/client";
@@ -94,6 +95,16 @@ export function useUpdateListing() {
           body: vars.changes,
         }),
       ),
+    onSuccess: refresh,
+  });
+}
+
+/** All sizes of a product at once: the shop saves every change, or none. */
+export function useUpdateListings() {
+  const refresh = useRefreshListings();
+  return useMutation({
+    mutationFn: (offers: OfferChange[]) =>
+      withSession(() => api.PATCH("/api/v1/seller/offers", { body: { offers } })),
     onSuccess: refresh,
   });
 }

@@ -13,3 +13,12 @@ export function optionText(attributes: Record<string, unknown>, t: TFunction): s
     .map(([key, value]) => `${optionName(key, t)}: ${String(value)}`)
     .join(" · ");
 }
+
+/** "Walking shoe, Size: EU 41": a listing in a sentence or a list of choices. */
+export function nameWithOption(
+  name: string,
+  attributes: Record<string, unknown>,
+  t: TFunction,
+): string {
+  return [name, optionText(attributes, t)].filter(Boolean).join(", ");
+}

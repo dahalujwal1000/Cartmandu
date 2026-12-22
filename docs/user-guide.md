@@ -110,7 +110,9 @@ or **Hidden** in the summary to open that inventory view.
    product. Each line shows the photo and the size or colour: pack that one. Print the packing slip (it shows
    the cash to collect for cash-on-delivery orders), then tap **Ship**: a message confirms it.
    An order update in the bell opens that order.
-2. **Products and stock.** Edit prices and stock, upload product photos (checked, resized and
+2. **Products and stock.** Edit prices and stock. A product that comes in sizes has a line per
+   size: **Edit** changes one, **Edit all sizes** changes the stock of each and the price and
+   delivery of all of them in one go. Upload product photos (checked, resized and
    stripped of location data), or import and export a CSV in bulk. Use **Find an existing product**
    before creating a new listing. For a match, use its SKU in the CSV with your price and stock.
    A product you have not finished stays in this browser tab, without its photos, until you add it
