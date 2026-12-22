@@ -5,6 +5,8 @@ import { describeChoices, type Variant } from "./choice";
 
 type Props = {
   variants: Variant[];
+  /** Clothes: plain numbers are the waist in inches. */
+  garment: boolean;
   chosen: Variant | undefined;
   onChoose: (variantId: string) => void;
   /** The buyer pressed a button that needs a choice first. */
@@ -16,11 +18,11 @@ type Props = {
  * The sizes of a shoe or a shirt, as radio buttons that look like keys. Nothing is chosen in
  * advance: a size that the buyer did not pick is an order that comes back.
  */
-export function OptionPicker({ variants, chosen, onChoose, asked, boxRef }: Props) {
+export function OptionPicker({ variants, garment, chosen, onChoose, asked, boxRef }: Props) {
   const { t } = useTranslation();
   const name = useId();
   const messageId = useId();
-  const { heading, labels } = describeChoices(variants, t);
+  const { heading, labels } = describeChoices(variants, garment, t);
   const missing = asked && !chosen;
   return (
     <fieldset

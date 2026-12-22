@@ -28,6 +28,7 @@ const offer = (id: string, stock: number) => ({
 
 /** A product with these sizes; a size in `soldOut` has no stock. */
 function wear(sizes: string[], parent: string | null = "mens-fashion", soldOut: string[] = []) {
+  const shoe = sizes.some((size) => /^(EU|UK) |^1\d$/.test(size));
   return {
     id: "p1",
     slug: "shoe",
@@ -37,7 +38,7 @@ function wear(sizes: string[], parent: string | null = "mens-fashion", soldOut: 
     description: null,
     colour: null,
     material: null,
-    category: { slug: "footwear", name_en: "Footwear", name_ne: null },
+    category: { slug: `${parent}-${shoe ? "footwear" : "clothing"}`, name_en: "", name_ne: null },
     parent_category: parent && { slug: parent, name_en: "Fashion", name_ne: null },
     mrp_paisa: null,
     best_price_paisa: 250000,
@@ -108,6 +109,8 @@ describe("the figures in the size guide", () => {
     ["a size in the seller's own words", ["Free size"], "mens-fashion"],
     ["letters on something that is not for men or women", ["S", "M"], "sports"],
     ["a product without options", [""], "mens-fashion"],
+    ["the inches of a bicycle wheel", ["26", "28"], "sports-outdoor"],
+    ["shoes with only a UK number", ["10", "11"], "mens-fashion"],
   ])("has nothing to say about %s", (_, sizes, parent) => {
     const product = wear(sizes, parent) as unknown as Parameters<typeof sizeChart>[0];
 

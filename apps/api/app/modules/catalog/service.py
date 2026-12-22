@@ -11,7 +11,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
@@ -62,6 +62,14 @@ from app.modules.catalog.schemas import (
     SuggestProduct,
     SuggestResponse,
     VariantResponse,
+)
+from app.modules.catalog.sizes import (
+    MAX_SIZES,
+    carry_price_history,
+    clean_size,
+    put_in_order,
+    sized_sku,
+    take_away,
 )
 from app.modules.search import service as search_service
 from app.modules.users import service as users_service
@@ -640,7 +648,6 @@ MAX_PRICE_PAISA = 100_000_000  # Rs 10,00,000: a typo guard, not a business rule
 MAX_DELIVERY_FEE_PAISA = 1_000_000  # Rs 10,000
 MAX_STOCK = 100_000
 MAX_DELIVERY_DAYS = 30
-MAX_SIZES = 30  # of one product
 LISTING_PAGE_SIZE = 25
 SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$")
 ListingView = Literal["all", "low_stock", "hidden"]
@@ -669,6 +676,26 @@ class DeliveryDaysError(DomainError):
 class SkuTakenError(ConflictError):
     code = "sku_taken"
     title = "Another product already uses this SKU"
+
+
+class SizeTakenError(ConflictError):
+    code = "size_taken"
+    title = "This product already has that size"
+
+
+class TooManySizesError(DomainError):
+    code = "too_many_sizes"
+    title = f"A product can have at most {MAX_SIZES} sizes"
+
+
+class SizesNotYoursError(PermissionDeniedError):
+    code = "sizes_not_yours"
+    title = "Only the seller who added this product can give it sizes"
+
+
+class ProductSharedError(ConflictError):
+    code = "product_shared"
+    title = "Another shop sells this product too, so it cannot be divided into sizes"
 
 
 @dataclass(frozen=True)
@@ -715,8 +742,15 @@ class OfferChanges:
 
 
 @dataclass(frozen=True)
+class SizeStock:
+    size: str
+    stock: int
+
+
+@dataclass(frozen=True)
 class NewListing:
-    """A product the catalogue does not have yet, with the seller's offer for it."""
+    """A product the catalogue does not have yet, with the seller's offer for it. With sizes there
+    is an offer per size, each with its own stock instead of `stock`."""
 
     name_en: str
     category_slug: str
@@ -733,6 +767,7 @@ class NewListing:
     delivery_days_max: int = 4
     is_active: bool = True
     images: tuple[dict[str, Any], ...] = ()  # uploads already checked (media_service.attach)
+    sizes: tuple[SizeStock, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -897,7 +932,7 @@ def update_listing(
 ) -> ListingInfo:
     """Change the seller's own offer. Another seller's offer is "not found", never "forbidden"."""
     offer = repository.lock_seller_offer(session, seller_id, offer_id)
-    if offer is None or offer.variant.product.deleted_at is not None:
+    if offer is None:
         raise OfferNotFoundError()
     if _apply(session, offer, changes, now or datetime.now(UTC)):
         session.flush()
@@ -919,7 +954,7 @@ def update_listings(
     try:
         for offer_id in sorted(changes):
             offer = repository.lock_seller_offer(session, seller_id, offer_id)
-            if offer is None or offer.variant.product.deleted_at is not None:
+            if offer is None:
                 raise OfferNotFoundError()
             _apply(session, offer, changes[offer_id], moment)
             offers[offer_id] = offer
@@ -941,7 +976,7 @@ def own_product_photos(
 ) -> tuple[str, list[dict[str, Any]]]:
     """The product name and current photos, if this seller added the product (ADR 0023)."""
     offer = repository.lock_seller_offer(session, seller_id, offer_id)
-    if offer is None or offer.variant.product.deleted_at is not None:
+    if offer is None:
         raise OfferNotFoundError()
     product = offer.variant.product
     if product.created_by_seller_id != seller_id:
@@ -981,6 +1016,12 @@ def _new_sku(session: Session) -> str:
             return sku
 
 
+def _is_taken(session: Session, sku: str, sizes: Sequence[SizeStock], category_slug: str) -> bool:
+    """Whether a SKU that the seller chose is in use. With sizes the SKU of each one counts."""
+    skus = [sized_sku(sku, clean_size(s.size, category_slug)) for s in sizes] or [sku]
+    return bool(repository.existing_skus(session, [s for s in skus if s]))
+
+
 def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: datetime) -> Offer:
     category = repository.get_category_by_slug(session, new.category_slug)
     if category is None:
@@ -988,7 +1029,7 @@ def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: dateti
     if new.delivery_days_min > new.delivery_days_max:
         raise DeliveryDaysError()
     _check_price(new.price_paisa, new.mrp_paisa)
-    if new.sku is not None and repository.sku_exists(session, new.sku):
+    if new.sku is not None and _is_taken(session, new.sku, new.sizes, category.slug):
         raise SkuTakenError()
     product = Product(
         category_id=category.id,
@@ -1003,23 +1044,56 @@ def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: dateti
         created_by_seller_id=seller_id,
     )
     repository.add(session, product)
-    variant = ProductVariant(product_id=product.id, sku=new.sku or _new_sku(session), attributes={})
-    repository.add(session, variant)
-    return _add_offer(
-        session,
-        seller_id,
-        variant,
-        OfferChanges(
-            price_paisa=new.price_paisa,
-            delivery_fee_paisa=new.delivery_fee_paisa,
-            stock=new.stock,
-            cod_available=new.cod_available,
-            is_active=new.is_active,
-            delivery_days_min=new.delivery_days_min,
-            delivery_days_max=new.delivery_days_max,
-        ),
-        now,
+    terms = OfferChanges(
+        price_paisa=new.price_paisa,
+        delivery_fee_paisa=new.delivery_fee_paisa,
+        stock=new.stock,
+        cod_available=new.cod_available,
+        is_active=new.is_active,
+        delivery_days_min=new.delivery_days_min,
+        delivery_days_max=new.delivery_days_max,
     )
+    sku = new.sku or _new_sku(session)
+    if new.sizes:
+        return _add_sizes(session, seller_id, product, new.sizes, terms, sku, now)[0]
+    variant = ProductVariant(product_id=product.id, sku=sku, attributes={})
+    repository.add(session, variant)
+    return _add_offer(session, seller_id, variant, terms, now)
+
+
+def _add_sizes(
+    session: Session,
+    seller_id: uuid.UUID,
+    product: Product,
+    sizes: Sequence[SizeStock],
+    terms: OfferChanges,
+    base_sku: str,
+    now: datetime,
+) -> list[Offer]:
+    """A variant per size and the seller's offer for it: the same terms, its own stock."""
+    known = {str(v.attributes["size"]) for v in product.variants if "size" in v.attributes}
+    if len(known) + len(sizes) > MAX_SIZES:
+        raise TooManySizesError()
+    offers = []
+    for place, item in enumerate(sizes, start=len(known)):
+        size = clean_size(item.size, product.category.slug)
+        if size in known:
+            raise SizeTakenError(f"{size} is already there")
+        known.add(size)
+        sku = sized_sku(base_sku, size)
+        variant = ProductVariant(
+            product_id=product.id,
+            sku=_new_sku(session) if sku is None or repository.sku_exists(session, sku) else sku,
+            attributes={"size": size},
+            position=place,
+        )
+        repository.add(session, variant)
+        offers.append(
+            _add_offer(session, seller_id, variant, replace(terms, stock=item.stock), now)
+        )
+    session.expire(product, ["variants"])
+    put_in_order(product.variants)
+    return offers
 
 
 def _add_offer(
@@ -1058,10 +1132,66 @@ def _add_offer(
 def create_listing(
     session: Session, seller_id: uuid.UUID, new: NewListing, *, now: datetime | None = None
 ) -> ListingInfo:
-    """A new product (one variant) and the seller's offer for it, in one transaction."""
-    offer = _create(session, seller_id, new, now or datetime.now(UTC))
+    """A new product and the seller's offer for it, in one transaction. With sizes there is an
+    offer for each, and this returns the first."""
+    try:
+        offer = _create(session, seller_id, new, now or datetime.now(UTC))
+    except DomainError:
+        session.rollback()
+        raise
     session.commit()
     return _listing(offer)
+
+
+def add_sizes(
+    session: Session,
+    seller_id: uuid.UUID,
+    offer_id: uuid.UUID,
+    sizes: Sequence[SizeStock],
+    *,
+    now: datetime | None = None,
+) -> list[ListingInfo]:
+    """Give the seller's own product (more) sizes, on the terms of one of its listings. A product
+    without sizes comes in these from now on: they replace the listing it had."""
+    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    if offer is None:
+        raise OfferNotFoundError()
+    product = offer.variant.product
+    if product.created_by_seller_id != seller_id:
+        raise SizesNotYoursError()
+    repository.lock_product(session, product.id)  # two open tabs can't add one size twice
+    old = offer.variant
+    has_sizes = any(v.attributes for v in product.variants)
+    if not has_sizes and any(o.seller_id != seller_id for v in product.variants for o in v.offers):
+        raise ProductSharedError()
+    terms = OfferChanges(
+        price_paisa=offer.price_paisa,
+        delivery_fee_paisa=offer.delivery_fee_paisa,
+        cod_available=offer.cod_available,
+        is_active=offer.is_active,
+        delivery_days_min=offer.delivery_days_min,
+        delivery_days_max=offer.delivery_days_max,
+    )
+    ending = sized_sku("", str(old.attributes.get("size", ""))) or ""
+    try:
+        added = _add_sizes(
+            session,
+            seller_id,
+            product,
+            sizes,
+            terms,
+            old.sku.removesuffix(ending),
+            now or datetime.now(UTC),
+        )
+        if not has_sizes:
+            for new in added:
+                carry_price_history(session, offer.id, new.id)
+            take_away(session, old)
+    except DomainError:
+        session.rollback()
+        raise
+    session.commit()
+    return [_listing(o) for o in added]
 
 
 def category_slugs(session: Session) -> set[str]:
@@ -1561,7 +1691,7 @@ def opt_in_sale(
     if _sale_status(event, at) == "ended":
         raise SaleClosedError()
     offer = repository.lock_seller_offer(session, seller_id, body.offer_id)
-    if offer is None or not offer.is_active or offer.variant.product.deleted_at is not None:
+    if offer is None or not offer.is_active:
         raise OfferNotFoundError()
     if body.sale_price_paisa * 100 > offer.price_paisa * (100 - SALE_MIN_DROP_PERCENT):
         raise SalePriceTooHighError()

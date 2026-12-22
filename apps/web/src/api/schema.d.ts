@@ -1500,6 +1500,26 @@ export interface paths {
     patch: operations["update_offers_api_v1_seller_offers_patch"];
     trace?: never;
   };
+  "/api/v1/seller/offers/{offer_id}/sizes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give a product I added (more) sizes, on the terms of this listing
+     * @description A product without sizes comes in these from now on: they replace its listing.
+     */
+    post: operations["add_sizes_api_v1_seller_offers__offer_id__sizes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/offers/{offer_id}/photos": {
     parameters: {
       query?: never;
@@ -4821,15 +4841,20 @@ export interface components {
       category: string;
       /**
        * Sku
-       * @description Leave out to have one made
+       * @description Leave out to have one made. With sizes each one ends with its size: BOOT-EU41
        */
       sku?: string | null;
       /** Mrp Paisa */
       mrp_paisa?: number | null;
       /** Price Paisa */
       price_paisa: number;
-      /** Stock */
-      stock: number;
+      /**
+       * Stock
+       * @description Unless it has sizes
+       */
+      stock?: number | null;
+      /** Sizes */
+      sizes?: components["schemas"]["NewSize"][];
       /**
        * Delivery Fee Paisa
        * @default 0
@@ -4855,6 +4880,16 @@ export interface components {
        * @description Uploaded with POST /media?purpose=product; the first is the main photo
        */
       photo_ids?: string[];
+    };
+    /** NewSize */
+    NewSize: {
+      /**
+       * Size
+       * @description As buyers know it: "EU 41" (for a shoe "41" will do), "M", "32", "6-7 years"
+       */
+      size: string;
+      /** Stock */
+      stock: number;
     };
     /** NotificationOut */
     NotificationOut: {
@@ -6982,6 +7017,12 @@ export interface components {
        * @default false
        */
       can_edit_photos: boolean;
+      /**
+       * Can Add Sizes
+       * @description This seller added the product, so they may give it sizes
+       * @default false
+       */
+      can_add_sizes: boolean;
     };
     /** SellerOrder */
     SellerOrder: {
@@ -7336,6 +7377,11 @@ export interface components {
       cancellation_rate: components["schemas"]["ShopRate"] | null;
       /** @description Last 90 days, delivered by the promised date; null under 10 deliveries */
       on_time_rate: components["schemas"]["ShopRate"] | null;
+    };
+    /** SizesRequest */
+    SizesRequest: {
+      /** Sizes */
+      sizes: components["schemas"]["NewSize"][];
     };
     /** SponsoredProduct */
     SponsoredProduct: {
@@ -10625,6 +10671,41 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_sizes_api_v1_seller_offers__offer_id__sizes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SizesRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
         headers: {
           [name: string]: unknown;
         };

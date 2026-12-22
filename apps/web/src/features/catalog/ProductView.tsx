@@ -25,7 +25,7 @@ import { ProductGallery } from "./ProductGallery";
 import { SellerOffers } from "./SellerOffers";
 import { ShareButton } from "./ShareButton";
 import { SizeGuide } from "./SizeGuide";
-import { sizeChart } from "./sizeChart";
+import { isGarment, sizeChart } from "./sizeChart";
 
 type Estimates = Map<string, DeliveryEstimate> | undefined;
 
@@ -150,6 +150,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
               <OptionPicker
                 boxRef={picker}
                 variants={variants}
+                garment={isGarment(product)}
                 chosen={chosen}
                 onChoose={handleChoose}
                 asked={asked}

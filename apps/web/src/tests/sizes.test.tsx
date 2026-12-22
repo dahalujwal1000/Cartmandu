@@ -103,6 +103,22 @@ describe("choosing a size", () => {
     expect(added(requests)).toHaveLength(0);
   });
 
+  it.each([
+    ["Size (waist in inches)", "mens-fashion", "mens-fashion-clothing"],
+    ["Size", "sports-outdoor", "sports-outdoor-cycling"],
+    ["Size", "mens-fashion", "mens-fashion-footwear"],
+  ])("calls plain numbers “%s” in %s, category %s", async (heading, parent, category) => {
+    openShoe("/products/shoe", {
+      ...SHOE,
+      category: { ...SHOE.category, slug: category },
+      parent_category: { slug: parent, name_en: "Parent", name_ne: null },
+      variants: ["28", "30"].map((size) => variant(size, size, [offer(size, "Patan Mart", 9000)])),
+    });
+
+    expect((await sizes()).querySelector("legend")).toHaveTextContent(heading);
+    expect(await sizes()).toHaveAccessibleName(heading);
+  });
+
   it("adds the size that was chosen", async () => {
     const { requests, router, user } = openShoe();
     const group = await sizes();

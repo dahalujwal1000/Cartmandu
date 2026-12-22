@@ -204,3 +204,194 @@ def test_a_list_of_changes_needs_something_to_change_and_each_size_once(sa: Test
     assert change_all(sa, {"offer_id": offer_id}).status_code == 422
     twice = change_all(sa, {"offer_id": offer_id, "stock": 1}, {"offer_id": offer_id, "stock": 2})
     assert twice.status_code == 422
+
+
+# --- A new product with sizes --------------------------------------------------------------------
+
+NEW_SHOE = {
+    "name_en": "Himal trek boot",
+    "category": "mens-fashion-footwear",
+    "price_paisa": 350_000,
+    "delivery_fee_paisa": 10_000,
+    "sku": "BOOT",
+}
+
+
+def create(c: TestClient, **fields: Any) -> Any:
+    return c.post(f"{API}/seller/products", json={**NEW_SHOE, **fields}, headers=csrf_headers(c))
+
+
+def shop_page(c: TestClient, slug: str) -> list[tuple[str, str, list[int]]]:
+    """What a buyer can choose: the size, its SKU and the stock at each seller."""
+    variants = c.get(f"{API}/products/{slug}").json()["variants"]
+    return [
+        (v["attributes"].get("size", ""), v["sku"], [o["stock"] for o in v["offers"]])
+        for v in variants
+    ]
+
+
+def test_a_new_product_comes_in_sizes_with_a_stock_each(sa: TestClient) -> None:
+    sizes = [{"size": "42", "stock": 3}, {"size": "eu 41", "stock": 0}, {"size": "EU 9"}]
+    sizes[2]["stock"] = 7
+
+    created = create(sa, sizes=sizes)
+
+    assert created.status_code == 201, created.text
+    slug = created.json()["product_slug"]
+    assert shop_page(sa, slug) == [
+        ("EU 9", "BOOT-EU9", [7]),
+        ("EU 41", "BOOT-EU41", [0]),
+        ("EU 42", "BOOT-EU42", [3]),
+    ]
+    mine = [i for i in listings(sa) if i["product_slug"] == slug]
+    assert {(i["price_paisa"], i["delivery_fee_paisa"]) for i in mine} == {(350_000, 10_000)}
+
+
+def test_a_new_product_has_one_stock_or_sizes_and_not_both(sa: TestClient) -> None:
+    assert create(sa).status_code == 422
+    assert create(sa, stock=5, sizes=[{"size": "41", "stock": 5}]).status_code == 422
+    assert create(sa, sizes=[{"size": "  ", "stock": 5}]).status_code == 422
+    assert create(sa, sizes=[{"size": "EU 41", "stock": -1}]).status_code == 422
+    too_many = [{"size": f"{n} cm", "stock": 1} for n in range(31)]
+    assert create(sa, sizes=too_many).status_code == 422
+    assert create(sa, stock=5).status_code == 201
+
+
+def test_the_same_size_twice_is_refused_however_it_is_written(sa: TestClient) -> None:
+    refused = create(sa, sizes=[{"size": "41", "stock": 1}, {"size": "eu41", "stock": 2}])
+
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "size_taken"
+    assert "EU 41" in refused.json()["detail"]
+    assert listings(sa, q="Himal") == []
+
+
+def test_a_chosen_sku_may_not_end_up_as_one_that_exists(sa: TestClient) -> None:
+    refused = create(sa, sku="SKU-SHOE", sizes=[{"size": "EU 9", "stock": 1}])
+
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "sku_taken"
+
+
+# --- More sizes for a product that is on sale ----------------------------------------------------
+
+
+def add_sizes(c: TestClient, offer_id: str, *sizes: tuple[str, int]) -> Any:
+    body = {"sizes": [{"size": size, "stock": stock} for size, stock in sizes]}
+    return c.post(f"{API}/seller/offers/{offer_id}/sizes", json=body, headers=csrf_headers(c))
+
+
+def test_a_seller_adds_a_size_to_their_product_on_the_same_terms(sa: TestClient) -> None:
+    boot = create(sa, sizes=[{"size": "EU 41", "stock": 3}, {"size": "EU 42", "stock": 4}]).json()
+
+    added = add_sizes(sa, boot["offer_id"], ("43", 5), ("EU 40", 0))
+
+    assert added.status_code == 201, added.text
+    assert shop_page(sa, boot["product_slug"]) == [
+        ("EU 40", "BOOT-EU40", [0]),
+        ("EU 41", "BOOT-EU41", [3]),
+        ("EU 42", "BOOT-EU42", [4]),
+        ("EU 43", "BOOT-EU43", [5]),
+    ]
+    new = [i for i in added.json() if i["variant_attributes"]["size"] == "EU 43"]
+    assert [(i["price_paisa"], i["delivery_fee_paisa"]) for i in new] == [(350_000, 10_000)]
+
+
+def test_a_product_that_had_no_sizes_gets_them_and_keeps_its_price_history(
+    sa: TestClient, client: TestClient
+) -> None:
+    boot = create(sa, stock=9).json()
+    slug = boot["product_slug"]
+    path = f"{API}/products/{slug}"
+    history = client.get(path).json()["price_history"]
+
+    added = add_sizes(sa, boot["offer_id"], ("41", 4), ("42", 5))
+
+    assert added.status_code == 201, added.text
+    assert shop_page(client, slug) == [("EU 41", "BOOT-EU41", [4]), ("EU 42", "BOOT-EU42", [5])]
+    assert client.get(path).json()["price_history"] == history
+    assert [i["sku"] for i in listings(sa, q="Himal")] == ["BOOT-EU41", "BOOT-EU42"]
+
+
+def test_a_cart_with_the_old_listing_is_not_given_a_size(
+    sa: TestClient, client: TestClient
+) -> None:
+    boot = create(sa, stock=9).json()
+    in_cart = client.post(f"{API}/cart/items", json={"offer_id": boot["offer_id"], "quantity": 1})
+    assert in_cart.status_code in (200, 201), in_cart.text
+
+    assert add_sizes(sa, boot["offer_id"], ("41", 4)).status_code == 201
+
+    [group] = client.get(f"{API}/cart").json()["groups"]
+    [line] = group["items"]
+    assert line["variant_attributes"] == {}
+    assert client.get(f"{API}/cart").json()["can_checkout"] is False
+
+
+def test_the_listing_that_sizes_replaced_does_not_come_back(
+    sa: TestClient, client: TestClient
+) -> None:
+    """It stays for the cart that points at it. A form that was still open can't sell it again."""
+    boot = create(sa, stock=9).json()
+    client.post(f"{API}/cart/items", json={"offer_id": boot["offer_id"], "quantity": 1})
+    assert add_sizes(sa, boot["offer_id"], ("41", 4)).status_code == 201
+    back = {"offer_id": boot["offer_id"], "stock": 5, "is_active": True}
+
+    saved = sa.patch(
+        f"{API}/seller/offers/{boot['offer_id']}",
+        json={"stock": 5, "is_active": True},
+        headers=csrf_headers(sa),
+    )
+    saved_together = change_all(sa, back)
+
+    assert saved.status_code == 404
+    assert saved_together.status_code == 404
+    assert add_sizes(sa, boot["offer_id"], ("42", 4)).status_code == 404
+    assert shop_page(client, boot["product_slug"]) == [("EU 41", "BOOT-EU41", [4])]
+
+
+def test_a_size_that_is_there_already_is_refused(sa: TestClient) -> None:
+    boot = create(sa, sizes=[{"size": "EU 41", "stock": 3}]).json()
+
+    refused = add_sizes(sa, boot["offer_id"], ("40", 1), ("41", 5))
+
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "size_taken"
+    assert shop_page(sa, boot["product_slug"]) == [("EU 41", "BOOT-EU41", [3])]
+
+
+def test_a_product_has_at_most_30_sizes(sa: TestClient) -> None:
+    boot = create(sa, sizes=[{"size": f"{n} cm", "stock": 1} for n in range(1, 30)]).json()
+
+    assert add_sizes(sa, boot["offer_id"], ("30 cm", 1), ("31 cm", 1)).status_code == 400
+    assert add_sizes(sa, boot["offer_id"], ("30 cm", 1)).status_code == 201
+
+
+def test_only_the_seller_who_added_the_product_gives_it_sizes(sa: TestClient) -> None:
+    catalogue_shoe = shoes(sa)[0]
+
+    refused = add_sizes(sa, catalogue_shoe["offer_id"], ("EU 12", 5))
+
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "sizes_not_yours"
+    assert catalogue_shoe["can_add_sizes"] is False
+
+
+def test_a_product_that_another_shop_sells_too_keeps_its_one_size(
+    sa: TestClient, as_user: Callable[[User], TestClient], sellers: dict[str, User]
+) -> None:
+    """The shop can't know how many of each size the other one has."""
+    boot = create(sa, stock=9).json()
+    sb = as_user(sellers["SB"])
+    joined = sb.post(
+        f"{API}/seller/products/import?dry_run=false",
+        content=b"sku,price_npr,stock\r\nBOOT,3400,2\r\n",
+        headers={**csrf_headers(sb), "Content-Type": "text/csv"},
+    )
+    assert joined.json()["applied"], joined.text
+
+    refused = add_sizes(sa, boot["offer_id"], ("41", 4))
+
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "product_shared"
+    assert shop_page(sa, boot["product_slug"]) == [("", "BOOT", [2, 9])]

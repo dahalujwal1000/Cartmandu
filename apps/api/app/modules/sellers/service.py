@@ -18,6 +18,7 @@ from app.modules.catalog.service import (
     ListingView,
     NewListing,
     OfferChanges,
+    SizeStock,
     UpdateOffer,
 )
 from app.modules.checkout.schemas import AddressSnapshot
@@ -37,6 +38,7 @@ from app.modules.sellers.schemas import (
     ListingCounts,
     ListingPage,
     NewListingRequest,
+    NewSize,
     OffersUpdate,
     OfferUpdate,
     PackingSlip,
@@ -51,6 +53,7 @@ from app.modules.sellers.schemas import (
     SellerPayouts,
     SellerReturn,
     SellerReturnPage,
+    SizesRequest,
     TopProduct,
 )
 from app.modules.users import service as users_service
@@ -240,6 +243,7 @@ def listing_view(item: ListingInfo) -> SellerListing:
         updated_at=item.updated_at,
         photos=list(item.photos),
         can_edit_photos=item.own_product,
+        can_add_sizes=item.own_product,
     )
 
 
@@ -300,7 +304,8 @@ def create_listing(
             sku=body.sku,
             mrp_paisa=body.mrp_paisa,
             price_paisa=body.price_paisa,
-            stock=body.stock,
+            stock=body.stock or 0,
+            sizes=_size_stocks(body.sizes),
             delivery_fee_paisa=body.delivery_fee_paisa,
             cod_available=body.cod_available,
             delivery_days_min=body.delivery_days_min,
@@ -309,6 +314,18 @@ def create_listing(
         ),
     )
     return listing_view(item)
+
+
+def _size_stocks(sizes: Sequence[NewSize]) -> tuple[SizeStock, ...]:
+    return tuple(SizeStock(s.size, s.stock) for s in sizes)
+
+
+def add_sizes(
+    session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID, body: SizesRequest
+) -> list[SellerListing]:
+    require_verified(session, seller_id)
+    added = catalog_service.add_sizes(session, seller_id, offer_id, _size_stocks(body.sizes))
+    return [listing_view(i) for i in added]
 
 
 def set_photos(

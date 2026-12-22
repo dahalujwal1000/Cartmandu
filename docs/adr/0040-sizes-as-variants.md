@@ -22,6 +22,8 @@ Shoes and clothes were sold without a size. A buyer could order a pair of shoes 
 
 **Shops that already run.** Each deploy (`import_catalogue.py --details`) gives those products their sizes and divides the stock each seller had, so prices, totals and price history stay. The old variant without a size is deleted if nothing points to it. If an order or a cart does, it stays with no stock and hidden from buyers and sellers. A buyer who has it in the cart sees that it is no longer available. Nobody is given a size they did not choose.
 
+**Sellers' own products.** A seller who adds a product gives it sizes in the form, up to 30, each with its own stock. Later they can add more to a product they added themselves. One rule names a size in the whole shop (`catalog/sizes.py`): "41" on a shoe and "eu41" are both "EU 41", "2xl" is "XXL". The size guide and the buyer's filter depend on it. A product without sizes can be divided into sizes by the same rule as above: the past prices go along and the old listing leaves the shop for good. That is refused when another shop sells the product too, because nobody knows how many of each size that shop has. A product from the shared catalogue keeps the sizes it has.
+
 ## Alternatives considered
 
 - **A size as a note on the order line.** Quick, but there is no stock per size: a shop would sell its last 42 twice.

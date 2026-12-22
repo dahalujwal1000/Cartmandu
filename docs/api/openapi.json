@@ -4313,6 +4313,64 @@
         }
       }
     },
+    "/api/v1/seller/offers/{offer_id}/sizes": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Give a product I added (more) sizes, on the terms of this listing",
+        "description": "A product without sizes comes in these from now on: they replace its listing.",
+        "operationId": "add_sizes_api_v1_seller_offers__offer_id__sizes_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SizesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerListing"
+                  },
+                  "title": "Response Add Sizes Api V1 Seller Offers  Offer Id  Sizes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/offers/{offer_id}/photos": {
       "put": {
         "tags": [
@@ -12892,7 +12950,7 @@
               }
             ],
             "title": "Sku",
-            "description": "Leave out to have one made"
+            "description": "Leave out to have one made. With sizes each one ends with its size: BOOT-EU41"
           },
           "mrp_paisa": {
             "anyOf": [
@@ -12914,10 +12972,26 @@
             "title": "Price Paisa"
           },
           "stock": {
-            "type": "integer",
-            "maximum": 100000.0,
-            "minimum": 0.0,
-            "title": "Stock"
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock",
+            "description": "Unless it has sizes"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/NewSize"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sizes"
           },
           "delivery_fee_paisa": {
             "type": "integer",
@@ -12960,11 +13034,33 @@
         "required": [
           "name_en",
           "category",
-          "price_paisa",
-          "stock"
+          "price_paisa"
         ],
         "title": "NewListingRequest",
         "description": "A product the catalogue does not have yet, and the seller's offer for it."
+      },
+      "NewSize": {
+        "properties": {
+          "size": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Size",
+            "description": "As buyers know it: \"EU 41\" (for a shoe \"41\" will do), \"M\", \"32\", \"6-7 years\""
+          },
+          "stock": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "size",
+          "stock"
+        ],
+        "title": "NewSize"
       },
       "NotificationOut": {
         "properties": {
@@ -17944,6 +18040,12 @@
             "title": "Can Edit Photos",
             "description": "This seller added the product, so they may change its photos",
             "default": false
+          },
+          "can_add_sizes": {
+            "type": "boolean",
+            "title": "Can Add Sizes",
+            "description": "This seller added the product, so they may give it sizes",
+            "default": false
           }
         },
         "type": "object",
@@ -18833,6 +18935,24 @@
           "on_time_rate"
         ],
         "title": "ShopResponse"
+      },
+      "SizesRequest": {
+        "properties": {
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/NewSize"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Sizes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sizes"
+        ],
+        "title": "SizesRequest"
       },
       "SponsoredProduct": {
         "properties": {

@@ -5,18 +5,17 @@ runs (`--details`). What sellers do themselves goes through service.py.
 """
 
 import random
-import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.catalog import repository
 from app.modules.catalog.models import Category, Offer, PriceHistory, Product, ProductVariant
+from app.modules.catalog.sizes import carry_price_history, sized_sku, take_away
 from app.modules.users import service as users_service
 
 
@@ -101,10 +100,6 @@ def split_stock(total: int, sizes: int, key: str) -> list[int]:
     return parts
 
 
-def _sku(base: str, size: str) -> str:
-    return f"{base}-{re.sub(r'[^A-Za-z0-9]', '', size).upper()}"
-
-
 def _give_sizes(session: Session, product: Product, item: ProductRecord) -> bool:
     """Create the product's sizes, once. A product that was sold without them has its listings
     divided over the sizes. Returns whether anything changed."""
@@ -113,7 +108,10 @@ def _give_sizes(session: Session, product: Product, item: ProductRecord) -> bool
     before = list(product.variants)
     sizes = [
         ProductVariant(
-            product_id=product.id, sku=_sku(item.sku, size), attributes={"size": size}, position=n
+            product_id=product.id,
+            sku=sized_sku(item.sku, size) or f"{item.sku}-{n}",
+            attributes={"size": size},
+            position=n,
         )
         for n, size in enumerate(item.sizes)
     ]
@@ -122,15 +120,13 @@ def _give_sizes(session: Session, product: Product, item: ProductRecord) -> bool
     for variant in before:
         for listing in list(variant.offers):
             _divide(session, listing, sizes, key=f"{item.ref}-{listing.seller_id}")
-        _take_away(session, variant)
+        take_away(session, variant)
     session.expire(product, ["variants"])
     return True
 
 
 def _divide(session: Session, listing: Offer, sizes: Sequence[ProductVariant], key: str) -> None:
-    """One listing per size, on the same terms. Each takes the price history along, so the price
-    graph, the lowest price and the deals stay what they were."""
-    history = repository.price_history_of(session, listing.id)
+    """One listing per size, on the same terms and with the same past prices."""
     for variant, stock in zip(sizes, split_stock(listing.stock, len(sizes), key), strict=True):
         sized = Offer(
             variant_id=variant.id,
@@ -144,22 +140,7 @@ def _divide(session: Session, listing: Offer, sizes: Sequence[ProductVariant], k
             is_active=listing.is_active,
         )
         repository.add(session, sized)
-        for row in history:
-            copy = PriceHistory(
-                offer_id=sized.id, price_paisa=row.price_paisa, recorded_at=row.recorded_at
-            )
-            repository.add(session, copy)
-
-
-def _take_away(session: Session, variant: ProductVariant) -> None:
-    """Remove a variant and its listings. If an order, a cart or a sale points at one they stay,
-    hidden and empty: nobody may end up with a size that they didn't choose."""
-    try:
-        with session.begin_nested():
-            repository.delete_variant(session, variant.id)
-    except IntegrityError:
-        repository.empty_variant(session, variant.id)
-    session.expire_all()
+        carry_price_history(session, listing.id, sized.id)
 
 
 # --- A running shop ------------------------------------------------------------------------------

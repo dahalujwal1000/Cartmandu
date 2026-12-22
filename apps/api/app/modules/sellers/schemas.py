@@ -12,9 +12,9 @@ from app.modules.catalog.service import (
     MAX_DELIVERY_DAYS,
     MAX_DELIVERY_FEE_PAISA,
     MAX_PRICE_PAISA,
-    MAX_SIZES,
     MAX_STOCK,
 )
+from app.modules.catalog.sizes import MAX_SIZE_LENGTH, MAX_SIZES
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ReturnOutcome
 
@@ -87,6 +87,9 @@ class SellerListing(BaseModel):
     can_edit_photos: bool = Field(
         default=False, description="This seller added the product, so they may change its photos"
     )
+    can_add_sizes: bool = Field(
+        default=False, description="This seller added the product, so they may give it sizes"
+    )
 
 
 class ListingCounts(BaseModel):
@@ -109,12 +112,34 @@ def _trimmed(value: str | None) -> str | None:
 
 
 MAX_PRODUCT_PHOTOS = 8
+MAX_BASE_SKU = 40  # leaves room for the size behind it
 
 
 class PhotosRequest(BaseModel):
     photo_ids: list[uuid.UUID] = Field(
         max_length=MAX_PRODUCT_PHOTOS, description="In display order; the first is the main photo"
     )
+
+
+class NewSize(BaseModel):
+    size: str = Field(
+        min_length=1,
+        max_length=MAX_SIZE_LENGTH,
+        description='As buyers know it: "EU 41" (for a shoe "41" will do), "M", "32", "6-7 years"',
+    )
+    stock: int = Field(ge=0, le=MAX_STOCK)
+
+    @field_validator("size")
+    @classmethod
+    def _one_line(cls, value: str) -> str:
+        size = _trimmed(value)
+        if size is None:
+            raise ValueError("a size needs a name")
+        return size
+
+
+class SizesRequest(BaseModel):
+    sizes: list[NewSize] = Field(min_length=1, max_length=MAX_SIZES)
 
 
 class NewListingRequest(BaseModel):
@@ -128,11 +153,12 @@ class NewListingRequest(BaseModel):
     sku: str | None = Field(
         default=None,
         pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$",
-        description="Leave out to have one made",
+        description="Leave out to have one made. With sizes each one ends with its size: BOOT-EU41",
     )
     mrp_paisa: int | None = Field(default=None, ge=1, le=MAX_PRICE_PAISA)
     price_paisa: int = Field(ge=1, le=MAX_PRICE_PAISA)
-    stock: int = Field(ge=0, le=MAX_STOCK)
+    stock: int | None = Field(default=None, ge=0, le=MAX_STOCK, description="Unless it has sizes")
+    sizes: list[NewSize] = Field(default_factory=list, max_length=MAX_SIZES)
     delivery_fee_paisa: int = Field(default=0, ge=0, le=MAX_DELIVERY_FEE_PAISA)
     cod_available: bool = True
     delivery_days_min: int = Field(default=2, ge=0, le=MAX_DELIVERY_DAYS)
@@ -161,6 +187,10 @@ class NewListingRequest(BaseModel):
             raise ValueError("delivery_days_min cannot be more than delivery_days_max")
         if self.mrp_paisa is not None and self.price_paisa > self.mrp_paisa:
             raise ValueError("price_paisa cannot be more than mrp_paisa")
+        if (self.stock is None) == (not self.sizes):
+            raise ValueError("send a stock, or sizes with a stock each")
+        if self.sizes and self.sku is not None and len(self.sku) > MAX_BASE_SKU:
+            raise ValueError(f"with sizes, sku can be at most {MAX_BASE_SKU} characters")
         return self
 
 

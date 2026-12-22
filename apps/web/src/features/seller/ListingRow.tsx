@@ -7,6 +7,7 @@ import { OptionText } from "../../components/OptionText";
 import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
 import { ProductImage, mismatched } from "../catalog/ProductImage";
+import { AddSizes } from "./AddSizes";
 import { ListingEditor } from "./ListingEditor";
 import { PhotosEditor } from "./PhotosEditor";
 import { StockNote } from "./StockNote";
@@ -21,13 +22,14 @@ export const COLUMNS = "@min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12r
 /** One listing: up to 49rem picture and name on top, actions and price under them, then one line. */
 export function ListingRow({ item }: { item: SellerListing }) {
   const { t, i18n } = useTranslation();
-  const [editing, setEditing] = useState<"offer" | "photos" | null>(null);
+  const [editing, setEditing] = useState<"offer" | "photos" | "sizes" | null>(null);
   const [saved, setSaved] = useState(false);
+  const sized = Object.keys(item.variant_attributes).length > 0;
   const close = (didSave: boolean) => {
     setEditing(null);
     setSaved(didSave);
   };
-  const edit = (what: "offer" | "photos") => {
+  const edit = (what: "offer" | "photos" | "sizes") => {
     setSaved(false);
     setEditing(what);
   };
@@ -76,11 +78,15 @@ export function ListingRow({ item }: { item: SellerListing }) {
         </div>
       ) : (
         <div className="col-span-full row-start-3 @min-[49rem]:row-start-2">
-          {editing === "offer" ? (
-            <ListingEditor item={item} onClose={close} />
-          ) : (
-            <PhotosEditor item={item} onClose={close} />
+          {editing === "offer" && (
+            <ListingEditor
+              item={item}
+              onClose={close}
+              onDivide={item.can_add_sizes && !sized ? () => edit("sizes") : undefined}
+            />
           )}
+          {editing === "sizes" && <AddSizes items={[item]} onClose={close} />}
+          {editing === "photos" && <PhotosEditor item={item} onClose={close} />}
         </div>
       )}
     </li>

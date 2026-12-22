@@ -23,7 +23,7 @@ const TEXTS = [
 const CHECKS = ["cod_available", "is_active"] as const;
 export type SizesText = (typeof TEXTS)[number];
 export type SizesCheck = (typeof CHECKS)[number];
-export type SizesErrors = Partial<Record<SizesText, string>> & { stock?: Record<string, string> };
+export type SizesErrors = Partial<Record<SizesText, string>> & { stock?: Set<string> };
 
 /** The value that all sizes have, or null when they differ. */
 function shared<K extends SizesText | SizesCheck>(items: SellerListing[], key: K) {
@@ -65,7 +65,7 @@ export function sizeChanges(items: SellerListing[], form: SizesForm) {
   for (const item of items) {
     const stock = offerFields.stock.safeParse(form.stock[item.offer_id]);
     if (!stock.success) {
-      errors.stock = { ...errors.stock, [item.offer_id]: stock.error.issues[0]!.message };
+      errors.stock = (errors.stock ?? new Set()).add(item.offer_id);
       continue;
     }
     const next = { ...forAll, stock: stock.data };

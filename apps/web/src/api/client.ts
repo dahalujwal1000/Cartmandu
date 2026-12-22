@@ -140,6 +140,7 @@ export type SellerListing = components["schemas"]["SellerListing"];
 export type ListingPage = components["schemas"]["ListingPage"];
 export type ListingView = "all" | "low_stock" | "hidden";
 export type NewListingRequest = components["schemas"]["NewListingRequest"];
+export type NewSize = components["schemas"]["NewSize"];
 export type OfferUpdate = components["schemas"]["OfferUpdate"];
 export type OfferChange = components["schemas"]["OfferChange"];
 export type ImportReport = components["schemas"]["ImportReport"];

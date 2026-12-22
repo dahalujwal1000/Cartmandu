@@ -32,6 +32,7 @@ from app.modules.sellers.schemas import (
     SellerOrderList,
     SellerPayouts,
     SellerReturnPage,
+    SizesRequest,
 )
 from app.modules.users.service import User, UserRole
 
@@ -191,6 +192,19 @@ def update_offer(
 )
 def update_offers(seller: Seller, session: DbSession, body: OffersUpdate) -> list[SellerListing]:
     return service.update_listings(session, seller.id, body)
+
+
+@router.post(
+    "/offers/{offer_id}/sizes",
+    dependencies=LIMITED,
+    status_code=status.HTTP_201_CREATED,
+    summary="Give a product I added (more) sizes, on the terms of this listing",
+    description="A product without sizes comes in these from now on: they replace its listing.",
+)
+def add_sizes(
+    offer_id: uuid.UUID, seller: Seller, session: DbSession, body: SizesRequest
+) -> list[SellerListing]:
+    return service.add_sizes(session, seller.id, offer_id, body)
 
 
 @router.put(

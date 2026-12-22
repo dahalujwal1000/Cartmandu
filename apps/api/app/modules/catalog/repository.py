@@ -606,14 +606,21 @@ def seller_offer_counts(
 
 
 def lock_seller_offer(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID) -> Offer | None:
-    """The seller's own offer, locked for update (checkout takes the same lock to reserve stock)."""
+    """The seller's own offer, locked for update (checkout takes the same lock to reserve stock).
+    None for one that the seller's lists leave out, such as one that sizes replaced."""
     return session.scalar(
         select(Offer)
-        .where(Offer.id == offer_id, Offer.seller_id == seller_id)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(Offer.id == offer_id, Offer.seller_id == seller_id, _in_the_shop())
         .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
         .with_for_update(of=Offer)
         .execution_options(populate_existing=True)
     )
+
+
+def lock_product(session: Session, product_id: uuid.UUID) -> None:
+    session.execute(select(Product.id).where(Product.id == product_id).with_for_update())
 
 
 def variants_by_skus(session: Session, skus: Sequence[str]) -> Sequence[ProductVariant]:

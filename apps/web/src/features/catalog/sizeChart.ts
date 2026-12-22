@@ -76,8 +76,18 @@ function clothes(sizes: string[], measure: "chest" | "bust"): Range[] | null {
   return ranges.map((range, i) => ({ label: sizes[i]!, from: range![0], to: range![1] }));
 }
 
+/** Clothes for men or women. Only there is a plain number, such as 32, the waist in inches. */
+export function isGarment({
+  category,
+  parent_category,
+}: Pick<ProductDetail, "category" | "parent_category">): boolean {
+  const parent = parent_category?.slug ?? "";
+  return ["mens-fashion", "womens-fashion"].includes(parent) && !/footwear/.test(category.slug);
+}
+
 /** What each size of this product fits; null if its sizes are not ones with a known measure. */
-export function sizeChart({ variants, parent_category }: ProductDetail): SizeChart | null {
+export function sizeChart(product: ProductDetail): SizeChart | null {
+  const { variants, parent_category } = product;
   const sizes = variants.map((variant) => variant.attributes.size);
   if (!sizes.every((size) => typeof size === "string") || sizes.length === 0) return null;
   const letters =
@@ -89,7 +99,7 @@ export function sizeChart({ variants, parent_category }: ProductDetail): SizeCha
 
   const charts: [Measure, Range[] | null][] = [
     ["foot", shoes(sizes)],
-    ["waist", jeans(sizes)],
+    ["waist", isGarment(product) ? jeans(sizes) : null],
     ...(letters ? [[letters, clothes(sizes, letters)] as [Measure, Range[] | null]] : []),
   ];
   const [measure, ranges] = charts.find(([, found]) => found) ?? [];

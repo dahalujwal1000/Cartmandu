@@ -8,6 +8,7 @@ const MAX_FEE_PAISA = 1_000_000;
 const MAX_STOCK = 100_000;
 const MAX_DAYS = 30;
 const SKU = /^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$/;
+const MAX_BASE_SKU = 40; // as on the server: room for the size behind it
 const V = "seller.products.validation";
 
 function money(message: string, min: number, max: number) {
@@ -69,26 +70,37 @@ export const offerEditSchema = z
   .object({ ...offerFields, is_active: z.boolean() })
   .superRefine(daysInOrder);
 
-export const newListingSchema = z
-  .object({
-    name_en: z.string().trim().min(2, `${V}.name`).max(200, `${V}.name`),
-    name_ne: z.string().trim().max(200, `${V}.name`),
-    brand: z.string().trim().max(80),
-    description: z.string().trim().max(4000),
-    category: z.string().min(1, `${V}.category`),
-    sku: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || SKU.test(value), `${V}.sku`),
-    mrp_paisa: optionalMoney(`${V}.mrp`, 1, MAX_PRICE_PAISA),
-    ...offerFields,
-  })
-  .superRefine((value, ctx) => {
-    daysInOrder(value, ctx);
-    if (value.mrp_paisa !== null && value.price_paisa > value.mrp_paisa) {
-      ctx.addIssue({ code: "custom", path: ["price_paisa"], message: `${V}.priceAboveMrp` });
-    }
-  });
+const newListing = z.object({
+  name_en: z.string().trim().min(2, `${V}.name`).max(200, `${V}.name`),
+  name_ne: z.string().trim().max(200, `${V}.name`),
+  brand: z.string().trim().max(80),
+  description: z.string().trim().max(4000),
+  category: z.string().min(1, `${V}.category`),
+  sku: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || SKU.test(value), `${V}.sku`),
+  mrp_paisa: optionalMoney(`${V}.mrp`, 1, MAX_PRICE_PAISA),
+  ...offerFields,
+});
+
+function pricesInOrder(
+  value: { mrp_paisa: number | null; price_paisa: number },
+  ctx: z.RefinementCtx,
+) {
+  if (value.mrp_paisa !== null && value.price_paisa > value.mrp_paisa) {
+    ctx.addIssue({ code: "custom", path: ["price_paisa"], message: `${V}.priceAboveMrp` });
+  }
+}
+
+export const newListingSchema = newListing.superRefine(daysInOrder).superRefine(pricesInOrder);
+
+/** With sizes each one has its own stock, and its own SKU that starts with this one. */
+export const sizedListingSchema = newListing
+  .omit({ stock: true })
+  .superRefine(daysInOrder)
+  .superRefine(pricesInOrder)
+  .refine(({ sku }) => sku.length <= MAX_BASE_SKU, { path: ["sku"], message: `${V}.skuSized` });
 
 export type OfferEditForm = z.input<typeof offerEditSchema>;
 export type NewListingForm = z.input<typeof newListingSchema>;

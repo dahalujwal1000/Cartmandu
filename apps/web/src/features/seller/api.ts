@@ -4,6 +4,7 @@ import {
   api,
   type ListingView,
   type NewListingRequest,
+  type NewSize,
   type OfferChange,
   type OfferUpdate,
   type SellerListing,
@@ -113,6 +114,21 @@ export function useCreateListing() {
   const refresh = useRefreshListings();
   return useMutation<SellerListing, Error, NewListingRequest>({
     mutationFn: (body) => withSession(() => api.POST("/api/v1/seller/products", { body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Sizes for a product the seller added, on the terms of one of its listings (ADR 0040). */
+export function useAddSizes(offerId: string) {
+  const refresh = useRefreshListings();
+  return useMutation({
+    mutationFn: (sizes: NewSize[]) =>
+      withSession(() =>
+        api.POST("/api/v1/seller/offers/{offer_id}/sizes", {
+          params: { path: { offer_id: offerId } },
+          body: { sizes },
+        }),
+      ),
     onSuccess: refresh,
   });
 }

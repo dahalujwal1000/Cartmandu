@@ -1115,7 +1115,11 @@
       "documentTooLarge": "The file is larger than 5 MB.",
       "adNotYours": "You can promote only products you sell.",
       "adOutOfStock": "You can promote only products you have in stock.",
-      "analyticsWindow": "Choose 7 or 30 days."
+      "analyticsWindow": "Choose 7 or 30 days.",
+      "sizesNotYours": "Only the seller who added this product can give it sizes.",
+      "sizeTaken": "That size is already there. If you don't see it, look under Hidden.",
+      "tooManySizes": "A product can have at most 30 sizes.",
+      "productShared": "Another shop sells this product too, so it can't be divided into sizes. Add a new product with sizes instead."
     },
     "panel": "Seller panel",
     "tabs": {
@@ -1238,7 +1242,8 @@
         "daysOrder": "The fastest delivery cannot take longer than the slowest.",
         "name": "Enter a name of at least 2 characters.",
         "category": "Choose a category.",
-        "sku": "Use 2 to 60 letters, digits, dots, dashes or underscores, starting with a letter or digit."
+        "sku": "Use 2 to 60 letters, digits, dots, dashes or underscores, starting with a letter or digit.",
+        "skuSized": "With sizes the SKU can be at most 40 characters: each size adds its own ending."
       },
       "photos": "Photos",
       "savePhotos": "Save photos",
@@ -1259,6 +1264,26 @@
       "photos": "Photos",
       "draftBack": "Your unfinished product is back. Add its photos again.",
       "draftClear": "Start again"
+    },
+    "sizes": {
+      "comesIn": "It comes in sizes",
+      "stock": "Stock and sizes",
+      "which": "Sizes you have",
+      "whichMore": "Sizes to add",
+      "groups": {
+        "eu": "EU shoe sizes",
+        "letters": "Letters",
+        "waist": "Waist in inches"
+      },
+      "own": "A size in your own words",
+      "ownHint": "Such as 500 ml, 6-7 years or Free size.",
+      "addOwn": "Add",
+      "none": "Choose at least one size.",
+      "add": "Add sizes",
+      "toProduct": "to {{name}}",
+      "divide": "Divide it into sizes",
+      "replaces_one": "These sizes replace the {{count}} you have in stock now. Its price and delivery stay the same.",
+      "replaces_other": "These sizes replace the {{count}} you have in stock now, so divide those over them. The price and delivery stay the same."
     },
     "import": {
       "title": "Import or export CSV",

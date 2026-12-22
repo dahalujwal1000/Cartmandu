@@ -25,9 +25,12 @@ function initialForm(item: SellerListing): OfferEditForm {
 export function ListingEditor({
   item,
   onClose,
+  onDivide,
 }: {
   item: SellerListing;
   onClose: (saved: boolean) => void;
+  /** For the seller's own product without sizes: give it some. */
+  onDivide?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const update = useUpdateListing();
@@ -109,6 +112,11 @@ export function ListingEditor({
           {...field("delivery_days_max")}
         />
       </div>
+      {onDivide && (
+        <button type="button" onClick={onDivide} className="btn-secondary">
+          {t("seller.sizes.divide")}
+        </button>
+      )}
       <div className="flex flex-wrap gap-x-6">
         <label className="flex min-h-11 items-center gap-2.5">
           <input

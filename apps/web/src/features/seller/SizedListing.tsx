@@ -6,6 +6,7 @@ import type { SellerListing } from "../../api/client";
 import { OptionText } from "../../components/OptionText";
 import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
+import { AddSizes } from "./AddSizes";
 import { ListingEditor } from "./ListingEditor";
 import {
   COLUMNS,
@@ -24,7 +25,7 @@ import { StockNote } from "./StockNote";
  * In a filtered list some of its sizes may be missing, so the button says how many it edits. */
 export function SizedListing({ items, filtered }: { items: SellerListing[]; filtered: boolean }) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState<"sizes" | "photos" | null>(null);
+  const [editing, setEditing] = useState<"sizes" | "more" | "photos" | null>(null);
   const [saved, setSaved] = useState(false);
   const product = items[0]!;
   const name = product.name_en;
@@ -32,7 +33,7 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
     setEditing(null);
     setSaved(didSave);
   };
-  const edit = (what: "sizes" | "photos") => {
+  const edit = (what: "sizes" | "more" | "photos") => {
     setSaved(false);
     setEditing(what);
   };
@@ -60,6 +61,12 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
                 : t("seller.products.editSizes")}
               <span className="sr-only"> {t("seller.products.ofProduct", { name })}</span>
             </button>
+            {product.can_add_sizes && (
+              <button type="button" onClick={() => edit("more")} className={ROW_ACTION}>
+                {t("seller.sizes.add")}
+                <span className="sr-only"> {t("seller.sizes.toProduct", { name })}</span>
+              </button>
+            )}
             {product.can_edit_photos && (
               <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
                 {t("seller.products.photos")}
@@ -76,6 +83,7 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
         )}
       </div>
       {editing === "photos" && <PhotosEditor item={product} onClose={close} />}
+      {editing === "more" && <AddSizes items={items} onClose={close} />}
       {editing === "sizes" ? (
         <SizesEditor items={items} onClose={close} />
       ) : (
