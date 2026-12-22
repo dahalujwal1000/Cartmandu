@@ -112,7 +112,7 @@ How it works:
 ## Log
 
 - **2026-12-22, deploying.** A deploy now also brings new photos and texts to products that are
-  already in the shop (`start.py release`), and leaves prices, stock and accounts alone. Before,
+  already in the shop (`start.py migrate`), and leaves prices, stock and accounts alone. Before,
   that needed a full import, which resets them. The upload holds only photos that a product uses:
   39 MB instead of 135.
 - **2026-12-22, F1 to F6.** Festival themes. The shop now follows the festival calendar by itself;

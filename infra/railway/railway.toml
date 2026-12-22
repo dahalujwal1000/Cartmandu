@@ -2,6 +2,6 @@
 builder = "DOCKERFILE"
 
 [deploy]
-preDeployCommand = ["python start.py release"]
+preDeployCommand = ["python start.py migrate"]
 healthcheckPath = "/api/v1/health/ready"
 healthcheckTimeout = 120
