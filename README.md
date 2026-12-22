@@ -32,7 +32,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Features
 
-All 59 tracked requirements are implemented and linked to tests in the
+All 61 tracked requirements are implemented and linked to tests in the
 [requirements traceability matrix](docs/requirements-traceability.md).
 
 ### For shoppers
@@ -41,6 +41,7 @@ All 59 tracked requirements are implemented and linked to tests in the
 - **Compare sellers** for the same product by total landed price (price plus delivery).
 - **Honest prices:** 30-day price history chart, a "Lowest in 30 days" badge, and *real deals* that are
   measured against each offer's own median price, not an inflated MRP.
+- Product pages with up to five photos: swipe on a phone, tap for full screen and zoom.
 - **Festival calendar:** from two weeks before Teej, Dashain, Tihar, Holi, Lhosar, Eid, Christmas and
   more, the shop wears its decorations, greets in English and Nepali, and suggests what to buy,
   with the last day to order for your district.
@@ -158,7 +159,7 @@ make migrate     # create the database tables
 make seed        # load the demo catalogue: 695 products, 15 sellers, offers, price history
 ```
 
-The 500 Amazon Berkeley Objects products need their photos, which are not committed (about 30 MB).
+The 500 Amazon Berkeley Objects products need their photos, which are not committed (about 130 MB).
 Run `make abo-catalogue` once to download and resize them (needs internet); without it those products
 show a placeholder.
 Run `make commons-photos` once for the Wikimedia Commons product photos (about 4 MB).

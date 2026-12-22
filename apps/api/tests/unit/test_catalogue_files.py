@@ -80,9 +80,10 @@ def test_abo_products_carry_details_and_credit(
         record = by_ref[item["product_id"]]
         assert record.description and len(record.description.splitlines()) >= 2
         assert "amazon" not in record.description.lower()
-        image = record.images[0]
-        assert image["source"] == "abo" and image["credit_name"] == "Amazon.com"
-        assert image["url"].startswith("/catalogue/abo/") and image["thumb"].endswith("-480.webp")
+        for image in record.images:
+            assert image["source"] == "abo" and image["credit_name"] == "Amazon.com"
+            assert image["url"].startswith("/catalogue/abo/")
+            assert image["thumb"] == image["url"].replace(".webp", "-480.webp")
         # No seller asks more than the printed MRP.
         assert record.mrp_paisa is not None
         assert all(o.price_paisa <= record.mrp_paisa for o in record.offers), record.ref
@@ -93,10 +94,14 @@ def test_abo_photos_are_on_disk_once_built(abo: list[dict[str, Any]]) -> None:
     if not any(photos.glob("*.webp")):
         pytest.skip("ABO photos are not committed; build them with `make abo-catalogue`")
 
-    for item in abo:
-        for key in ("url", "thumb"):
-            path = item["images"][0][key]
-            assert (PUBLIC / path.lstrip("/")).is_file(), path
+    missing = [
+        image[key]
+        for item in abo
+        for image in item["images"]
+        for key in ("url", "thumb")
+        if not (PUBLIC / image[key].lstrip("/")).is_file()
+    ]
+    assert not missing, f"{len(missing)} photos missing; run `make abo-catalogue`"
 
 
 def test_abo_items_are_not_repeated(abo: list[dict[str, Any]]) -> None:
@@ -105,6 +110,28 @@ def test_abo_items_are_not_repeated(abo: list[dict[str, Any]]) -> None:
 
     assert len(items) == len(set(items))
     assert len(photos) == len(set(photos))
+
+
+def test_most_abo_products_have_several_different_photos(abo: list[dict[str, Any]]) -> None:
+    photos = [[image["url"] for image in item["images"]] for item in abo]
+
+    assert all(1 <= len(urls) <= 5 and len(urls) == len(set(urls)) for urls in photos)
+    assert sum(len(urls) > 1 for urls in photos) >= 0.9 * len(photos)
+
+
+def test_adverts_repeats_and_other_items_are_not_shown(abo: list[dict[str, Any]]) -> None:
+    skips: dict[str, dict[str, str]] = json.loads(
+        (CATALOGUE / "abo_photo_skips.json").read_text(encoding="utf-8")
+    )
+    shown = {
+        item["source"]["item_id"]: {Path(image["url"]).stem for image in item["images"]}
+        for item in abo
+    }
+
+    assert skips.keys() <= shown.keys(), "the skip list names an item the catalogue lacks"
+    for item_id, photos in skips.items():
+        assert not shown[item_id] & {Path(path).stem for path in photos}, item_id
+        assert set(photos.values()) <= {"advert", "repeat", "other item", "hard to see"}
 
 
 @pytest.mark.parametrize("festival", get_args(Festival))

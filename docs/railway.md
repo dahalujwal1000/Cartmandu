@@ -17,7 +17,9 @@ bash infra/railway/package.sh
 The script builds the current working tree and prints a new temporary folder. Only
 its two service directories are deployment roots. Photos that no product uses are left out. Their contents include ignored
 photos and models that a Git checkout alone cannot reproduce. Regenerate after
-edits or a reboot. Keep the packages outside Git. Never include real user data,
+edits or a reboot. It stops if a photo named in the catalogue is missing: run
+`make abo-catalogue` first. The photos add about 130 MB to the web package, so check
+Railway's upload limit before deploying. Keep the packages outside Git. Never include real user data,
 private uploads or environment files. Review the public Vite settings before building.
 
 Set `PACKAGE` to the printed folder and verify locally with Podman.

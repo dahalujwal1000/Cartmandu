@@ -41,7 +41,7 @@ seed: ## Load the synthetic catalogue (sellers, products, offers, price history)
 commons-photos: ## Download the Wikimedia Commons product photos (needs internet; a few MB)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/fetch_commons_photos.py
 
-abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its photos (needs internet; ~90 MB once)
+abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its photos (needs internet; ~850 MB once)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/build_abo_catalogue.py
 
 expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry refunds; the API also does this every minute

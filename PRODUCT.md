@@ -53,7 +53,7 @@ Nepali-made goods are one category among many, not the identity.
 
 ## Evidence on Hand
 
-- A demo catalogue of 695 products across 14 categories (`data/catalogue/`): 195 synthetic products with illustrative Unsplash photos, and 500 real products from Amazon Berkeley Objects (CC BY 4.0) with their own photo, feature bullets, colour and material. Prices and sellers are synthetic for both. Photo credits are required and shown on the product page.
+- A demo catalogue of 695 products across 14 categories (`data/catalogue/`): 195 synthetic products with illustrative Unsplash photos, and 500 real products from Amazon Berkeley Objects (CC BY 4.0) with up to five of their own photos, feature bullets, colour and material. Prices and sellers are synthetic for both. Photo credits are required and shown on the product page.
 - Real product facts in the data: prices, MRP, stock, sellers, delivery fees by district, and 30-day price history.
 - Absent, and not to be fabricated: customer reviews or ratings, testimonials, order or seller counts, delivery-time statistics, partner or payment logos as endorsements, press.
 

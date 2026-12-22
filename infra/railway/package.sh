@@ -11,7 +11,7 @@ cp -R apps/web/dist "$web/public"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
 cp data/catalogue/{descriptions,images,products,products_abo,sellers}.json "$web/data/catalogue/"
-# Photos that no product uses stay at home, so the upload is about 30 MB instead of 130.
+# Photos that no product uses stay at home: the upload is large enough without them.
 python3 - "$web" <<'PY'
 import json
 import sys
@@ -31,7 +31,13 @@ cp services/ml/artifacts/*.{json,joblib} "$ml/artifacts/"
 for model in cod_risk forecast recommender review_fraud; do
   compgen -G "$ml/artifacts/$model-*.joblib" >/dev/null
 done
-test "$(find "$web/public/catalogue/abo" -name '*.webp' | wc -l)" -ge 1000
+# Every photo the catalogue names must be in the package: a missing one is a hole in the shop.
+missing=$(grep -o '/catalogue/abo/[^"]*\.webp' data/catalogue/products_abo.json | sort -u |
+  while read -r photo; do test -s "$web/public$photo" || echo "$photo"; done)
+if [[ -n $missing ]]; then
+  echo "$(wc -l <<<"$missing") catalogue photos are missing. Run make abo-catalogue first." >&2
+  exit 1
+fi
 for service in api ml; do
   if [[ $service == api ]]; then
     dest=$web
