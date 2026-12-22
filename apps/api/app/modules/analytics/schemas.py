@@ -1,5 +1,6 @@
 """Seller analytics response bodies (Nepal roadmap N16)."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -19,7 +20,20 @@ class ProductStats(BaseModel):
     )
 
 
+class DayStats(BaseModel):
+    """One Kathmandu day, all of the seller's products together."""
+
+    day: date
+    views: int
+    cart_adds: int
+    orders: int = Field(description="Orders placed that day")
+    revenue_paisa: int
+
+
 class SellerAnalytics(BaseModel):
     days: Literal[7, 30]
     rows: list[ProductStats] = Field(description="Most orders first, then most views")
     totals: ProductStats
+    daily: list[DayStats] = Field(
+        description="Every day of the window, oldest first, quiet days as zeros; adds up to totals"
+    )

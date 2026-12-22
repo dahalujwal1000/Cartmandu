@@ -1,6 +1,6 @@
 # ADR 0037: Seller self-serve ads and seller analytics
 
-Status: accepted (2026-12-15; Nepal roadmap N16)
+Status: accepted (2026-12-15; Nepal roadmap N16); amended 2026-12-22
 
 ## Context
 
@@ -25,4 +25,10 @@ Neither stores a visitor, cookie or user, so there is nothing personal to export
 - One migration (`c6e8a0b2d4f5`): two columns and two counter tables. No new dependency.
 - Views count every opening of the product page, whichever seller's offer the shopper chose. With several sellers on one product, a seller's conversion understates their own. Splitting views by offer would need to know which offer the shopper looked at, which the page does not track.
 - A reload counts as a view, and the endpoint can be called without opening the page. The rate limit bounds this; the numbers are guidance, not billing.
-- Day boundaries use Kathmandu time for the counters and a rolling window for orders, so a 7-day report can differ from the order list by a few hours at its edge.
+- Day boundaries use Kathmandu time for the counters and a rolling window for orders, so a 7-day report can differ from the order list by a few hours at its edge. (No longer so: see the amendment.)
+
+## Amendment (2026-12-22): figures by day
+
+`GET /seller/analytics` also returns `daily`: one entry for every day of the window, oldest first, with the views, add-to-carts, orders and item sales of all the seller's products together. Quiet days are zeros, not gaps. The Analytics page draws one of the four at a time, as bars by day and as the five best products. Conversion and returns stay figures: with a few orders a day they would only jump between nothing and everything.
+
+Orders now cover the same whole Kathmandu days as the counters, and an order counts on the day it was placed. Before, orders used the last 7 or 30 times 24 hours. The days therefore add up to the totals.

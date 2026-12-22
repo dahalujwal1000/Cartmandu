@@ -10311,6 +10311,42 @@
         ],
         "title": "DashboardOrders"
       },
+      "DayStats": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "views": {
+            "type": "integer",
+            "title": "Views"
+          },
+          "cart_adds": {
+            "type": "integer",
+            "title": "Cart Adds"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Orders placed that day"
+          },
+          "revenue_paisa": {
+            "type": "integer",
+            "title": "Revenue Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "views",
+          "cart_adds",
+          "orders",
+          "revenue_paisa"
+        ],
+        "title": "DayStats",
+        "description": "One Kathmandu day, all of the seller's products together."
+      },
       "DealItem": {
         "properties": {
           "product": {
@@ -16809,13 +16845,22 @@
           },
           "totals": {
             "$ref": "#/components/schemas/ProductStats"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DayStats"
+            },
+            "type": "array",
+            "title": "Daily",
+            "description": "Every day of the window, oldest first, quiet days as zeros; adds up to totals"
           }
         },
         "type": "object",
         "required": [
           "days",
           "rows",
-          "totals"
+          "totals",
+          "daily"
         ],
         "title": "SellerAnalytics"
       },

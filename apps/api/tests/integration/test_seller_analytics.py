@@ -3,7 +3,7 @@
 product over the last 7 or 30 days."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -11,6 +11,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.modules.analytics.models import ProductViewDay
+from app.modules.analytics.service import KATHMANDU
 from app.modules.escrow.models import Order, OrderStatus
 from app.modules.users.models import User
 from app.modules.users.service import UserRole
@@ -94,13 +95,70 @@ def test_the_window_is_7_or_30_days(
     assert seller.get(f"{API}/seller/analytics", params={"days": 9}).status_code == 422
 
 
+def placed_at(session: Session, order: Order, day: date, clock: time) -> None:
+    """Move an order to a Kathmandu day and time (setup only)."""
+    moment = datetime.combine(day, clock, KATHMANDU)
+    session.execute(update(Order).where(Order.id == order.id).values(created_at=moment))
+    session.commit()
+
+
+def test_daily_figures_cover_every_day_and_add_up_to_the_totals(
+    client: TestClient,
+    db_session: Session,
+    shop: dict[str, Any],
+    as_user: Callable[[User], TestClient],
+) -> None:
+    view(client)
+    view(client)
+    buyer_user = named(db_session, "Maya Gurung")
+    add(as_user(buyer_user), shop["kettle"])
+    buy(db_session, shop, buyer_user)
+    buy(db_session, shop, buyer_user, item="socks")
+    today = datetime.now(KATHMANDU).date()
+    # 00:30 in Kathmandu is still the evening before in UTC.
+    earlier = buy(db_session, shop, buyer_user)
+    placed_at(db_session, earlier, today - timedelta(days=2), time(0, 30))
+
+    report = as_user(shop["SA"]).get(f"{API}/seller/analytics", params={"days": 7}).json()
+
+    daily = report["daily"]
+    assert [d["day"] for d in daily] == [
+        (today - timedelta(days=n)).isoformat() for n in range(6, -1, -1)
+    ]
+    assert daily[-1] == {
+        "day": today.isoformat(),
+        "views": 2,
+        "cart_adds": 1,
+        "orders": 2,
+        "revenue_paisa": 400_000,
+    }
+    assert (daily[-3]["orders"], daily[-3]["revenue_paisa"]) == (1, 200_000)
+    for key in ("views", "cart_adds", "orders", "revenue_paisa"):
+        assert sum(d[key] for d in daily) == report["totals"][key]
+
+
+def test_orders_and_views_count_the_same_days(
+    db_session: Session, shop: dict[str, Any], as_user: Callable[[User], TestClient]
+) -> None:
+    first_day = datetime.now(KATHMANDU).date() - timedelta(days=6)
+    order = buy(db_session, shop, named(db_session, "Hari Thapa"))
+    seller = as_user(shop["SA"])
+
+    placed_at(db_session, order, first_day - timedelta(days=1), time(23, 59))
+    assert rows(seller, 7)["product-k1"]["orders"] == 0
+    placed_at(db_session, order, first_day, time.min)
+    assert rows(seller, 7)["product-k1"]["orders"] == 1
+
+
 def test_another_sellers_numbers_are_not_mixed_in(
     db_session: Session, shop: dict[str, Any], as_user: Callable[[User], TestClient]
 ) -> None:
     buy(db_session, shop, named(db_session, "Maya Gurung"))
     other = as_user(make_user(db_session, UserRole.SELLER))
 
-    assert other.get(f"{API}/seller/analytics", params={"days": 7}).json()["rows"] == []
+    report = other.get(f"{API}/seller/analytics", params={"days": 7}).json()
+    assert report["rows"] == []
+    assert sum(d["orders"] for d in report["daily"]) == 0
     assert other.get(f"{API}/seller/analytics").status_code == 200  # 7 days by default
 
 

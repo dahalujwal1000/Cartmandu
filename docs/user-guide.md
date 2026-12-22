@@ -118,9 +118,12 @@ or **Hidden** in the summary to open that inventory view.
    admin's reason. The table shows impressions, clicks and spend, and a switch turns a campaign
    off or back on. Spend is for information only: nothing is charged. Your shop must be verified
    to advertise.
-8. **Analytics.** For the last 7 or 30 days: totals at the top, then each product's views,
-   add-to-carts, orders, item sales, conversion (orders per view) and returns rate. Press a column
-   heading to sort by it. Products with no views, carts or orders are folded away; tick the box
+8. **Analytics.** For the last 7 or 30 days: totals at the top, then two graphs, then each
+   product's views, add-to-carts, orders, item sales, conversion (orders per view) and returns
+   rate. Choose Views, Added to cart, Orders or Item sales above the graphs: the first shows every
+   day, the second your five best products. To read one day, point at it, slide a finger along the
+   graph or use the arrow keys. A day runs from midnight to midnight in Nepal, and an order counts
+   on the day it was placed. Under the graphs, press a column heading to sort by it. Products with no views, carts or orders are folded away; tick the box
    under the table to show them. A dash means there is nothing to divide by yet.
 
 New sellers register with a business name and a PAN or VAT number. An admin verifies the

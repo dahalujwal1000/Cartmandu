@@ -988,6 +988,7 @@ def seller_track_record(session: Session, seller_id: uuid.UUID, *, now: datetime
 @dataclass(frozen=True)
 class SoldLine:
     order_id: uuid.UUID
+    placed_at: datetime
     product_slug: str
     name_en: str
     quantity: int
@@ -1012,6 +1013,7 @@ def seller_sold_lines(session: Session, seller_id: uuid.UUID, since: datetime) -
     rows = session.execute(
         select(
             OrderItem.order_id,
+            Order.created_at,
             OrderItem.product_slug,
             OrderItem.name_en,
             OrderItem.quantity,
@@ -1026,6 +1028,6 @@ def seller_sold_lines(session: Session, seller_id: uuid.UUID, since: datetime) -
         )
     ).all()
     return [
-        SoldLine(o, slug, name, qty, qty * price, bool(returned))
-        for o, slug, name, qty, price, returned in rows
+        SoldLine(o, placed_at, slug, name, qty, qty * price, bool(returned))
+        for o, placed_at, slug, name, qty, price, returned in rows
     ]

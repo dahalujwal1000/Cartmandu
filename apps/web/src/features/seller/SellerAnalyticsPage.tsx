@@ -4,8 +4,10 @@ import { Link } from "react-router-dom";
 
 import type { ProductStats } from "../../api/client";
 import { EmptyState, PageHeader } from "../../components/Panel";
+import { Segmented } from "../../components/Segmented";
 import { formatNpr, formatNumber, numberLocale } from "../../lib/money";
 import { useSellerAnalytics } from "./adsApi";
+import { AnalyticsGraphs, type Measure } from "./AnalyticsGraphs";
 import { sellerErrorKey } from "./errors";
 
 const WINDOWS = [7, 30] as const;
@@ -26,11 +28,12 @@ const idle = (r: ProductStats) => r.views === 0 && r.cart_adds === 0 && r.orders
 
 /** Seller analytics (N16): views, add-to-carts, orders, conversion and returns per product, for
  * the last 7 or 30 days. Views are daily counts; nothing about a visitor is kept. The totals
- * lead; products with no activity are folded away until asked for, so the table is about what
- * moved. */
+ * lead, then the graphs; products with no activity are folded away until asked for, so the table
+ * is about what moved. */
 export function SellerAnalyticsPage() {
   const { t, i18n } = useTranslation();
   const [days, setDays] = useState<7 | 30>(7);
+  const [measure, setMeasure] = useState<Measure>("views");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "views", desc: true });
   const [showIdle, setShowIdle] = useState(false);
   const report = useSellerAnalytics(days);
@@ -77,24 +80,16 @@ export function SellerAnalyticsPage() {
       <PageHeader
         title={t("seller.analytics.title")}
         actions={
-          <fieldset className="inline-flex rounded-xl border border-stone-300 bg-white p-0.5">
-            <legend className="sr-only">{t("seller.analytics.window")}</legend>
-            {WINDOWS.map((w) => (
-              <label
-                key={w}
-                className="relative inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[0.625rem] px-4 max-sm:flex-1 text-[0.95rem] font-medium text-stone-700 transition-colors duration-150 hover:text-stone-900 has-[:checked]:bg-brand-800 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600"
-              >
-                <input
-                  type="radio"
-                  name="window"
-                  checked={days === w}
-                  onChange={() => setDays(w)}
-                  className="sr-only"
-                />
-                {t("seller.analytics.days", { count: w })}
-              </label>
-            ))}
-          </fieldset>
+          <Segmented
+            name="window"
+            legend={t("seller.analytics.window")}
+            options={WINDOWS.map((w) => ({
+              value: w,
+              label: t("seller.analytics.days", { count: w }),
+            }))}
+            value={days}
+            onChange={setDays}
+          />
         }
       />
       <details>
@@ -109,7 +104,8 @@ export function SellerAnalyticsPage() {
       {report.isPending ? (
         <div aria-busy="true" className="space-y-5">
           <p className="sr-only">{t("common.loading")}</p>
-          <div className="h-24 animate-pulse rounded-xl bg-stone-200" />
+          <div className="h-60 animate-pulse rounded-xl bg-stone-200 sm:h-40 xl:h-20" />
+          <div className="h-168 animate-pulse rounded-xl bg-stone-200 lg:h-94" />
           <div className="h-64 animate-pulse rounded-xl bg-stone-200" />
         </div>
       ) : report.isError ? (
@@ -129,16 +125,19 @@ export function SellerAnalyticsPage() {
         <>
           {/* The window's totals, the figures a seller reads first. */}
           {idleCount !== report.data.rows.length && (
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:grid-cols-3 xl:grid-cols-6">
-              {COLUMNS.map((c) => (
-                <div key={c.key} className="bg-white px-4 py-3.5 sm:px-5">
-                  <dt className="text-sm text-stone-600">{t(`seller.analytics.${c.label}`)}</dt>
-                  <dd className="money mt-1 text-xl font-semibold text-stone-900">
-                    {show(c.key, report.data.totals)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <>
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:grid-cols-3 xl:grid-cols-6">
+                {COLUMNS.map((c) => (
+                  <div key={c.key} className="bg-white px-4 py-3.5 sm:px-5">
+                    <dt className="text-sm text-stone-600">{t(`seller.analytics.${c.label}`)}</dt>
+                    <dd className="money mt-1 text-xl font-semibold text-stone-900">
+                      {show(c.key, report.data.totals)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <AnalyticsGraphs report={report.data} measure={measure} onMeasure={setMeasure} />
+            </>
           )}
           <div className="surface overflow-hidden">
             {sorted.length === 0 ? (

@@ -50,6 +50,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/seller/products/export` (CSV in the import's format) | seller (own) | 3 (done) |
 | GET | `/seller/orders?view=to_ship\|failed_delivery\|on_the_way\|awaiting_payment&q=&offset=` (25 a page; no view: all, newest first; work to do: longest waiting first; `q` is an order number or product) | seller (own) | 3 (done, ADR 0008) |
 | GET | `/seller/dashboard` (orders to act on, returns to decide, unanswered questions, 30-day sales, best sellers, low stock) | seller (own) | 3 (done) |
+| GET | `/seller/analytics?days=7\|30` (per product: views, add-to-carts, orders, item sales, conversion, returns; the totals; and the first four for every day) | seller (own) | 3 (done, ADR 0037) |
 | GET | `/seller/payouts?offset=` (released, taken back, commission, held; history from the ledger) | seller (own) | 3 (done) |
 | POST | `/seller/orders/{id}/ship` **(idem)** (rider assigned automatically; also re-ships after a failed attempt) | seller (own) | 3 (done) |
 | GET | `/seller/forecast?product_id=` | seller (own) | 4 |

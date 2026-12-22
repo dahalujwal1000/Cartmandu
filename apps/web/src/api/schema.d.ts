@@ -3762,6 +3762,28 @@ export interface components {
       cancelled_or_refunded: number;
     };
     /**
+     * DayStats
+     * @description One Kathmandu day, all of the seller's products together.
+     */
+    DayStats: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Views */
+      views: number;
+      /** Cart Adds */
+      cart_adds: number;
+      /**
+       * Orders
+       * @description Orders placed that day
+       */
+      orders: number;
+      /** Revenue Paisa */
+      revenue_paisa: number;
+    };
+    /**
      * DealItem
      * @description A real deal (N8): today's price against the offer's own usual price, never the MRP.
      */
@@ -6495,6 +6517,11 @@ export interface components {
        */
       rows: components["schemas"]["ProductStats"][];
       totals: components["schemas"]["ProductStats"];
+      /**
+       * Daily
+       * @description Every day of the window, oldest first, quiet days as zeros; adds up to totals
+       */
+      daily: components["schemas"]["DayStats"][];
     };
     /** SellerApplication */
     SellerApplication: {

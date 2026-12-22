@@ -6,16 +6,17 @@ service, never the models.
 """
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainError
 from app.modules.analytics.models import CartAddDay, ProductViewDay
-from app.modules.analytics.schemas import ProductStats, SellerAnalytics
+from app.modules.analytics.schemas import DayStats, ProductStats, SellerAnalytics
 from app.modules.catalog import service as catalog_service
 from app.modules.escrow import service as escrow_service
 
@@ -71,9 +72,11 @@ def seller_report(
 ) -> SellerAnalytics:
     if days not in WINDOWS:
         raise AnalyticsWindowError()
-    now = now or datetime.now(UTC)
-    first_day = _today(now) - timedelta(days=days - 1)
-    since = now - timedelta(days=days)
+    today = _today(now)
+    window = [today - timedelta(days=n) for n in range(days - 1, -1, -1)]
+    first_day = window[0]
+    # Orders cover the same whole days as the counters, so the daily figures add up to the totals.
+    since = datetime.combine(first_day, time.min, KATHMANDU)
 
     listed = catalog_service.product_ids_sold_by(session, seller_id)
     lines = escrow_service.seller_sold_lines(session, seller_id, since)
@@ -91,12 +94,17 @@ def seller_report(
         row(slug)
     orders: dict[str, set[uuid.UUID]] = {}
     returned: dict[str, set[uuid.UUID]] = {}
+    by_day: defaultdict[date, Counter[str]] = defaultdict(Counter)
+    orders_on: defaultdict[date, set[uuid.UUID]] = defaultdict(set)
     for line in lines:
         r = row(line.product_slug)
         label.setdefault(line.product_slug, line.name_en)
         r["units"] += line.quantity
         r["revenue"] += line.line_paisa
         orders.setdefault(line.product_slug, set()).add(line.order_id)
+        placed_on = line.placed_at.astimezone(KATHMANDU).date()
+        by_day[placed_on]["revenue"] += line.line_paisa
+        orders_on[placed_on].add(line.order_id)
         if line.returned:
             returned.setdefault(line.product_slug, set()).add(line.order_id)
     for slug, ids in orders.items():
@@ -104,22 +112,22 @@ def seller_report(
         stats[slug]["returns"] = len(returned.get(slug, set()))
 
     product_ids = list(slug_of)
-    for pid, views in session.execute(
-        select(ProductViewDay.product_id, func.sum(ProductViewDay.views))
-        .where(ProductViewDay.product_id.in_(product_ids), ProductViewDay.day >= first_day)
-        .group_by(ProductViewDay.product_id)
+    for pid, day, views in session.execute(
+        select(ProductViewDay.product_id, ProductViewDay.day, ProductViewDay.views).where(
+            ProductViewDay.product_id.in_(product_ids), ProductViewDay.day >= first_day
+        )
     ):
-        row(slug_of[pid])["views"] = int(views or 0)
-    for pid, adds in session.execute(
-        select(CartAddDay.product_id, func.sum(CartAddDay.adds))
-        .where(
+        row(slug_of[pid])["views"] += views
+        by_day[day]["views"] += views
+    for pid, day, adds in session.execute(
+        select(CartAddDay.product_id, CartAddDay.day, CartAddDay.adds).where(
             CartAddDay.seller_id == seller_id,
             CartAddDay.product_id.in_(product_ids),
             CartAddDay.day >= first_day,
         )
-        .group_by(CartAddDay.product_id)
     ):
-        row(slug_of[pid])["cart_adds"] = int(adds or 0)
+        row(slug_of[pid])["cart_adds"] += adds
+        by_day[day]["cart_adds"] += adds
 
     def out(slug: str, name: str, s: dict[str, int]) -> ProductStats:
         return ProductStats(
@@ -144,4 +152,14 @@ def seller_report(
     }
     total["orders"] = len({o for ids in orders.values() for o in ids})
     total["returns"] = len({o for ids in returned.values() for o in ids})
-    return SellerAnalytics(days=days, rows=rows, totals=out("", "", total))
+    daily = [
+        DayStats(
+            day=day,
+            views=by_day[day]["views"],
+            cart_adds=by_day[day]["cart_adds"],
+            orders=len(orders_on[day]),
+            revenue_paisa=by_day[day]["revenue"],
+        )
+        for day in window
+    ]
+    return SellerAnalytics(days=days, rows=rows, totals=out("", "", total), daily=daily)

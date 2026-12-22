@@ -180,6 +180,7 @@ describe("seller analytics", () => {
         conversion: 0.1,
         return_rate: 0.25,
       },
+      daily: [{ day: "2026-12-22", views: 40, cart_adds: 6, orders: 4, revenue_paisa: 1000000 }],
     });
     const { requests } = asSeller({
       "GET /api/v1/seller/analytics": (r) =>

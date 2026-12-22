@@ -1470,11 +1470,29 @@
       "returns": "Returns",
       "total": "All products",
       "empty": "You have no products listed yet.",
-      "notes": "Conversion is orders per view. Returns are orders the buyer asked to return, whatever was decided. Orders not yet paid, or cancelled before they shipped, are left out. A dash means there is nothing to divide by yet.",
+      "notes": "Conversion is orders per view. Returns are orders the buyer asked to return, whatever was decided. Orders not yet paid, or cancelled before they shipped, are left out. A day runs from midnight to midnight in Nepal, and an order counts on the day it was placed. A dash means there is nothing to divide by yet.",
       "showIdle_one": "Show {{count}} product with no views, carts or orders",
       "showIdle_other": "Show {{count}} products with no views, carts or orders",
       "quiet_one": "No views, carts or orders in the last {{count}} day yet.",
-      "quiet_other": "No views, carts or orders in the last {{count}} days yet."
+      "quiet_other": "No views, carts or orders in the last {{count}} days yet.",
+      "graphs": {
+        "measure": "Show in the graphs",
+        "byDay": "{{measure}} by day",
+        "byProduct": "{{measure}} by product",
+        "window": "{{value}} in the last {{n}} days",
+        "views_one": "{{count}} view",
+        "views_other": "{{count}} views",
+        "cartAdds": "{{count}} added to cart",
+        "orders_one": "{{count}} order",
+        "orders_other": "{{count}} orders",
+        "top": "Top {{n}}. The rest are in the list below.",
+        "none": {
+          "views": "No views in the last {{n}} days.",
+          "cartAdds": "Nothing was added to a cart in the last {{n}} days.",
+          "orders": "No orders in the last {{n}} days.",
+          "revenue": "No sales in the last {{n}} days."
+        }
+      }
     },
     "groups": {
       "orders": "Orders",

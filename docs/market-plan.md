@@ -43,7 +43,7 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 Tested 2026-12-22 as the demo seller (s001) and demo admin, on a throwaway copy of the shop with
 orders at every stage, all 31 screens at phone (390 px) and computer (1366 px) size. Most
 important first: money or orders at risk, then wrong information, then lost time, then polish.
-P18 to P23 were found while checking the fixes.
+P18 to P23 were found while checking the fixes. P24 was asked for by the owner.
 
 | # | Who | Hardship found | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -70,12 +70,19 @@ P18 to P23 were found while checking the fixes.
 | P21 | Both, and buyers | In Nepali, Chrome shows English dates ("२२ Dec") and Western grouping ("१२७,३७५"), because it ships no Nepali formats | Own month and day names, Nepali grouping in every browser; a lint rule keeps it so | **Done** |
 | P22 | Seller | Best sellers and the Analytics note are hard to tap on a phone | Tap targets of 44 px or more | **Done** |
 | P23 | Both | Order status speaks to the buyer: the seller reads "Rider at your door" | Own wording for sellers and admins: "Rider arrived · waiting for the code" | **Done** |
+| P24 | Seller | Analytics has only figures, so a good or bad day is hard to see | Two graphs of views, carts, orders or sales: by day, and the five best products | **Done** |
 
 Later: ship and print several orders at once, ready-made chat replies, what changed in the audit
 log, payout statement download.
 
 ## Log
 
+- **2026-12-22, P24.** Graphs on the seller's Analytics page. `GET /seller/analytics` has one new
+  field, `daily`, with a figure for every day. Orders now count over whole days in Nepal time, as
+  views always did, so the days add up to the totals. Views and carts are counted since 15 December
+  2026, so the earlier days of a 30-day graph are empty. Conversion and returns stay figures. Checks:
+  all API, web and end-to-end tests, lint, types, build, and an accessibility check on phone and
+  computer in English and Nepali.
 - **2026-12-22, P1 to P23.** Seller and admin panels. Two things to know: `GET /seller/orders` now
   gives 25 orders a page with the total and the next offset (it gave the newest 50), and
   `GET /admin/orders` is new. The demo sellers and riders have no phone number stored, so only the
