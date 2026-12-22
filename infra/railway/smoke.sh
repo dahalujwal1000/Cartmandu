@@ -16,8 +16,11 @@ web=("${opts[@]}" -e PORT=8091 -e JWT_SECRET -e PUBLIC_ORIGIN=https://preview.in
   -e DATABASE_URL=postgresql://postgres@127.0.0.1/postgres -e ML_SERVICE_URL=http://127.0.0.1:8001)
 image=localhost/cartmandu-railway-web:preview
 ml=$(podman run -d "${opts[@]}" localhost/cartmandu-railway-ml:preview)
-podman run --rm "${web[@]}" "$image" python start.py migrate
+podman run --rm "${web[@]}" "$image" python start.py release
 podman run --rm "${web[@]}" -e SEED_DEMO_PASSWORD "$image" python start.py seed
+# The next deploy: an old description is brought up to date, and only that one.
+podman exec "$db" psql -qU postgres -c "update products set description = 'old' where external_ref = 'P0001'"
+podman run --rm "${web[@]}" "$image" python start.py release | tee /dev/stderr | grep -qx "Photos and texts updated: 1"
 api=$(podman run -d "${web[@]}" "$image")
 podman exec -i "$api" python - <<'PY'
 import json, time

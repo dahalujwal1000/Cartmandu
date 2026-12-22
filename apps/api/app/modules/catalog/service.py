@@ -653,6 +653,35 @@ class ImportResult:
     price_rows_created: int = 0
 
 
+def _set_details(product: Product, item: ProductRecord) -> None:
+    """The photos and texts of a catalogue product. A detail the files no longer have goes."""
+    attributes: dict[str, Any] = {
+        "is_local_product": item.is_local_product,
+        "type": item.product_type,
+    }
+    if item.colour:
+        attributes["colour"] = item.colour
+    if item.material:
+        attributes["material"] = item.material
+    product.description = item.description
+    product.attributes = attributes
+    product.images = item.images
+
+
+def refresh_details(session: Session, products: Sequence[ProductRecord]) -> int:
+    """Bring the photos and texts of a running shop's catalogue products up to date with the
+    catalogue files. Unlike an import it adds nothing, and leaves names, prices, stock and offers
+    as they are. Returns how many products changed."""
+    updated = 0
+    for item in products:
+        product = repository.get_product_by_ref(session, item.ref)
+        if product is not None:
+            _set_details(product, item)
+            updated += session.is_modified(product)
+    session.commit()
+    return updated
+
+
 def import_catalogue(
     session: Session,
     sellers: Sequence[SellerRecord],
@@ -722,17 +751,7 @@ def import_catalogue(
         product.name_romanized = item.name_romanized
         product.brand = item.brand
         product.mrp_paisa = item.mrp_paisa
-        product.description = item.description
-        attributes: dict[str, Any] = {
-            "is_local_product": item.is_local_product,
-            "type": item.product_type,
-        }
-        if item.colour:
-            attributes["colour"] = item.colour
-        if item.material:
-            attributes["material"] = item.material
-        product.attributes = attributes
-        product.images = item.images
+        _set_details(product, item)
         repository.add(session, product)
 
         variant = repository.get_variant_by_sku(session, item.sku)

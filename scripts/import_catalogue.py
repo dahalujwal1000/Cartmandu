@@ -34,6 +34,10 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 
 Usage (from the repo root, with `make up` running):
     make seed
+
+With `--details` it only brings photos, descriptions, colour and material of products that are
+already there up to date, and leaves prices, stock and accounts alone. A deploy does that
+(infra/railway/start.py).
 """
 
 from __future__ import annotations
@@ -57,6 +61,7 @@ from app.modules.catalog.service import (  # noqa: E402
     ProductRecord,
     SellerRecord,
     import_catalogue,
+    refresh_details,
 )
 from app.modules.checkout import service as checkout_service  # noqa: E402
 from app.modules.checkout.schemas import SaveAddressRequest  # noqa: E402
@@ -338,6 +343,10 @@ def seed_demo_admin_and_applicants(session: Session, password: str) -> int:
 def main() -> None:
     now = datetime.now(UTC)
     sellers, products = build_records(now)
+    if sys.argv[1:] == ["--details"]:
+        with get_sessionmaker()() as session:
+            print(f"Photos and texts updated: {refresh_details(session, products)}")
+        return
     password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     with get_sessionmaker()() as session:
         result = import_catalogue(session, sellers, products, demo_password=password)

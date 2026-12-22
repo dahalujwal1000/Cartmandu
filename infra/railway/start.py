@@ -1,6 +1,7 @@
 """Railway service entry point. Never seed demo users as part of normal startup."""
 
 import os
+import subprocess
 import sys
 from urllib.parse import urlsplit
 
@@ -30,8 +31,10 @@ env.setdefault("RUN_JOBS", "false")
 env.setdefault("ML_SERVICE_URL", "")
 env["PYTHONPATH"] = os.getcwd()
 mode = sys.argv[1:]
-if mode == ["migrate"]:
-    os.execvp("alembic", ["alembic", "upgrade", "head"])
+if mode == ["release"]:
+    # Before each deploy: the tables first, then the catalogue's photos and texts.
+    subprocess.run(["alembic", "upgrade", "head"], check=True)
+    os.execvp("python", ["python", "scripts/import_catalogue.py", "--details"])
 if mode == ["seed"]:
     if len(env.get("SEED_DEMO_PASSWORD", "")) < 20:
         raise SystemExit(
@@ -39,7 +42,7 @@ if mode == ["seed"]:
         )
     os.execvp("python", ["python", "scripts/import_catalogue.py"])
 if mode:
-    raise SystemExit("Expected migrate, seed or no argument")
+    raise SystemExit("Expected release, seed or no argument")
 os.execvp(
     "uvicorn",
     [
