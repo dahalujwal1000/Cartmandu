@@ -125,6 +125,34 @@ hosting account, so they wait for the owner.
 | I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | Railway's scheduled runs | Needs a decision |
 | I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has no backup | A first backup of the live database, a copy on another computer, and the uploads in the backup | Needs a decision |
 
+## Improvement round, from 2026-12-23
+
+The owner asked to improve the site as far as possible, without publishing anything. All of this is
+local only: nothing is on GitHub or the live site. Each row is its own commit, so one can be undone
+without the others. In order of what helps buyers and sellers most:
+
+| # | Who | What is weak now | Improvement | Status |
+| --- | --- | --- | --- | --- |
+| R1 | Buyer | Product photos are small, can't be swiped or enlarged. On a computer the photo follows the page and leaves an empty column under it | Swipe on a phone, full screen with zoom everywhere. "About this item" runs below, across the page | To do |
+| R2 | Buyer | The price graph makes a 1% change look like a crash. At checkout "Continue" seems to do nothing when the mistake is off screen. Sign-in promises an SMS that never comes. A late order still says "Expected" | Four fixes that were finished earlier but never brought in | To do |
+| R3 | Buyer | Shoes and clothes have no sizes (1.1) | Choose a size with its own stock. Nothing is chosen for the buyer. The size shows in the cart, order, receipt and packing slip | To do |
+| R4 | Buyer | No help in choosing a size (1.2) | Size guide for shoes and clothes, in centimetres | To do |
+| R5 | Seller | Sizes can't be added or managed | Stock per size in the new product form, sizes in the product list, restock and CSV file | To do |
+| R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes | To do |
+| R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | One language per download, checkout and account pages when needed (phase 3) | To do |
+| R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | A mix of categories, nothing twice | To do |
+| R9 | Buyer | The Deals page is empty on a day without real deals | Products at their lowest price in 30 days below the deals | To do |
+| R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | A last day to ship, a reminder, then automatic cancel and full refund | To do |
+| R11 | Seller | Payouts don't say what may still come back (2.1) | Money stays on hold until the return window ends, with the date | To do |
+| R12 | Both | A dispute has no photos and no visible steps (2.5) | Evidence photos, and steps with dates | To do |
+| R13 | Buyer | A shop's record is hard to judge (2.4) | One score from delivery, cancellations, returns and ratings, with the reasons | To do |
+| R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
+| R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
+| R16 | Buyer | 695 products share 131 Nepali names (1.7) | An own Nepali name for every product | To do |
+| R17 | Buyer | Hearts wait for the server (6) | They fill at once and go back if saving fails | To do |
+| R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
+| R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
+
 ## Log
 
 - **2026-12-23, I1 to I4, not deployed.** Good to know:
