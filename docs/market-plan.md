@@ -133,8 +133,8 @@ without the others. In order of what helps buyers and sellers most:
 
 | # | Who | What is weak now | Improvement | Status |
 | --- | --- | --- | --- | --- |
-| R1 | Buyer | Product photos are small, can't be swiped or enlarged. On a computer the photo follows the page and leaves an empty column under it | Swipe on a phone, full screen with zoom everywhere. "About this item" runs below, across the page | To do |
-| R2 | Buyer | The price graph makes a 1% change look like a crash. At checkout "Continue" seems to do nothing when the mistake is off screen. Sign-in promises an SMS that never comes. A late order still says "Expected" | Four fixes that were finished earlier but never brought in | To do |
+| R1 | Buyer | Product photos are small, can't be swiped or enlarged. On a computer the photo follows the page and leaves an empty column under it | Swipe on a phone, full screen with zoom everywhere. "About this item" runs below, across the page | **Done** |
+| R2 | Buyer | The price graph makes a 1% change look like a crash. At checkout "Continue" seems to do nothing when the mistake is off screen. Sign-in promises an SMS that never comes. A late order still says "Expected" | Four fixes that were finished earlier but never brought in | **Done** |
 | R3 | Buyer | Shoes and clothes have no sizes (1.1) | Choose a size with its own stock. Nothing is chosen for the buyer. The size shows in the cart, order, receipt and packing slip | To do |
 | R4 | Buyer | No help in choosing a size (1.2) | Size guide for shoes and clothes, in centimetres | To do |
 | R5 | Seller | Sizes can't be added or managed | Stock per size in the new product form, sizes in the product list, restock and CSV file | To do |

@@ -5,7 +5,10 @@ import type { ProductImage as Image } from "../../api/client";
 
 interface Props {
   image: Image | null | undefined;
-  size: "thumb" | "full";
+  /** thumb: lists and small photos. full: framed, on the product page. screen: the whole photo
+   * without a frame, in the full-screen viewer. */
+  size: "thumb" | "full" | "screen";
+  onFail?: () => void;
   className?: string;
 }
 
@@ -27,7 +30,7 @@ const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
  * Unsplash photos are hotlinked and fill the frame. Amazon Berkeley Objects photos are packshots
  * on white, served by the web app: they sit whole on a white tile, so a white product looks white.
  */
-export function ProductImage({ image, size, className = "" }: Props) {
+export function ProductImage({ image, size, onFail, className = "" }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = image ? (size === "thumb" ? image.thumb : image.url) : null;
 
@@ -66,29 +69,33 @@ export function ProductImage({ image, size, className = "" }: Props) {
       </div>
     );
   if (!image || !src || failed === src)
-    return <Placeholder full={size === "full"} className={className} />;
+    return <Placeholder full={size !== "thumb"} className={className} />;
 
+  const packshot = image.source === "abo" && size !== "screen";
+  const fit = size === "screen" ? "object-contain" : "bg-stone-100 object-cover";
   const img = (
     <img
-      src={src}
-      srcSet={mediaSrcSet(src)}
+      // Before src: Safari and Firefox start the download as soon as they have the address.
+      loading={size === "thumb" ? "lazy" : "eager"}
+      srcSet={size === "screen" ? undefined : mediaSrcSet(src)}
       sizes={
         size === "thumb"
           ? "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
           : "(min-width: 1024px) 50vw, 100vw"
       }
+      src={src}
       alt={image.alt}
-      loading={size === "thumb" ? "lazy" : "eager"}
+      // In the viewer a mouse moves the zoomed photo. The browser's own drag would stop that.
+      draggable={size === "screen" ? false : undefined}
       decoding="async"
-      onError={() => setFailed(src)}
-      className={
-        image.source === "abo"
-          ? "h-full w-full object-contain p-[7%]"
-          : `bg-stone-100 object-cover ${className}`
-      }
+      onError={() => {
+        setFailed(src);
+        onFail?.();
+      }}
+      className={packshot ? "h-full w-full object-contain p-[7%]" : `${fit} ${className}`}
     />
   );
-  return image.source === "abo" ? <div className={`packshot ${className}`}>{img}</div> : img;
+  return packshot ? <div className={`packshot ${className}`}>{img}</div> : img;
 }
 
 export function mismatched(image: Image) {

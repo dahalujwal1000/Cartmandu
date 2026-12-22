@@ -195,6 +195,10 @@
     /* Pages with and without a scrollbar keep the same left edge. */
     scrollbar-gutter: stable;
   }
+  /* The full-screen photo viewer is white, and so is the scrollbar's gutter beside it. */
+  html:has(.photo-viewer[open]) {
+    background-color: white;
+  }
 
   /* Loading boxes keep still for people who turned motion off. */
   @media (prefers-reduced-motion: reduce) {

@@ -543,6 +543,19 @@
     "showResults": "Show results",
     "clearAll": "Clear all filters"
   },
+  "photos": {
+    "label": "Product photos",
+    "enlarge": "Enlarge photo {{n}} of {{total}}",
+    "enlargeOnly": "Enlarge photo",
+    "position": "Photo {{n}} of {{total}}",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "close": "Close photos",
+    "zoomIn": "Zoom in on photo {{n}}",
+    "zoomOut": "Zoom out of photo {{n}}",
+    "hint": "Tap the photo to zoom in",
+    "hintOut": "Tap again to zoom out"
+  },
   "search": {
     "back": "Back",
     "mobilePlaceholder": "Search Cartmandu",

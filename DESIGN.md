@@ -322,6 +322,14 @@ There are eleven themes: Classic (Cartmandu's own navy) and ten festivals. They 
 - **Only what you can buy:** a sale gets its slide, clock and "Shop the sale" once at least one offer is available (`available_offers` on `/sales/current`, counted as the sale page lists them). The upcoming banner and the Deals links skip empty sales too.
 - **Picking a theme:** once both dates are set, the picker marks the festivals near them (up to 21 days after the sale or 7 days before it) with their date, and a new sale takes the nearest one until the admin picks. The sale's name follows the theme in both languages ("Holi Sale", "होली सेल") until the admin types one; then a button offers the festival's name. If the chosen festival isn't near the dates, an amber note names its next date and offers the nearest one. The dates come from `festivalCalendar.ts`, the government's 2083 BS holiday list and estimates after it, to 14 April 2028; beyond that the picker says so and suggests nothing. Adding a year is a data edit.
 
+### Product photos
+
+On the product page the photos sit side by side in one rounded frame and the browser does the swiping (scroll snap). A small white badge in the corner of each photo shows a magnifier and "2/5"; there are no dots and no arrows on the page. From 48rem up, small photos under the frame pick one. The first photo is the only one that downloads until the shopper swipes.
+
+A tap opens the photo full screen on white, the photo's own background, so its colours are true. The close button is top right; previous, "Photo 2 of 5" and next sit together at the bottom, near the thumb. A second tap zooms in on that spot. Nothing animates: the only movement is the shopper's own. A photo that is missing or fails says "No photo yet" and does not open.
+
+From 48rem up the photos and the buy box stand side by side and both scroll with the page. "About this item" runs below them across the full width, with its points in two columns. Beside the photos it made that side far longer and left an empty column under them.
+
 ### Price chart
 The product page's 30-day price is a 2px step line over three solid hairline gridlines, with round rupee amounts beside them and the first and last day below. The axis spans at least 30% of the price, so a 1% change looks like a small step, never a crash. The current, lowest and highest prices are written out underneath.
 

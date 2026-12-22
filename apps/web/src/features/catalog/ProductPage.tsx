@@ -1,11 +1,11 @@
 import { productName } from "../../lib/productName";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { SaveButton } from "../wishlist/SaveButton";
 import { ChatButton } from "../chat/ChatButton";
-import { ApiError, type DeliveryEstimate, type Offer, type ProductDetail } from "../../api/client";
+import { ApiError, type DeliveryEstimate, type Offer } from "../../api/client";
 import { discountPercent, formatNpr } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
@@ -16,13 +16,14 @@ import { RatingLine } from "../reviews/RatingLine";
 import { QuestionsSection } from "../questions/QuestionsSection";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { categoryName, useProduct } from "./api";
+import { AboutItem } from "./AboutItem";
 import { BuyBox } from "./BuyBox";
 import { EstimateText, ShopLink } from "./OfferParts";
 import { useSaleBoundary } from "../sales/api";
 import { cheapestFirst, delivered } from "./offers";
 import { PriceHistoryChart } from "./PriceHistoryChart";
-import { ImageCredit, ProductImage } from "./ProductImage";
-import { PHOTO_FRAME, ProductLoading } from "./ProductLoading";
+import { ProductGallery } from "./ProductGallery";
+import { ProductLoading } from "./ProductLoading";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ShareButton } from "./ShareButton";
@@ -137,7 +138,7 @@ export function ProductPage() {
         </h1>
       )}
       <div className="grid gap-4 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <Gallery key={product.id} product={product} />
+        <ProductGallery key={product.id} images={product.images} />
         <div className="space-y-4 md:space-y-6">
           <div className="space-y-2">
             {!phone && product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
@@ -256,9 +257,11 @@ export function ProductPage() {
               {t("catalog.compareSellers", { count: offers.length })} ↓
             </a>
           )}
-          <AboutItem product={product} variant={selected} />
         </div>
       </div>
+
+      {/* Not beside the photos: that side would be far longer and leave them an empty column. */}
+      <AboutItem product={product} variant={selected} />
 
       <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
         <section aria-labelledby="offers-heading" className="space-y-3">
@@ -305,90 +308,6 @@ export function ProductPage() {
         here={product.slug}
       />
     </article>
-  );
-}
-
-function Gallery({ product }: { product: ProductDetail }) {
-  const [index, setIndex] = useState(0);
-  const { t } = useTranslation();
-  const image = product.images[index] ?? product.images[0];
-  return (
-    <div className="min-w-0 space-y-2 md:sticky md:top-24 md:self-start">
-      <ProductImage image={image} size="full" className={PHOTO_FRAME} />
-      <ImageCredit image={image} />
-      {product.images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto py-1">
-          {product.images.map((item, i) => (
-            <button
-              type="button"
-              key={item.url}
-              aria-pressed={index === i}
-              aria-label={t("shopUI.photo", { n: i + 1 })}
-              onClick={() => setIndex(i)}
-              className="shrink-0 overflow-hidden rounded-lg border-2 border-transparent aria-pressed:border-brand-700"
-            >
-              <ProductImage image={item} size="thumb" className="size-16" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-/**
- * "About this item": colour, material and SKU, then the feature bullets (one per line of the
- * description). They come from the source listing in English, so they are marked lang="en".
- */
-function AboutItem({
-  product,
-  variant,
-}: {
-  product: ProductDetail;
-  variant?: ProductDetail["variants"][number];
-}) {
-  const { t } = useTranslation();
-  const bullets = (product.description ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const facts = [
-    { label: t("catalog.colour"), value: product.colour },
-    { label: t("catalog.material"), value: product.material },
-    ...Object.entries(variant?.attributes ?? {}).map(([label, value]) => ({ label, value })),
-    // Sellers quote the SKU to start selling a product the catalogue already has (CSV import).
-    { label: t("catalog.sku"), value: variant?.sku },
-  ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
-
-  if (bullets.length === 0 && facts.length === 0) return null;
-
-  return (
-    <section aria-labelledby="about-heading" className="space-y-3 border-t border-stone-200 pt-6">
-      <h2 id="about-heading" className="text-lg font-semibold text-stone-900">
-        {t("catalog.aboutItem")}
-      </h2>
-      {facts.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
-          {facts.map((fact) => (
-            <Fragment key={fact.label + fact.value}>
-              <dt className="text-stone-500">{fact.label}</dt>
-              <dd lang="en" className="text-stone-800">
-                {fact.value}
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-      )}
-      {bullets.length > 0 && (
-        <ul
-          lang="en"
-          className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-500"
-        >
-          {bullets.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 

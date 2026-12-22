@@ -47,6 +47,10 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    marks a real low: at least 5% less than it cost for a week or more of those days, from a seller
    with stock. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
+   **Photos.** Most products have several. Swipe through them on a phone, or select the small
+   photos under the large one on a computer. Tap a photo to open it full screen, then tap the
+   part you want to see up close. Drag to move around, or move the mouse. Close it with the
+   cross, Escape or the phone's Back button.
 3. **Cart and checkout.** Add to cart and open the cart. Removed something by mistake? Press **Undo**. Choose a quantity on the product page. **Buy now** takes only that product to checkout; anything else stays in your cart, unticked. Checkout works without an account. On phones the first amount is the item subtotal. Check the delivery fee for the chosen address. If it differs from the estimate, the review shows both amounts. Wait for coupon pricing to finish before placing the order. Give
    a landmark address: province, district, municipality, ward, Tole or Chowk, and the nearest
    landmark. Ward, Tole and landmark are optional, but they help the rider find you. If a
