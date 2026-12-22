@@ -1,16 +1,13 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
-import { Drawer } from "../../components/Drawer";
 import { Icon } from "../../components/icons";
 import type { AdminSaleOut } from "../../api/client";
-import { formatDate, formatTime, kathmanduIsoDay } from "../../lib/dates";
+import { formatDate, formatTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
-import { ThemePicker } from "../sales/ThemePicker";
-import { suggestTheme } from "../sales/festivalCalendar";
-import { type Theme } from "../sales/FestivalArt";
-import { useSetTheme, saleName, useAdminSales, useSaveSale, useEndSale } from "../sales/api";
+import { saleName, useAdminSales } from "../sales/api";
+import { ManageSale, SaleForm, ThemeForm } from "./SaleForms";
+import { ShopLookRow } from "./ShopLook";
 
 const filters = ["all", "running", "upcoming", "ended"] as const;
 const tones = {
@@ -66,6 +63,7 @@ export function SalesPage() {
           {done}
         </p>
       )}
+      <ShopLookRow onSaved={setDone} />
       {sales.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
@@ -209,7 +207,7 @@ export function SalesPage() {
         (action.kind === "theme" ? (
           <ThemeForm sale={currentSale ?? action.sale} close={close} complete={complete} />
         ) : action.kind === "manage" ? (
-          <Manage
+          <ManageSale
             sale={currentSale ?? action.sale}
             close={close}
             complete={complete}
@@ -224,264 +222,5 @@ export function SalesPage() {
           />
         ))}
     </div>
-  );
-}
-
-interface DialogProps {
-  close: () => void;
-  complete: (message: string) => void;
-}
-
-function Manage({
-  sale,
-  close,
-  complete,
-  edit,
-  pickTheme,
-}: DialogProps & { sale: AdminSaleOut; edit: () => void; pickTheme: () => void }) {
-  const { t, i18n } = useTranslation();
-  const name = saleName(sale, i18n.language);
-  const [confirm, setConfirm] = useState(false);
-  const end = useEndSale();
-  const upcoming = sale.status === "upcoming";
-  return (
-    <Drawer centered title={name} close={close} busy={end.isPending}>
-      <div className="grid gap-3 p-5">
-        {confirm ? (
-          <>
-            <p>{t(upcoming ? "admin.sales.cancelNote" : "admin.sales.endNote", { name })}</p>
-            <button
-              type="button"
-              className="btn-danger"
-              disabled={end.isPending}
-              onClick={() =>
-                end.mutate(sale.id, {
-                  onSuccess: () =>
-                    complete(t(upcoming ? "admin.sales.cancelled" : "admin.sales.ended", { name })),
-                })
-              }
-            >
-              {t(upcoming ? "admin.sales.confirmCancel" : "admin.sales.confirmEnd")}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={end.isPending}
-              onClick={() => setConfirm(false)}
-            >
-              {t("admin.sales.keep")}
-            </button>
-          </>
-        ) : (
-          <>
-            <Link className="btn-primary" to={"/sale/" + sale.slug}>
-              {t("admin.sales.preview")}
-            </Link>
-            {sale.status !== "ended" && (
-              <button className="btn-secondary" type="button" onClick={pickTheme}>
-                {t("festival.change")}
-              </button>
-            )}
-            {upcoming && (
-              <button type="button" className="btn-secondary" onClick={edit}>
-                {t("admin.sales.edit")}
-              </button>
-            )}
-            {sale.status !== "ended" && (
-              <button
-                type="button"
-                className="btn-ghost text-madder-700"
-                onClick={() => setConfirm(true)}
-              >
-                {t(upcoming ? "admin.sales.cancel" : "admin.sales.end")}
-              </button>
-            )}
-          </>
-        )}
-        {end.isError && (
-          <p role="alert" className="text-red-700">
-            {t(cartErrorKey(end.error))}
-          </p>
-        )}
-      </div>
-    </Drawer>
-  );
-}
-
-function ThemeForm({ sale, close, complete }: DialogProps & { sale: AdminSaleOut }) {
-  const { t, i18n } = useTranslation();
-  const save = useSetTheme(sale.id);
-  const [theme, setTheme] = useState<Theme>(sale.theme ?? "classic");
-  const title = saleName(sale, i18n.language);
-  return (
-    <Drawer title={t("festival.change")} close={close} busy={save.isPending}>
-      <div className="p-5">
-        <ThemePicker
-          value={theme}
-          onChange={setTheme}
-          title={title}
-          period={{ start: kathmanduIsoDay(sale.starts_at), end: kathmanduIsoDay(sale.ends_at) }}
-        />
-      </div>
-      <div className="sticky bottom-0 z-10 border-t border-stone-200 bg-white p-4">
-        {save.isError && (
-          <p role="alert" className="mb-3 text-sm text-red-700">
-            {t(cartErrorKey(save.error))}
-          </p>
-        )}
-        <div className="flex justify-end gap-3">
-          <button type="button" disabled={save.isPending} className="btn-secondary" onClick={close}>
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={save.isPending || sale.status === "ended" || theme === sale.theme}
-            onClick={() =>
-              save.mutate(theme, {
-                onSuccess: () => complete(t("festival.saved", { name: title })),
-              })
-            }
-          >
-            {t("festival.apply")}
-          </button>
-        </div>
-      </div>
-    </Drawer>
-  );
-}
-
-/** A timestamp as a datetime-local value in Nepal time. The hour needs two digits ("06:00"):
- * "6:00" is not a valid value, and the field would show nothing. */
-function nepalInput(iso?: string) {
-  return iso ? kathmanduIsoDay(iso) + "T" + formatTime(iso, "en").padStart(5, "0") : "";
-}
-/** The sale's first and last Nepal day from the two fields, once both hold a valid order. */
-function periodOf(dates: { starts: string; ends: string }) {
-  const [start, end] = [dates.starts.slice(0, 10), dates.ends.slice(0, 10)];
-  return start.length === 10 && end.length === 10 && start <= end ? { start, end } : undefined;
-}
-function SaleForm({ sale, close, complete }: DialogProps & { sale?: AdminSaleOut }) {
-  const { t } = useTranslation();
-  const save = useSaveSale(sale?.id);
-  const [theme, setTheme] = useState<Theme>(sale?.theme ?? "classic");
-  const [title, setTitle] = useState(sale?.name_en ?? "");
-  const [dates, setDates] = useState(() => ({
-    starts: nepalInput(sale?.starts_at),
-    ends: nepalInput(sale?.ends_at),
-  }));
-  // A new sale follows its dates to the nearest festival's theme until the admin picks one;
-  // an edited sale keeps the theme it has.
-  const [picked, setPicked] = useState(Boolean(sale));
-  function changeDate(key: "starts" | "ends", value: string) {
-    const next = { ...dates, [key]: value };
-    setDates(next);
-    if (picked) return;
-    const period = periodOf(next);
-    setTheme((period && suggestTheme(period.start, period.end)?.theme) || "classic");
-  }
-  const [problem, setProblem] = useState("");
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const read = (field: string) => String(data.get(field) ?? "").trim();
-    const start = new Date(read("starts") + "+05:45");
-    const end = new Date(read("ends") + "+05:45");
-    if (read("nameEn").length < 2 || isNaN(start.getTime()) || isNaN(end.getTime()))
-      return setProblem(t("admin.sales.incomplete"));
-    if (end <= start) return setProblem(t("admin.sales.endBeforeStart"));
-    if (end.getTime() - start.getTime() > 31 * 86400000)
-      return setProblem(t("admin.sales.tooLong"));
-    if (end.getTime() <= Date.now() || (sale && start.getTime() <= Date.now()))
-      return setProblem(t("admin.sales.past"));
-    setProblem("");
-    save.mutate(
-      {
-        theme,
-        name_en: read("nameEn"),
-        name_ne: read("nameNe") || null,
-        starts_at: start.toISOString(),
-        ends_at: end.toISOString(),
-      },
-      {
-        onSuccess: (s) =>
-          complete(t(sale ? "admin.sales.updated" : "admin.sales.created", { name: s.name_en })),
-      },
-    );
-  }
-  return (
-    <Drawer
-      title={t(sale ? "admin.sales.edit" : "admin.sales.new")}
-      close={close}
-      busy={save.isPending}
-    >
-      <form noValidate onSubmit={submit} className="flex min-h-[calc(100dvh-4rem)] flex-col">
-        <div className="grid gap-5 p-5">
-          {(["nameEn", "nameNe", "starts", "ends"] as const).map((key) => {
-            const date = key === "starts" || key === "ends";
-            const value = {
-              nameEn: sale?.name_en,
-              nameNe: sale?.name_ne,
-              starts: nepalInput(sale?.starts_at),
-              ends: nepalInput(sale?.ends_at),
-            }[key];
-            const onChange =
-              key === "nameEn"
-                ? (e: ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)
-                : date
-                  ? (e: ChangeEvent<HTMLInputElement>) => changeDate(key, e.target.value)
-                  : undefined;
-            return (
-              <label key={key} className="min-w-0 space-y-2 text-sm font-medium">
-                <span className="block">{t(`admin.sales.${key}`)}</span>
-                <input
-                  className="field w-full min-w-0"
-                  name={key}
-                  onChange={onChange}
-                  type={date ? "datetime-local" : "text"}
-                  lang={key === "nameNe" ? "ne" : undefined}
-                  defaultValue={value ?? ""}
-                  maxLength={date ? undefined : 80}
-                  required={key !== "nameNe"}
-                />
-              </label>
-            );
-          })}
-          <p className="text-sm text-stone-600">{t("admin.sales.zone")}</p>
-          <ThemePicker
-            value={theme}
-            onChange={(next) => {
-              setPicked(true);
-              setTheme(next);
-            }}
-            title={title}
-            period={periodOf(dates)}
-          />
-          <p className="border-t border-stone-200 pt-4 text-sm leading-relaxed text-stone-600">
-            {t("admin.sales.intro")}
-          </p>
-        </div>
-        <div className="sticky bottom-0 mt-auto border-t border-stone-200 bg-white p-5">
-          {(problem || save.isError) && (
-            <p role="alert" className="mb-3 text-sm text-red-700">
-              {problem || t(cartErrorKey(save.error))}
-            </p>
-          )}
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={save.isPending}
-              onClick={close}
-            >
-              {t("common.cancel")}
-            </button>
-            <button type="submit" className="btn-primary" disabled={save.isPending}>
-              {t(sale ? "admin.sales.save" : "admin.sales.create")}
-            </button>
-          </div>
-        </div>
-      </form>
-    </Drawer>
   );
 }

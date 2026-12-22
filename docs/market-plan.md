@@ -38,6 +38,15 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 7 Special features | "Real price" badge and open-box delivery suggested first | Needs a decision |
 | 8 Real launch | Company, tax, payment contracts, SMS, courier, sellers | Needs a decision (ends "no real money") |
 
+**Found on 2026-12-22, belongs to phase 5, waiting for the owner's go.** When very many requests
+arrive at the same moment, the API can stop answering for 30 seconds or more, and then recovers.
+Nine browsers opening home pages at once did it on the local shop, and again on a throwaway copy.
+Normal use never did in ten days of logs. Cause: 40 worker threads share 15 database connections.
+Every connection was held by a finished request that needed a thread to send its answer, and every
+thread was waiting for a connection. Fix tried on the copy: let in only as many requests at a time
+as there are connections, the rest wait their turn. Under the same load there was then no freeze
+and no error. It is a few lines in `app/core`, and worth doing before a demo with many visitors.
+
 ## Seller and admin panels
 
 Tested 2026-12-22 as the demo seller (s001) and demo admin, on a throwaway copy of the shop with
@@ -75,8 +84,51 @@ P18 to P23 were found while checking the fixes. P24 was asked for by the owner.
 Later: ship and print several orders at once, ready-made chat replies, what changed in the audit
 log, payout statement download.
 
+## Festival themes
+
+Looked at all nine themes on phone and computer on 2026-12-22. They look good, but they were only
+decoration: a look needed a sale, nothing helped the shopper buy for the festival, and names were
+typed by hand. Approved by the owner on 2026-12-22. Order of work:
+
+| # | Who | What was weak | Fix | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Admin | The shop only gets a festival look if a sale is created, and loses it when the sale ends | The look is its own setting: follow the calendar (default), one festival, or none. A sale keeps its theme for its own page and its home banner | **Done** |
+| F2 | Buyer | The home page shows a Christmas tree but never says "Christmas" | A greeting in English and Nepali on the first banner | **Done** |
+| F3 | Buyer | Nothing suggests what to buy, or when to order so it arrives in time | One shelf of products for the festival. Each card shows its own last day to order, counted from that seller's delivery days to the shopper's district | **Done** |
+| F4 | Admin | Sale names are typed by hand ("CHRISMAS"), a running sale can't be renamed, and no sale has a Nepali name | The right name is filled in, in both languages. The name can be changed while the sale runs | **Done** |
+| F5 | Buyer | The home banner picture stops in a straight line at the right and bottom, is small on phones, and New Year is hard to see | The picture reaches the banner's edges, is bigger on phones, and New Year gets a brighter sky | **Done** |
+| F6 | Both | Teej, a big time for saris and jewellery, has no theme | Teej: date, picture, hanging decorations, moving layer | **Done** |
+
+Rules that stay: prices, ads, product cards and the navy header are never recoloured; checkout,
+payment, order tracking and messages keep only the stripe; one button stops all motion.
+
+How it works:
+
+- The calendar stays in one place, the web app, with its sources noted beside the dates. The server
+  stores only the admin's choice, and picks the products.
+- A festival dresses the shop from 14 days before it until its last day. If two overlap, the one
+  that starts first goes first.
+- The shelf never promises a date it can't keep: a product that can't arrive in time leaves it. A
+  festival chosen by hand far from its date shows ideas without dates.
+- New on the server: one small table, `GET /festival/look`, `GET /festival/picks` and
+  `PUT /admin/festival/look`. Nothing existing changes its shape.
+
 ## Log
 
+- **2026-12-22, F1 to F6.** Festival themes. The shop now follows the festival calendar by itself;
+  Admin → Marketing → Sales has a "Festival look" setting to choose one festival or none. Decision
+  record: ADR 0038. Good to know:
+  - On a festival's own day, and once nothing can arrive in time, the shelf is gone. For the final
+    demo on 21 March 2027 (Holi) the greeting and decorations show, but not the shelf. Choosing
+    Nepali New Year by hand that day (14 April, 24 days off) shows it with dates. On 17 January
+    2027 the calendar shows nothing; choosing Lhosar by hand (7 February) does.
+  - A running sale without products has no place on the home page any more.
+  - Dates after 13 April 2027 are estimates until the ministry publishes the 2084 BS list.
+  - Also fixed: a sale name of only spaces crashed the server; it is now refused.
+  - One new table, `festival_look` (migration `e0f2a4b6c8d0`).
+  - Checks: all API, web and end-to-end tests, lint, types, build, an accessibility check in 60
+    states, the contrast of the banner words over all ten pictures at seven widths in both
+    languages, and page jumps on a slow connection. Not tested on a real phone, Safari or Firefox.
 - **2026-12-22, P24.** Graphs on the seller's Analytics page. `GET /seller/analytics` has one new
   field, `daily`, with a figure for every day. Orders now count over whole days in Nepal time, as
   views always did, so the days add up to the totals. Views and carts are counted since 15 December

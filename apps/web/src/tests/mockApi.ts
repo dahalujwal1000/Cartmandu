@@ -65,6 +65,9 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/deals": () => json({ items: [], next_cursor: null }),
     // Festival sales (N9): none running, unless a test says otherwise.
     "GET /api/v1/sales/current": () => json([]),
+    // The shop's own look, so no test depends on today's date (setup.ts, ADR 0038).
+    "GET /api/v1/festival/look": () => json({ look: "classic" }),
+    "GET /api/v1/festival/picks": () => json({ district: "Kathmandu", items: [] }),
     "POST /api/v1/ads/events": () => json(null, 204),
     // Any product's questions (M7): none, unless a test says otherwise.
     ...Object.fromEntries(

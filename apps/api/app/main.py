@@ -25,6 +25,7 @@ from app.modules.catalog.sales_router import router as sales_router
 from app.modules.chat.router import router as chat_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.delivery.router import router as rider_router
+from app.modules.festival.router import router as festival_router
 from app.modules.forecasts.router import router as forecasts_router
 from app.modules.health.router import router as health_router
 from app.modules.media.router import router as media_router
@@ -53,6 +54,7 @@ API_ROUTERS: list[APIRouter] = [
     catalog_router,
     search_router,
     sales_router,
+    festival_router,
     category_admin_router,
     cart_router,
     checkout_router,

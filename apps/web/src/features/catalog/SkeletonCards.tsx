@@ -3,6 +3,9 @@ import { Box } from "../../components/Skeletons";
 /** How product cards are laid out on the shopping pages. */
 export const CARD_GRID =
   "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
+/** The same on the home page, whose sections hold eight cards. */
+export const HOME_GRID =
+  "grid gap-x-6 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))] max-sm:grid-cols-2 max-sm:gap-x-4";
 
 type Props = {
   count?: number;

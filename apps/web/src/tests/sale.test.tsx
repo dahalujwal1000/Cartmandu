@@ -124,11 +124,15 @@ describe("festival sale on the home page", () => {
     expect(screen.queryByRole("region", { name: "Dashain Sale" })).toBeNull();
   });
   it("pauses and resumes festival motion from the one control on the homepage", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]) });
+    mockApi({
+      "GET /api/v1/festival/look": () => json({ look: "christmas" }),
+      "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]),
+    });
     const user = userEvent.setup();
     renderApp("/");
     const hero = screen.getByRole("region", { name: "Featured collection" });
     await within(hero).findByText("Dashain Sale");
+    await waitFor(() => expect(document.querySelector(".festival-garland")).not.toBeNull());
     // One control for the page, outside the hero: it pauses every festival layer at once.
     await user.click(screen.getByRole("button", { name: "Pause all motion" }));
     const play = screen.getAllByRole("button", { name: "Play all motion" });
@@ -151,22 +155,6 @@ describe("festival sale on the home page", () => {
     );
     expect(within(banner).queryByText("Ad")).toBeNull();
     expect(within(banner).queryByText("Sponsored")).toBeNull();
-  });
-
-  it("keeps the theme but drops the sale from the hero while it has nothing to buy", async () => {
-    mockApi({
-      "GET /api/v1/sales/current": () =>
-        json([{ ...RUNNING, theme: "dashain", available_offers: 0 }]),
-    });
-    renderApp("/");
-    const hero = screen.getByRole("region", { name: "Featured collection" });
-    await waitFor(() => expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull());
-    expect(within(hero).queryByText("Dashain Sale")).toBeNull();
-    expect(within(hero).queryByRole("link", { name: "Shop the sale" })).toBeNull();
-    expect(within(hero).getByRole("link", { name: "Start shopping" })).toHaveAttribute(
-      "href",
-      "/products",
-    );
   });
 
   it("shows the festival artwork in the hero on phones too", async () => {
@@ -195,6 +183,15 @@ describe("festival sale on the home page", () => {
     expect(screen.queryByRole("region", { name: "Tihar Sale" })).toBeNull();
   });
 
+  it("gives a sale's moving artwork its own control in a shop that wears no festival", async () => {
+    mockApi({ "GET /api/v1/sales/current": () => json([{ ...RUNNING, theme: "christmas" }]) });
+    renderApp("/");
+    const hero = screen.getByRole("region", { name: "Featured collection" });
+    await within(hero).findByText("Dashain Sale");
+    expect(within(hero).getByRole("button", { name: "Pause all motion" })).toBeVisible();
+    expect(document.querySelector(".festival-garland")).toBeNull();
+  });
+
   it("counts down to the next sale while the running one has nothing to buy", async () => {
     mockApi({
       "GET /api/v1/sales/current": () =>
@@ -203,8 +200,7 @@ describe("festival sale on the home page", () => {
     renderApp("/");
     const banner = await screen.findByRole("region", { name: "Tihar Sale" });
     expect(within(banner).getByRole("link")).toHaveAttribute("href", "/sale/" + UPCOMING.slug);
-    const hero = screen.getByRole("region", { name: "Featured collection" });
-    expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull();
+    expect(document.querySelector('[data-festival="dashain"]')).toBeNull();
     expect(screen.queryByText("Dashain Sale")).toBeNull();
   });
 
@@ -497,13 +493,17 @@ describe("admin sales", () => {
     const user = userEvent.setup();
     renderApp("/admin/sales");
     await user.click(await screen.findByRole("button", { name: "Manage Dashain Sale" }));
-    await user.click(screen.getByText("Change theme"));
-    expect(screen.getAllByRole("radio")).toHaveLength(10);
+    await user.click(screen.getByText("Change name or theme"));
+    expect(screen.getAllByRole("radio")).toHaveLength(11);
     await user.click(screen.getByRole("radio", { name: "Dashain" }));
     expect(document.querySelector('[data-theme="dashain"] svg')).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Apply theme" }));
-    expect(await screen.findByText("Theme saved for Dashain Sale.")).toBeVisible();
-    expect(await requests.find((r) => r.method === "PATCH")?.json()).toEqual({ theme: "dashain" });
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Updated Dashain Sale.")).toBeVisible();
+    expect(await requests.find((r) => r.method === "PATCH")?.json()).toEqual({
+      theme: "dashain",
+      name_en: "Dashain Sale",
+      name_ne: "दशैं सेल",
+    });
   });
   it("suggests a theme from the dates and says when the chosen one doesn't fit them", async () => {
     admin();
@@ -546,8 +546,9 @@ describe("admin sales", () => {
     expect(screen.getByText(/The festival calendar runs to/)).toBeVisible();
   });
 
-  it("warns when shoppers see a running sale that has no products", async () => {
-    const empty = "Shoppers see this sale, but it has no products. Ask sellers to join, or end it.";
+  it("warns when shoppers don't see a running sale because it has no products", async () => {
+    const empty =
+      "Shoppers don't see this sale, because it has no products yet. Ask sellers to join, or end it.";
     admin({ "GET /api/v1/admin/sales": () => json([{ ...RUNNING, offer_count: 0 }]) });
     const { unmount } = renderApp("/admin/sales");
     expect(await screen.findByText(empty)).toBeVisible();
@@ -570,7 +571,7 @@ describe("admin sales", () => {
     const user = userEvent.setup();
     renderApp("/admin/sales");
     await user.click(await screen.findByRole("button", { name: "Manage Dashain Sale" }));
-    await user.click(screen.getByText("Change theme"));
+    await user.click(screen.getByText("Change name or theme"));
     expect(screen.getByRole("radio", { name: /^New Year/ })).toBeChecked();
     expect(screen.queryByText(/isn't near these dates/)).toBeNull();
     await user.click(screen.getByRole("radio", { name: /^Holi/ }));

@@ -101,9 +101,10 @@ def _district(name: str) -> str:
 def estimate_offers(
     session: Session, district: str, offer_ids: Sequence[uuid.UUID]
 ) -> DeliveryEstimateResponse:
-    """Delivery days, fee and COD for each offer if shipped to `district` (product page)."""
+    """Delivery days, fee and COD for each offer if shipped to `district` (product page and
+    festival shelf)."""
     target = _district(district)
-    infos = catalog_service.get_offer_infos(session, list(offer_ids)[:MAX_ESTIMATE_OFFERS])
+    infos = catalog_service.get_offer_infos(session, offer_ids)
     sellers = users_service.get_seller_summaries(
         session, list({i.seller_id for i in infos.values()})
     )

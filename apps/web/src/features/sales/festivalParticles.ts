@@ -98,7 +98,7 @@ export function paintFestival(
         spark(ctx, px, py, radius * 1.4, "#ffffff58");
       }
       spark(ctx, px, py, radius, "#fff");
-    } else if (theme === "dashain" || theme === "nepali_new_year") {
+    } else if (theme === "dashain" || theme === "nepali_new_year" || theme === "teej") {
       const fall = frac(v + time * (0.07 + d * 0.07));
       ctx.globalAlpha = 0.55 + d * 0.4;
       ctx.fillStyle =

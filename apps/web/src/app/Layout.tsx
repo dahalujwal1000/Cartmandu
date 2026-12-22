@@ -20,13 +20,14 @@ import { CategoryMenu } from "../features/catalog/CategoryMenu";
 import { categoryName, useCategories } from "../features/catalog/api";
 import { useCurrentCategory } from "../features/catalog/useCurrentCategory";
 import { useOrders, orderPriority } from "../features/orders/api";
-import { useShopSale } from "../features/sales/api";
+import { useCurrentSales } from "../features/sales/api";
 import type { FestivalTheme } from "../features/sales/festivalCalendar";
 import { FestivalGarland } from "../features/sales/FestivalGarland";
 import { FestivalToggle } from "../features/sales/FestivalMotion";
 import { PageWidePause } from "../features/sales/festivalPause";
-import { FestivalPage, festivalOf, skinMode } from "../features/sales/festivalSkin";
+import { FestivalPage, skinMode } from "../features/sales/festivalSkin";
 import { FestivalSky } from "../features/sales/FestivalSky";
+import { useShopFestival } from "../features/sales/shopLook";
 import { Footer } from "./Footer";
 import { useRouteTitle } from "../hooks/usePageTitle";
 
@@ -89,12 +90,13 @@ export function Layout() {
     !user.isPending &&
     (!user.data || user.data.role === "buyer") &&
     shoppingRoute;
-  // A running festival dresses the shop (DESIGN.md, Festival themes): in full on shopping
+  useCurrentSales(!user.isPending && !working);
+  // A festival dresses the shop (DESIGN.md, Festival themes; ADR 0038): in full on shopping
   // pages, as a stripe where a shopper pays, tracks or chats, and never on staff screens. A sale
   // page wears its own festival.
-  const running = useShopSale(user.isPending ? undefined : working);
+  const shopFestival = useShopFestival();
   const [pageFestival, setPageFestival] = useState<FestivalTheme>();
-  const festival = working ? undefined : (pageFestival ?? festivalOf(running?.theme));
+  const festival = working ? undefined : (pageFestival ?? shopFestival?.theme);
   const skin = festival && skinMode(pathname);
   const festive = skin === "festive";
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);

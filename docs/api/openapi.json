@@ -1637,7 +1637,7 @@
         "tags": [
           "sales"
         ],
-        "summary": "Set the artwork of a running or upcoming sale (audited)",
+        "summary": "Set the artwork and names of a running or upcoming sale (audited)",
         "operationId": "set_theme_api_v1_admin_sales__event_id__theme_patch",
         "parameters": [
           {
@@ -1711,6 +1711,171 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SaleEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/festival/look": {
+      "get": {
+        "tags": [
+          "festival"
+        ],
+        "summary": "What the shop wears: the festival calendar, one festival, or none",
+        "operationId": "festival_look_api_v1_festival_look_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FestivalLookBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/festival/picks": {
+      "get": {
+        "tags": [
+          "festival"
+        ],
+        "summary": "What to buy for a festival, and until when to order it",
+        "operationId": "festival_picks_api_v1_festival_picks_get",
+        "parameters": [
+          {
+            "name": "theme",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "teej",
+                "dashain",
+                "tihar",
+                "nepali_new_year",
+                "holi",
+                "chhath",
+                "losar",
+                "eid",
+                "christmas",
+                "new_year"
+              ],
+              "type": "string",
+              "title": "Theme"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day it must be there. Leaves out what cannot be.",
+              "title": "By"
+            },
+            "description": "The day it must be there. Leaves out what cannot be."
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FestivalPicks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/festival/look": {
+      "put": {
+        "tags": [
+          "festival"
+        ],
+        "summary": "Choose what the shop wears (audited)",
+        "operationId": "choose_look_api_v1_admin_festival_look_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FestivalLookBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FestivalLookBody"
                 }
               }
             }
@@ -6237,6 +6402,7 @@
                     "search_synonym",
                     "rider",
                     "sale_event",
+                    "festival_look",
                     "category"
                   ],
                   "type": "string"
@@ -8530,6 +8696,7 @@
             "type": "string",
             "enum": [
               "classic",
+              "teej",
               "dashain",
               "tihar",
               "nepali_new_year",
@@ -10190,6 +10357,7 @@
             "type": "string",
             "enum": [
               "classic",
+              "teej",
               "dashain",
               "tihar",
               "nepali_new_year",
@@ -10891,6 +11059,89 @@
           "other"
         ],
         "title": "FailureReason"
+      },
+      "FestivalLookBody": {
+        "properties": {
+          "look": {
+            "type": "string",
+            "enum": [
+              "calendar",
+              "classic",
+              "teej",
+              "dashain",
+              "tihar",
+              "nepali_new_year",
+              "holi",
+              "chhath",
+              "losar",
+              "eid",
+              "christmas",
+              "new_year"
+            ],
+            "title": "Look",
+            "description": "calendar: the festival that is near, if any. A theme: that one until changed. classic: Cartmandu's own look, no festival."
+          }
+        },
+        "type": "object",
+        "required": [
+          "look"
+        ],
+        "title": "FestivalLookBody"
+      },
+      "FestivalPick": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id",
+            "description": "The seller's offer whose price the product shows"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order By",
+            "description": "Last day to order that offer and have it by the day asked for (Kathmandu calendar). Null when no day was asked for."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "offer_id",
+          "order_by"
+        ],
+        "title": "FestivalPick"
+      },
+      "FestivalPicks": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District",
+            "description": "The district the dates are for"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FestivalPick"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "district",
+          "items"
+        ],
+        "title": "FestivalPicks"
       },
       "FlaggedOrder": {
         "properties": {
@@ -16347,6 +16598,7 @@
             "type": "string",
             "enum": [
               "classic",
+              "teej",
               "dashain",
               "tihar",
               "nepali_new_year",
@@ -16403,6 +16655,7 @@
             "type": "string",
             "enum": [
               "classic",
+              "teej",
               "dashain",
               "tihar",
               "nepali_new_year",
@@ -16565,6 +16818,7 @@
             "type": "string",
             "enum": [
               "classic",
+              "teej",
               "dashain",
               "tihar",
               "nepali_new_year",
@@ -16576,13 +16830,39 @@
               "new_year"
             ],
             "title": "Theme"
+          },
+          "name_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
           }
         },
         "type": "object",
         "required": [
           "theme"
         ],
-        "title": "SaleThemeIn"
+        "title": "SaleThemeIn",
+        "description": "How shoppers see a sale. A name left out stays as it is."
       },
       "SalesPoint": {
         "properties": {

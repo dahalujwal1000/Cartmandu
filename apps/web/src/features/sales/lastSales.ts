@@ -2,8 +2,7 @@ import type { CurrentSaleOut } from "../../api/client";
 
 /**
  * The sales this browser was last told about. Until today's answer arrives they hold the place of
- * the festival's decorations and of the links to its sale, so the page does not move down when it
- * does. Nothing here decides a price: those always come from the API.
+ * the home banner and of the links to a sale, so the page does not move down when it does. Nothing here decides a price: those always come from the API.
  */
 const KEY = "cartmandu.sales";
 

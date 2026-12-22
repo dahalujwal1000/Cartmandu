@@ -1,4 +1,9 @@
+import { memo, type CSSProperties } from "react";
+
 import type { SaleEventOut } from "../../api/client";
+import type { FestivalTheme } from "./festivalCalendar";
+import { Flower, Lamp, Stars, Temple } from "./festivalParts";
+import { Teej } from "./Teej";
 import "./festival.css";
 
 export type Theme = SaleEventOut["theme"];
@@ -6,6 +11,7 @@ export type Theme = SaleEventOut["theme"];
  * other by colour alone (CIEDE2000 of 9 or more): see tests/festival.test.ts. */
 export const themes = {
   classic: "#24244f",
+  teej: "#8c1257",
   dashain: "#811e33",
   tihar: "#441754",
   nepali_new_year: "#14475c",
@@ -16,22 +22,6 @@ export const themes = {
   christmas: "#14532d", // pine green, apart from Eid's teal
   new_year: "#080b24", // night sky, apart from Cartmandu's navy
 } satisfies Record<Theme, string>;
-
-function Stars() {
-  return (
-    <g className="fest-stars" fill="#fff5ca">
-      {Array.from({ length: 31 }, (_, i) => (
-        <circle
-          key={i}
-          cx={45 + ((i * 131) % 410)}
-          cy={9 + ((i * i * 31) % 128)}
-          r={i % 4 === 0 ? 1.9 : 0.95}
-        />
-      ))}
-      <path d="M107 65l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM398 26l2 9 8 2-8 2-2 9-2-9-8-2 8-2zM211 15l1 5 5 1-5 1-1 5-1-5-5-1 5-1z" />
-    </g>
-  );
-}
 
 function Peaks() {
   return (
@@ -50,27 +40,6 @@ function Peaks() {
       />
       <path fill="#183955" d="M0 200Q114 154 161 174Q262 115 355 155L460 119V200Z" />
     </>
-  );
-}
-
-function Temple({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <path fill="#241d39" d="M-55 0v-6h9v-6h8v-40h10v-29h9v-26h38v26h9v29h10v40h8v6h9v6z" />
-      <path stroke="#ffcf76" strokeWidth="3" d="M0-109v-23" />
-      <circle cy="-120" r="4" fill="#ffcf76" />
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={`translate(0 ${-112 + 29 * i}) scale(${0.64 + i * 0.2} 1)`}>
-          <path
-            fill="#301e36"
-            stroke="#ed9458"
-            strokeWidth="2"
-            d="M-56 5Q-18 1 0-11Q18 1 56 5Q41 15 0 13Q-41 15-56 5Z"
-          />
-          <path stroke="#ffc067" strokeWidth="5" d="M-21 16v10m14-10v10M7 16v10m14-10v10" />
-        </g>
-      ))}
-    </g>
   );
 }
 
@@ -113,44 +82,6 @@ function Dashain() {
       <Kite x={302} y={39} s={0.57} angle={14} color="#10a9a1" />
       <Kite x={112} y={122} s={0.43} angle={-26} color="#f3ab19" />
     </>
-  );
-}
-
-function Lamp({ x, y, s }: { x: number; y: number; s: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <g className="fest-flame" style={{ animationDelay: `-${x / 100}s` }}>
-        {[58, 45, 32].map((r) => (
-          <circle key={r} cy="-31" r={r} fill="#ffb126" opacity=".11" />
-        ))}
-        <path fill="#ffa31e" d="M0-1C-36-14 4-46 0-76C9-54 39-15 0-1Z" />
-        <path fill="#fff2a4" d="M0-1C-22-13 3-33 3-48C13-30 21-10 0-1Z" />
-      </g>
-      <path fill="#ed6334" d="M-66-3Q-42 54 0 49Q42 54 66-3Q0 18-66-3Z" />
-      <path fill="#a72d42" d="M-54 12Q0 36 54 12Q0 90-54 12" />
-      <ellipse cy="-1" rx="66" ry="8" fill="#ffcf5e" />
-      <ellipse cy="-2" rx="51" ry="4" fill="#fff4ad" />
-      <path
-        d="M-45 14Q0 41 45 14"
-        stroke="#ffc14c"
-        strokeWidth="5"
-        strokeDasharray="3 5"
-        fill="none"
-      />
-      <path fill="#ffba39" d="M-19 47H19L26 54H-26Z" />
-    </g>
-  );
-}
-
-function Flower({ x, y, color, s = 1 }: { x: number; y: number; color: string; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill={color}>
-      {Array.from({ length: 10 }, (_, i) => (
-        <ellipse key={i} rx="5" ry="9" cy="-7" transform={`rotate(${36 * i})`} />
-      ))}
-      <circle r="6" fill="#ffbc29" />
-      <circle r="3" fill="#a9432e" />
-    </g>
   );
 }
 
@@ -446,39 +377,73 @@ function Eid() {
   );
 }
 
+/** Houses along the valley at midnight, `[x, width, height]` each, with their windows lit. */
+const HOUSES = [
+  [96, 34, 38],
+  [128, 26, 54],
+  [152, 38, 34],
+  [246, 30, 46],
+  [274, 24, 62],
+  [296, 38, 40],
+  [428, 34, 52],
+] as const;
+
 function NewYear() {
   return (
     <>
       <Stars />
-      <Burst x={174} y={79} r={54} color="#f9ab79" />
-      <Burst x={306} y={76} r={74} color="#ffe18c" />
-      <Burst x={416} y={91} r={39} color="#87dcff" />
-      <path fill="#0b1239" d="M0 200L88 179 164 185 250 170 334 190 460 157V200Z" />
-      <Temple x={207} y={204} scale={0.57} />
-      <Temple x={383} y={198} scale={0.72} />
-      <Temple x={76} y={201} scale={0.33} />
+      <ellipse cx="300" cy="206" rx="290" ry="118" fill="#5a49c8" opacity=".3" />
+      <ellipse cx="300" cy="206" rx="220" ry="76" fill="#c2509a" opacity=".34" />
+      <ellipse cx="300" cy="206" rx="160" ry="44" fill="#ffb25e" opacity=".46" />
+      <Burst x={186} y={62} r={58} color="#ff9d7a" />
+      <Burst x={318} y={66} r={80} color="#ffe07a" />
+      <Burst x={424} y={58} r={52} color="#7fe0ff" />
+      <Burst x={250} y={112} r={34} color="#ff8fc4" />
+      {HOUSES.map(([x, w, h], i) => (
+        <g key={x}>
+          <path fill={i % 2 ? "#1a2160" : "#141a4e"} d={`M${x} 200v${-h}h${w}v${h}z`} />
+          {Array.from({ length: Math.floor(h / 12) * 3 }, (_, k) => (
+            <rect
+              key={k}
+              x={x + 5 + (k % 3) * ((w - 13) / 2)}
+              y={200 - h + 6 + Math.floor(k / 3) * 12}
+              width="3.4"
+              height="5"
+              fill={(k * 7 + i) % 5 < 3 ? "#ffd27a" : "#3a4490"}
+            />
+          ))}
+        </g>
+      ))}
+      <Temple x={207} y={204} scale={0.62} />
+      <Temple x={383} y={202} scale={0.84} />
+      <Temple x={64} y={202} scale={0.4} />
     </>
   );
 }
 
-const scenes = {
-  dashain: Dashain,
-  tihar: Tihar,
-  nepali_new_year: Spring,
-  holi: Holi,
-  chhath: Chhath,
-  losar: Losar,
-  eid: Eid,
-  christmas: Christmas,
-  new_year: NewYear,
+/** Each scene, and where its main object stands (0 left, 1 right): what a narrow banner keeps
+ * in view (festival.css, .hero-art). */
+const scenes: Record<FestivalTheme, { Scene: () => JSX.Element; focus: number }> = {
+  teej: { Scene: Teej, focus: 0.66 },
+  dashain: { Scene: Dashain, focus: 0.76 },
+  tihar: { Scene: Tihar, focus: 0.62 },
+  nepali_new_year: { Scene: Spring, focus: 0.74 },
+  holi: { Scene: Holi, focus: 0.61 },
+  chhath: { Scene: Chhath, focus: 0.74 },
+  losar: { Scene: Losar, focus: 0.62 },
+  eid: { Scene: Eid, focus: 0.71 },
+  christmas: { Scene: Christmas, focus: 0.7 },
+  new_year: { Scene: NewYear, focus: 0.72 },
 };
-export function FestivalArt({ theme }: { theme: Theme }) {
+/** A festival's scene. Drawn again only for another theme: the sale form shows them all while the
+ * admin types a name. */
+export const FestivalArt = memo(function FestivalArt({ theme }: { theme: Theme }) {
   if (!theme || theme === "classic") return null;
-  const Scene = scenes[theme];
-  if (!Scene) return null;
+  const { Scene, focus } = scenes[theme];
   return (
     <svg
       className="festival-art"
+      style={{ "--art-focus": focus } as CSSProperties}
       aria-hidden="true"
       viewBox="0 0 460 200"
       preserveAspectRatio="xMaxYMax meet"
@@ -486,4 +451,4 @@ export function FestivalArt({ theme }: { theme: Theme }) {
       <Scene />
     </svg>
   );
-}
+});

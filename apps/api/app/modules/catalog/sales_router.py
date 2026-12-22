@@ -100,7 +100,7 @@ def edit_sale(
 @router.patch(
     "/admin/sales/{event_id}/theme",
     dependencies=WRITES,
-    summary="Set the artwork of a running or upcoming sale (audited)",
+    summary="Set the artwork and names of a running or upcoming sale (audited)",
 )
 def set_theme(
     session: DbSession, admin: Admin, event_id: uuid.UUID, body: SaleThemeIn, request: Request

@@ -17,6 +17,7 @@ const DENSITY: Record<
 > = {
   christmas: [26_000, 16, 48],
   losar: [50_000, 10, 26],
+  teej: [52_000, 8, 24],
   tihar: [52_000, 8, 24],
   nepali_new_year: [52_000, 8, 24],
   chhath: [52_000, 8, 24],
@@ -229,6 +230,20 @@ function glow(ctx: Ctx, i: number, w: number, h: number, time: number) {
   ctx.stroke();
 }
 
+/** A glass bead of a pote necklace, for Teej. */
+function bead(ctx: Ctx, i: number, w: number, h: number, time: number, color: string) {
+  const { u, v, d, a } = traits(i);
+  const y = falling(v, time, 14 + d * 22, h, 10);
+  const x = u * w + Math.sin(time * (0.5 + d * 0.4) + a) * 12;
+  const r = 2.4 + d * 1.6;
+  ctx.globalAlpha = 0.9;
+  dot(ctx, x, y, r, color);
+  ctx.strokeStyle = "rgb(70 8 36 / 0.55)";
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  dot(ctx, x - r * 0.3, y - r * 0.35, r * 0.3, "rgb(255 255 255 / 0.85)");
+}
+
 const POWDERS = ["#ff4fa3", "#ffd23f", "#3ee0cf", "#ff8a3d", "#a66bff"];
 
 /** A soft cloud of colour rising and fading, for Holi. */
@@ -333,6 +348,9 @@ export function paintSky(ctx: Ctx, theme: Theme, w: number, h: number, time: num
       else if (theme === "losar") {
         if (i % 2) flake(ctx, i, w, h, time, 0.8);
         else scrap(ctx, i, w, h, time, FLAGS[(i / 2) % FLAGS.length]!, true);
+      } else if (theme === "teej") {
+        if (i % 2) bead(ctx, i, w, h, time, ["#2a9d5c", "#e6b43c"][(i >> 1) % 2]!);
+        else petal(ctx, i, w, h, time, i % 4 ? "#f0476f" : "#d81e4b", "rgb(110 10 40 / 0.5)");
       } else if (theme === "tihar") {
         if (i % 4 === 3) glow(ctx, i, w, h, time);
         else petal(ctx, i, w, h, time, i % 2 ? "#ffbf3c" : "#ff9f1c", "rgb(150 70 0 / 0.55)");

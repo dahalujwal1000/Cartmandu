@@ -484,3 +484,48 @@ def test_scheduled_theme_survives_a_legacy_edit(admin: TestClient) -> None:
         f"{API}/admin/sales/{sale['id']}", json=body, headers=csrf_headers(admin)
     )
     assert response.json()["theme"] == "tihar"
+
+
+def test_a_running_sale_can_be_renamed_and_keeps_its_link_and_terms(
+    admin: TestClient, running: dict[str, Any], client: TestClient
+) -> None:
+    path = f"{API}/admin/sales/{running['id']}/theme"
+    names = {"name_en": "  Christmas   Sale ", "name_ne": "क्रिसमस सेल"}
+    response = admin.patch(path, json={"theme": "christmas", **names}, headers=csrf_headers(admin))
+    assert response.status_code == 200, response.text
+    renamed = {"theme": "christmas", "name_en": "Christmas Sale", "name_ne": "क्रिसमस सेल"}
+    assert response.json() == {**running, **renamed}
+    page = client.get(f"{API}/sales/{running['slug']}").json()
+    assert (page["event"]["name_en"], len(page["items"])) == ("Christmas Sale", 1)
+
+    log = admin.get(f"{API}/admin/audit-log", params={"entity_type": "sale_event"}).json()
+    [entry] = [row for row in log["items"] if row["action"] == "sale_updated"]
+    assert entry["details"] == {
+        "name": "Christmas Sale",
+        "before": running["name_en"],
+        "theme": "christmas",
+    }
+
+
+def test_the_nepali_name_can_be_taken_away_but_the_english_one_cannot(
+    admin: TestClient, running: dict[str, Any]
+) -> None:
+    path = f"{API}/admin/sales/{running['id']}/theme"
+
+    def change(**names: Any) -> Any:
+        return admin.patch(path, json={"theme": "dashain", **names}, headers=csrf_headers(admin))
+
+    assert change(name_ne=" ").json()["name_ne"] is None
+    assert change(name_en="   ").status_code == 422
+    assert change(name_en="x" * 81).status_code == 422
+    assert change().json()["name_en"] == running["name_en"]
+
+
+def test_a_sale_needs_a_name_that_is_not_only_spaces(admin: TestClient) -> None:
+    body = {
+        "name_en": "   ",
+        "starts_at": iso(NOW + timedelta(days=1)),
+        "ends_at": iso(NOW + timedelta(days=3)),
+    }
+    r = admin.post(f"{API}/admin/sales", json=body, headers=csrf_headers(admin))
+    assert r.status_code == 422

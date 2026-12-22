@@ -119,6 +119,7 @@ export type RiderCashRow = components["schemas"]["RiderCashRow"];
 export type DealItem = components["schemas"]["DealItem"];
 export type DealPage = components["schemas"]["DealPage"];
 export type SaleEventIn = components["schemas"]["SaleEventIn"];
+export type SaleThemeIn = components["schemas"]["SaleThemeIn"];
 export type SaleEventOut = components["schemas"]["SaleEventOut"];
 export type CurrentSaleOut = components["schemas"]["CurrentSaleOut"];
 export type AdminSaleOut = components["schemas"]["AdminSaleOut"];
@@ -156,6 +157,10 @@ export type CaseOrder = Pick<
 >;
 export type DisputeCase = components["schemas"]["DisputeCase"];
 export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
+/** What the shop wears: the festival calendar, one festival, or Cartmandu's own look. */
+export type ShopLook = components["schemas"]["FestivalLookBody"]["look"];
+export type FestivalPick = components["schemas"]["FestivalPick"];
+export type FestivalPicks = components["schemas"]["FestivalPicks"];
 export type AuditEntry = components["schemas"]["AuditEntry"];
 export type AuditEntity = NonNullable<
   NonNullable<paths["/api/v1/admin/audit-log"]["get"]["parameters"]["query"]>["entity_type"]

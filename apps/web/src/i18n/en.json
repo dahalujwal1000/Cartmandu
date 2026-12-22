@@ -1760,7 +1760,8 @@
         "pickup_point_updated": "Changed pickup point {{label}}",
         "chat_message_kept": "Kept a reported chat message",
         "chat_message_removed": "Removed a reported chat message",
-        "sale_updated": "Updated sale {{label}}"
+        "sale_updated": "Updated sale {{label}}",
+        "festival_look_set": "Changed the festival look: {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason",
@@ -2029,6 +2030,8 @@
       "new": "New sale",
       "nameEn": "Name (English)",
       "nameNe": "Name (Nepali, optional)",
+      "suggestedName": "{{festival}} Sale",
+      "useName": "Use “{{name}}”",
       "create": "Create sale",
       "created": "Created {{name}}.",
       "incomplete": "Give the sale a name and both dates.",
@@ -2058,7 +2061,26 @@
       "tooLong": "A sale can last up to 31 days.",
       "cancelledOn": "Cancelled on",
       "cancelledStatus": "Cancelled",
-      "emptyRunning": "Shoppers see this sale, but it has no products. Ask sellers to join, or end it."
+      "emptyRunning": "Shoppers don't see this sale, because it has no products yet. Ask sellers to join, or end it.",
+      "nameNeeded": "Give the sale an English name."
+    },
+    "look": {
+      "title": "Festival look",
+      "intro": "The decorations, greeting and gift ideas every buyer sees. A sale does not change them.",
+      "change": "Change look",
+      "calendarNow": "Follows the calendar: {{festival}} until {{date}}.",
+      "calendarNext": "Follows the calendar: no festival now, {{festival}} from {{date}}.",
+      "calendarNone": "Follows the calendar: no festival now.",
+      "off": "Off: the shop keeps Cartmandu's own look.",
+      "fixed": "Always {{festival}}, until you change it.",
+      "calendar": "Follow the calendar",
+      "calendarHint": "Each festival from two weeks before it until its last day.",
+      "period": "{{festival}}: {{from}} to {{to}}",
+      "classic": "No festival look",
+      "classicHint": "Cartmandu's own navy and cream.",
+      "festival": "One festival, until you change it",
+      "save": "Save look",
+      "saved": "Saved. {{look}}"
     },
     "categories": {
       "title": "Categories",
@@ -2723,12 +2745,11 @@
   "festival": {
     "label": "Festival theme",
     "preview": "Banner preview",
-    "change": "Change theme",
-    "apply": "Apply theme",
-    "hint": "The homepage uses this theme while the sale is running. Buyers can preview the artwork on the sale page before it starts.",
-    "saved": "Theme saved for {{name}}.",
+    "change": "Change name or theme",
+    "hint": "The sale's page and its banner on the home page wear this theme. The rest of the shop follows the festival look.",
     "names": {
       "classic": "Classic",
+      "teej": "Teej",
       "dashain": "Dashain",
       "tihar": "Tihar",
       "nepali_new_year": "Nepali New Year",
@@ -2738,6 +2759,36 @@
       "eid": "Eid",
       "christmas": "Christmas",
       "new_year": "New Year"
+    },
+    "greetings": {
+      "teej": "Happy Teej",
+      "dashain": "Happy Dashain",
+      "tihar": "Happy Tihar",
+      "nepali_new_year": "Happy Nepali New Year",
+      "holi": "Happy Holi",
+      "chhath": "Happy Chhath",
+      "losar": "Happy Lhosar",
+      "eid": "Eid Mubarak",
+      "christmas": "Merry Christmas",
+      "new_year": "Happy New Year"
+    },
+    "when": {
+      "on": "It's on {{date}}.",
+      "begins": "It begins on {{date}}.",
+      "today": "It's today.",
+      "until": "It lasts until {{date}}.",
+      "expected": "Expected around {{date}}.",
+      "any": "From sellers across Nepal."
+    },
+    "shelf": {
+      "title": "For {{festival}}",
+      "see": "See ideas for {{festival}}",
+      "seeShort": "See ideas",
+      "by": "Order by the date on each product and it should reach {{district}} by {{date}}.",
+      "by_tika": "Order by the date on each product and it should reach {{district}} by {{date}}, the day before Tika.",
+      "none": "Nothing here can reach {{district}} by {{date}}. Try another district.",
+      "orderBy": "Order by {{date}}",
+      "orderToday": "Order today"
     },
     "pause": "Pause all motion",
     "play": "Play all motion",

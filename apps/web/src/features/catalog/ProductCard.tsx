@@ -27,6 +27,7 @@ export function ProductCard({
   footer,
   sponsored,
   promotion,
+  offerId = promotion?.offerId,
 }: {
   product: ProductSummary;
   note?: string;
@@ -41,6 +42,8 @@ export function ProductCard({
     preview?: boolean;
     remaining?: string;
   };
+  /** The one seller's offer the card speaks of: the product opens on it. */
+  offerId?: string;
 }) {
   const { t, i18n } = useTranslation();
   const name = productName(product, i18n.language);
@@ -73,7 +76,7 @@ export function ProductCard({
         <h3 className="mt-0.5 wrap-anywhere min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
-            to={`/products/${product.slug}${promotion ? "?offer=" + encodeURIComponent(promotion.offerId) : ""}`}
+            to={`/products/${product.slug}${offerId ? "?offer=" + encodeURIComponent(offerId) : ""}`}
             onClick={sponsored ? () => sendAdEvent(sponsored.token, "click") : undefined}
             className="after:absolute after:inset-0 focus:outline-none"
           >

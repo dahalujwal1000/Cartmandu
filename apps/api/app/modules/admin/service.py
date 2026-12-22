@@ -64,6 +64,8 @@ from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStatus
+from app.modules.festival import service as festival_service
+from app.modules.festival.schemas import ShopLook
 from app.modules.media import service as media_service
 from app.modules.orders import service as orders_service
 from app.modules.pickup import service as pickup_service
@@ -1083,14 +1085,15 @@ def set_sale_theme(
     *,
     request_id: str | None = None,
 ) -> SaleEventOut:
-    event = catalog_service.set_sale_theme(session, event_id, body.theme)
+    event, before = catalog_service.set_sale_theme(session, event_id, body)
+    renamed = {"before": before} if before != event.name_en else {}
     _record(
         session,
         admin_id,
         "sale_updated",
         "sale_event",
         event.id,
-        {"name": event.name_en, "theme": event.theme},
+        {"name": event.name_en, "theme": event.theme, **renamed},
         request_id=request_id,
     )
     session.commit()
@@ -1112,6 +1115,29 @@ def end_sale(
     )
     session.commit()
     return catalog_service.sale_out(event)
+
+
+# --- The shop's festival look (ADR 0038) -------------------------------------------------------
+
+
+def set_festival_look(
+    session: Session, admin_id: uuid.UUID, look: ShopLook, *, request_id: str | None = None
+) -> ShopLook:
+    before = festival_service.current_look(session)
+    if look == before:
+        return look
+    festival_service.set_look(session, look, admin_id)
+    _record(
+        session,
+        admin_id,
+        "festival_look_set",
+        "festival_look",
+        festival_service.LOOK_ENTITY_ID,
+        {"look": look, "before": before},
+        request_id=request_id,
+    )
+    session.commit()
+    return look
 
 
 # --- Categories (N10) ------------------------------------------------------------------------

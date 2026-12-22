@@ -12,25 +12,28 @@ import { useCurrentUser } from "../auth/api";
 import { productQuery, useDeals, useProducts } from "../catalog/api";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
+import { FestivalShelf, SHELF_CARDS, useFestivalShelf } from "./FestivalShelf";
 import { HomeHero } from "./HomeHero";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { SaleBanner } from "../sales/SaleBanner";
+import { useShopFestival } from "../sales/shopLook";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
-import { SkeletonCards } from "../catalog/SkeletonCards";
+import { HOME_GRID, SkeletonCards } from "../catalog/SkeletonCards";
 import { Loading } from "../../components/Skeletons";
 import { recentlyViewed, useShopperRecommendations } from "../recommendations/api";
 import { useReason } from "../recommendations/RecommendationRow";
 
 const PICKED = 8;
 const SPONSORED_AT = [0, 5]; // DESIGN.md 4: positions 1 and 6, at most 25% of the grid
-const GRID =
-  "grid gap-x-6 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))] max-sm:grid-cols-2 max-sm:gap-x-4";
+/** Asked for beyond what a section shows: some are already on the festival shelf or paid cards. */
+const SPARE = SHELF_CARDS + SPONSORED_AT.length;
 
 /**
  * The home page (DESIGN.md, 2026-12 redesign; ADR 0032). The hero features a collection or sale.
  * It never carries an ad. Paid placements sit only in reserved slots below it, each labelled,
- * and an empty slot collapses. No product appears twice on the page.
+ * and an empty slot collapses. Near a festival its shelf comes first (ADR 0038). No product
+ * appears twice on the page.
  */
 export function HomePage() {
   // Phones get at most two ad placements (the sponsored cards and one banner): the split
@@ -39,16 +42,21 @@ export function HomePage() {
   const recent = useRecentProducts();
   const ads = useHomeAds();
   const sponsored = ads.data?.sponsored ?? [];
-  // The grid waits for the ads (or their failure), so cards never shuffle once shown.
-  const picked = usePicked(sponsored, ads.isPending);
-  const shown = new Set(picked.cards.map((c) => c.product.id));
+  const paid = new Set(sponsored.map((s) => s.product.id));
+  const festival = useShopFestival();
+  // Both grids wait for the ads (or their failure), so cards never shuffle once shown.
+  const shelf = useFestivalShelf(festival, paid, ads.isPending);
+  const shelved = new Set(shelf?.items.map((pick) => pick.product.id));
+  const picked = usePicked(sponsored, shelved, ads.isPending || !!shelf?.pending);
+  const shown = new Set([...shelved, ...picked.cards.map((c) => c.product.id)]);
   if (roomy) for (const p of ads.data?.brand_row?.products ?? []) shown.add(p.id);
 
   return (
     <div className="pb-16">
-      <HomeHero />
+      <HomeHero festival={festival} ideas={!!shelf} />
       <div className="mx-auto max-w-[1180px] space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
+        {shelf && <FestivalShelf shelf={shelf} />}
         <SaleBanner upcomingOnly />
         <ProductSection
           id="picked-heading"
@@ -132,13 +140,14 @@ interface Card {
 }
 
 /** "Picked for you" for shoppers with history, otherwise "Popular right now"; the paid cards
- * take positions 1 and 6 only, so organic order is never changed, only shifted. */
-function usePicked(sponsored: SponsoredProduct[], adsPending: boolean) {
+ * take positions 1 and 6 only, so organic order is never changed, only shifted. `shelved` are the
+ * products already on the festival shelf above. */
+function usePicked(sponsored: SponsoredProduct[], shelved: Set<string>, waiting: boolean) {
   const { t } = useTranslation();
   const me = useCurrentUser();
   const shopper = me.isSuccess && (!me.data || me.data.role === "buyer");
-  const recs = useShopperRecommendations(shopper, PICKED + 2);
-  const topRated = useProducts({ sort: "rating" }, PICKED + 2);
+  const recs = useShopperRecommendations(shopper, PICKED + SPARE);
+  const topRated = useProducts({ sort: "rating" }, PICKED + SPARE);
   const reason = useReason();
 
   const fromRecs = shopper && !recs.isError;
@@ -151,18 +160,18 @@ function usePicked(sponsored: SponsoredProduct[], adsPending: boolean) {
   const personal =
     fromRecs &&
     (recs.data?.items ?? []).some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
-  // A reason worth showing is one that differs from card to card (DESIGN.md 3.5).
-  const counts = new Map<string, number>();
-  for (const c of organic) if (c.note) counts.set(c.note, (counts.get(c.note) ?? 0) + 1);
-  for (const c of organic)
-    if (!personal || (c.note && (counts.get(c.note) ?? 0) > 1)) c.note = undefined;
 
   const paid: Card[] = sponsored.map((s) => ({
     product: s.product,
     sponsored: { brand: s.brand, audience: s.audience, token: s.token },
   }));
-  const paidIds = new Set(paid.map((c) => c.product.id));
-  const cards = organic.filter((c) => !paidIds.has(c.product.id)).slice(0, PICKED - paid.length);
+  const placed = new Set([...shelved, ...paid.map((c) => c.product.id)]);
+  const cards = organic.filter((c) => !placed.has(c.product.id)).slice(0, PICKED - paid.length);
+  // A reason worth showing is one that differs from card to card (DESIGN.md 3.5).
+  const counts = new Map<string, number>();
+  for (const c of cards) if (c.note) counts.set(c.note, (counts.get(c.note) ?? 0) + 1);
+  for (const c of cards)
+    if (!personal || (c.note && (counts.get(c.note) ?? 0) > 1)) c.note = undefined;
   SPONSORED_AT.forEach((at, i) => {
     const ad = paid[i];
     if (ad) cards.splice(Math.min(at, cards.length), 0, ad);
@@ -172,7 +181,7 @@ function usePicked(sponsored: SponsoredProduct[], adsPending: boolean) {
   return {
     title: personal ? t("home.picked") : t("home.popular"),
     cards,
-    pending: me.isPending || source.isPending || adsPending,
+    pending: me.isPending || source.isPending || waiting,
     error: source.isError,
     retry: () => void source.refetch(),
   };
@@ -203,7 +212,7 @@ function RealDeals() {
 function NewArrivals({ exclude }: { exclude: Set<string> }) {
   const { t } = useTranslation();
   const compact = useMediaQuery("(width < 40rem)", false);
-  const query = useProducts({ sort: "newest" }, 16);
+  const query = useProducts({ sort: "newest" }, 16 + SPARE);
   const items = (query.data?.pages[0]?.items ?? [])
     .filter((p) => !exclude.has(p.id))
     .slice(0, compact ? 4 : 8);
@@ -256,7 +265,7 @@ function ProductSection({
       </div>
       {pending ? (
         <Loading>
-          <SkeletonCards grid={GRID} />
+          <SkeletonCards grid={HOME_GRID} />
         </Loading>
       ) : error ? (
         <p role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">
@@ -266,7 +275,7 @@ function ProductSection({
           </button>
         </p>
       ) : (
-        <ul className={GRID}>{children}</ul>
+        <ul className={HOME_GRID}>{children}</ul>
       )}
     </section>
   );

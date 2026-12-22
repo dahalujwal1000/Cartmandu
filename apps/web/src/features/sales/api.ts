@@ -9,6 +9,7 @@ import {
   type SaleEventOut,
   type SaleOfferIn,
   type SalePageOut,
+  type SaleThemeIn,
 } from "../../api/client";
 import { withSession } from "../cart/api";
 import { lastSales, rememberSales } from "./lastSales";
@@ -31,8 +32,9 @@ export function useSaleBoundary(dates: (string | null | undefined)[]) {
       void client.invalidateQueries(
         {
           predicate: (q) =>
-            ["sales", "product", "products", "deals", "cart"].includes(String(q.queryKey[0])) ||
-            q.queryKey[1] === "sales",
+            ["sales", "product", "products", "deals", "festival", "cart"].includes(
+              String(q.queryKey[0]),
+            ) || q.queryKey[1] === "sales",
           refetchType: "active",
         },
         { cancelRefetch: false },
@@ -48,6 +50,7 @@ function boundary(e: SaleEventOut) {
 }
 
 /** Running and upcoming sales, each with `available_offers`: what a buyer can buy in it now.
+ * Every shopping page asks, so the prices on it change the moment a sale starts or ends;
  * `enabled` is false on staff screens, which never show a sale. */
 export function useCurrentSales(enabled = true) {
   const result = useQuery<CurrentSaleOut[]>({
@@ -57,6 +60,7 @@ export function useCurrentSales(enabled = true) {
       // This endpoint declares no error body, so there is no problem detail to convert.
       const { data, response } = await api.GET("/api/v1/sales/current");
       if (!data) throw toApiError(undefined, response.status);
+      rememberSales(data);
       return data;
     },
     // The last visit's sales hold their place until today's arrive (./lastSales).
@@ -68,21 +72,9 @@ export function useCurrentSales(enabled = true) {
   return result;
 }
 
-const isRunning = (sale: CurrentSaleOut) => sale.status === "running";
-
+/** The running sale the home page leads with: the first with something to buy. */
 export function useRunningSale() {
-  return useCurrentSales().data?.find(isRunning);
-}
-
-/** The sale whose festival dresses the shop: the first running one (DESIGN.md, Festival themes).
- * Staff screens wear none and never ask. `staff` is undefined until the user is known. */
-export function useShopSale(staff: boolean | undefined) {
-  const { data, isPlaceholderData } = useCurrentSales(staff === false);
-  useEffect(() => {
-    if (staff) rememberSales([]);
-    else if (data && !isPlaceholderData) rememberSales(data);
-  }, [staff, data, isPlaceholderData]);
-  return staff ? undefined : data?.find(isRunning);
+  return useCurrentSales().data?.find((s) => s.status === "running" && s.available_offers > 0);
 }
 
 export function useSale(slug: string) {
@@ -159,14 +151,15 @@ export function useSaveSale(eventId?: string) {
   });
 }
 
-export function useSetTheme(eventId: string) {
+/** A sale's artwork and name, which can change while it runs. */
+export function useDressSale(eventId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (theme: SaleEventOut["theme"]) =>
+    mutationFn: (body: SaleThemeIn) =>
       withSession(() =>
         api.PATCH("/api/v1/admin/sales/{event_id}/theme", {
           params: { path: { event_id: eventId } },
-          body: { theme },
+          body,
         }),
       ),
     onSuccess: () => {

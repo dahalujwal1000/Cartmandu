@@ -1,5 +1,6 @@
 """Database access for the catalogue. No business rules here."""
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.modules.catalog.models import (
@@ -91,6 +93,12 @@ def _sale_prices(at: datetime) -> Subquery:
     )
 
 
+def _landed_price(sale: Subquery) -> ColumnElement[int]:
+    """What one unit of an offer costs, delivery included. `sale` is `_sale_prices`, outer
+    joined: LEAST skips the NULL of an offer that is in no sale."""
+    return func.least(Offer.price_paisa, sale.c.price) + Offer.delivery_fee_paisa
+
+
 def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
     """Per product, over active offers: best price, offer count, total stock, any COD.
 
@@ -98,8 +106,7 @@ def _offer_stats(at: datetime) -> Select[tuple[uuid.UUID, int, int, int, bool]]:
     sale price counts, and a seller without stock only sets it when nobody has stock.
     """
     sale = _sale_prices(at)
-    # LEAST skips the NULL of an offer that is in no sale.
-    landed = func.least(Offer.price_paisa, sale.c.price) + Offer.delivery_fee_paisa
+    landed = _landed_price(sale)
     buyable = func.min(landed).filter(Offer.stock > 0)
     return (
         select(
@@ -255,6 +262,12 @@ def _filtered(
     return query, relevance
 
 
+def _average_rating() -> ColumnElement[float]:
+    """NULL for a product nobody has rated."""
+    rated: ColumnElement[int] = func.nullif(Product.rating_count, 0)
+    return cast(ColumnElement[float], Product.rating_sum.cast(Float) / rated)
+
+
 def list_products(
     session: Session,
     filters: ProductFilters,
@@ -266,7 +279,7 @@ def list_products(
 ) -> list[ProductRow]:
     query, stats = _product_rows(at)
     query, relevance = _filtered(query, stats, filters)
-    average = Product.rating_sum.cast(Float) / func.nullif(Product.rating_count, 0)
+    average = _average_rating()
     order = {
         ProductSort.NEWEST: (Product.created_at.desc(), Product.external_ref.desc()),
         ProductSort.PRICE_ASC: (stats.c.best_price.asc().nulls_last(),),
@@ -278,6 +291,75 @@ def list_products(
     # Product.id last makes the order total, so offset pages never skip or repeat rows.
     query = query.order_by(*order, Product.id).offset(offset).limit(limit)
     return [ProductRow(*row) for row in session.execute(query).all()]
+
+
+@dataclass(frozen=True)
+class Kind:
+    """One sort of thing to buy: products of a subcategory with one of these words in the
+    English name ("lamp" finds "Lamps" too, but not "Clamp"). No words: the whole subcategory."""
+
+    category: str
+    words: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class KindRow:
+    kind: int  # position in the list asked for
+    product_id: uuid.UUID
+    offer_id: uuid.UUID
+
+
+def _is_kind(kind: Kind) -> ColumnElement[bool]:
+    here = Category.slug == kind.category
+    if not kind.words:
+        return here
+    starts = "|".join(re.escape(word) for word in kind.words)
+    return and_(here, Product.name_en.regexp_match(rf"\m({starts})", flags="i"))
+
+
+def best_of_kinds(
+    session: Session, kinds: Sequence[Kind], *, per_kind: int, at: datetime
+) -> list[KindRow]:
+    """The best-rated products of each kind that can be bought now, best first, each with the
+    offer whose price its card shows (the cheapest one with stock). A product that fits two
+    kinds belongs to the first."""
+    kind = case(*[(_is_kind(kind), n) for n, kind in enumerate(kinds)])
+    sale = _sale_prices(at)
+    cheapest = (
+        select(
+            kind.label("kind"),
+            Product.id.label("product_id"),
+            Offer.id.label("offer_id"),
+            _average_rating().label("average"),
+            Product.rating_count,
+        )
+        .join(Category, Category.id == Product.category_id)
+        .join(ProductVariant, ProductVariant.product_id == Product.id)
+        .join(Offer, Offer.variant_id == ProductVariant.id)
+        .outerjoin(sale, sale.c.offer_id == Offer.id)
+        .where(
+            Category.slug.in_({kind.category for kind in kinds}),
+            kind.is_not(None),
+            Product.deleted_at.is_(None),
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+        )
+        .ext(distinct_on(Product.id))
+        .order_by(Product.id, _landed_price(sale), Offer.id)
+        .subquery()
+    )
+    c = cheapest.c
+    place = func.row_number().over(
+        partition_by=c.kind,
+        order_by=(c.average.desc().nulls_last(), c.rating_count.desc(), c.product_id),
+    )
+    ranked = select(c.kind, c.product_id, c.offer_id, place.label("place")).subquery()
+    rows = session.execute(
+        select(ranked.c.kind, ranked.c.product_id, ranked.c.offer_id)
+        .where(ranked.c.place <= per_kind)
+        .order_by(ranked.c.kind, ranked.c.place)
+    ).all()
+    return [KindRow(*row) for row in rows]
 
 
 def brand_counts(

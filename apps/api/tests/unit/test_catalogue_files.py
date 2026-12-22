@@ -6,12 +6,16 @@ slugs, unknown sellers, missing photos, impossible prices) fails CI instead of `
 
 import importlib.util
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, get_args
 
 import pytest
+
+from app.modules.catalog.schemas import Festival
+from app.modules.festival.shelves import SHELVES
 
 ROOT = Path(__file__).resolve().parents[4]
 CATALOGUE = ROOT / "data" / "catalogue"
@@ -101,3 +105,22 @@ def test_abo_items_are_not_repeated(abo: list[dict[str, Any]]) -> None:
 
     assert len(items) == len(set(items))
     assert len(photos) == len(set(photos))
+
+
+@pytest.mark.parametrize("festival", get_args(Festival))
+def test_every_kind_on_a_festival_shelf_exists_in_the_catalogue(
+    festival: Festival, records: tuple[list[Any], list[Any]]
+) -> None:
+    """A renamed category or a misspelt word would quietly leave a gap on the shelf (ADR 0038)."""
+    _, products = records
+    kinds = SHELVES[festival]
+    assert len({kind.category for kind in kinds}) >= 5
+    for kind in kinds:
+        starts = "|".join(re.escape(word) for word in kind.words)
+        found = [
+            p.name_en
+            for p in products
+            if p.subcategory_slug == kind.category
+            and re.search(rf"\b(?:{starts})", p.name_en, re.IGNORECASE)
+        ]
+        assert found, kind

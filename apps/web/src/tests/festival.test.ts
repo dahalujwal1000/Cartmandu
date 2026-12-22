@@ -3,9 +3,14 @@ import { readFileSync } from "node:fs";
 
 import { themes, type Theme } from "../features/sales/FestivalArt";
 import {
+  arriveBy,
   calendarCovers,
+  FESTIVAL_DATES,
+  festivalFor,
+  festivalOn,
   festivalsNear,
   nextFestival,
+  nextLooks,
   suggestTheme,
 } from "../features/sales/festivalCalendar";
 import { skinMode } from "../features/sales/festivalSkin";
@@ -175,6 +180,79 @@ describe("festival calendar", () => {
     expect(calendarCovers("2026-12-18", "2026-12-19")).toBe(true);
     expect(calendarCovers("2035-12-20", "2035-12-25")).toBe(false);
     expect(festivalsNear("2035-12-20", "2035-12-25")).toEqual([]);
+  });
+});
+
+describe("what the shop wears on a day", () => {
+  const themeOn = (day: string) => festivalOn(day)?.theme;
+
+  it("dresses for a festival from two weeks before it until its last day", () => {
+    expect(themeOn("2026-12-10")).toBeUndefined();
+    expect(themeOn("2026-12-11")).toBe("christmas");
+    expect(themeOn("2026-12-25")).toBe("christmas");
+    expect(themeOn("2027-01-01")).toBe("new_year");
+    expect(themeOn("2027-01-02")).toBeUndefined();
+    expect(themeOn("2027-08-19")).toBeUndefined();
+    expect(themeOn("2027-08-20")).toBe("teej");
+    expect(themeOn("2027-09-03")).toBe("teej");
+  });
+
+  it("wears the festival that comes first when two are near, then the next", () => {
+    const worn = ["2026-12-24", "2026-12-26", "2026-12-30", "2026-12-31"].map(themeOn);
+    expect(worn).toEqual(["christmas", "losar", "losar", "new_year"]);
+    // Lhosar and Eid start the same day in 2027; Holi follows them.
+    const march = ["2027-03-09", "2027-03-10", "2027-03-11", "2027-03-21"].map(themeOn);
+    expect(march).toEqual(["losar", "eid", "holi", "holi"]);
+  });
+
+  it("follows the admin's choice over the calendar", () => {
+    expect(festivalFor("calendar", "2026-12-22")).toEqual({
+      theme: "christmas",
+      date: { theme: "christmas", from: "2026-12-25", to: "2026-12-25" },
+    });
+    expect(festivalFor("classic", "2026-12-22")).toBeUndefined();
+    expect(festivalFor("calendar", "2027-01-17")).toBeUndefined();
+    expect(festivalFor("losar", "2027-01-17")).toMatchObject({
+      theme: "losar",
+      date: { from: "2027-02-07" },
+    });
+  });
+
+  it("names no date for a festival chosen by hand that is more than a month away", () => {
+    expect(festivalFor("holi", "2027-02-18")).toEqual({ theme: "holi", date: undefined });
+    expect(festivalFor("holi", "2027-02-19")?.date?.from).toBe("2027-03-21");
+    // After the last date the table knows.
+    expect(festivalFor("teej", "2027-09-04")).toEqual({ theme: "teej", date: undefined });
+  });
+
+  it("wants things there the day before: before Tika at Dashain, before the first day else", () => {
+    const by = (theme: "christmas" | "dashain" | "tihar") =>
+      arriveBy(nextFestival(theme, "2027-01-02")!);
+    expect(by("christmas")).toBe("2027-12-24");
+    expect(by("dashain")).toBe("2027-10-09"); // Tika on 10 October; Ghatasthapana is 30 September
+    expect(by("tihar")).toBe("2027-10-28");
+  });
+
+  it("tells the admin what comes next, and for which days", () => {
+    const next = nextLooks("2026-12-22", 4);
+    expect(next.map((look) => [look.festival.theme, look.from, look.to])).toEqual([
+      ["christmas", "2026-12-22", "2026-12-25"],
+      ["losar", "2026-12-26", "2026-12-30"],
+      ["new_year", "2026-12-31", "2027-01-01"],
+      ["losar", "2027-01-24", "2027-02-07"],
+    ]);
+    expect(nextLooks("2028-05-01", 4)).toEqual([]);
+  });
+
+  it("keeps the table in order, with every festival in it", () => {
+    const starts = FESTIVAL_DATES.map((f) => f.from);
+    expect(starts).toEqual([...starts].sort());
+    for (const f of FESTIVAL_DATES) {
+      expect(f.from <= f.to, f.from).toBe(true);
+      if (f.needed) expect(f.from <= f.needed && f.needed <= f.to, f.from).toBe(true);
+    }
+    const festivals = Object.keys(themes).filter((t) => t !== "classic");
+    expect(new Set(FESTIVAL_DATES.map((f) => f.theme))).toEqual(new Set(festivals));
   });
 });
 

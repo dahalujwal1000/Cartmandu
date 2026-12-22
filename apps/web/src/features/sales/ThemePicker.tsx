@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { formatDate, formatDay } from "../../lib/dates";
 import { FestivalMotion } from "./FestivalMotion";
-import { FestivalArt, themes, type Theme } from "./FestivalArt";
+import { themes, type Theme } from "./FestivalArt";
 import {
   calendarCovers,
   festivalsNear,
@@ -9,6 +9,7 @@ import {
   nextFestival,
   type FestivalDate,
 } from "./festivalCalendar";
+import { ThemeSwatches } from "./ThemeSwatches";
 
 /** A Kathmandu calendar day ("YYYY-MM-DD") as a date with its year, e.g. "27 Feb 2028". */
 const longDay = (day: string, language: string) => formatDate(day + "T12:00:00+05:45", language);
@@ -55,50 +56,15 @@ export function ThemePicker({
         <FestivalMotion theme={value} />
       </div>
       {near.length > 0 && <p className="text-sm text-stone-600">{t("festival.nearHint")}</p>}
-      <div className="grid grid-cols-2 gap-2 min-[460px]:grid-cols-3">
-        {(Object.keys(themes) as Theme[]).map((key) => {
-          const festival = nearBy.get(key);
-          return (
-            <label
-              key={key}
-              className="cursor-pointer overflow-hidden rounded-lg border border-stone-300 has-[:checked]:border-brand-800 has-[:checked]:ring-1 has-[:checked]:ring-brand-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-            >
-              {/* Decoration: the radio's name is the theme's name (and its date, if near). */}
-              <span
-                aria-hidden="true"
-                className="festival-scene festival-swatch block h-14"
-                style={{ backgroundColor: themes[key] }}
-              >
-                {key === "classic" ? (
-                  <span className="grid h-full place-items-center font-display text-sm font-bold">
-                    Cartmandu
-                  </span>
-                ) : (
-                  <FestivalArt theme={key} />
-                )}
-              </span>
-              <span className="flex min-h-9 items-start gap-1.5 px-2 py-1.5 text-[0.8125rem] font-medium">
-                <input
-                  className="mt-px size-4 shrink-0 accent-brand-800"
-                  type="radio"
-                  name="theme"
-                  value={key}
-                  checked={value === key}
-                  onChange={() => onChange(key)}
-                />
-                <span className="min-w-0">
-                  {name(key)}
-                  {festival && (
-                    <span className="block text-xs font-normal text-stone-600">
-                      {formatDay(festival.from, i18n.language)}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
+      <ThemeSwatches
+        choices={Object.keys(themes) as Theme[]}
+        value={value}
+        onChange={onChange}
+        note={(theme) => {
+          const festival = nearBy.get(theme);
+          return festival && formatDay(festival.from, i18n.language);
+        }}
+      />
       <div aria-live="polite" className="space-y-2 empty:hidden">
         {misfit && (
           <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">

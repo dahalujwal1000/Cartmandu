@@ -138,42 +138,50 @@ describe("what arrives late keeps its place", () => {
     expect(profile.previousElementSibling).toHaveAttribute("aria-busy", "true");
   });
 
-  it("wears the last visit's festival until today's sales arrive", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
+  it("shows the last visit's sale and festival until today's answers arrive", async () => {
+    mockApi({
+      "GET /api/v1/festival/look": () => json({ look: "christmas" }),
+      "GET /api/v1/sales/current": () => json([SALE]),
+    });
     const first = renderApp("/deals");
     expect(await screen.findByRole("link", { name: /Christmas Sale/ })).toBeVisible();
     await waitFor(() => expect(garland()).not.toBeNull());
     first.unmount();
 
-    mockApi({ "GET /api/v1/auth/me": waiting, "GET /api/v1/sales/current": waiting });
+    mockApi({
+      "GET /api/v1/auth/me": waiting,
+      "GET /api/v1/festival/look": waiting,
+      "GET /api/v1/sales/current": waiting,
+    });
     renderApp("/deals");
     expect(garland()).toHaveAttribute("data-festival", "christmas");
     expect(screen.getByRole("link", { name: /Christmas Sale/ })).toBeVisible();
   });
 
   it("drops a remembered sale once it has ended or the answer says so", async () => {
+    const link = () => screen.queryByRole("link", { name: /Christmas Sale/ });
     mockApi({ "GET /api/v1/sales/current": () => json([{ ...SALE, ends_at: at(150) }]) });
-    const first = renderApp("/products");
-    await waitFor(() => expect(garland()).not.toBeNull());
+    const first = renderApp("/deals");
+    await waitFor(() => expect(link()).not.toBeNull());
     first.unmount();
     await new Promise((resolve) => setTimeout(resolve, 200));
     mockApi({ "GET /api/v1/sales/current": waiting });
-    const second = renderApp("/products");
-    expect(garland()).toBeNull();
+    const second = renderApp("/deals");
+    expect(link()).toBeNull();
     second.unmount();
 
     mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
-    const third = renderApp("/products");
-    await waitFor(() => expect(garland()).not.toBeNull());
+    const third = renderApp("/deals");
+    await waitFor(() => expect(link()).not.toBeNull());
     third.unmount();
     mockApi({ "GET /api/v1/sales/current": () => json([]) });
-    renderApp("/products");
-    expect(garland()).not.toBeNull();
-    await waitFor(() => expect(garland()).toBeNull());
+    renderApp("/deals");
+    expect(link()).not.toBeNull();
+    await waitFor(() => expect(link()).toBeNull());
   });
 
   it("never dresses a seller's screens from a shopper's visit", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
+    mockApi({ "GET /api/v1/festival/look": () => json({ look: "christmas" }) });
     const shopper = renderApp("/products");
     await waitFor(() => expect(garland()).not.toBeNull());
     shopper.unmount();

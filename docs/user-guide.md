@@ -34,9 +34,12 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    the selection. Festival offers show the seller's regular price crossed out. Prices exclude
    delivery. Opening the product selects the advertised seller and variant when available.
    Preview prices apply only after the sale starts. Expired sales link back to current deals.
-   While a festival sale runs, shopping pages carry its decorations: snow and candy canes for
-   Christmas, kites for Dashain. The pause button at the right end of the decorations stops
-   their motion in this browser. Checkout, payment, order tracking and messages stay calm.
+   **Festivals.** From two weeks before a festival, shopping pages carry its decorations: snow
+   and candy canes for Christmas, kites for Dashain. The pause button at the right end of the
+   decorations stops their motion in this browser. Checkout, payment, order tracking and
+   messages stay calm. The home page greets you and shows things people buy for the festival.
+   Under each product is the last day to order it and still have it the day before. Choose your
+   district there to see the dates for it. A product that can't arrive in time isn't shown.
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
    stock, a delivery estimate for your area and 30 days of price history.
    Select an option when available, then choose a district. Compare the updated delivery totals and check cash availability. "Lowest in 30 days"
@@ -178,22 +181,32 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    **Festival sales.** In Marketing → Sales, search the latest 50 campaigns or select a status.
    Counts include enrolled offers even after they sell out. Choose Create sale to schedule
    up to 31 days in Nepal time. Manage opens a buyer preview and actions for the current
-   status. Upcoming sales can be renamed, rescheduled or cancelled. Running sales can end
-   early. Editing keeps the original link and enrolled offers. Changes appear in the audit log.
+   status. Upcoming sales can be renamed, rescheduled or cancelled. Running sales can be
+   renamed or end early. Editing keeps the original link and enrolled offers. Changes appear in
+   the audit log. Shoppers see a sale once sellers have at least one product in it.
 
-   **Festival themes.** Choose artwork in Create sale or Edit sale. Once both dates are set,
-   festivals near them show their date, and a new sale takes the nearest one until you pick.
-   If you choose a festival that isn't near the dates, a note says when it next falls and
-   offers the nearest one. To change just the artwork,
-   open Manage → Change theme, check the preview and choose Apply theme. Use Classic to restore
-   the standard design. Each event keeps its own selection. The campaign page and Deals
-   link preview the design in advance. The home page uses the earliest-starting running sale,
-   switches at the scheduled boundaries and returns to its default colours when none remain.
-   It shows the sale's name and link once sellers have at least one offer in it. While the
-   sale runs, its theme also dresses every shopping page: a stripe along the header,
-   decorations hanging under it and light motion over the page. Checkout, payment, order
-   tracking and messages keep only the stripe, and seller, admin and rider screens stay
-   plain. A campaign page wears its own theme, even before the sale starts.
+   **Festival look.** At the top of Marketing → Sales. It decides the decorations, the greeting
+   and the festival products every shopper sees. Choose Change look:
+   - **Follow the calendar** (the default) dresses the shop from two weeks before each festival
+     until its last day. The next four are listed.
+   - **No festival look** keeps Cartmandu's own look.
+   - **One festival** stays until you change it, whatever the date. Far from its date it shows
+     no order dates.
+
+   It doesn't depend on a sale: the shop can look like Tihar without one, and a sale can run
+   while the shop is plain. Changes appear in the audit log. Pages that are already open follow
+   within a few minutes.
+
+   **Sale themes and names.** Choose artwork in Create sale or Edit sale. Once both dates are
+   set, festivals near them show their date, and a new sale takes the nearest one until you pick.
+   Its name is filled in too, in English and Nepali, until you type your own. If you choose a
+   festival that isn't near the dates, a note says when it next falls and offers the nearest one.
+   To change the name or the artwork later, also while the sale runs, open Manage → Change name
+   or theme. **Use “Holi Sale”** puts the festival's name in both languages. Then choose Save
+   changes. Use Classic for the standard design. Each sale keeps its own theme, on its own page,
+   its Deals link and its place in the home banner. The home page leads with the
+   earliest-starting running sale that has something to buy. The rest of the shop follows the
+   Festival look above.
    Use the Nepal-time start and end fields for the festival dates each year. A theme does
    not add products or change prices. Sellers still opt in their offers.
 

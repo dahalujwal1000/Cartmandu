@@ -134,12 +134,27 @@
   margin-top: 0.5rem;
 }
 
-.showcase,
-.home-hero .hero-art {
+.showcase {
   width: 46%;
   display: flex;
   gap: 0.625rem;
   flex: none;
+}
+
+/* A festival's picture runs to the banner's own edges, behind the arrows and dots, and fades
+   out towards the words. */
+.home-hero .hero-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 58%;
+  overflow: hidden;
+  container-type: size;
+  mask-image: linear-gradient(to right, transparent, black 34%);
+}
+
+.home-hero:has(> .hero-art) .hero-copy {
+  flex: none;
+  width: 47%;
 }
 
 .showcase a {
@@ -152,7 +167,7 @@
 
 /* A sale's name can be long, so it stops after two lines. The padding leaves room for Nepali
    vowel signs above and below the line, which `overflow: hidden` would cut. */
-.hero-event h1:not(.hero-intro) {
+.hero-event h1 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -186,6 +201,20 @@
 .hero-step {
   top: 50%;
   transform: translateY(-50%);
+}
+
+/* Over a festival's picture, which can be as pale as snow, the controls stand on dark. */
+.hero-carousel:has(.hero-frame:not([aria-hidden]) .hero-art) :is(.hero-step, .hero-playback) {
+  background: rgb(16 19 47 / 0.5);
+}
+
+.hero-carousel:has(.hero-frame:not([aria-hidden]) .hero-art) .hero-pagination::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem 0;
+  z-index: -1;
+  border-radius: 99px;
+  background: rgb(16 19 47 / 0.6);
 }
 
 .hero-step:hover,
@@ -275,36 +304,25 @@
   .hero-step {
     display: none;
   }
-  .showcase,
-  .home-hero .hero-art {
+  .showcase {
     width: 42%;
   }
   .hero-copy a {
     margin-top: 0.25rem;
   }
-  /* The promise has to be read to its end, so it gets smaller letters. */
-  .hero-event .hero-intro {
-    font-size: clamp(1.125rem, 5.4vw, 1.5rem);
-    line-height: 1.2;
+  /* The words keep their own side: the picture only shows from where they end. */
+  .home-hero .hero-art {
+    --art-centre: 60cqw;
+    width: 56%;
+    mask-image: linear-gradient(to right, transparent 20%, black 56%);
   }
-  .hero-event .hero-art {
-    width: 38%;
-    overflow: hidden;
-    border-radius: 0.5rem;
-  }
-  .hero-event .hero-art .festival-art {
-    top: 50%;
-    left: auto;
-    height: auto;
-    width: min(170%, 22rem);
-    transform: translateY(-50%);
-    mask-image: linear-gradient(to right, transparent 40%, black 62%);
+  .home-hero:has(> .hero-art) .hero-copy {
+    width: 56%;
   }
   .hero-pagination {
-    width: calc(100% - 3.25rem);
-    left: 0.25rem;
-    justify-content: center;
-    transform: none;
+    width: max-content;
+    max-width: calc(100% - 3.25rem);
+    left: calc(50% - 1.375rem);
   }
   .hero-pagination button {
     flex: 0 1 2.75rem;
@@ -316,13 +334,12 @@
 @media (min-width: 24rem) and (max-width: 47.999rem) {
   .hero-pagination {
     left: 50%;
-    transform: translateX(-50%);
   }
 }
 @media (width < 21rem) {
   .hero-pagination:has(button:nth-child(6)) {
-    width: 100%;
-    left: 0;
+    max-width: 100%;
+    left: 50%;
   }
   .hero-pagination:has(button:nth-child(6)) + .hero-playback {
     top: 0.25rem;

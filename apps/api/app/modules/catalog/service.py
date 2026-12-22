@@ -55,6 +55,7 @@ from app.modules.catalog.schemas import (
     SalePageOut,
     SaleStatus,
     SaleTheme,
+    SaleThemeIn,
     SellerSaleOffer,
     SellerSaleOut,
     SuggestProduct,
@@ -64,6 +65,7 @@ from app.modules.catalog.schemas import (
 from app.modules.search import service as search_service
 from app.modules.users import service as users_service
 
+Kind = repository.Kind
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
 PRICE_HISTORY_DAYS = 30
 MAX_PAGE_SIZE = 60
@@ -267,6 +269,17 @@ def summaries_by_ids(
     """Product cards for the live products among `product_ids` (wishlist, M6)."""
     rows = repository.products_by_ids(session, product_ids, datetime.now(UTC))
     return {row.product.id: _summary(row) for row in rows}
+
+
+def best_of_kinds(
+    session: Session, kinds: Sequence[Kind], *, per_kind: int
+) -> list[list[repository.KindRow]]:
+    """For each kind, in the order asked: its best-rated products that can be bought now, with
+    the offer whose price the card shows (the festival shelf, ADR 0038)."""
+    found: list[list[repository.KindRow]] = [[] for _ in kinds]
+    for row in repository.best_of_kinds(session, kinds, per_kind=per_kind, at=datetime.now(UTC)):
+        found[row.kind].append(row)
+    return found
 
 
 @dataclass(frozen=True)
@@ -1530,16 +1543,24 @@ def edit_sale(session: Session, event_id: uuid.UUID, body: SaleEventIn) -> SaleE
     return event
 
 
-def set_sale_theme(session: Session, event_id: uuid.UUID, theme: SaleTheme) -> SaleEvent:
-    """Theme changes never alter a live event's terms."""
+def set_sale_theme(
+    session: Session, event_id: uuid.UUID, body: SaleThemeIn
+) -> tuple[SaleEvent, str]:
+    """The artwork and the names, also while a sale runs: they never alter its terms (dates,
+    prices, units) or its link. Returns the sale and the English name it had before."""
     event = session.get(SaleEvent, event_id, with_for_update=True)
     if event is None:
         raise SaleNotFoundError()
     if _sale_status(event, datetime.now(UTC)) == "ended":
         raise SaleClosedError()
-    event.theme = theme
+    before = event.name_en
+    event.theme = body.theme
+    if body.name_en is not None:
+        event.name_en = body.name_en
+    if "name_ne" in body.model_fields_set:
+        event.name_ne = body.name_ne
     session.flush()
-    return event
+    return event, before
 
 
 def end_sale(session: Session, event_id: uuid.UUID, *, now: datetime | None = None) -> SaleEvent:

@@ -650,7 +650,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Set the artwork of a running or upcoming sale (audited) */
+    /** Set the artwork and names of a running or upcoming sale (audited) */
     patch: operations["set_theme_api_v1_admin_sales__event_id__theme_patch"];
     trace?: never;
   };
@@ -665,6 +665,57 @@ export interface paths {
     put?: never;
     /** End a festival sale now (audited) */
     post: operations["end_sale_api_v1_admin_sales__event_id__end_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/festival/look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the shop wears: the festival calendar, one festival, or none */
+    get: operations["festival_look_api_v1_festival_look_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/festival/picks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What to buy for a festival, and until when to order it */
+    get: operations["festival_picks_api_v1_festival_picks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/festival/look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose what the shop wears (audited) */
+    put: operations["choose_look_api_v1_admin_festival_look_put"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3012,6 +3063,7 @@ export interface components {
        */
       theme:
         | "classic"
+        | "teej"
         | "dashain"
         | "tihar"
         | "nepali_new_year"
@@ -3696,6 +3748,7 @@ export interface components {
        */
       theme:
         | "classic"
+        | "teej"
         | "dashain"
         | "tihar"
         | "nepali_new_year"
@@ -4001,6 +4054,52 @@ export interface components {
      * @enum {string}
      */
     FailureReason: "not_home" | "refused" | "wrong_address" | "unreachable" | "other";
+    /** FestivalLookBody */
+    FestivalLookBody: {
+      /**
+       * Look
+       * @description calendar: the festival that is near, if any. A theme: that one until changed. classic: Cartmandu's own look, no festival.
+       * @enum {string}
+       */
+      look:
+        | "calendar"
+        | "classic"
+        | "teej"
+        | "dashain"
+        | "tihar"
+        | "nepali_new_year"
+        | "holi"
+        | "chhath"
+        | "losar"
+        | "eid"
+        | "christmas"
+        | "new_year";
+    };
+    /** FestivalPick */
+    FestivalPick: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Offer Id
+       * Format: uuid
+       * @description The seller's offer whose price the product shows
+       */
+      offer_id: string;
+      /**
+       * Order By
+       * @description Last day to order that offer and have it by the day asked for (Kathmandu calendar). Null when no day was asked for.
+       */
+      order_by: string | null;
+    };
+    /** FestivalPicks */
+    FestivalPicks: {
+      /**
+       * District
+       * @description The district the dates are for
+       */
+      district: string;
+      /** Items */
+      items: components["schemas"]["FestivalPick"][];
+    };
     /** FlaggedOrder */
     FlaggedOrder: {
       /**
@@ -6281,6 +6380,7 @@ export interface components {
        */
       theme:
         | "classic"
+        | "teej"
         | "dashain"
         | "tihar"
         | "nepali_new_year"
@@ -6313,6 +6413,7 @@ export interface components {
        */
       theme:
         | "classic"
+        | "teej"
         | "dashain"
         | "tihar"
         | "nepali_new_year"
@@ -6388,7 +6489,10 @@ export interface components {
        */
       items: components["schemas"]["SaleItem"][];
     };
-    /** SaleThemeIn */
+    /**
+     * SaleThemeIn
+     * @description How shoppers see a sale. A name left out stays as it is.
+     */
     SaleThemeIn: {
       /**
        * Theme
@@ -6396,6 +6500,7 @@ export interface components {
        */
       theme:
         | "classic"
+        | "teej"
         | "dashain"
         | "tihar"
         | "nepali_new_year"
@@ -6405,6 +6510,10 @@ export interface components {
         | "eid"
         | "christmas"
         | "new_year";
+      /** Name En */
+      name_en?: string | null;
+      /** Name Ne */
+      name_ne?: string | null;
     };
     /** SalesPoint */
     SalesPoint: {
@@ -8617,6 +8726,104 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SaleEventOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  festival_look_api_v1_festival_look_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FestivalLookBody"];
+        };
+      };
+    };
+  };
+  festival_picks_api_v1_festival_picks_get: {
+    parameters: {
+      query: {
+        theme:
+          | "teej"
+          | "dashain"
+          | "tihar"
+          | "nepali_new_year"
+          | "holi"
+          | "chhath"
+          | "losar"
+          | "eid"
+          | "christmas"
+          | "new_year";
+        /** @description The day it must be there. Leaves out what cannot be. */
+        by?: string | null;
+        district?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FestivalPicks"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  choose_look_api_v1_admin_festival_look_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FestivalLookBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FestivalLookBody"];
         };
       };
       /** @description Validation Error */
@@ -11717,6 +11924,7 @@ export interface operations {
               | "search_synonym"
               | "rider"
               | "sale_event"
+              | "festival_look"
               | "category"
             )
           | null;

@@ -24,6 +24,7 @@ AuditEntity = Literal[
     "search_synonym",
     "rider",
     "sale_event",
+    "festival_look",
     "category",
 ]
 REASON_MIN = 5

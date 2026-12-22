@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from "react";
 import type { FestivalTheme } from "./festivalCalendar";
+import { points, SWAG, thread } from "./festivalParts";
 import { useFestivalPaused } from "./festivalPause";
+import { teejTile } from "./Teej";
 
 /**
  * The festival's decorations, hung under the header of every shopping page (DESIGN.md, Festival
@@ -11,29 +13,12 @@ import { useFestivalPaused } from "./festivalPause";
  * Each tile is 160 by 32: a swag either side of the middle joint at (80, 2), where an ornament
  * hangs, in one of three variants. Every ornament ends above y = 31.
  */
-const SWAG = "M0 2Q40 14 80 2Q120 14 160 2";
-
-/** Points `t` of the way along both swags of a tile, with the strand's slope there in degrees. */
-function points(ts: readonly number[]) {
-  return [0, 80].flatMap((offset) =>
-    ts.map((t) => ({
-      x: offset + 80 * t,
-      y: 2 + 24 * t * (1 - t),
-      slope: (Math.atan2(24 * (1 - 2 * t), 80) * 180) / Math.PI,
-    })),
-  );
-}
-
 function star(cx: number, cy: number, r: number) {
   return Array.from({ length: 10 }, (_, k) => {
     const reach = k % 2 ? r * 0.45 : r;
     const angle = (k * Math.PI) / 5 - Math.PI / 2;
     return `${(cx + Math.cos(angle) * reach).toFixed(2)},${(cy + Math.sin(angle) * reach).toFixed(2)}`;
   }).join(" ");
-}
-
-function thread(to: number, color: string) {
-  return <path d={`M80 2V${to}`} stroke={color} strokeWidth="0.8" />;
 }
 
 function rhododendron(cx: number, cy: number, r: number, color: string) {
@@ -73,6 +58,7 @@ const HOLI = ["#ff4fa3", "#ffd23f", "#3ee0cf", "#ff8a3d", "#a66bff", "#4ea8de"];
 const LUNGTA = ["#2b6cb0", "#f7f3e8", "#d64541", "#2f9e5b", "#f2c12e"];
 
 const TILES: Record<FestivalTheme, (variant: number, moon: string) => ReactNode> = {
+  teej: teejTile,
   christmas: (variant) => (
     <>
       <path d={SWAG} fill="none" stroke="#1f5d34" strokeWidth="3.4" strokeLinecap="round" />

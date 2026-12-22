@@ -23,8 +23,11 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | GET | `/sales/current` (running and upcoming, each with `available_offers`), `/sales/{slug}` (ended sales return no offers) | public | N9 |
 | GET / POST | `/admin/sales` (list with enrolled seller and offer counts, create with optional theme defaulting to classic) | admin | N9 |
 | PATCH | `/admin/sales/{event_id}` (name and schedule of upcoming events only, stable slug, audited) | admin | N9 |
-| PATCH | `/admin/sales/{event_id}/theme` (set a named theme on a running or upcoming sale, audited, no schedule or price changes) | admin | N9 |
+| PATCH | `/admin/sales/{event_id}/theme` (theme and, optionally, the names of a running or upcoming sale, audited; same slug, no schedule or price changes) | admin | N9 |
 | POST | `/admin/sales/{event_id}/end` (cancel upcoming or end running, audited) | admin | N9 |
+| GET | `/festival/look` (`calendar`, a festival, or `classic` for none) | public | N9 (ADR 0038) |
+| GET | `/festival/picks?theme=&by=&district=&limit=` (things to buy for a festival; with `by`, only what can arrive that day, each with its last day to order) | public | N9 (ADR 0038) |
+| PUT | `/admin/festival/look` (what the shop wears, audited) | admin | N9 (ADR 0038) |
 | **Cart and checkout** | | | |
 | GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` (rate limited; guest cart cookie, ADR 0005; `buy_now` on `POST` sets the line to that quantity and leaves only it ticked) | buyer or guest | 2 (done) |
 | GET / POST / PUT / DELETE | `/addresses`, `/addresses/{id}` (landmark format, quality flags) | buyer | 2 (done) |

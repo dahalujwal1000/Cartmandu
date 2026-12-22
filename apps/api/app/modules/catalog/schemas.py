@@ -3,9 +3,17 @@
 import uuid
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class ProductSort(StrEnum):
@@ -198,8 +206,8 @@ SALE_NAME_MAX = 80
 SALE_MAX_DAYS = 31
 
 
-SaleTheme = Literal[
-    "classic",
+Festival = Literal[
+    "teej",
     "dashain",
     "tihar",
     "nepali_new_year",
@@ -210,25 +218,36 @@ SaleTheme = Literal[
     "christmas",
     "new_year",
 ]
+SaleTheme = Literal["classic", Festival]  # classic: Cartmandu's own look
+
+
+def _tidy(value: object) -> object:
+    """Before the length check, so a name of spaces only is refused, not saved empty."""
+    return " ".join(value.split()) if isinstance(value, str) else value
+
+
+SaleName = Annotated[str, BeforeValidator(_tidy), Field(min_length=2, max_length=SALE_NAME_MAX)]
+# The Nepali name is optional: an empty one means there is none.
+SaleNameNe = Annotated[
+    Annotated[str, Field(max_length=SALE_NAME_MAX)] | None,
+    BeforeValidator(lambda value: _tidy(value) or None),
+]
 
 
 class SaleThemeIn(BaseModel):
+    """How shoppers see a sale. A name left out stays as it is."""
+
     theme: SaleTheme
+    name_en: SaleName | None = None
+    name_ne: SaleNameNe = None
 
 
 class SaleEventIn(BaseModel):
     theme: SaleTheme = "classic"
-    name_en: str = Field(min_length=2, max_length=SALE_NAME_MAX)
-    name_ne: str | None = Field(default=None, max_length=SALE_NAME_MAX)
+    name_en: SaleName
+    name_ne: SaleNameNe = None
     starts_at: AwareDatetime
     ends_at: AwareDatetime
-
-    @field_validator("name_en", "name_ne")
-    @classmethod
-    def _tidy(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return " ".join(value.split()) or None
 
     @model_validator(mode="after")
     def _window(self) -> "SaleEventIn":

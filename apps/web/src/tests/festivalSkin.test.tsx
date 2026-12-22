@@ -1,26 +1,25 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { json, mockApi } from "./mockApi";
+import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
-/** A running festival dresses every shopping page, not only the home hero (DESIGN.md,
- * Festival themes): a stripe on the header, decorations hanging under it, a light moving layer
- * and one control that pauses it all. */
-const HOUR = 3_600_000;
-const at = (fromNow: number) => new Date(Date.now() + fromNow).toISOString();
+/** A festival dresses every shopping page (DESIGN.md, Festival themes; ADR 0038): a stripe on the
+ * header, decorations hanging under it, a light moving layer and one control that pauses it all.
+ * Which festival is the calendar's or the admin's choice, never a sale's. */
 const SALE = {
   id: "e1",
-  slug: "christmas-sale",
-  name_en: "Christmas Sale",
+  slug: "dashain-sale",
+  name_en: "Dashain Sale",
   name_ne: null,
-  starts_at: at(-HOUR),
-  ends_at: at(48 * HOUR),
+  starts_at: "2026-12-19T00:00:00Z",
+  ends_at: "2026-12-23T00:00:00Z",
   status: "running",
-  theme: "christmas",
+  theme: "dashain",
   available_offers: 2,
 };
+const look = (value: string) => ({ "GET /api/v1/festival/look": () => json({ look: value }) });
 const SELLER = {
   id: "00000000-0000-4000-8000-000000000002",
   email: "hari@example.com",
@@ -33,10 +32,21 @@ const SELLER = {
 const stripe = () => document.querySelector(".festival-stripe");
 const garland = () => document.querySelector(".festival-garland");
 const sky = () => document.querySelector(".festival-sky");
+/** Long enough for an answer to arrive and be drawn. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+// Five days before Christmas, in the evening in Kathmandu.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T14:00:00Z") });
+  localStorage.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("festival skin on the shopping pages", () => {
-  it("hangs the running festival's decorations and motion on a shopping page", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
+  it("hangs the decorations of the festival the calendar brings", async () => {
+    mockApi(look("calendar"));
     renderApp("/products");
     await waitFor(() => expect(stripe()).toHaveAttribute("data-festival", "christmas"));
     expect(garland()).toHaveAttribute("data-festival", "christmas");
@@ -47,8 +57,63 @@ describe("festival skin on the shopping pages", () => {
     expect(screen.getAllByRole("button", { name: "Pause all motion" })).toHaveLength(1);
   });
 
+  it("is plain on a day between two festivals", async () => {
+    vi.setSystemTime(new Date("2027-01-12T06:00:00Z"));
+    const { requests } = mockApi(look("calendar"));
+    renderApp("/products");
+    await waitFor(() => expect(requests.some((r) => r.url.includes("/festival/look"))).toBe(true));
+    await settle();
+    expect(stripe()).toBeNull();
+    expect(garland()).toBeNull();
+  });
+
+  it("wears the festival the admin chose, whatever the day", async () => {
+    mockApi(look("holi"));
+    renderApp("/products");
+    await waitFor(() => expect(garland()).toHaveAttribute("data-festival", "holi"));
+    expect(stripe()).toHaveAttribute("data-festival", "holi");
+  });
+
+  it("wears nothing once the admin turned the festival look off", async () => {
+    mockApi({ ...look("classic"), "GET /api/v1/sales/current": () => json([SALE]) });
+    renderApp("/products");
+    await waitFor(() => expect(localStorage.getItem("cartmandu.look")).toBe("classic"));
+    expect(stripe()).toBeNull();
+    expect(garland()).toBeNull();
+    expect(sky()).toBeNull();
+  });
+
+  it("does not change clothes for a sale of another festival", async () => {
+    const sales = vi.fn(() => json([SALE]));
+    mockApi({ ...look("calendar"), "GET /api/v1/sales/current": sales });
+    renderApp("/");
+    const hero = screen.getByRole("region", { name: "Featured collection" });
+    // The sale's own banner keeps the sale's artwork.
+    await waitFor(() => expect(hero.querySelector('[data-festival="dashain"]')).not.toBeNull());
+    expect(garland()).toHaveAttribute("data-festival", "christmas");
+  });
+
+  it("opens in the look of the last visit while today's is on its way", async () => {
+    localStorage.setItem("cartmandu.look", "tihar");
+    mockApi({ "GET /api/v1/festival/look": () => new Promise<Response>(() => {}) });
+    renderApp("/products");
+    expect(garland()).toHaveAttribute("data-festival", "tihar");
+    await settle();
+    expect(garland()).toHaveAttribute("data-festival", "tihar");
+  });
+
+  it("follows the calendar when the look cannot be read", async () => {
+    localStorage.setItem("cartmandu.look", "not a look");
+    const failing = vi.fn(() => problem(503, "unavailable"));
+    mockApi({ "GET /api/v1/festival/look": failing });
+    renderApp("/products");
+    await waitFor(() => expect(failing).toHaveBeenCalled());
+    await settle();
+    expect(garland()).toHaveAttribute("data-festival", "christmas");
+  });
+
   it("keeps checkout to the header stripe", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
+    mockApi(look("calendar"));
     renderApp("/checkout");
     await waitFor(() => expect(stripe()).toHaveAttribute("data-festival", "christmas"));
     expect(garland()).toBeNull();
@@ -56,43 +121,30 @@ describe("festival skin on the shopping pages", () => {
     expect(screen.queryByRole("button", { name: "Pause all motion" })).toBeNull();
   });
 
-  it("leaves a seller's screens plain and never asks for the sales", async () => {
+  it("leaves a seller's screens plain and never asks for the look", async () => {
     document.cookie = "tcn_csrf=test-token; path=/";
     try {
       const { requests } = mockApi({
+        ...look("calendar"),
         "GET /api/v1/auth/me": () => json(SELLER),
         "GET /api/v1/sales/current": () => json([SALE]),
       });
       renderApp("/products");
       await screen.findByText("My shop");
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settle();
       expect(stripe()).toBeNull();
       expect(garland()).toBeNull();
       expect(sky()).toBeNull();
-      expect(requests.some((request) => request.url.includes("/sales/current"))).toBe(false);
+      expect(requests.some((r) => /festival\/look|sales\/current/.test(r.url))).toBe(false);
+      // Their next page opens plain at once.
+      expect(localStorage.getItem("cartmandu.look")).toBe("classic");
     } finally {
       document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     }
   });
 
-  it("shows nothing while no themed sale runs", async () => {
-    const sales = vi.fn(() =>
-      json([
-        { ...SALE, id: "e2", slug: "plain-sale", theme: "classic" },
-        { ...SALE, status: "upcoming", starts_at: at(HOUR), ends_at: at(9 * HOUR) },
-      ]),
-    );
-    mockApi({ "GET /api/v1/sales/current": sales });
-    renderApp("/products");
-    await waitFor(() => expect(sales).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(stripe()).toBeNull();
-    expect(garland()).toBeNull();
-    expect(sky()).toBeNull();
-  });
-
   it("pauses every festival layer from one control and remembers it", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([{ ...SALE, theme: "dashain" }]) });
+    mockApi(look("dashain"));
     const user = userEvent.setup();
     renderApp("/");
     const hero = screen.getByRole("region", { name: "Featured collection" });
@@ -112,13 +164,6 @@ describe("festival skin on the shopping pages", () => {
     expect(sky()).not.toHaveAttribute("data-paused");
   });
 
-  it("shows the whole headline when the festival has nothing on sale yet", async () => {
-    mockApi({ "GET /api/v1/sales/current": () => json([{ ...SALE, available_offers: 0 }]) });
-    renderApp("/");
-    const headline = await screen.findByRole("heading", { level: 1, name: /Your money waits/ });
-    expect(headline).toHaveClass("hero-intro"); // smaller on phones and never cut (showcase.css)
-  });
-
   it("takes a sale page's own festival", async () => {
     const tihar = {
       ...SALE,
@@ -127,12 +172,13 @@ describe("festival skin on the shopping pages", () => {
       name_en: "Tihar Sale",
       theme: "tihar",
       status: "upcoming",
-      starts_at: at(24 * HOUR),
-      ends_at: at(72 * HOUR),
+      starts_at: "2026-12-22T00:00:00Z",
+      ends_at: "2026-12-24T00:00:00Z",
       available_offers: 0,
     };
     mockApi({
-      "GET /api/v1/sales/current": () => json([{ ...SALE, theme: "dashain" }, tihar]),
+      ...look("calendar"),
+      "GET /api/v1/sales/current": () => json([SALE, tihar]),
       "GET /api/v1/sales/tihar-sale": () => json({ event: tihar, items: [] }),
     });
     renderApp("/sale/tihar-sale");
@@ -147,7 +193,7 @@ describe("festival skin on the shopping pages", () => {
       removeEventListener: vi.fn(),
     }));
     try {
-      mockApi({ "GET /api/v1/sales/current": () => json([SALE]) });
+      mockApi(look("calendar"));
       renderApp("/products");
       await waitFor(() => expect(garland()).toHaveAttribute("data-festival", "christmas"));
       expect(sky()).toBeNull();

@@ -41,8 +41,10 @@ All 59 tracked requirements are implemented and linked to tests in the
 - **Compare sellers** for the same product by total landed price (price plus delivery).
 - **Honest prices:** 30-day price history chart, a "Lowest in 30 days" badge, and *real deals* that are
   measured against each offer's own median price, not an inflated MRP.
-- **Festival sales** (Dashain, Tihar, Chhath, Christmas, New Year and more) with themed artwork,
-  countdowns and per-seller unit caps.
+- **Festival calendar:** from two weeks before Teej, Dashain, Tihar, Holi, Lhosar, Eid, Christmas and
+  more, the shop wears its decorations, greets in English and Nepali, and suggests what to buy,
+  with the last day to order for your district.
+- **Festival sales** with themed artwork, countdowns and per-seller unit caps.
 - Persistent cart with tick-to-buy and save for later; **guest checkout**; gift orders with a message.
 - **Landmark-based addresses** (Nepal has few street numbers), delivery estimates by district, and
   pickup points with a lower delivery fee.
@@ -106,8 +108,8 @@ evidence are in [docs/phase-status.md](docs/phase-status.md).
 
 | Check | Result |
 | --- | --- |
-| API tests (unit + integration on real PostgreSQL) | 1,280 passing, 96% coverage |
-| Web tests (Vitest + Testing Library) | 565 passing |
+| API tests (unit + integration on real PostgreSQL) | 1,317 passing, 96% coverage |
+| Web tests (Vitest + Testing Library) | 611 passing |
 | ML service tests | 107 passing |
 | End-to-end | Playwright buy flow and axe accessibility checks (WCAG 2.1 A/AA) |
 | Static checks | ruff, mypy (strict), ESLint, Prettier, `tsc` |

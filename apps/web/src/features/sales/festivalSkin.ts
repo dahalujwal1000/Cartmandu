@@ -3,7 +3,7 @@ import type { Theme } from "./FestivalArt";
 import type { FestivalTheme } from "./festivalCalendar";
 
 /**
- * How a running festival dresses a page (DESIGN.md, Festival themes). Shopping pages get it in
+ * How a festival dresses a page (DESIGN.md, Festival themes). Shopping pages get it in
  * full: the header stripe, the decorations hanging under the header and the light moving layer.
  * Where a shopper pays, tracks a delivery or chats, only the stripe stays. Seller, admin and rider
  * panels stay plain.

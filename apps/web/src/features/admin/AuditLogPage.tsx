@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import type { AuditEntity, AuditEntry } from "../../api/client";
+import type { AuditEntity, AuditEntry, ShopLook } from "../../api/client";
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
 import { Icon, type IconName } from "../../components/icons";
 import { DayGroups, dayLabel } from "../../components/DayGroups";
@@ -10,6 +10,7 @@ import { formatTime, kathmanduIsoDay } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
 import { useAuditLog } from "./api";
 import { adminErrorKey } from "./errors";
+import { lookName } from "./ShopLook";
 
 const FILTERS: (AuditEntity | null)[] = [
   null,
@@ -88,6 +89,7 @@ const ICONS: Record<string, IconName> = {
   search_synonym: "search",
   rider: "money",
   sale_event: "bolt",
+  festival_look: "star",
   category: "folder",
   pickup_point: "pin",
   chat_message: "chat",
@@ -102,9 +104,11 @@ const ALLOW = /(verified|approved|publish|reactivate|resume|kept|released)$/;
 /** What was decided, in words: "Rejected seller Pokhara Lokta Crafts". */
 export function auditSentence(entry: AuditEntry, t: TFunction): string {
   const details = entry.details as Record<string, unknown>;
-  // Entries about pickup points and hidden questions carry their name in the details.
+  // Entries about the shop's look, pickup points and hidden questions carry their name in the
+  // details.
   const label =
     entry.label ||
+    (entry.action === "festival_look_set" ? lookName(details.look as ShopLook, t) : "") ||
     (typeof details.name === "string" ? details.name : "") ||
     (typeof details.product === "string" ? details.product : "");
   return t(`admin.audit.actions.${entry.action}`, {

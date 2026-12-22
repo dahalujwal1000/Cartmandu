@@ -1,0 +1,4 @@
+# Product photos from Wikimedia Commons, downloaded by `make commons-photos`
+# (scripts/fetch_commons_photos.py). Large binaries stay out of git (AGENTS.md section 15).
+*
+!.gitignore

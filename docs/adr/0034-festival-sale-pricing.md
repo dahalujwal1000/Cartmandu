@@ -1,6 +1,6 @@
 # ADR 0034: Festival sale pricing
 
-Status: accepted (2026-12-11; Nepal roadmap N9, decision D3); amended 2026-12-18 and 2026-12-22
+Status: accepted (2026-12-11; Nepal roadmap N9, decision D3); amended 2026-12-18 and 2026-12-22. What the shop wears is no longer decided here: see ADR 0038.
 
 ## Context
 
@@ -39,3 +39,7 @@ Dashain, Tihar, Baisakh 1 and 11.11 are the busiest shopping days in Nepal, and 
 - In the same place: a seller without stock no longer sets a product's price while another seller has stock.
 - Price history still records regular prices only. The product page lowers today's point of the chart to a running sale price, so "Now" is the price shoppers pay. "Lowest price in 30 days" still compares regular prices.
 - A running sale counts as a price drop for a saved item (ADR 0026), and is told once.
+
+## Amendment (2026-12-22): a sale no longer dresses the shop
+
+ADR 0038 replaces two parts of the amendments of 2026-12-18. The shop's festival look is now its own setting, so a running sale dresses only its own page, its slide in the home banner and its links. And a running sale without anything to buy no longer shows its theme in the hero: it gets no slide until a seller joins. The name of a running sale can be changed together with its theme; its link, dates and prices cannot.

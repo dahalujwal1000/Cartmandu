@@ -152,10 +152,14 @@
     .fest-flag,
     .fest-water,
     .fest-powder,
-    .fest-lantern,
-    .fest-burst
+    .fest-lantern
   ) {
   animation-play-state: paused;
+}
+/* A firework held still shows in full: part of its bloom is dark. */
+.festival-motion:not(.festival-playing) .fest-burst,
+.festival-motion:not(.festival-playing) ~ * .fest-burst {
+  animation: none;
 }
 @keyframes fest-light {
   from {
@@ -285,12 +289,21 @@
   top: 0.5rem;
   right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
 }
+/* The home banner's picture covers its box (460 by 200, from the bottom up). Where the box is
+   narrower than the picture, its main object (--art-focus, FestivalArt.tsx) stays in the middle,
+   or where the banner puts it (--art-centre). */
 .hero-art .festival-art {
+  --art-width: max(100cqw, 230cqh);
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  mask-image: linear-gradient(to right, transparent, black 30%);
+  bottom: 0;
+  left: clamp(
+    100cqw - var(--art-width),
+    var(--art-centre, 50cqw) - var(--art-focus) * var(--art-width),
+    0px
+  );
+  width: var(--art-width);
+  height: auto;
+  aspect-ratio: 460 / 200;
 }
 /* Keep particles faint behind the headline and visible over the illustration. */
 .home-hero .festival-motion canvas {
@@ -309,6 +322,12 @@
 }
 .festival-stripe[data-festival="christmas"] {
   background: repeating-linear-gradient(-45deg, #d62f3a 0 6px, #fbf7ef 6px 12px);
+}
+.festival-stripe[data-festival="teej"] {
+  background:
+    radial-gradient(circle, #f0364f 0 2.2px, transparent 2.7px) 0 50% / 14px 5px repeat-x,
+    radial-gradient(circle, #2fae66 0 2.2px, transparent 2.7px) 7px 50% / 14px 5px repeat-x,
+    radial-gradient(circle, #ffcf56 0 1.1px, transparent 1.6px) 3.5px 50% / 7px 5px repeat-x;
 }
 .festival-stripe[data-festival="dashain"] {
   background: repeating-linear-gradient(

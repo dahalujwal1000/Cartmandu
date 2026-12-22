@@ -6,12 +6,16 @@ import type { CurrentSaleOut, ProductSummary } from "../../api/client";
 import { BuyerProtection } from "../../components/BuyerProtection";
 import { Icon } from "../../components/icons";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { kathmanduIsoDay } from "../../lib/dates";
 import { useCategories, useDeals, useProducts } from "../catalog/api";
 import { saleName, useRunningSale } from "../sales/api";
 import { Countdown } from "../sales/Countdown";
 import { FestivalArt, themes } from "../sales/FestivalArt";
+import type { FestivalTheme, ShopFestival } from "../sales/festivalCalendar";
 import { FestivalMotion } from "../sales/FestivalMotion";
 import { festivalOf } from "../sales/festivalSkin";
+import { festivalWhen } from "../sales/festivalText";
+import { SHELF_ID } from "./FestivalShelf";
 import { HeroCarousel, type Slide } from "./HeroCarousel";
 import { HeroShowcase, SaleShowcase, type HeroItem } from "./HeroShowcase";
 import "./showcase.css";
@@ -41,11 +45,12 @@ function useCollection(category: string, enabled: boolean) {
   return enabled ? (products.data?.pages[0]?.items.filter((p) => p.in_stock) ?? []) : [];
 }
 
-export function HomeHero() {
+/** The home page's banner. A running sale leads, or without one the greeting of the festival the
+ * shop wears (`festival`); the collections follow. `ideas`: that festival has a shelf below. */
+export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: boolean }) {
   const { t, i18n } = useTranslation();
   const desktop = useMediaQuery("(width >= 48rem)", false);
   const running = useRunningSale();
-  const theme = festivalOf(running?.theme);
   const categories = useCategories();
   const has = (slug: string) => !!categories.data?.some((c) => c.slug === slug);
   const crafts = useProducts({ category: CRAFTS }, 12);
@@ -84,10 +89,18 @@ export function HomeHero() {
   if (running) {
     slides.push({
       id: "sale-" + running.slug,
-      title: running.available_offers > 0 ? saleName(running, i18n.language) : t("home.hero.start"),
-      content: <SaleSlide sale={running} desktop={desktop} />,
+      title: saleName(running, i18n.language),
+      content: <SaleSlide sale={running} desktop={desktop} greeting={festival?.theme} />,
+    });
+  } else if (festival) {
+    slides.push({
+      id: "greeting-" + festival.theme,
+      title: t(`festival.greetings.${festival.theme}`),
+      content: <GreetingSlide festival={festival} ideas={ideas} desktop={desktop} />,
     });
   }
+  // A sale or a festival that starts while the page is open takes the banner's first place.
+  const lead = slides[0]?.id;
   collection(
     "crafts",
     "/c/" + CRAFTS,
@@ -123,11 +136,11 @@ export function HomeHero() {
       aria-label={t("home.hero.label")}
       aria-roledescription={slides.length > 1 ? t("home.hero.carousel") : undefined}
       className={
-        "mx-auto max-w-[1180px] px-3 sm:px-6 " + (theme ? "pt-10 sm:pt-12" : "pt-3 sm:pt-[22px]")
+        "mx-auto max-w-[1180px] px-3 sm:px-6 " + (festival ? "pt-10 sm:pt-12" : "pt-3 sm:pt-[22px]")
       }
     >
       {slides.length ? (
-        <HeroCarousel key={running?.slug} slides={slides} />
+        <HeroCarousel key={lead} slides={slides} />
       ) : (
         <div className="home-hero overflow-hidden rounded-xl text-white" aria-busy={pending}>
           {pending ? (
@@ -157,25 +170,39 @@ function HeroCopy({
   eyebrow,
   to,
   action,
+  label,
   children,
-  headline,
 }: {
   title: ReactNode;
   eyebrow?: string;
+  /** A page, or "#id" for a place further down this one. */
   to: string;
   action: string;
+  /** The button's whole name, when there is only room for a part of it. */
+  label?: string;
   children?: ReactNode;
-  headline?: string;
 }) {
+  const below = to.startsWith("#");
+  const button = {
+    draggable: false,
+    "aria-label": label,
+    className: CTA,
+    children: (
+      <>
+        {action}
+        <Icon
+          name="arrow"
+          className={"hidden size-4 min-[24rem]:block sm:size-5" + (below ? " rotate-90" : "")}
+        />
+      </>
+    ),
+  };
   return (
     <div className="hero-copy">
       {eyebrow && <p className="hero-eyebrow">{eyebrow}</p>}
-      <h1 className={headline}>{title}</h1>
+      <h1>{title}</h1>
       {children}
-      <Link to={to} draggable={false} className={CTA}>
-        {action}
-        <Icon name="arrow" className="hidden size-4 min-[24rem]:block sm:size-5" />
-      </Link>
+      {below ? <a href={to} {...button} /> : <Link to={to} {...button} />}
     </div>
   );
 }
@@ -190,43 +217,86 @@ function CatalogueIntro() {
           components={{ accent: <span className="text-brass-400" /> }}
         />
       }
-      headline="hero-intro"
       to="/products"
       action={t("home.hero.start")}
     />
   );
 }
 
-function SaleSlide({ sale, desktop }: { sale: CurrentSaleOut; desktop: boolean }) {
+/** A slide in a festival's colours: its picture and light particles beside the words. */
+function FestivalSlide({ theme, children }: { theme: FestivalTheme; children: ReactNode }) {
+  return (
+    <div className="home-hero hero-event" style={heroStyle(themes[theme])}>
+      {children}
+      <FestivalMotion theme={theme} ambient />
+      <div aria-hidden="true" className="hero-art">
+        <FestivalArt theme={theme} />
+      </div>
+    </div>
+  );
+}
+
+function GreetingSlide({
+  festival,
+  ideas,
+  desktop,
+}: {
+  festival: ShopFestival;
+  ideas: boolean;
+  desktop: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const { theme } = festival;
+  const see = t("festival.shelf.see", { festival: t(`festival.names.${theme}`) });
+  const button = !ideas
+    ? { to: "/products", action: t("home.hero.start") }
+    : {
+        to: "#" + SHELF_ID,
+        action: desktop ? see : t("festival.shelf.seeShort"),
+        label: desktop ? undefined : see,
+      };
+  return (
+    <FestivalSlide theme={theme}>
+      <HeroCopy title={t(`festival.greetings.${theme}`)} {...button}>
+        <p className="text-sm text-balance text-brand-100 md:text-base">
+          {festivalWhen(festival, kathmanduIsoDay(new Date()), t, i18n.language)}
+        </p>
+      </HeroCopy>
+    </FestivalSlide>
+  );
+}
+
+/** `greeting`: the festival the shop wears. A sale of another festival does not wish it. */
+function SaleSlide({
+  sale,
+  desktop,
+  greeting,
+}: {
+  sale: CurrentSaleOut;
+  desktop: boolean;
+  greeting?: FestivalTheme;
+}) {
   const { t, i18n } = useTranslation();
   const theme = festivalOf(sale.theme);
-  const available = sale.available_offers > 0;
+  const greets = greeting && (!theme || theme === greeting);
+  const copy = (
+    <HeroCopy
+      eyebrow={greets ? t(`festival.greetings.${greeting}`) : undefined}
+      title={saleName(sale, i18n.language)}
+      to={"/sale/" + sale.slug}
+      action={t("sale.shop")}
+    >
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-brand-100 md:text-base">
+        {t("sale.endsIn")}
+        <Countdown to={sale.ends_at} className="font-semibold text-white" />
+      </p>
+    </HeroCopy>
+  );
+  if (theme) return <FestivalSlide theme={theme}>{copy}</FestivalSlide>;
   return (
-    <div className="home-hero hero-event" style={theme ? heroStyle(themes[theme]) : undefined}>
-      {available ? (
-        <HeroCopy
-          title={saleName(sale, i18n.language)}
-          to={"/sale/" + sale.slug}
-          action={t("sale.shop")}
-        >
-          <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-brand-100 md:text-base">
-            {t("sale.endsIn")}
-            <Countdown to={sale.ends_at} className="font-semibold text-white" />
-          </p>
-        </HeroCopy>
-      ) : (
-        <CatalogueIntro />
-      )}
-      {theme ? (
-        <>
-          <FestivalMotion theme={theme} ambient />
-          <div aria-hidden="true" className="hero-art relative">
-            <FestivalArt theme={theme} />
-          </div>
-        </>
-      ) : (
-        available && <SaleShowcase slug={sale.slug} desktop={desktop} />
-      )}
+    <div className="home-hero hero-event">
+      {copy}
+      <SaleShowcase slug={sale.slug} desktop={desktop} />
     </div>
   );
 }
