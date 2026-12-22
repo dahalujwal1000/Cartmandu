@@ -321,6 +321,7 @@ describe("the size elsewhere in the seller panel", () => {
             offers: [
               {
                 offer_id: "s41",
+                product_slug: "walking-shoe",
                 product_name: "Walking shoe",
                 variant_attributes: { size: "EU 41" },
                 sale_price_paisa: 120000,
@@ -334,6 +335,7 @@ describe("the size elsewhere in the seller panel", () => {
     });
     renderApp("/seller/sales");
 
-    expect(await screen.findByText(/^Walking shoe, Size: EU 41 at Rs\. 1,200/)).toBeVisible();
+    const name = await screen.findByRole("link", { name: "Walking shoe, Size: EU 41" });
+    expect(name.closest("li")).toHaveTextContent("at Rs. 1,200 (1 of 5 sold)");
   });
 });

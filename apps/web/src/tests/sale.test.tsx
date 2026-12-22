@@ -373,45 +373,59 @@ function seller(extra: Parameters<typeof mockApi>[0] = {}) {
   });
 }
 
+async function chooseKettle(user: ReturnType<typeof userEvent.setup>) {
+  const sale = await screen.findByRole("region", { name: "Dashain Sale" });
+  await user.click(within(sale).getByRole("button", { name: "Add a product" }));
+  await user.click(await within(sale).findByRole("button", { name: /^Electric Kettle/ }));
+  return sale;
+}
+
 describe("seller opt-in", () => {
   it("puts a listing in a sale at the seller's own price", async () => {
     const { requests } = seller({
       "POST /api/v1/seller/sales/e1/offers": () =>
         json(
-          {
-            offer_id: "of1",
-            product_name: "Electric Kettle",
-            variant_attributes: {},
-            sale_price_paisa: 180_000,
-            regular_price_paisa: 200_000,
-            unit_cap: 5,
-            units_sold: 0,
-          },
+          [
+            {
+              offer_id: "of1",
+              product_slug: "kettle",
+              product_name: "Electric Kettle",
+              variant_attributes: {},
+              sale_price_paisa: 180_000,
+              regular_price_paisa: 200_000,
+              unit_cap: 5,
+              units_sold: 0,
+            },
+          ],
           201,
         ),
     });
     const user = userEvent.setup();
     renderApp("/seller/sales");
 
-    const sale = await screen.findByRole("region", { name: "Dashain Sale" });
-    await within(sale).findByRole("option", { name: "Electric Kettle (Rs. 2,000)" });
-    await user.selectOptions(within(sale).getByRole("combobox", { name: "Listing" }), "of1");
-    await user.type(within(sale).getByRole("spinbutton", { name: "Sale price (Rs.)" }), "1950");
-    await user.type(within(sale).getByRole("spinbutton", { name: "Units at this price" }), "5");
+    const sale = await chooseKettle(user);
+    expect(within(sale).queryByLabelText("Sizes")).toBeNull();
+    await user.type(within(sale).getByLabelText("Sale price (Rs.)"), "1950");
+    await user.type(within(sale).getByLabelText("Units at this price"), "5");
     await user.click(within(sale).getByRole("button", { name: "Join the sale" }));
 
-    expect(
-      within(sale).getByText("Set a sale price at least 5% below Rs. 2,000 (Rs. 1,900 or less)."),
-    ).toBeVisible();
+    const price = within(sale).getByLabelText("Sale price (Rs.)");
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    expect(price).toHaveAccessibleDescription("Rs. 1,900 or less: at least 5% below Rs. 2,000.");
     expect(requests.some((r) => r.method === "POST")).toBe(false);
 
-    await user.clear(within(sale).getByRole("spinbutton", { name: "Sale price (Rs.)" }));
-    await user.type(within(sale).getByRole("spinbutton", { name: "Sale price (Rs.)" }), "1800");
+    await user.clear(price);
+    await user.type(price, "1800");
     await user.click(within(sale).getByRole("button", { name: "Join the sale" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
     const post = requests.find((r) => r.method === "POST")!;
-    expect(await post.json()).toEqual({ offer_id: "of1", sale_price_paisa: 180_000, unit_cap: 5 });
+    expect(await post.json()).toEqual({
+      offer_id: "of1",
+      sale_price_paisa: 180_000,
+      unit_cap: 5,
+      all_sizes: false,
+    });
     expect(
       await within(sale).findByText("Electric Kettle joins Dashain Sale at Rs. 1,800."),
     ).toBeVisible();
@@ -424,11 +438,9 @@ describe("seller opt-in", () => {
     const user = userEvent.setup();
     renderApp("/seller/sales");
 
-    const sale = await screen.findByRole("region", { name: "Dashain Sale" });
-    await within(sale).findByRole("option", { name: "Electric Kettle (Rs. 2,000)" });
-    await user.selectOptions(within(sale).getByRole("combobox", { name: "Listing" }), "of1");
-    await user.type(within(sale).getByRole("spinbutton", { name: "Sale price (Rs.)" }), "1800");
-    await user.type(within(sale).getByRole("spinbutton", { name: "Units at this price" }), "5");
+    const sale = await chooseKettle(user);
+    await user.type(within(sale).getByLabelText("Sale price (Rs.)"), "1800");
+    await user.type(within(sale).getByLabelText("Units at this price"), "5");
     await user.click(within(sale).getByRole("button", { name: "Join the sale" }));
 
     expect(await within(sale).findByRole("alert")).toHaveTextContent(

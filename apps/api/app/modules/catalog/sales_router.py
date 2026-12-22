@@ -59,11 +59,11 @@ def seller_sales(session: DbSession, seller: Seller) -> list[SellerSaleOut]:
     "/seller/sales/{event_id}/offers",
     status_code=status.HTTP_201_CREATED,
     dependencies=WRITES,
-    summary="Put one of my listings in a sale at my own sale price (at least 5% lower)",
+    summary="Put one of my listings, or all sizes of it, in a sale at my own price (5% lower)",
 )
 def opt_in(
     session: DbSession, seller: Seller, event_id: uuid.UUID, body: SaleOfferIn
-) -> SellerSaleOffer:
+) -> list[SellerSaleOffer]:
     return service.opt_in_sale(session, seller.id, event_id, body)
 
 

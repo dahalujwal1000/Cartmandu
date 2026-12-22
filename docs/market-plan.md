@@ -137,7 +137,7 @@ without the others. In order of what helps buyers and sellers most:
 | R2 | Buyer | The price graph makes a 1% change look like a crash. At checkout "Continue" seems to do nothing when the mistake is off screen. Sign-in promises an SMS that never comes. A late order still says "Expected" | Four fixes that were finished earlier but never brought in | **Done** |
 | R3 | Buyer | Shoes and clothes have no sizes (1.1) | Choose a size with its own stock. Nothing is chosen for the buyer. The size shows in the cart, order, receipt and packing slip | **Done** |
 | R4 | Buyer | No help in choosing a size (1.2) | Size guide for shoes, clothes and jeans: type your foot, chest or waist in cm or inches and it names the size | **Done** |
-| R5 | Seller | Sizes can't be added or managed | Four commits: (a, done) the size in every seller list, one product with its sizes together, (b, done) sizes in the new product form and "Add sizes" for a product that is on sale, (c, done) a `size` column in the CSV file, (d) a whole product into a sale at once, from all listings instead of the first 25 | In progress |
+| R5 | Seller | Sizes can't be added or managed | The size in every seller list, with one product's sizes together. Sizes in the new product form, "Add sizes" for a product that is on sale, a `size` column in the CSV file. A whole product joins a sale at once, found by searching all products instead of the first 25 | **Done** |
 | R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes | To do |
 | R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | One language per download, checkout and account pages when needed (phase 3) | To do |
 | R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | A mix of categories, nothing twice | To do |
@@ -155,7 +155,7 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
-- **2026-12-23, R1 to R4, not deployed.** Good to know:
+- **2026-12-23, R1 to R5, not deployed.** Good to know:
   - Shoes, clothes and jeans (72 products) ask for a size. The sizes and their stock are demo data
     (`data/catalogue/sizes.json`), as prices are. Decision record: ADR 0040.
   - A shop that already runs gets the sizes and photos with
@@ -165,6 +165,9 @@ without the others. In order of what helps buyers and sellers most:
     and a rider's task lists the size.
   - The size guide uses general figures (EU and UK shoe formulas, EN 13402 for letters), not a brand's
     own table. No table from Goldstar or another Nepali brand was found.
+  - A product without sizes can be divided into sizes. Its price history goes along, and its old
+    listing leaves the shop for good. This is refused while another shop sells the same product.
+  - `POST /seller/sales/{id}/offers` now answers with a list, because all sizes can join at once.
 - **2026-12-23, I1 to I4, not deployed.** Good to know:
   - The setting is `OTP_SENDER`. `order_page` shows the code to the buyer; `console` (the default on
     a developer's computer) writes it to the API log, as before. The hosted set-ups choose

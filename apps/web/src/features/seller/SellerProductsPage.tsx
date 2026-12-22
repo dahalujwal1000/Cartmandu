@@ -2,26 +2,16 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import type { ListingView, SellerListing } from "../../api/client";
+import type { ListingView } from "../../api/client";
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
 import { formatNumber } from "../../lib/money";
 import { useListings } from "./api";
+import { byProduct } from "./byProduct";
 import { sellerErrorKey } from "./errors";
 import { COLUMNS, ListingRow } from "./ListingRow";
 import { SizedListing } from "./SizedListing";
 
 const VIEWS: ListingView[] = ["all", "low_stock", "hidden"];
-
-/** A product's sizes stand next to each other in the list: they belong in one row together. */
-function byProduct(items: SellerListing[]): SellerListing[][] {
-  const products: SellerListing[][] = [];
-  for (const item of items) {
-    const last = products.at(-1);
-    if (last?.[0]!.product_slug === item.product_slug) last.push(item);
-    else products.push([item]);
-  }
-  return products;
-}
 
 /** The seller's listings: search, a low-stock and a hidden view, and inline editing. */
 export function SellerProductsPage() {

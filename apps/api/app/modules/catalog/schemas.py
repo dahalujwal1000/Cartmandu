@@ -300,11 +300,16 @@ class SalePageOut(BaseModel):
 class SaleOfferIn(BaseModel):
     offer_id: uuid.UUID
     sale_price_paisa: int = Field(gt=0)
-    unit_cap: int = Field(ge=1, le=10_000)
+    unit_cap: int = Field(ge=1, le=10_000, description="Per size, with all_sizes")
+    all_sizes: bool = Field(
+        default=False,
+        description="Every size of this product that I sell, except the ones in the sale already",
+    )
 
 
 class SellerSaleOffer(BaseModel):
     offer_id: uuid.UUID
+    product_slug: str
     product_name: str
     variant_attributes: dict[str, str]
     sale_price_paisa: int

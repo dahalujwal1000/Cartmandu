@@ -1742,35 +1742,48 @@ def opt_in_sale(
     body: SaleOfferIn,
     *,
     now: datetime | None = None,
-) -> SellerSaleOffer:
-    """Seller: put one of their own offers in a sale at their own price (D3)."""
+) -> list[SellerSaleOffer]:
+    """Seller: put one of their own offers in a sale at their own price (D3), or the offers for all
+    sizes of the product: every one that is not in it yet, or none."""
     at = now or datetime.now(UTC)
     event = repository.sale_event(session, event_id)
     if event is None:
         raise SaleNotFoundError()
     if _sale_status(event, at) == "ended":
         raise SaleClosedError()
-    offer = repository.lock_seller_offer(session, seller_id, body.offer_id)
-    if offer is None or not offer.is_active:
+    if body.all_sizes:
+        found = repository.lock_all_sizes(session, seller_id, body.offer_id)
+    else:
+        offer = repository.lock_seller_offer(session, seller_id, body.offer_id)
+        found = [offer] if offer is not None else []
+    offers = [o for o in found if o.is_active]
+    if not offers:
         raise OfferNotFoundError()
-    if body.sale_price_paisa * 100 > offer.price_paisa * (100 - SALE_MIN_DROP_PERCENT):
-        raise SalePriceTooHighError()
-    if repository.sale_offer_exists(session, event.id, offer.id):
+    joined = repository.offers_in_sale(session, event.id, [o.id for o in offers])
+    offers = [o for o in offers if o.id not in joined]
+    if not offers:
         raise AlreadyInSaleError()
-    row = SaleOffer(
-        event_id=event.id,
-        offer_id=offer.id,
-        sale_price_paisa=body.sale_price_paisa,
-        unit_cap=body.unit_cap,
-    )
-    session.add(row)
+    lowest = min(o.price_paisa for o in offers)
+    if body.sale_price_paisa * 100 > lowest * (100 - SALE_MIN_DROP_PERCENT):
+        raise SalePriceTooHighError()
+    rows = [
+        SaleOffer(
+            event_id=event.id,
+            offer_id=o.id,
+            sale_price_paisa=body.sale_price_paisa,
+            unit_cap=body.unit_cap,
+        )
+        for o in offers
+    ]
+    session.add_all(rows)
     session.commit()
-    return _seller_sale_offer(row, offer)
+    return [_seller_sale_offer(row, o) for row, o in zip(rows, offers, strict=True)]
 
 
 def _seller_sale_offer(row: SaleOffer, offer: Offer) -> SellerSaleOffer:
     return SellerSaleOffer(
         offer_id=offer.id,
+        product_slug=offer.variant.product.slug,
         product_name=offer.variant.product.name_en,
         variant_attributes=_options(offer.variant),
         sale_price_paisa=row.sale_price_paisa,

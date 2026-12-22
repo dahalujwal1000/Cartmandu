@@ -1467,7 +1467,7 @@
         "tags": [
           "sales"
         ],
-        "summary": "Put one of my listings in a sale at my own sale price (at least 5% lower)",
+        "summary": "Put one of my listings, or all sizes of it, in a sale at my own price (5% lower)",
         "operationId": "opt_in_api_v1_seller_sales__event_id__offers_post",
         "parameters": [
           {
@@ -1497,7 +1497,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SellerSaleOffer"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerSaleOffer"
+                  },
+                  "title": "Response Opt In Api V1 Seller Sales  Event Id  Offers Post"
                 }
               }
             }
@@ -17234,7 +17238,14 @@
             "type": "integer",
             "maximum": 10000.0,
             "minimum": 1.0,
-            "title": "Unit Cap"
+            "title": "Unit Cap",
+            "description": "Per size, with all_sizes"
+          },
+          "all_sizes": {
+            "type": "boolean",
+            "title": "All Sizes",
+            "description": "Every size of this product that I sell, except the ones in the sale already",
+            "default": false
           }
         },
         "type": "object",
@@ -18681,6 +18692,10 @@
             "format": "uuid",
             "title": "Offer Id"
           },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
           "product_name": {
             "type": "string",
             "title": "Product Name"
@@ -18712,6 +18727,7 @@
         "type": "object",
         "required": [
           "offer_id",
+          "product_slug",
           "product_name",
           "variant_attributes",
           "sale_price_paisa",

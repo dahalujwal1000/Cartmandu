@@ -546,3 +546,81 @@ def test_a_file_does_not_change_the_size_of_a_listing(sa: TestClient) -> None:
     report = upload(sa, "sku,size,price_npr,stock", f"{first['sku']},EU 45,2500,1")
 
     assert report["rows"][0]["ignored"] == ["size"]
+
+
+# --- A whole product in a sale -------------------------------------------------------------------
+
+
+def join(c: TestClient, sale_id: Any, offer: dict[str, Any], price: int, **fields: Any) -> Any:
+    body = {"offer_id": offer["offer_id"], "sale_price_paisa": price, "unit_cap": 5, **fields}
+    return c.post(f"{API}/seller/sales/{sale_id}/offers", json=body, headers=csrf_headers(c))
+
+
+def sizes_in(offers: list[dict[str, Any]]) -> list[str]:
+    return [o["variant_attributes"]["size"] for o in offers]
+
+
+def test_a_product_joins_a_sale_in_all_its_sizes_at_once(
+    sa: TestClient, db_session: Session
+) -> None:
+    sale = running_sale(db_session)
+    first, *others = shoes(sa)
+
+    joined = join(sa, sale.id, others[-1], 90_000, all_sizes=True)
+
+    assert joined.status_code == 201, joined.text
+    every = [i["variant_attributes"]["size"] for i in [first, *others]]
+    assert sizes_in(joined.json()) == every
+    assert {(o["sale_price_paisa"], o["unit_cap"]) for o in joined.json()} == {(90_000, 5)}
+    [listed] = sa.get(f"{API}/seller/sales").json()
+    assert sizes_in(listed["offers"]) == every
+    assert {o["product_slug"] for o in listed["offers"]} == {first["product_slug"]}
+
+
+def test_sizes_that_are_in_the_sale_keep_their_own_price(
+    sa: TestClient, db_session: Session
+) -> None:
+    sale = running_sale(db_session)
+    first, *others = shoes(sa)
+    assert join(sa, sale.id, first, 70_000).status_code == 201
+
+    joined = join(sa, sale.id, first, 90_000, all_sizes=True)
+    again = join(sa, sale.id, first, 90_000, all_sizes=True)
+
+    assert sizes_in(joined.json()) == [i["variant_attributes"]["size"] for i in others]
+    [listed] = sa.get(f"{API}/seller/sales").json()
+    assert listed["offers"][0]["sale_price_paisa"] == 70_000
+    assert (again.status_code, again.json()["code"]) == (409, "already_in_sale")
+
+
+def test_no_size_joins_when_the_price_is_too_high_for_one_of_them(
+    sa: TestClient, db_session: Session
+) -> None:
+    sale = running_sale(db_session)
+    first, *others = shoes(sa)
+    change_all(sa, {"offer_id": first["offer_id"], "price_paisa": 90_000})
+
+    refused = join(sa, sale.id, others[0], 90_000, all_sizes=True)
+
+    assert (refused.status_code, refused.json()["code"]) == (422, "sale_price_too_high")
+    [listed] = sa.get(f"{API}/seller/sales").json()
+    assert listed["offers"] == []
+
+
+def test_a_hidden_size_and_another_shop_stay_out_of_the_sale(
+    sa: TestClient,
+    as_user: Callable[[User], TestClient],
+    sellers: dict[str, User],
+    db_session: Session,
+) -> None:
+    sale = running_sale(db_session)
+    first, *others = shoes(sa)
+    change_all(sa, {"offer_id": first["offer_id"], "is_active": False})
+    sb = as_user(sellers["SB"])
+
+    not_theirs = join(sb, sale.id, others[0], 90_000, all_sizes=True)
+    sa = as_user(sellers["SA"])
+    joined = join(sa, sale.id, others[0], 90_000, all_sizes=True)
+
+    assert not_theirs.status_code == 404
+    assert sizes_in(joined.json()) == [i["variant_attributes"]["size"] for i in others]

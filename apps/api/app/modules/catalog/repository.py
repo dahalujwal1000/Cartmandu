@@ -619,6 +619,31 @@ def lock_seller_offer(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUI
     )
 
 
+def lock_all_sizes(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID) -> list[Offer]:
+    """The seller's offers for every size of the product that this offer of theirs is for, from
+    small to large. Locked in id order, as everywhere."""
+    product = (
+        select(ProductVariant.product_id)
+        .join(Offer, Offer.variant_id == ProductVariant.id)
+        .where(Offer.id == offer_id, Offer.seller_id == seller_id)
+    )
+    offers = session.scalars(
+        select(Offer)
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .where(
+            Offer.seller_id == seller_id,
+            Product.id == product.scalar_subquery(),
+            _in_the_shop(),
+        )
+        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+        .order_by(Offer.id)
+        .with_for_update(of=Offer)
+        .execution_options(populate_existing=True)
+    ).all()
+    return sorted(offers, key=lambda o: o.variant.position)
+
+
 def lock_product(session: Session, product_id: uuid.UUID) -> None:
     session.execute(select(Product.id).where(Product.id == product_id).with_for_update())
 
@@ -931,14 +956,21 @@ def seller_sale_offers(
         select(SaleOffer, Offer)
         .join(Offer, Offer.id == SaleOffer.offer_id)
         .where(Offer.seller_id == seller_id, SaleOffer.event_id.in_(event_ids))
+        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
-        .order_by(SaleOffer.created_at)
+        .order_by(SaleOffer.created_at, ProductVariant.position)
     ).all()
     return [(so, o) for so, o in rows]
 
 
-def sale_offer_exists(session: Session, event_id: uuid.UUID, offer_id: uuid.UUID) -> bool:
-    found = session.scalar(
-        select(func.count()).where(SaleOffer.event_id == event_id, SaleOffer.offer_id == offer_id)
+def offers_in_sale(
+    session: Session, event_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of these offers are in the sale."""
+    return set(
+        session.scalars(
+            select(SaleOffer.offer_id).where(
+                SaleOffer.event_id == event_id, SaleOffer.offer_id.in_(offer_ids)
+            )
+        )
     )
-    return found != 0

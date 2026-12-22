@@ -36,4 +36,4 @@ Shoes and clothes were sold without a size. A buyer could order a pair of shoes 
 
 - One migration (`a2c4e6f8b0d2`, reversible) adds `position`. The demo catalogue grows from 1,292 to 1,900 offers.
 - The demand forecast and the "what to order" list work per offer, so they are now per size.
-- Sellers see one row per size. The next step (R5 in `docs/market-plan.md`) shows the size there and lets sellers add their own.
+- Sellers see one product with its sizes together, and one form changes them all. A product joins a sale in all its sizes at one price, or in one size at its own.

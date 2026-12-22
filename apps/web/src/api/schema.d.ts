@@ -594,7 +594,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Put one of my listings in a sale at my own sale price (at least 5% lower) */
+    /** Put one of my listings, or all sizes of it, in a sale at my own price (5% lower) */
     post: operations["opt_in_api_v1_seller_sales__event_id__offers_post"];
     delete?: never;
     options?: never;
@@ -6650,8 +6650,17 @@ export interface components {
       offer_id: string;
       /** Sale Price Paisa */
       sale_price_paisa: number;
-      /** Unit Cap */
+      /**
+       * Unit Cap
+       * @description Per size, with all_sizes
+       */
       unit_cap: number;
+      /**
+       * All Sizes
+       * @description Every size of this product that I sell, except the ones in the sale already
+       * @default false
+       */
+      all_sizes: boolean;
     };
     /** SalePageOut */
     SalePageOut: {
@@ -7277,6 +7286,8 @@ export interface components {
        * Format: uuid
        */
       offer_id: string;
+      /** Product Slug */
+      product_slug: string;
       /** Product Name */
       product_name: string;
       /** Variant Attributes */
@@ -8785,7 +8796,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["SellerSaleOffer"];
+          "application/json": components["schemas"]["SellerSaleOffer"][];
         };
       };
       /** @description Validation Error */

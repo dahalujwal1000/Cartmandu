@@ -131,7 +131,11 @@ or **Hidden** in the summary to open that inventory view.
    out of stock. One button shows the other listings.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    track record. Rates show once you have 10 orders.
-7. **Ads.** Promote your own in-stock products on the home page: choose where the ad shows
+7. **Sales.** Under a festival sale, press **Add a product**, find it by name or SKU and set your
+   sale price, at least 5% below today's, and how many units you sell at it. A product that comes in
+   sizes joins in all of them, or in one that you pick. Each sale lists your products with what they
+   sold, and for sizes what each of them sold.
+8. **Ads.** Promote your own in-stock products on the home page: choose where the ad shows
    (sponsored cards, home banner, side banner or a shop row of three products), find and tick
    the products (they show as chips you can remove), a shopping area for "Why this ad?", a bid
    per click (Rs. 5 to Rs. 200) and a daily budget. A preview beside the form sketches the ad as
@@ -139,7 +143,7 @@ or **Hidden** in the summary to open that inventory view.
    admin's reason. The table shows impressions, clicks and spend, and a switch turns a campaign
    off or back on. Spend is for information only: nothing is charged. Your shop must be verified
    to advertise.
-8. **Analytics.** For the last 7 or 30 days: totals at the top, then two graphs, then each
+9. **Analytics.** For the last 7 or 30 days: totals at the top, then two graphs, then each
    product's views, add-to-carts, orders, item sales, conversion (orders per view) and returns
    rate. Choose Views, Added to cart, Orders or Item sales above the graphs: the first shows every
    day, the second your five best products. To read one day, point at it, slide a finger along the
