@@ -188,6 +188,8 @@ and the price graph were good and stay.
 
 ## Log
 
+- **2026-12-23, design round D1 to D11 finished, not deployed.** 1,699 API tests, 938 web tests and
+  10 end-to-end tests pass. The main script grew by 1.4 kB compressed.
 - **2026-12-23, D11, not deployed.** The first page of `/products` names the categories with something
   among the results (`categories`). Searching "laptop" leaves three categories to choose, not 14.
 - **2026-12-23, D8 and D9, not deployed.** The home page no longer jumps while it loads: layout shift
