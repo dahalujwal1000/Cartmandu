@@ -25,7 +25,7 @@ const NAVY = "var(--color-brand-800)";
 const NIGHT_BLUE = "var(--color-night-blue)";
 const NIGHT_PLUM = "var(--color-night-plum)";
 
-const CRAFTS = "nepali-handicrafts";
+export const CRAFTS = "nepali-handicrafts";
 const FEATURED = [
   "local-artisan-lokta-paper-notebook-handmade",
   "local-artisan-handmade-tibetan-singing-bowl-5-inch",
@@ -161,9 +161,12 @@ export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: 
           )}
         </div>
       )}
-      <div className="flex items-center justify-center gap-2.5 py-2 text-brand-900 sm:gap-3 sm:py-3">
-        <Icon name="shield" className="size-6 shrink-0 sm:size-7" />
-        <p className="text-base leading-snug font-semibold text-balance sm:text-xl">
+      {/* Gold is the money Cartmandu holds: the promise wears it (DESIGN.md, Colours). */}
+      <div className="my-3 flex min-h-14 items-center justify-center gap-2.5 rounded-xl bg-brass-100 px-3 py-1.5 text-brand-900 sm:gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brass-400">
+          <Icon name="shield" className="size-5" />
+        </span>
+        <p className="text-base leading-snug font-semibold text-balance sm:text-lg">
           {t("home.hero.protection")}
         </p>
         <BuyerProtection className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-700 underline underline-offset-4 hover:no-underline sm:text-base">

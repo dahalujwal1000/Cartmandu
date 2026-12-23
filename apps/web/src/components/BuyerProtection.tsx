@@ -28,7 +28,7 @@ export function BuyerProtection({
         onClick={() => setOpen(true)}
         className={
           className ??
-          "inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-600"
+          "press flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brass-100 px-4 text-sm font-semibold text-brass-900 underline underline-offset-4 hover:bg-brass-200"
         }
       >
         {children ?? (

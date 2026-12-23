@@ -73,7 +73,7 @@ export function CategoryTiles() {
             <li key={tile.slug} className="min-w-0">
               <Link
                 to={`/c/${tile.slug}`}
-                className="flex flex-col items-center gap-1 rounded-lg px-1 py-3 text-center text-sm leading-tight font-medium wrap-anywhere text-stone-900 hover:bg-stone-50"
+                className="flex flex-col items-center gap-1 rounded-lg py-3 text-center text-sm leading-tight font-medium wrap-anywhere text-stone-900 hover:bg-stone-50"
               >
                 <span aria-hidden="true" className="grid size-7 place-items-center text-brand-900">
                   <TileIcon name={tile.slug} />
