@@ -58,7 +58,10 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
             only as wide as their links (beside the brand from 768px), so none is mostly empty. */}
         <div className="grid gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-12 lg:grid-cols-4 lg:gap-x-6">
           <div className="max-w-[26rem] lg:col-span-2">
-            <Link to="/" className="inline-flex rounded-md text-brand-900">
+            <Link
+              to="/"
+              className="-my-2 inline-flex min-h-11 items-center rounded-md text-brand-900"
+            >
               <Logo />
             </Link>
             <p className="mt-3 hidden text-[0.95rem] leading-relaxed text-pretty sm:block">

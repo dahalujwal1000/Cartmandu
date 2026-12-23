@@ -211,7 +211,7 @@ export function SellerAnalyticsPage() {
                 <div className="hidden overflow-x-auto md:block">
                   <table
                     aria-label={t("seller.analytics.tableLabel", { count: days })}
-                    className="w-full min-w-[760px] text-left text-sm"
+                    className="w-full text-left text-sm"
                   >
                     <thead className="border-b border-stone-200 bg-stone-50/70 text-stone-600">
                       <tr>
@@ -239,7 +239,7 @@ export function SellerAnalyticsPage() {
                         <tr key={r.product_slug} className="hover:bg-stone-50/60">
                           <th
                             scope="row"
-                            className="w-full min-w-48 px-4 py-2.5 font-medium sm:px-5"
+                            className="w-full min-w-48 py-2.5 pr-2.5 pl-5 font-medium"
                           >
                             <Link
                               to={`/products/${r.product_slug}`}
@@ -250,7 +250,10 @@ export function SellerAnalyticsPage() {
                             </Link>
                           </th>
                           {COLUMNS.map((c) => (
-                            <td key={c.key} className="money px-4 py-2.5 text-right text-stone-800">
+                            <td
+                              key={c.key}
+                              className="money px-2.5 py-2.5 text-right text-stone-800 last:pr-5"
+                            >
                               {show(c.key, r)}
                             </td>
                           ))}
@@ -302,15 +305,16 @@ function SortHeader({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className={`inline-flex min-h-11 w-full items-center gap-1 px-4 whitespace-nowrap hover:text-stone-900 sm:px-5 ${
-          align === "right" ? "justify-end" : ""
+        className={`flex min-h-11 w-full items-center gap-1 px-2.5 whitespace-nowrap hover:text-stone-900 ${
+          align === "right" ? "flex-row-reverse [th:last-child>&]:pr-5" : "pl-5"
         } ${active ? "text-stone-900" : ""}`}
       >
         {label}
+        {/* Over a number the arrow stands before the label, so label and numbers end in one line. */}
         <svg
           viewBox="0 0 12 12"
           aria-hidden="true"
-          className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+          className={`size-3 shrink-0 ${align === "right" ? "-ml-3" : ""} transition-transform duration-150 ${
             active ? "opacity-100" : "opacity-0"
           } ${active && !sort.desc ? "rotate-180" : ""}`}
         >

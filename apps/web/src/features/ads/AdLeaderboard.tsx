@@ -69,7 +69,7 @@ export function AdLeaderboard({ ads }: { ads: AdCreative[] }) {
               aria-label={t("ads.showAd", { n: i + 1, total: count })}
               aria-current={ad === current}
               onClick={() => setIndex(i)}
-              className="grid h-7 w-8 place-items-center"
+              className="grid size-11 place-items-center pt-4"
             >
               <span
                 className={`block h-1.5 rounded-full bg-current ${ad === current ? "w-[18px]" : "w-1.5 opacity-60"}`}

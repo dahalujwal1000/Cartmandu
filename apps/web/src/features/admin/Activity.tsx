@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 
+import { Segmented } from "../../components/Segmented";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { formatDay } from "../../lib/dates";
 import { withSession } from "../cart/api";
@@ -85,19 +86,16 @@ export function Activity({ priority }: { priority?: import("react").ReactNode })
                 <h2 id="activity" className="panel-title">
                   {t("admin.ui.activity")}
                 </h2>
-                <div className="flex gap-1">
-                  {(["placed", "gross_paisa"] as const).map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={metric === key}
-                      onClick={() => setMetric(key)}
-                      className="min-h-11 rounded-md px-3 text-sm font-medium text-stone-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800 md:pointer-fine:min-h-9"
-                    >
-                      {t(key === "placed" ? "admin.ui.placed" : "admin.ui.sales")}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  name="activity-metric"
+                  legend={t("admin.ui.activity")}
+                  options={[
+                    { value: "placed", label: t("admin.ui.placed") },
+                    { value: "gross_paisa", label: t("admin.ui.sales") },
+                  ]}
+                  value={metric}
+                  onChange={setMetric}
+                />
               </div>
               <p className="min-h-5 text-sm text-stone-600">
                 {focus

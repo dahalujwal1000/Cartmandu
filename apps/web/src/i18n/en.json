@@ -468,8 +468,7 @@
     "activeOrder": "Order in progress",
     "security": "Password & security",
     "detailsShort": "Shown on orders and delivery slips.",
-    "inbox": "View notifications",
-    "codShort": "Confirmed · COD"
+    "inbox": "View notifications"
   },
   "catalog": {
     "allProducts": "All products",

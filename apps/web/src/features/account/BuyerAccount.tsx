@@ -223,14 +223,7 @@ function LatestOrder({ order, newest }: { order: OrderSummary; newest: boolean }
       </span>
       <div className="flex flex-wrap items-center gap-2 max-lg:col-span-2 max-lg:row-start-2">
         <span className="text-sm font-semibold whitespace-nowrap">{order.number}</span>
-        {order.status === "COD_PENDING" ? (
-          <span className="rounded-full bg-juniper-50 px-2.5 py-0.5 text-xs font-semibold text-juniper-800">
-            <span className="md:hidden">{t("account.codShort")}</span>
-            <span className="hidden md:inline">{t("orders.status.COD_PENDING")}</span>
-          </span>
-        ) : (
-          <OrderStatusBadge status={order.status} />
-        )}
+        <OrderStatusBadge status={order.status} />
       </div>
       <span className="money ml-auto font-semibold md:text-lg">
         {formatNpr(order.total_paisa, i18n.language)}

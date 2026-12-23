@@ -229,11 +229,12 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 ### Chips
 - **Style:** white pill with a cream-rule stroke, 44px tall, 16px padding; categories scroll in one row on phones and wrap on wider screens.
 - **State:** selected is navy-deep with white text.
+- **One look for "which one is on":** filled navy, everywhere. Round chips filter a list; the joined buttons (`Segmented`) choose what one graph or page shows. No underlined or pale-blue tabs in the seller and admin pages.
 - **Filters:** list filters (a seller's products, the admin's sellers, the audit log) are the same chip with `aria-pressed`, the count after the label in a smaller weight, sharing a row with the search field from 640px.
 - **To add:** what a seller's product still lacks ("Add photos") is a white pill with a dashed stone-400 stroke, 44px tall. A dashed stroke always means something that is not there yet.
 
 ### Status chips
-Small pills (0.8125rem, 600, 2px by 10px, a hairline ring in their own hue) that always carry words: navy for waiting or in progress (Waiting, the admin role), juniper for running, verified or done, red for rejected or deactivated, stone for plain facts (a role, Paused, Hidden, No certificate yet). Gold never marks a status; it stays with money. Order statuses keep their own badge.
+Small pills (0.8125rem, 600, 2px by 10px, a hairline ring in their own hue) that always carry words: navy for waiting or in progress (Waiting, the admin role), juniper for running, verified or done, red for rejected or deactivated, stone for plain facts (a role, Paused, Hidden, No certificate yet). Gold never marks a status; it stays with money. Order statuses keep their own badge (`OrderStatusBadge`), the same words and colour on every page.
 
 ### Empty states
 One surface, centred: a bold line saying what is missing, at most one line on what happens next, and at most one action ("Add a product", "Open the audit log"). Never a lone grey sentence in a box. Where a shopper has reached a dead end (page not found, no results, nothing to check out), the categories and four new products follow under it.

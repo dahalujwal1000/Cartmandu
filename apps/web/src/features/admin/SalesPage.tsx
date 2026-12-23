@@ -73,17 +73,17 @@ export function SalesPage() {
       ) : (
         <div className="surface @container">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-stone-200 p-4">
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex flex-wrap gap-2">
               {filters.map((f) => (
                 <button
                   key={f}
                   type="button"
                   aria-pressed={status === f}
                   onClick={() => setStatus(f)}
-                  className="min-h-11 border-b-2 border-transparent text-sm font-medium text-stone-600 aria-pressed:border-brand-800 aria-pressed:text-brand-900"
+                  className="chip"
                 >
                   {t(`admin.sales.statuses.${f}`)}{" "}
-                  <span className="ml-1 tabular-nums">
+                  <span className="money text-sm opacity-75">
                     {formatNumber(
                       f === "all" ? all.length : all.filter((s) => s.status === f).length,
                       lang,

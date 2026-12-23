@@ -136,7 +136,7 @@ export function Layout() {
                   >
                     <Logo compact />{" "}
                     {panel && (
-                      <span className="text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
+                      <span className="ml-2 text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
                         {t(panel.label)}
                       </span>
                     )}
