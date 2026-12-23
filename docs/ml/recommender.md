@@ -85,7 +85,7 @@ chosen on validation; without damping it was 0.893 on validation). No improvemen
 
 The API waits at most 300 ms. If the recommender is off, slow, errors or answers oddly, the list
 is best sellers of the shopper's categories (units ordered in the last 90 days), then best sellers
-overall, then the newest products, flagged `fallback: true`, and a warning is logged. The e2e test
+overall, then the newest product of each category, flagged `fallback: true`, and a warning is logged. The e2e test
 runs without the ML service, so it always sees the fallback. Measured locally: about 2 ms per call.
 
 ## Limits and known failure cases

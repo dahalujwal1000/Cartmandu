@@ -49,7 +49,8 @@ anything in this shop.
    is topped up from the fallback.
 8. **Fallback (R27).** On no answer within 300 ms, an error or an answer that does not parse:
    best sellers of the shopper's categories (units ordered in the last 90 days, newest first among
-   equals), then best sellers overall, then the newest products, with `fallback: true` and a
+   equals), then best sellers overall, then the newest product of each category that is not in the
+   row yet (since 2026-12-23; before, simply the newest products), with `fallback: true` and a
    logged warning. Fallback items say why ("More in Footwear", "Popular on Cartmandu", "New on
    Cartmandu") and never claim to be personal.
 9. **Web.** "You may also like" under every product page and "Picked for you" on the home page,

@@ -19,6 +19,7 @@ from pydantic import (
 class ProductSort(StrEnum):
     RELEVANCE = "relevance"  # best search match first; same as newest without a query
     NEWEST = "newest"
+    VARIED = "varied"  # the newest of each category, then the second newest of each, and so on
     PRICE_ASC = "price_asc"
     PRICE_DESC = "price_desc"
     NAME = "name"

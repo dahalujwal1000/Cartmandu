@@ -132,7 +132,7 @@ function CategoryProducts({ slug }: { slug: string }) {
   const { t } = useTranslation();
   const deals = useDeals(DEAL_COUNT, slug);
   const rated = useProducts({ category: slug, sort: "rating" }, ROW_SIZE + DEAL_COUNT);
-  const newest = useProducts({ category: slug, sort: "newest" }, ROW_SIZE * 2 + DEAL_COUNT);
+  const newest = useProducts({ category: slug, sort: "varied" }, ROW_SIZE * 2 + DEAL_COUNT);
   const offers = deals.data?.pages[0]?.items ?? [];
   const shown = new Set(offers.map((offer) => offer.product.id));
   const top = (rated.data?.pages[0]?.items ?? [])

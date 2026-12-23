@@ -8,10 +8,10 @@ import { CategoryTiles } from "./CategoryTiles";
 
 const COUNT = 4;
 
-/** Under a dead end: the categories and the newest products, to go on with. */
+/** Under a dead end: the categories and new products from several of them, to go on with. */
 export function KeepShopping() {
   const { t } = useTranslation();
-  const newest = useProducts({ sort: "newest" }, COUNT);
+  const newest = useProducts({ sort: "varied" }, COUNT);
   const items = newest.data?.pages[0]?.items ?? [];
   return (
     <div className="space-y-8">

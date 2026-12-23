@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import type { ProductSummary, Recommendation } from "../../api/client";
+import type { DealItem, ProductSummary, Recommendation } from "../../api/client";
 import { AdLeaderboard } from "../ads/AdLeaderboard";
 import { AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
@@ -13,7 +13,7 @@ import { productQuery, useDeals, useProducts } from "../catalog/api";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
 import { FestivalShelf, SHELF_CARDS, useFestivalShelf } from "./FestivalShelf";
-import { HomeHero } from "./HomeHero";
+import { HOME_DEALS, HomeHero } from "./HomeHero";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { SaleBanner } from "../sales/SaleBanner";
 import { useShopFestival } from "../sales/shopLook";
@@ -25,6 +25,7 @@ import { recentlyViewed, useShopperRecommendations } from "../recommendations/ap
 import { useReason } from "../recommendations/RecommendationRow";
 
 const PICKED = 8;
+const DEALS = 8;
 const SPONSORED_AT = [0, 5]; // DESIGN.md 4: positions 1 and 6, at most 25% of the grid
 /** Asked for beyond what a section shows: some are already on the festival shelf or paid cards. */
 const SPARE = SHELF_CARDS + SPONSORED_AT.length;
@@ -33,7 +34,9 @@ const SPARE = SHELF_CARDS + SPONSORED_AT.length;
  * The home page (DESIGN.md, 2026-12 redesign; ADR 0032). The hero features a collection or sale.
  * It never carries an ad. Paid placements sit only in reserved slots below it, each labelled,
  * and an empty slot collapses. Near a festival its shelf comes first (ADR 0038). No product
- * appears twice on the page.
+ * appears twice on the page: the first row that has it keeps it, and a paid placement always
+ * does. A row therefore waits for the rows above, so that no card is taken away again. Only
+ * "Recently viewed" may repeat one: it is the shopper's own list.
  */
 export function HomePage() {
   // Phones get at most two ad placements (the sponsored cards and one banner): the split
@@ -42,14 +45,16 @@ export function HomePage() {
   const recent = useRecentProducts();
   const ads = useHomeAds();
   const sponsored = ads.data?.sponsored ?? [];
-  const paid = new Set(sponsored.map((s) => s.product.id));
+  const brandRow = (roomy && ads.data?.brand_row) || null;
+  const paid = [...sponsored.map((s) => s.product), ...(brandRow?.products ?? [])];
   const festival = useShopFestival();
   // Both grids wait for the ads (or their failure), so cards never shuffle once shown.
-  const shelf = useFestivalShelf(festival, paid, ads.isPending);
-  const shelved = new Set(shelf?.items.map((pick) => pick.product.id));
-  const picked = usePicked(sponsored, shelved, ads.isPending || !!shelf?.pending);
-  const shown = new Set([...shelved, ...picked.cards.map((c) => c.product.id)]);
-  if (roomy) for (const p of ads.data?.brand_row?.products ?? []) shown.add(p.id);
+  const shelf = useFestivalShelf(festival, idsOf(paid), ads.isPending);
+  const shelved = [...paid, ...(shelf?.items ?? []).map((pick) => pick.product)];
+  const picked = usePicked(sponsored, idsOf(shelved), ads.isPending || !!shelf?.pending);
+  const above = [...shelved, ...picked.cards.map((c) => c.product)];
+  const deals = useRealDeals(idsOf(above), picked.pending);
+  const shown = idsOf([...above, ...deals.items.map((d) => d.product)]);
 
   return (
     <div className="pb-16">
@@ -74,7 +79,7 @@ export function HomePage() {
             />
           ))}
         </ProductSection>
-        <RealDeals />
+        <RealDeals items={deals.items} />
         <RecentProducts products={recent} />
         {roomy && !ads.data?.leaderboard.length && <PromoStrip />}
         {ads.isPending ? (
@@ -83,15 +88,17 @@ export function HomePage() {
           ads.data &&
           ads.data.leaderboard.length > 0 && <AdLeaderboard ads={ads.data.leaderboard} />
         )}
-        <NewArrivals exclude={shown} />
+        <NewArrivals shown={shown} waiting={deals.pending} />
         {roomy && ads.data && (
           <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />
         )}
-        {roomy && ads.data?.brand_row && <SponsoredBrandRow row={ads.data.brand_row} />}
+        {brandRow && <SponsoredBrandRow row={brandRow} />}
       </div>
     </div>
   );
 }
+
+const idsOf = (products: ProductSummary[]) => new Set(products.map((p) => p.id));
 
 // --- Recently viewed -----------------------------------------------------------------------
 
@@ -140,17 +147,17 @@ interface Card {
 }
 
 /** "Picked for you" for shoppers with history, otherwise "Popular right now"; the paid cards
- * take positions 1 and 6 only, so organic order is never changed, only shifted. `shelved` are the
- * products already on the festival shelf above. */
-function usePicked(sponsored: SponsoredProduct[], shelved: Set<string>, waiting: boolean) {
+ * take positions 1 and 6 only, so organic order is never changed, only shifted. `taken` are the
+ * products that are on the page already. */
+function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: boolean) {
   const { t } = useTranslation();
   const me = useCurrentUser();
   const shopper = me.isSuccess && (!me.data || me.data.role === "buyer");
   const recs = useShopperRecommendations(shopper, PICKED + SPARE);
-  const topRated = useProducts({ sort: "rating" }, PICKED + SPARE);
+  const fromRecs = shopper && !recs.isError;
+  const topRated = useProducts({ sort: "rating" }, PICKED + SPARE, !me.isPending && !fromRecs);
   const reason = useReason();
 
-  const fromRecs = shopper && !recs.isError;
   const organic: Card[] = fromRecs
     ? (recs.data?.items ?? []).map((item: Recommendation) => ({
         product: item.product,
@@ -165,8 +172,7 @@ function usePicked(sponsored: SponsoredProduct[], shelved: Set<string>, waiting:
     product: s.product,
     sponsored: { brand: s.brand, audience: s.audience, token: s.token },
   }));
-  const placed = new Set([...shelved, ...paid.map((c) => c.product.id)]);
-  const cards = organic.filter((c) => !placed.has(c.product.id)).slice(0, PICKED - paid.length);
+  const cards = organic.filter((c) => !taken.has(c.product.id)).slice(0, PICKED - paid.length);
   // A reason worth showing is one that differs from card to card (DESIGN.md 3.5).
   const counts = new Map<string, number>();
   for (const c of cards) if (c.note) counts.set(c.note, (counts.get(c.note) ?? 0) + 1);
@@ -187,21 +193,21 @@ function usePicked(sponsored: SponsoredProduct[], shelved: Set<string>, waiting:
   };
 }
 
+function useRealDeals(taken: Set<string>, waiting: boolean) {
+  const deals = useDeals(HOME_DEALS);
+  const items = waiting ? [] : (deals.data?.pages[0]?.items ?? []);
+  return {
+    items: items.filter((d) => !taken.has(d.product.id)).slice(0, DEALS),
+    pending: waiting || deals.isPending,
+  };
+}
+
 /** Organic, never an ad slot (N8): shown only when some offer really is below its usual price. */
-function RealDeals() {
+function RealDeals({ items }: { items: DealItem[] }) {
   const { t } = useTranslation();
-  const deals = useDeals(8);
-  const items = deals.data?.pages[0]?.items ?? [];
   if (items.length === 0) return null;
   return (
-    <ProductSection
-      id="deals-heading"
-      title={t("deals.title")}
-      viewAll="/deals"
-      pending={false}
-      error={false}
-      onRetry={() => void deals.refetch()}
-    >
+    <ProductSection id="deals-heading" title={t("deals.title")} viewAll="/deals">
       {items.map((d) => (
         <DealCard key={d.offer_id} deal={d} />
       ))}
@@ -209,19 +215,20 @@ function RealDeals() {
   );
 }
 
-function NewArrivals({ exclude }: { exclude: Set<string> }) {
+/** New things from every category in turn, so that one shop's big delivery doesn't fill the row. */
+function NewArrivals({ shown, waiting }: { shown: Set<string>; waiting: boolean }) {
   const { t } = useTranslation();
   const compact = useMediaQuery("(width < 40rem)", false);
-  const query = useProducts({ sort: "newest" }, 16 + SPARE);
+  const query = useProducts({ sort: "varied" }, 16 + SPARE);
   const items = (query.data?.pages[0]?.items ?? [])
-    .filter((p) => !exclude.has(p.id))
+    .filter((p) => !shown.has(p.id))
     .slice(0, compact ? 4 : 8);
   return (
     <ProductSection
       id="new-heading"
       title={t("catalog.newArrivals")}
       viewAll="/products?sort=newest"
-      pending={query.isPending}
+      pending={query.isPending || waiting}
       error={query.isError}
       onRetry={() => void query.refetch()}
     >
@@ -236,17 +243,17 @@ function ProductSection({
   id,
   title,
   viewAll = "/products",
-  pending,
-  error,
+  pending = false,
+  error = false,
   onRetry,
   children,
 }: {
   id: string;
   title: string;
   viewAll?: string;
-  pending: boolean;
-  error: boolean;
-  onRetry: () => void;
+  pending?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();

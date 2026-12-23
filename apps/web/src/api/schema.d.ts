@@ -5855,7 +5855,7 @@ export interface components {
      * ProductSort
      * @enum {string}
      */
-    ProductSort: "relevance" | "newest" | "price_asc" | "price_desc" | "name" | "rating";
+    ProductSort: "relevance" | "newest" | "varied" | "price_asc" | "price_desc" | "name" | "rating";
     /** ProductStats */
     ProductStats: {
       /** Product Slug */

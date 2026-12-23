@@ -140,7 +140,7 @@ without the others. In order of what helps buyers and sellers most:
 | R5 | Seller | Sizes can't be added or managed | The size in every seller list, with one product's sizes together. Sizes in the new product form, "Add sizes" for a product that is on sale, a `size` column in the CSV file. A whole product joins a sale at once, found by searching all products instead of the first 25 | **Done** |
 | R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes. Price and sellers on a card are those of the chosen size, and the product opens in it | **Done** |
 | R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | Half the download: 191 KB of code, and fonts, styles and texts only as needed. First text after 1.7 s instead of 2.6 s on a slow phone (`performance.md`) | **Done** |
-| R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | A mix of categories, nothing twice | To do |
+| R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | New arrivals take the newest product of every category in turn. No row repeats a product of a row above it | **Done** |
 | R9 | Buyer | The Deals page is empty on a day without real deals | Products at their lowest price in 30 days below the deals | To do |
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | A last day to ship, a reminder, then automatic cancel and full refund | To do |
 | R11 | Seller | Payouts don't say what may still come back (2.1) | Money stays on hold until the return window ends, with the date | To do |
@@ -155,6 +155,11 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R8, not deployed.** Good to know:
+  - `GET /products` has a new order, `sort=varied`: the newest product of each category, then the
+    second newest of each. "Newest" stays by date, and mixes only what arrived at the same moment.
+  - The web tests now refuse a request that the real API would refuse. A page that asked for too much
+    passed its tests before.
 - **2026-12-23, R7, not deployed.** Good to know:
   - The numbers and what was done: `performance.md`, "The first visit". Not measured on the live
     site: check there after the next deploy that `/assets/index-….js` arrives with

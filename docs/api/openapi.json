@@ -15366,6 +15366,7 @@
         "enum": [
           "relevance",
           "newest",
+          "varied",
           "price_asc",
           "price_desc",
           "name",

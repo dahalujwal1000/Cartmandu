@@ -196,6 +196,20 @@ class TestForAShopper:
         assert body["fallback"] is False
         assert [reason for _, reason in shown(body)] == ["new_arrival"] * 3
 
+    def test_places_left_go_to_categories_that_are_not_in_the_row_yet(
+        self, client: TestClient, shop: dict[str, uuid.UUID], recommender: Recommender
+    ) -> None:
+        add(client, shop["P5"])
+        assert place(client).status_code == 201
+        client.cookies.clear()  # somebody else looks at the shop
+
+        body = client.get(f"{API}/recommendations", params={"limit": 3}).json()
+        assert shown(body) == [
+            (slug("P5"), "popular"),
+            (slug("P3"), "new_arrival"),  # a shoe, although the pan came later
+            (slug("P2"), "new_arrival"),
+        ]
+
     def test_a_guest_cart_and_recently_viewed_products(
         self, client: TestClient, shop: dict[str, uuid.UUID], recommender: Recommender
     ) -> None:

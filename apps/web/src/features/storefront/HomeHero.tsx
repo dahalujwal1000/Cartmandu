@@ -40,6 +40,9 @@ function ordered(items: ProductSummary[], slugs: string[]): HeroItem[] {
   }));
 }
 
+/** The banner and the deals row show the same deals, so they share one request. */
+export const HOME_DEALS = 18;
+
 function useCollection(category: string, enabled: boolean) {
   const products = useProducts({ category, sort: "rating" }, 8, enabled);
   return enabled ? (products.data?.pages[0]?.items.filter((p) => p.in_stock) ?? []) : [];
@@ -60,7 +63,8 @@ export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: 
   const devices = useCollection("electronic-devices", !pending && has("electronic-devices"));
   const fashion = useCollection("womens-fashion", !pending && has("womens-fashion"));
   const home = useCollection("home-lifestyle", !pending && has("home-lifestyle"));
-  const deals = useDeals(8).data?.pages[0]?.items.filter((item) => item.product.in_stock) ?? [];
+  const deals =
+    useDeals(HOME_DEALS).data?.pages[0]?.items.filter((item) => item.product.in_stock) ?? [];
   const slides: Slide[] = [];
 
   function collection(key: string, to: string, color: string, items: HeroItem[], describe = true) {

@@ -7,7 +7,8 @@ live and in stock, and topped up from the popularity fallback. If the recommende
 never waits on or breaks because of the ML service.
 
 Fallback: best-selling products of the shopper's categories (units ordered in the last 90 days,
-newest first among equals), then best sellers overall, then the newest products.
+newest first among equals), then best sellers overall, then the newest product of each category
+that is not in the row yet.
 """
 
 import logging
@@ -104,9 +105,10 @@ def _popular(
     add(list(best.values()), "popular")
     if len(out) < k:
         newest = catalog_service.list_products(
-            session, sort=ProductSort.NEWEST, limit=catalog_service.MAX_PAGE_SIZE
+            session, sort=ProductSort.VARIED, limit=catalog_service.MAX_PAGE_SIZE
         )
-        add(newest.items, "popular")
+        there = {r.product.category.slug for r in out}
+        add(sorted(newest.items, key=lambda p: p.category.slug in there), "popular")
     return out
 
 

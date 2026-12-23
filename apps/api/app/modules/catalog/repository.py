@@ -11,6 +11,7 @@ from sqlalchemy import (
     ColumnElement,
     Float,
     Select,
+    SQLColumnExpression,
     Subquery,
     and_,
     case,
@@ -291,6 +292,21 @@ def _average_rating() -> ColumnElement[float]:
     return cast(ColumnElement[float], Product.rating_sum.cast(Float) / rated)
 
 
+def _turn(filters: ProductFilters, *equal_in: SQLColumnExpression[Any]) -> ColumnElement[int]:
+    """The categories take turns: 1 for the newest product of each, 2 for the second newest. One
+    big delivery then doesn't fill a page. With `equal_in`, only products that are equal in it
+    take turns. A list about one category goes by its subcategories."""
+    category = Product.category_id if filters.category_ids is not None else _main_category()
+    return func.row_number().over(
+        partition_by=[category, *equal_in],
+        order_by=[Product.created_at.desc(), Product.external_ref.desc(), Product.id],
+    )
+
+
+def _main_category() -> ColumnElement[uuid.UUID]:
+    return func.coalesce(Category.parent_id, Category.id)
+
+
 def list_products(
     session: Session,
     filters: ProductFilters,
@@ -302,9 +318,12 @@ def list_products(
 ) -> list[ProductRow]:
     query, stats = _product_rows(at, filters.sizes)
     query, relevance = _filtered(query, stats, filters)
+    query = query.join(Category, Category.id == Product.category_id)
     average = _average_rating()
+    newest = (Product.created_at.desc(), Product.external_ref.desc())
     order = {
-        ProductSort.NEWEST: (Product.created_at.desc(), Product.external_ref.desc()),
+        ProductSort.NEWEST: (newest[0], _turn(filters, Product.created_at), newest[1]),
+        ProductSort.VARIED: (_turn(filters), *newest),
         ProductSort.PRICE_ASC: (stats.c.best_price.asc().nulls_last(),),
         ProductSort.PRICE_DESC: (stats.c.best_price.desc().nulls_last(),),
         ProductSort.NAME: (Product.name_en.asc(),),

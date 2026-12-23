@@ -21,8 +21,9 @@ export const SHELF_ID = "festival-ideas";
 /** Cards on the shelf: two rows on a computer and on a phone. */
 export const SHELF_CARDS = 8;
 const PHONE_CARDS = 4;
-/** A paid card for the same product further down the page takes its place here (at most two). */
-const SPARE_CARDS = 2;
+/** A paid place for the same product further down the page takes its place here. The API gives at
+ * most 12. */
+const SPARE_CARDS = 4;
 /** Where most orders go: the dates' district until the shopper names their own. */
 const FIRST_DISTRICT = "Kathmandu";
 
@@ -45,7 +46,7 @@ export interface Shelf {
 /**
  * Things for the festival the shop wears, each with the last day to order it (ADR 0038). There is
  * no shelf when there is no festival, when nothing ordered now can arrive in time, or when no
- * product fits. `paid` are the products with a paid card on the page, unknown until the ads are.
+ * product fits. `paid` are the products with a paid place on the page, unknown until the ads are.
  */
 export function useFestivalShelf(
   festival: ShopFestival | undefined,

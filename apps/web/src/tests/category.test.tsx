@@ -180,7 +180,7 @@ describe("category page", () => {
           items: [
             product(1, "Sale boot"),
             product(2, "Top boot"),
-            ...(new URL(req.url).searchParams.get("sort") === "newest"
+            ...(new URL(req.url).searchParams.get("sort") === "varied"
               ? [product(3, "Fresh boot")]
               : []),
           ],
