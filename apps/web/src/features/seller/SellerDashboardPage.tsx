@@ -53,7 +53,7 @@ export function SellerDashboardPage() {
       )}
       {listings && dashboard.data && !dashboard.isError && (
         <div className="surface overflow-hidden">
-          <dl className="grid grid-cols-3 divide-x divide-stone-200 border-b border-stone-200 bg-white">
+          <dl className="grid grid-cols-2 divide-x divide-stone-200 border-b border-stone-200 bg-white lg:grid-cols-3">
             {[
               {
                 label: t("shopUI.sellerSales"),
@@ -73,10 +73,14 @@ export function SellerDashboardPage() {
                   }),
               },
             ].map(({ label, value, note }) => (
-              // The three figures share their rows, so amounts line up under labels of any length.
-              <div key={label} className="row-span-3 grid grid-rows-subgrid gap-1 p-3 sm:p-5">
+              // Figures side by side share their rows, so amounts line up under labels of any length.
+              // Below desktop width the third has a row of its own: "Rs. 10,08,929.45" needs the room.
+              <div
+                key={label}
+                className="row-span-3 grid grid-rows-subgrid gap-1 p-3 max-lg:nth-2:border-e-0 max-lg:last:col-span-2 max-lg:last:border-t max-lg:last:border-stone-200 sm:p-5"
+              >
                 <dt className="text-xs text-stone-600 sm:text-sm">{label}</dt>
-                <dd className="text-sm font-semibold tabular-nums text-brand-900 wrap-anywhere sm:text-2xl">
+                <dd className="text-lg font-semibold tabular-nums text-brand-900 wrap-anywhere sm:text-2xl">
                   {value}
                 </dd>
                 {note && <dd className="text-xs text-pretty text-stone-600 sm:text-sm">{note}</dd>}
@@ -253,7 +257,7 @@ function BestSellers({ items }: { items: SellerDashboard["top_products"] }) {
               <Link
                 to={`/products/${item.product_slug}`}
                 lang="en"
-                className="line-clamp-1 font-medium text-stone-900 after:absolute after:inset-0 hover:text-brand-700 hover:underline"
+                className="line-clamp-2 font-medium text-stone-900 after:absolute after:inset-0 hover:text-brand-700 hover:underline"
               >
                 {item.name_en}
               </Link>

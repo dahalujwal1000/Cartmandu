@@ -237,11 +237,14 @@ export function SellerAnalyticsPage() {
                     <tbody className="divide-y divide-stone-100">
                       {sorted.map((r) => (
                         <tr key={r.product_slug} className="hover:bg-stone-50/60">
-                          <th scope="row" className="max-w-[18rem] px-4 py-2.5 font-medium sm:px-5">
+                          <th
+                            scope="row"
+                            className="w-full min-w-48 px-4 py-2.5 font-medium sm:px-5"
+                          >
                             <Link
                               to={`/products/${r.product_slug}`}
                               lang="en"
-                              className="line-clamp-1 text-stone-900 hover:text-brand-700 hover:underline"
+                              className="line-clamp-2 text-stone-900 hover:text-brand-700 hover:underline"
                             >
                               {r.name}
                             </Link>
