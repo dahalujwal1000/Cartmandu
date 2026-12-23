@@ -100,6 +100,28 @@ class TestSearch:
 
         assert names(search(client, "मोबाइल")) == ["Samsung Galaxy A15", "Bike Phone Holder"]
 
+    def test_what_is_only_this_comes_before_what_is_made_for_it(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        cover = item("Q5", "Back Cover", "मोबाइल कभर", "cover mobile cover phone case accessories")
+        phone = item("Q4", "Samsung Galaxy A15", "मोबाइल", "mobile mobiles phone")
+        import_catalogue(db_session, [seller("S1")], [cover, phone], demo_password="x" * 12)
+
+        assert names(search(client, "mobile"))[:2] == ["Samsung Galaxy A15", "Back Cover"]
+
+    def test_of_a_shared_kind_the_one_with_the_word_in_its_name_comes_first(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        # The data set has one kind for both: "पेटी / टोपी".
+        kind = "belt cap peti topi पेटी / टोपी"
+        belt = item("Q5", "Classic Dress Belt", "क्लासिक ड्रेस बेल्ट", kind)
+        cap = item("Q4", "Fitted Cap", "फिटेड क्याप", kind)
+        import_catalogue(db_session, [seller("S1")], [belt, cap], demo_password="x" * 12)
+
+        assert names(search(client, "cap")) == ["Fitted Cap", "Classic Dress Belt"]
+        assert names(search(client, "belt")) == ["Classic Dress Belt", "Fitted Cap"]
+        assert names(search(client, "टोपि")) == ["Fitted Cap", "Classic Dress Belt"]
+
     def test_all_words_must_match(self, client: TestClient) -> None:
         body = search(client, "goldstar juta")
 

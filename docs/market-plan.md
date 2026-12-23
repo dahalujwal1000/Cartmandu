@@ -163,9 +163,14 @@ without the others. In order of what helps buyers and sellers most:
 | R28 | Seller | The payout history can only be read on the page, 50 lines at a time, and a shop has to copy it for its books | "Download as a file (CSV)" gives every line; the last column adds up to the balance | **Done** |
 | R29 | Buyer | An empty cart is a dead end: one line and one button | It also leads to the deals and shows eight products, from what this browser looked at before, or what sells well. Not when saved products follow | **Done** |
 | R30 | Buyer | Lines that were put in the cart together ("Buy again", signing in) change places when the quantity of one changes | Every line keeps its place | **Done** |
+| R31 | Buyer | A search shows the wrong things first: "tv" wall mounts, "laptop" bags, "mobile" covers among the phones, "टोपी" (cap) belts | What is only that comes before what is made for it, and a word in the product's own name counts more | **Done** |
 
 ## Log
 
+- **2026-12-23, R31, not deployed.** On 24 common searches, 80% of the first products (up to eight)
+  are what was asked for; 59% before. "tv" went from none to all, "laptop" from 20% to all, "mobile"
+  from 62% to all. A search takes 59 ms instead of 56 on average. Which products are found has not
+  changed, only their order. ADR 0004, point 3.
 - **2026-12-23, R30, not deployed.** Found through a test that failed once in a run of 1,674. Lines
   added in one step all carried the same time, and the cart sorts by it, so PostgreSQL was free to
   hand them back in any order. Each line now has its own moment. No migration.

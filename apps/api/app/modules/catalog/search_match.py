@@ -21,6 +21,7 @@ NEPALI_THRESHOLD = 0.75
 SIMILAR_THRESHOLD = 0.5
 SIMILAR_MIN_LENGTH = 5
 TYPE_MATCH_BONUS = 0.5
+NAME_BONUS = 0.1
 
 SPELLED = (Product.spelled_name, Product.spelled_kind)
 
@@ -97,10 +98,20 @@ def term_matches(
 
 def term_score(terms: Sequence[str], *, starts: bool = False) -> ColumnElement[float]:
     """Best word similarity of any term (1.0 for a whole-word hit), plus a bonus when the term
-    names the kind of product, so phones outrank phone holders for "mobile"."""
+    names the kind of product, so phones outrank phone holders for "mobile". The more of the kind
+    the term fills, the larger it is: a phone is "mobile phone", a cover "mobile cover phone case
+    ...". A little more for a word in the product's own name settles a kind that is shared:
+    "cap" and "belt" are both "belt cap"."""
     folded = [fold(term) for term in terms]
     similarity = func.greatest(
         *[func.word_similarity(term, text) for term in folded for text in SPELLED]
     )
     names_kind = or_(*[_has(Product.spelled_kind, term, starts=starts) for term in folded])
-    return similarity + case((names_kind, TYPE_MATCH_BONUS), else_=0.0)
+    fills_kind = func.greatest(*[func.similarity(term, Product.spelled_kind) for term in folded])
+    word = _start_of_word if starts else _whole_word
+    in_name = or_(*[Product.spelled_name.op("~*")(word(term)) for term in folded])
+    return (
+        similarity
+        + case((names_kind, TYPE_MATCH_BONUS + fills_kind), else_=0.0)
+        + case((in_name, NAME_BONUS), else_=0.0)
+    )

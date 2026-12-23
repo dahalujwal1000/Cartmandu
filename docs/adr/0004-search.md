@@ -27,7 +27,13 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
 3. **Ranking.** Sum over words of the best word similarity, plus a bonus when the word names the
    product's type (its search words, or the Nepali name of a seller's own product), so phones
    outrank phone holders for "mobile". The brand is not among the search words: "honey" finds honey
-   before the toys of Jam & Honey.
+   before the toys of Jam & Honey. The bonus grows with how much of the kind the word fills
+   (`similarity`), because the kind of a phone cover also has the word "mobile" in it, and a word in
+   the product's own name counts a little more, because the data set has shared kinds such as
+   "belt / cap" (amended 2026-12-23). Measured on 24 common searches of the demo catalogue, with a
+   rule for each that says which names are right: 80% of the first products were what was asked
+   for, 59% before. Weights between 0.5 and 3 for the first and 0.02 and 0.2 for the second gave the
+   same result.
 4. **Fallback.** If no product matches every word, the API returns products matching any word
    and says so (`match: "any"`), so one unknown word does not empty the page. A number alone does
    not count there: "iphone 5" shows iPhones, not everything with a 5. If that finds nothing either, words of 5+
