@@ -21,8 +21,8 @@ import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
 import { HOME_GRID, SkeletonCards } from "../catalog/SkeletonCards";
 import { Loading } from "../../components/Skeletons";
-import { recentlyViewed, useShopperRecommendations } from "../recommendations/api";
-import { useReason } from "../recommendations/RecommendationRow";
+import { isPersonal, recentlyViewed, useShopperRecommendations } from "../recommendations/api";
+import { onlyDifferent, useReason } from "../recommendations/RecommendationRow";
 
 const PICKED = 8;
 const DEALS = 8;
@@ -164,20 +164,15 @@ function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: b
         note: reason(item),
       }))
     : (topRated.data?.pages[0]?.items ?? []).map((product) => ({ product }));
-  const personal =
-    fromRecs &&
-    (recs.data?.items ?? []).some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
+  const personal = fromRecs && isPersonal(recs.data?.items ?? []);
 
   const paid: Card[] = sponsored.map((s) => ({
     product: s.product,
     sponsored: { brand: s.brand, audience: s.audience, token: s.token },
   }));
   const cards = organic.filter((c) => !taken.has(c.product.id)).slice(0, PICKED - paid.length);
-  // A reason worth showing is one that differs from card to card (DESIGN.md 3.5).
-  const counts = new Map<string, number>();
-  for (const c of cards) if (c.note) counts.set(c.note, (counts.get(c.note) ?? 0) + 1);
-  for (const c of cards)
-    if (!personal || (c.note && (counts.get(c.note) ?? 0) > 1)) c.note = undefined;
+  const notes = onlyDifferent(cards.map((c) => c.note));
+  cards.forEach((c, i) => (c.note = personal ? notes[i] : undefined));
   SPONSORED_AT.forEach((at, i) => {
     const ad = paid[i];
     if (ad) cards.splice(Math.min(at, cards.length), 0, ad);

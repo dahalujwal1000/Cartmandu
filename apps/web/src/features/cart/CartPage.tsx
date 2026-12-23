@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BuyAgainNotice } from "./BuyAgainNotice";
 import { Link } from "react-router-dom";
 
 import { type CartItem, type CartSellerGroup } from "../../api/client";
@@ -11,6 +10,8 @@ import { productName } from "../../lib/productName";
 import { ProductImage } from "../catalog/ProductImage";
 import { useCart, useRemoveCartItem, useSaveForLater, useUpdateCartItem } from "./api";
 import { cartErrorKey } from "./errors";
+import { BuyAgainNotice } from "./BuyAgainNotice";
+import { EmptyCart } from "./EmptyCart";
 import { CART_TITLE_ID, RemovedNotice } from "./RemovedNotice";
 import { SavedList } from "./SavedList";
 
@@ -65,16 +66,7 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
   if (data.groups.length === 0) {
     return (
       <div className="space-y-8">
-        <div className="mx-auto max-w-md space-y-4 py-12 text-center">
-          <h1 id={CART_TITLE_ID} tabIndex={-1} className="text-3xl font-semibold">
-            {t("cart.title")}
-          </h1>
-          <BuyAgainNotice />
-          <p className="text-pretty text-stone-600">{t("cart.empty")}</p>
-          <Link to="/products" className="btn-primary">
-            {t("cart.browse")}
-          </Link>
-        </div>
+        <EmptyCart suggest={saved.length === 0} />
         {saved.length > 0 && <SavedList saved={saved} />}
       </div>
     );

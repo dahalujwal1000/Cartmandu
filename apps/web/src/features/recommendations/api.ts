@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api, toApiError, type RecommendationList } from "../../api/client";
+import { api, toApiError, type Recommendation, type RecommendationList } from "../../api/client";
 
 const VIEWED_KEY = "cartmandu.recentlyViewed";
 const MAX_VIEWED = 20; // the API takes at most 20
@@ -48,6 +48,11 @@ export function useProductRecommendations(slug: string, limit = 8) {
     },
     staleTime: 5 * 60_000,
   });
+}
+
+/** Chosen for this shopper, or only what sells well and what is new? */
+export function isPersonal(items: Recommendation[]): boolean {
+  return items.some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
 }
 
 export function useShopperRecommendations(enabled: boolean, limit = 8) {

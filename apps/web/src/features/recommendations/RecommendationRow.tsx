@@ -29,28 +29,37 @@ export function useReason(here?: string) {
   };
 }
 
+/** A reason worth showing is one that differs from card to card (DESIGN.md 3.5). */
+export function onlyDifferent(notes: (string | undefined)[]): (string | undefined)[] {
+  return notes.map((note) => (notes.filter((n) => n === note).length > 1 ? undefined : note));
+}
+
 export function RecommendationRow({
   id,
   title,
   items,
   here,
+  notes = "all",
 }: {
   id: string;
   title: string;
   items: Recommendation[];
   /** The product page this row is on, if any. */
   here?: string;
+  notes?: "all" | "where-they-differ";
 }) {
   const reason = useReason(here);
   if (items.length === 0) return null;
+  const all = items.map(reason);
+  const shown = notes === "all" ? all : onlyDifferent(all);
   return (
     <section aria-labelledby={id} className="space-y-4">
       <h2 id={id} className="text-2xl font-semibold text-stone-900">
         {title}
       </h2>
       <ul className={GRID}>
-        {items.map((item) => (
-          <ProductCard key={item.product.id} product={item.product} note={reason(item)} />
+        {items.map((item, i) => (
+          <ProductCard key={item.product.id} product={item.product} note={shown[i]} />
         ))}
       </ul>
     </section>

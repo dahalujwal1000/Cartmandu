@@ -154,10 +154,12 @@ describe("save for later", () => {
   });
 
   it("shows saved lines even when the cart itself is empty", async () => {
-    mockApi({ "GET /api/v1/cart": () => json(cart([], [SAVED])) });
+    const { requests } = mockApi({ "GET /api/v1/cart": () => json(cart([], [SAVED])) });
     renderApp("/cart");
 
     expect(await screen.findByRole("region", { name: "Saved for later (1)" })).toBeVisible();
     expect(screen.getByText("Your cart is empty.")).toBeVisible();
+    // The saved lines are what to go on with; other products would only push them aside.
+    expect(requests.some((r) => r.url.includes("/recommendations"))).toBe(false);
   });
 });
