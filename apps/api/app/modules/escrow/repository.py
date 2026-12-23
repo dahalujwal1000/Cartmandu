@@ -94,6 +94,10 @@ def _named_like(q: str) -> ColumnElement[bool]:
     )
 
 
+# By date, not by number: sample orders may be added later than they were placed.
+NEWEST_FIRST = (Checkout.created_at.desc(), Checkout.number.desc(), Order.seq)
+
+
 def panel_orders(
     session: Session,
     *,
@@ -121,11 +125,11 @@ def panel_orders(
     # Work to do starts with the soonest last day to send it (ADR 0041). An order without one is
     # older than that rule and has waited longest.
     order = (
-        (Order.ship_by.asc().nulls_first(), Checkout.number)
+        (Order.ship_by.asc().nulls_first(), Checkout.number, Order.seq)
         if oldest_first
-        else (Checkout.number.desc(),)
+        else NEWEST_FIRST
     )
-    rows = session.scalars(query.order_by(*order, Order.seq).limit(limit).offset(offset)).all()
+    rows = session.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
     return rows, total
 
 
@@ -197,9 +201,7 @@ def list_orders(
                 else_=2,
             )
         )
-    return session.scalars(
-        query.order_by(Checkout.number.desc(), Order.seq).limit(limit).offset(offset)
-    ).all()
+    return session.scalars(query.order_by(*NEWEST_FIRST).limit(limit).offset(offset)).all()
 
 
 # --- Seller panel figures (read only) ------------------------------------------------------

@@ -604,6 +604,7 @@ then CI enforces them.
 | `make up` / `make down` | Start or stop the stack with Docker Compose |
 | `make migrate` | Apply Alembic migrations |
 | `make seed` | Load catalogue, users, orders from seeded generators |
+| `make demo-history YES=1` | Add twelve weeks of synthetic, finished orders; they cannot be deleted again |
 | `make test` | Run API, ML and web unit and integration tests |
 | `make e2e` | Run the buy-flow end-to-end test against a fresh stack |
 | `make lint` | `ruff`, `mypy`, `eslint`, `prettier --check` |

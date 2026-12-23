@@ -158,9 +158,15 @@ without the others. In order of what helps buyers and sellers most:
 | R23 | Seller | A mistake in the name, brand, description or MRP of a product could not be corrected after adding it | "Details" on every product the seller added. The English name stays once buyers have reviewed it, so that good reviews can't be moved to another product | **Done** |
 | R24 | Buyer | A short word is found inside other words: "dal" finds sandals, "men" finds women's shoes, "ac" finds 213 products and "iphone 5" the iPhone 15 | A word of up to three letters has to be a word of its own | **Done** |
 | R25 | Buyer | Nepali words are often spelled in more than one way, and the shop knew one: "जुता", "टोपि", "शर्ट" and "चीनी" found nothing | Words that sound alike count as the same: long and short vowels, श, ष and स, ब and व, nasals, doubled letters | **Done** |
+| R26 | Everyone | A demo shop has no past, so sales graphs, shop records, best sellers, payouts and analytics are empty, and nobody sees how they look with real amounts | `make demo-history YES=1` gives the shops twelve weeks of synthetic, finished orders, through the escrow's own rules. No reviews. Only on request, because orders cannot be deleted | **Done** |
 
 ## Log
 
+- **2026-12-23, R26, not deployed.** 386 orders on a copy of the shop, 0 problems in the money check
+  afterwards. The first run on the full catalogue failed: two parcels arrived in the same minute and
+  the ledger refused the second booking with the same key. The keys now come from the order, and the
+  whole past is saved in one go or not at all. **Not run on the local shop or the live one:** it
+  cannot be undone, so that is the owner's decision (`docs/deployment.md` says how to save the database first).
 - **2026-12-23, R19, not deployed.** The review form asks "How did EU 42 fit?" for products with sizes;
   the answer is optional and can be taken back. The size comes from the order, so nobody types it. The
   product page speaks from three answers on: more than half decides ("Runs small, say 6 of 9 buyers.

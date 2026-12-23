@@ -25,6 +25,18 @@ make migrate     # create or update the tables
 make seed        # synthetic catalogue, sellers, a buyer, riders and an admin
 ```
 
+A fresh shop has no past: graphs, shop records, best sellers and payouts are empty. For a demo,
+`make demo-history YES=1` adds about 400 finished cash orders over the last twelve weeks, with the
+views and cart adds that belong to them. The rules are at the top of `scripts/demo_history.py`. The
+orders go through the escrow like any other and **cannot be deleted again**, because the ledger and
+the audit trail are append-only. If you may want to go back, save the database first:
+
+```bash
+podman compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > before-history.dump
+```
+
+A deploy never runs it. It makes no reviews (ADR 0014).
+
 | Service | What it is | URL (this machine only) |
 | --- | --- | --- |
 | web | Vite dev server with hot reload; proxies `/api` to the API | http://localhost:5173 |

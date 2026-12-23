@@ -210,6 +210,7 @@ for your PostgreSQL and a random `JWT_SECRET`:
 | `make openapi` | Export OpenAPI and regenerate frontend types |
 | `make migrate` | Apply database migrations |
 | `make seed` | Load or refresh the synthetic catalogue (safe to re-run) |
+| `make demo-history YES=1` | Give the demo shops twelve weeks of synthetic, finished orders, for graphs, shop records and payouts. **Cannot be undone:** the ledger is append-only |
 | `make expire-payments` | Run the payment timeout sweep once (it also runs every minute inside the API) |
 | `make late-orders` | Remind sellers of orders to send, and end the ones past their last day (it also runs every 15 minutes inside the API) |
 | `make check-ledger` | Check that the money of every order adds up (it also runs once a day inside the API; admins see it under Money check) |
