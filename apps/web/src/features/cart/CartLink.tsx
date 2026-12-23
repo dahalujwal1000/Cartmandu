@@ -1,14 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 
-import { formatNumber } from "../../lib/money";
+import { CountBadge } from "../../components/CountBadge";
 import { useCart } from "./api";
 
 export function CartLink() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const cart = useCart();
   const count = cart.data?.item_count ?? 0;
-  const shown = count > 99 ? "99+" : formatNumber(count, i18n.language);
 
   return (
     <NavLink
@@ -34,14 +33,7 @@ export function CartLink() {
         <circle cx="9.5" cy="19.5" r="1.25" />
         <circle cx="17" cy="19.5" r="1.25" />
       </svg>
-      {count > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute top-0.5 right-0 min-w-[1.125rem] rounded-full bg-brass-400 px-1 text-center text-xs leading-[1.125rem] font-bold text-brand-900 ring-2 ring-brand-900"
-        >
-          {shown}
-        </span>
-      )}
+      <CountBadge count={count} />
     </NavLink>
   );
 }

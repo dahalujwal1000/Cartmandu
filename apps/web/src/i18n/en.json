@@ -1508,7 +1508,11 @@
     "signInToSave": "Sign in to save {{name}}",
     "stockAlert": "Tell me when it is back in stock",
     "droppedFrom": "Was {{price}} when you saved it",
-    "alertHelp": "How price and stock alerts work"
+    "alertHelp": "How price and stock alerts work",
+    "undoNamed": "Undo: {{name}}",
+    "notSaved": "{{name}} was not saved",
+    "notRemoved": "{{name}} is still on your wishlist",
+    "full": "Your wishlist is full. Remove something from it first."
   },
   "questions": {
     "title": "Questions and answers",

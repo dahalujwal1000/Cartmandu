@@ -5,6 +5,7 @@ const KNOWN_CODES: Record<string, string> = {
   offer_unavailable: "cart.errors.unavailable",
   quantity_limit: "cart.errors.quantityLimit",
   cart_full: "cart.errors.full",
+  wishlist_full: "wishlist.full",
   cart_item_not_found: "cart.errors.itemGone",
   saved_item_not_found: "cart.errors.savedGone",
   buyers_only: "cart.errors.buyersOnly",

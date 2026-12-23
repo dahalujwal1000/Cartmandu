@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -151,18 +151,12 @@ describe("wishlist", () => {
     expect(heart).not.toHaveClass("text-stone-700");
   });
 
-  it("lists saved products with the price when saved, and removes them with the heart", async () => {
-    signedIn({
-      "GET /api/v1/wishlist": () => saved([ITEM]),
-      "DELETE /api/v1/wishlist/kettle": () => saved([]),
-    });
-    const user = userEvent.setup();
+  it("lists saved products with the price when saved", async () => {
+    signedIn({ "GET /api/v1/wishlist": () => saved([ITEM]) });
     renderApp("/wishlist");
 
     expect(await screen.findByText("Was Rs. 2,000 when you saved it")).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Save Electric Kettle/, pressed: true }));
-    expect(await screen.findByText(/Nothing saved yet/)).toBeVisible();
   });
 
   it("offers the stock alert only for an item that is out of stock", async () => {
@@ -268,5 +262,168 @@ describe("wishlist", () => {
         true,
       ),
     );
+  });
+});
+
+/** An answer that comes when the test says so. */
+function later() {
+  let answer: (response: Response) => void = () => undefined;
+  const response = new Promise<Response>((resolve) => (answer = resolve));
+  return { handler: () => response, answer: (r: Response) => answer(r) };
+}
+
+const heart = () => screen.findByRole("button", { name: /Save Electric Kettle/ });
+
+describe("the heart", () => {
+  const LIST = { "GET /api/v1/products": () => json({ items: [KETTLE], next_cursor: null }) };
+
+  it("answers at once, before the server does", async () => {
+    const put = later();
+    signedIn({
+      ...LIST,
+      "GET /api/v1/wishlist": () => saved([]),
+      "PUT /api/v1/wishlist/kettle": put.handler,
+    });
+    const user = userEvent.setup();
+    renderApp("/products");
+
+    await user.click(await heart());
+
+    expect(await heart()).toHaveAttribute("aria-pressed", "true");
+    put.answer(saved([ITEM]));
+    await waitFor(async () => expect(await heart()).toHaveAttribute("aria-pressed", "true"));
+  });
+
+  it("takes a tap while the list is still on its way", async () => {
+    const list = later();
+    const { requests } = signedIn({
+      ...LIST,
+      "GET /api/v1/wishlist": list.handler,
+      "PUT /api/v1/wishlist/kettle": () => saved([ITEM]),
+    });
+    const user = userEvent.setup();
+    renderApp("/products");
+
+    await user.click(await heart());
+
+    expect(await heart()).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    list.answer(saved([]));
+    await waitFor(async () => expect(await heart()).toHaveAttribute("aria-pressed", "true"));
+  });
+
+  it("goes back and says why when the product could not be saved", async () => {
+    signedIn({
+      ...LIST,
+      "GET /api/v1/wishlist": () => saved([]),
+      "PUT /api/v1/wishlist/kettle": () => problem(409, "wishlist_full"),
+    });
+    const user = userEvent.setup();
+    renderApp("/products");
+
+    await user.click(await heart());
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Electric Kettle was not saved");
+    expect(notice).toHaveTextContent("Your wishlist is full. Remove something from it first.");
+    expect(await heart()).toHaveAttribute("aria-pressed", "false");
+    await user.click(within(notice).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("follows two quick taps in their order", async () => {
+    const put = later();
+    const { requests } = signedIn({
+      ...LIST,
+      "GET /api/v1/wishlist": () => saved([]),
+      "PUT /api/v1/wishlist/kettle": put.handler,
+      "DELETE /api/v1/wishlist/kettle": () => saved([]),
+    });
+    const user = userEvent.setup();
+    renderApp("/products");
+
+    await user.click(await heart());
+    await user.click(await heart());
+
+    expect(await heart()).toHaveAttribute("aria-pressed", "false");
+    const sent = () => requests.map((r) => r.method).filter((m) => m !== "GET");
+    expect(sent()).toEqual(["PUT"]);
+    put.answer(saved([ITEM]));
+    await waitFor(() => expect(sent()).toEqual(["PUT", "DELETE"]));
+    await waitFor(async () => expect(await heart()).toHaveAttribute("aria-pressed", "false"));
+  });
+});
+
+describe("the stock alert", () => {
+  const GONE = { ...ITEM, product: { ...KETTLE, in_stock: false } };
+  const box = () => screen.findByRole("checkbox", { name: "Tell me when it is back in stock" });
+
+  it("answers at once", async () => {
+    const patch = later();
+    signedIn({
+      "GET /api/v1/wishlist": () => saved([GONE]),
+      "PATCH /api/v1/wishlist/kettle": patch.handler,
+    });
+    renderApp("/wishlist");
+
+    await userEvent.click(await box());
+
+    expect(await box()).not.toBeChecked();
+    patch.answer(saved([{ ...GONE, wants_stock_alert: false }]));
+    await waitFor(async () => expect(await box()).not.toBeChecked());
+  });
+
+  it("goes back and says so when it could not be changed", async () => {
+    signedIn({
+      "GET /api/v1/wishlist": () => saved([GONE]),
+      "PATCH /api/v1/wishlist/kettle": () => problem(500, "internal_error"),
+    });
+    renderApp("/wishlist");
+
+    await userEvent.click(await box());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(await box()).toBeChecked();
+  });
+});
+
+describe("taking something off the wishlist page", () => {
+  function open() {
+    let items = [ITEM];
+    const api = signedIn({
+      "GET /api/v1/wishlist": () => saved(items),
+      "DELETE /api/v1/wishlist/kettle": () => saved((items = [])),
+      "PUT /api/v1/wishlist/kettle": () => saved((items = [ITEM])),
+    });
+    return { ...api, view: renderApp("/wishlist"), user: userEvent.setup() };
+  }
+
+  it("leaves it in its place with a way back", async () => {
+    const { user, requests } = open();
+    await screen.findByRole("button", { name: "Add to cart: Electric Kettle" });
+
+    await user.click(await heart());
+
+    const undo = await screen.findByRole("button", { name: "Undo: Electric Kettle" });
+    expect(screen.getByRole("link", { name: "Electric Kettle" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Add to cart/ })).not.toBeInTheDocument();
+    await user.click(undo);
+
+    expect(
+      await screen.findByRole("button", { name: "Add to cart: Electric Kettle" }),
+    ).toBeVisible();
+    expect(await heart()).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+  });
+
+  it("is gone on the next visit", async () => {
+    const { user, view, requests } = open();
+    await user.click(await heart());
+    await waitFor(() => expect(requests.some((r) => r.method === "DELETE")).toBe(true));
+
+    await act(() => view.router.navigate("/products"));
+    await act(() => view.router.navigate("/wishlist"));
+
+    expect(await screen.findByText(/Nothing saved yet/)).toBeVisible();
   });
 });

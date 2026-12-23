@@ -246,6 +246,8 @@ Drawers, the phone search, the sign-in sheet and small dialogs arrive over a dar
 ### Undo notice
 Adding to the cart answers right by the button: a juniper-50 strip with a check, how many the cart now holds and "View cart". On phones it opens above the button in the fixed bar. "Add to cart" and "Buy now" stay where they are. Removing a cart line shows a navy bar: what was removed, "Undo" and a close button. It floats above the checkout bar (24px from the bottom on wider screens), so it shows wherever the shopper had scrolled to. It takes the keyboard focus and has no timer.
 
+A heart fills at the tap, before the server has answered; if saving fails it goes back, and the same navy bar says why. A product taken off the wishlist keeps its place until the shopper leaves the page, its photo faded and "Undo" where "Add to cart" was, so nothing moves under the finger.
+
 ### Day lists
 Notifications and the audit log sit under Kathmandu day headings (Today, Yesterday, then the date). Each line has an icon tile in the tone of the matching order badge, and only the time, because the heading has the day.
 

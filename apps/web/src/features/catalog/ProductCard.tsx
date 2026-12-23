@@ -29,6 +29,7 @@ export function ProductCard({
   promotion,
   offerId = promotion?.offerId,
   size,
+  faded = false,
 }: {
   product: ProductSummary;
   note?: string;
@@ -47,6 +48,8 @@ export function ProductCard({
   offerId?: string;
   /** The size the shopper looked for: the product opens in it. */
   size?: string;
+  /** Just taken off this list: it keeps its place, so that nothing moves under the finger. */
+  faded?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const name = productName(product, i18n.language);
@@ -63,7 +66,9 @@ export function ProductCard({
       data-sponsored={sponsored ? "true" : undefined}
       className="group relative flex min-w-0 flex-col rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-4 has-[:focus-visible]:ring-offset-stone-50"
     >
-      <div className="aspect-square w-full overflow-hidden rounded-xl bg-stone-100 motion-safe:[&_img]:transition-transform motion-safe:[&_img]:duration-300 motion-safe:group-hover:[&_img]:scale-[1.03]">
+      <div
+        className={`aspect-square w-full overflow-hidden rounded-xl bg-stone-100 transition-opacity duration-150 ${faded ? "opacity-40" : ""} motion-safe:[&_img]:transition-transform motion-safe:[&_img]:duration-300 motion-safe:group-hover:[&_img]:scale-[1.03]`}
+      >
         <ProductImage image={product.image} size="thumb" className="size-full" />
       </div>
       {/* Above the card link's overlay, so it gets its own clicks. */}

@@ -1,8 +1,11 @@
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
+import { FloatingNotice } from "../../components/FloatingNotice";
 import { SignInLink } from "../auth/login/LoginDialog";
-import { useCanSave, useToggleSaved, useWishlist } from "./api";
+import { cartErrorKey } from "../cart/errors";
+import { useCanSave, useSaved, useToggleSaved } from "./api";
 
 function Heart({ filled }: { filled: boolean }) {
   return (
@@ -33,7 +36,7 @@ export function SaveButton({
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
   const { signedIn, canSave } = useCanSave();
-  const wishlist = useWishlist();
+  const saved = useSaved(slug);
   const toggle = useToggleSaved();
   const outline = "text-stone-700 hover:text-madder-700";
   const base = `press group inline-flex size-11 items-center justify-center rounded-full pointer-fine:size-9 ${onPhoto ? "absolute top-0.5 right-0.5 z-10 pointer-fine:top-2 pointer-fine:right-2" : ""}`;
@@ -55,19 +58,32 @@ export function SaveButton({
     );
   }
   if (!canSave) return null;
-  const saved = !!wishlist.data?.items.some((i) => i.product.slug === slug);
   return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      aria-label={t("wishlist.save", { name })}
-      disabled={toggle.isPending || wishlist.isPending}
-      onClick={() => toggle.mutate({ slug, saved })}
-      className={`${base} ${saved ? "text-madder-700" : outline}`}
-    >
-      <span className={circle}>
-        <Heart filled={saved} />
-      </span>
-    </button>
+    <>
+      <button
+        type="button"
+        aria-pressed={saved}
+        aria-label={t("wishlist.save", { name })}
+        onClick={() => toggle.mutate({ slug, saved })}
+        className={`${base} ${saved ? "text-madder-700" : outline}`}
+      >
+        <span className={circle}>
+          <Heart filled={saved} />
+        </span>
+      </button>
+      {toggle.isError &&
+        createPortal(
+          <FloatingNotice
+            role="alert"
+            title={t(toggle.variables.saved ? "wishlist.notRemoved" : "wishlist.notSaved", {
+              name,
+            })}
+            onClose={() => toggle.reset()}
+          >
+            <p className="text-sm text-pretty text-brand-100">{t(cartErrorKey(toggle.error))}</p>
+          </FloatingNotice>,
+          document.body,
+        )}
+    </>
   );
 }

@@ -149,10 +149,11 @@ without the others. In order of what helps buyers and sellers most:
 | R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
 | R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
 | R16 | Buyer | 695 products share 131 Nepali names (1.7) | An own Nepali name for every product | To do |
-| R17 | Buyer | Hearts wait for the server (6) | They fill at once and go back if saving fails | To do |
+| R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
 | R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
 | R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
 | R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data | The browser makes a photo smaller before it is sent | To do |
+| R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | To do |
 
 ## Log
 

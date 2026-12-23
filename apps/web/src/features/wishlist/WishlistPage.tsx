@@ -1,23 +1,15 @@
-import { productName } from "../../lib/productName";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
 import { Loading } from "../../components/Skeletons";
-import { formatNpr } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
-import { ProductCard } from "../catalog/ProductCard";
 import { SkeletonCards } from "../catalog/SkeletonCards";
-import { AddSavedToCart } from "./AddSavedToCart";
-import { useStockAlert, useWishlist } from "./api";
-
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4";
+import { useWishlist } from "./api";
+import { GRID, SavedProducts } from "./SavedProducts";
 
 /** Saved products, with what changed since saving (M6). */
 export function WishlistPage() {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
+  const { t } = useTranslation();
   const wishlist = useWishlist();
-  const alert = useStockAlert();
 
   return (
     <div className="space-y-5">
@@ -40,50 +32,8 @@ export function WishlistPage() {
         <p role="alert" className="text-red-700">
           {t(cartErrorKey(wishlist.error))}
         </p>
-      ) : wishlist.data.items.length === 0 ? (
-        <div className="surface space-y-3 px-6 py-10 text-center text-stone-700">
-          <p>{t("wishlist.empty")}</p>
-          <Link to="/products" className="btn-primary">
-            {t("catalog.allProducts")}
-          </Link>
-        </div>
       ) : (
-        <ul className={GRID}>
-          {wishlist.data.items.map((item) => {
-            const now = item.product.best_price_paisa;
-            const then = item.price_at_add_paisa;
-            const note =
-              now != null && then != null && now < then
-                ? t("wishlist.droppedFrom", { price: formatNpr(then, lang) })
-                : undefined;
-            return (
-              <ProductCard
-                key={item.product.slug}
-                product={item.product}
-                note={note}
-                footer={
-                  item.product.in_stock ? (
-                    <AddSavedToCart
-                      slug={item.product.slug}
-                      name={productName(item.product, lang)}
-                    />
-                  ) : (
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-stone-700">
-                      <input
-                        type="checkbox"
-                        checked={item.wants_stock_alert}
-                        onChange={(e) =>
-                          alert.mutate({ slug: item.product.slug, wanted: e.target.checked })
-                        }
-                      />
-                      {t("wishlist.stockAlert")}
-                    </label>
-                  )
-                }
-              />
-            );
-          })}
-        </ul>
+        <SavedProducts items={wishlist.data.items} />
       )}
     </div>
   );

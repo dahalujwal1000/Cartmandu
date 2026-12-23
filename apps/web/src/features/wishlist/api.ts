@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../api/client";
 import { useCurrentUser } from "../auth/api";
@@ -23,10 +23,33 @@ export function useWishlist() {
   });
 }
 
+const toggleKey = ["wishlist", "toggle"] as const;
+/** `saved` is how the heart was before the tap. */
+type Toggle = { slug: string; saved: boolean };
+
+/**
+ * Whether a product is on the list. What the shopper just asked for counts at once, on every heart
+ * of that product; if the server refuses, the list decides again.
+ */
+export function useSaved(slug: string) {
+  const wishlist = useWishlist();
+  const asked = useMutationState({
+    filters: {
+      mutationKey: toggleKey,
+      status: "pending",
+      predicate: (m) => (m.state.variables as Toggle).slug === slug,
+    },
+    select: (m) => !(m.state.variables as Toggle).saved,
+  }).at(-1);
+  return asked ?? !!wishlist.data?.items.some((i) => i.product.slug === slug);
+}
+
 export function useToggleSaved() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, saved }: { slug: string; saved: boolean }) =>
+    mutationKey: toggleKey,
+    scope: { id: "wishlist" }, // one after the other, so the last tap is what stays
+    mutationFn: ({ slug, saved }: Toggle) =>
       withSession(() =>
         saved
           ? api.DELETE("/api/v1/wishlist/{slug}", { params: { path: { slug } } })
