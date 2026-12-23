@@ -40,6 +40,7 @@ export function RecommendationRow({
   items,
   here,
   notes = "all",
+  className = "",
 }: {
   id: string;
   title: string;
@@ -47,13 +48,14 @@ export function RecommendationRow({
   /** The product page this row is on, if any. */
   here?: string;
   notes?: "all" | "where-they-differ";
+  className?: string;
 }) {
   const reason = useReason(here);
   if (items.length === 0) return null;
   const all = items.map(reason);
   const shown = notes === "all" ? all : onlyDifferent(all);
   return (
-    <section aria-labelledby={id} className="space-y-4">
+    <section aria-labelledby={id} className={`space-y-4 ${className}`}>
       <h2 id={id} className="text-2xl font-semibold text-stone-900">
         {title}
       </h2>

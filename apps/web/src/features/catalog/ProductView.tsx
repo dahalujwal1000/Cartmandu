@@ -219,33 +219,37 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
         )}
       </div>
 
-      {!aboutBeside && <AboutItem product={product} variant={chosen} />}
+      {/* From here every section starts with a line and the same room on both sides of it. */}
+      <div className="space-y-8 max-md:pt-5">
+        {!aboutBeside && <AboutItem product={product} variant={chosen} />}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start">
-        <SellerOffers
-          offers={offers}
-          cheapest={cheapest}
-          estimates={estimates.data}
-          productSlug={product.slug}
-          onNeedChoice={onNeedChoice}
-        />
-        <div className="surface p-5">
-          <PriceHistoryChart points={product.price_history} />
+        <div className="grid gap-10 border-t border-stone-200 pt-8 lg:grid-cols-[1fr_22rem] lg:items-start">
+          <SellerOffers
+            offers={offers}
+            cheapest={cheapest}
+            estimates={estimates.data}
+            productSlug={product.slug}
+            onNeedChoice={onNeedChoice}
+          />
+          <div className="surface p-5">
+            <PriceHistoryChart points={product.price_history} />
+          </div>
         </div>
+
+        <ReviewsSection slug={product.slug} />
+        <QuestionsSection
+          slug={product.slug}
+          sellerIds={[...new Set(all.map((offer) => offer.seller_id))]}
+        />
+
+        <RecommendationRow
+          id="also-like-heading"
+          title={t("recommend.alsoLike")}
+          items={recommendations.data?.items ?? []}
+          here={product.slug}
+          className="border-t border-stone-200 pt-8"
+        />
       </div>
-
-      <ReviewsSection slug={product.slug} />
-      <QuestionsSection
-        slug={product.slug}
-        sellerIds={[...new Set(all.map((offer) => offer.seller_id))]}
-      />
-
-      <RecommendationRow
-        id="also-like-heading"
-        title={t("recommend.alsoLike")}
-        items={recommendations.data?.items ?? []}
-        here={product.slug}
-      />
     </article>
   );
 }

@@ -39,7 +39,7 @@ export function AboutItem({
   return (
     <section
       aria-labelledby="about-heading"
-      className={`space-y-3 border-t border-stone-200 pt-6 ${className}`}
+      className={`space-y-3 border-t border-stone-200 pt-8 ${className}`}
     >
       <h2 id="about-heading" className="text-lg font-semibold text-stone-900 md:text-2xl">
         {t("catalog.aboutItem")}
