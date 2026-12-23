@@ -1,4 +1,6 @@
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
+
+import { refusals } from "./contract";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -41,7 +43,8 @@ export const NO_ADS = {
 export const HEALTH = { status: "ok", version: "0.1.0", environment: "test" };
 
 /**
- * Route fetch calls by "METHOD /path". Unmatched requests fail the test loudly.
+ * Route fetch calls by "METHOD /path". Unmatched requests fail the test loudly, and so does a
+ * request that the API would refuse for its address (contract.ts).
  * Defaults: health is OK, nobody is signed in and the catalogue is empty.
  */
 export function mockApi(routes: Record<string, Handler> = {}) {
@@ -90,6 +93,7 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     const key = `${request.method} ${new URL(request.url).pathname}`;
     const handler = handlers[key];
     if (!handler) throw new Error(`Unmocked request: ${key}`);
+    expect.soft(refusals(request), `The API would refuse ${key}`).toEqual([]);
     return handler(request);
   });
   return { spy, requests };

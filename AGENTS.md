@@ -482,6 +482,7 @@ Rules:
 - Every bug fix starts with a failing test that reproduces it.
 - Tests use factories and fixtures, never the shared development database.
 - Tests must not call real external services. Payment gateways and OTP senders are faked.
+- The web tests' mocked API refuses an address that `docs/api/openapi.json` would refuse (`src/tests/contract.ts`), so export the description before the web tests when a query parameter changes.
 - The e2e test is the release gate. If it fails, nothing merges to `main`.
 - Property-style test for the ledger: random sequences of valid transitions always keep the invariant.
 
