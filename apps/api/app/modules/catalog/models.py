@@ -99,6 +99,8 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # Published reviews only, kept in step by the reviews module (reviews/ratings.py).
     rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
     rating_sum: Mapped[int] = mapped_column(default=0, server_default="0")
+    # How many of them say the size is small, right or large (catalog/fit.py).
+    fit_counts: Mapped[dict[str, int]] = mapped_column(JSONB, default=dict, server_default="{}")
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     category: Mapped[Category] = relationship(lazy="joined")

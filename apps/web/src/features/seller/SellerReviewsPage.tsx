@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
+import { ReviewedSize } from "../reviews/ReviewedSize";
 import { Stars } from "../reviews/Stars";
 import { useReply, useSellerReviews } from "./api";
 
@@ -68,6 +69,7 @@ function ReviewRow({ review }: { review: SellerReview }) {
         size="sm"
       />
       {review.title && <h2 className="font-sans text-base font-semibold">{review.title}</h2>}
+      <ReviewedSize review={review} />
       <p className="text-pretty whitespace-pre-line">{review.body}</p>
       <p className="text-sm text-stone-600">{review.author_name}</p>
       {editing ? (

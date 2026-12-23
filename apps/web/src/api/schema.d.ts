@@ -4435,6 +4435,26 @@ export interface components {
       /** Items */
       items: components["schemas"]["FestivalPick"][];
     };
+    /**
+     * Fit
+     * @enum {string}
+     */
+    Fit: "small" | "right" | "large";
+    /** FitSummary */
+    FitSummary: {
+      /**
+       * Verdict
+       * @description What more than half of them say; `mixed` when no answer has that many
+       * @enum {string}
+       */
+      verdict: "small" | "right" | "large" | "mixed";
+      /** Small */
+      small: number;
+      /** Right */
+      right: number;
+      /** Large */
+      large: number;
+    };
     /** FlaggedOrder */
     FlaggedOrder: {
       /**
@@ -5181,6 +5201,11 @@ export interface components {
        */
       can_review: boolean;
       review: components["schemas"]["ReviewOut"] | null;
+      /**
+       * Size
+       * @description The size they received; null when it has no sizes to ask about
+       */
+      size?: string | null;
       /** Helpful Review Ids */
       helpful_review_ids: string[];
     };
@@ -6274,6 +6299,8 @@ export interface components {
        * @default 0
        */
       rating_count: number;
+      /** @description How its sizes fit; null until 3 buyers have said */
+      fit?: components["schemas"]["FitSummary"] | null;
     };
     /**
      * ProductDetails
@@ -6826,6 +6853,8 @@ export interface components {
        * @description Replaces the photos when sent
        */
       photo_ids?: string[] | null;
+      /** @description Sent as null: takes the answer back */
+      fit?: components["schemas"]["Fit"] | null;
     };
     /** ReviewDecisionIn */
     ReviewDecisionIn: {
@@ -6866,6 +6895,8 @@ export interface components {
        * @description Uploaded with POST /media?purpose=review
        */
       photo_ids?: string[];
+      /** @description Only for a product with sizes */
+      fit?: components["schemas"]["Fit"] | null;
     };
     /** ReviewOut */
     ReviewOut: {
@@ -6909,6 +6940,13 @@ export interface components {
        */
       status: "published" | "held" | "hidden";
       seller_reply?: components["schemas"]["SellerReplyOut"] | null;
+      /**
+       * Size
+       * @description The size this buyer received
+       */
+      size?: string | null;
+      /** @description How that size fits, if they said */
+      fit?: components["schemas"]["Fit"] | null;
     };
     /** ReviewPage */
     ReviewPage: {
@@ -7829,6 +7867,13 @@ export interface components {
        */
       status: "published" | "held" | "hidden";
       seller_reply?: components["schemas"]["SellerReplyOut"] | null;
+      /**
+       * Size
+       * @description The size this buyer received
+       */
+      size?: string | null;
+      /** @description How that size fits, if they said */
+      fit?: components["schemas"]["Fit"] | null;
       /** Product Slug */
       product_slug: string;
       /** Product Name */

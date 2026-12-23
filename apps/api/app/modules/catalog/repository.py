@@ -409,11 +409,13 @@ def sizes_in_stock(
     return [(str(size), str(slug)) for size, slug in session.execute(query).all()]
 
 
-def set_rating(session: Session, product_id: uuid.UUID, *, count: int, total: int) -> None:
+def set_rating(
+    session: Session, product_id: uuid.UUID, *, count: int, total: int, fits: dict[str, int]
+) -> None:
     session.execute(
         update(Product)
         .where(Product.id == product_id)
-        .values(rating_count=count, rating_sum=total)
+        .values(rating_count=count, rating_sum=total, fit_counts=fits)
         .execution_options(synchronize_session="fetch")
     )
 

@@ -19,6 +19,7 @@ import { AboutItem } from "./AboutItem";
 import { categoryName } from "./api";
 import { BuyBox } from "./BuyBox";
 import { hasChoice, inSize, onePerSeller, type Variant } from "./choice";
+import { FitNote } from "./FitNote";
 import { cheapestFirst, delivered } from "./offers";
 import { OptionPicker } from "./OptionPicker";
 import { PriceHistoryChart } from "./PriceHistoryChart";
@@ -173,6 +174,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
                 asked={asked}
               />
               {chart && <SizeGuide chart={chart} onChoose={handleChoose} />}
+              {product.fit && <FitNote fit={product.fit} />}
             </div>
           )}
           {linkedId && !requested && best && (

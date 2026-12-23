@@ -46,7 +46,8 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    stock, a delivery estimate for your area and 30 days of price history.
    For shoes and clothes, choose a size first: each has its own stock, and a crossed-out size is
    sold out. Not sure? **Size guide** shows how to measure: type your foot, chest or waist in cm or
-   inches and it names the size. The size shows in the cart and on the order. Then choose a district. Compare the updated delivery totals and check cash availability. "Lowest price in 30 days"
+   inches and it names the size. Once three buyers have said how it fits, a line under the sizes says
+   whether it runs small, true to size or large. The size shows in the cart and on the order. Then choose a district. Compare the updated delivery totals and check cash availability. "Lowest price in 30 days"
    marks a real low: at least 5% less than it cost for a week or more of those days, from a seller
    with stock. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
@@ -76,7 +77,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    parcel. If the code expires, ask the rider for another. It comes by SMS, or where no SMS is sent,
    such as on a hosted demo, press **Show my code** on the order page when the rider is at the door.
 5. **After delivery.** Open the order and choose **Rate this product** (only verified purchases can
-   be reviewed). For 7 days you can ask for a return or report a problem, with up to three photos
+   be reviewed). For shoes and clothes it also asks how your size fits, if you want to say. For 7 days you can ask for a return or report a problem, with up to three photos
    that only the seller and Cartmandu see. The order page says by when the seller answers, how the
    item goes back, and what became of it. If the seller misses the last day, Cartmandu decides.
 6. **Message the seller.** Use "Message <shop>" on a product's offer, your order or the shop

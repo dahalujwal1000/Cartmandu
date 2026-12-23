@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog.fit import Fit
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.escrow import service as escrow_service
 from app.modules.media import service as media_service
@@ -46,6 +47,11 @@ class NotPurchasedError(DomainError):
 class AlreadyReviewedError(ConflictError):
     code = "review_exists"
     title = "You have already reviewed this product. Edit your review instead."
+
+
+class NoSizeError(DomainError):
+    code = "review_without_size"
+    title = "This product has no sizes, so there is no fit to tell"
 
 
 class ReviewNotFoundError(NotFoundError):
@@ -104,6 +110,8 @@ def _out(
         created_at=review.created_at,
         edited_at=review.edited_at,
         status=review.status.value,
+        size=review.size,
+        fit=review.fit,
     )
 
 
@@ -145,12 +153,11 @@ def list_reviews(
 def my_state(session: Session, slug: str, viewer: Viewer) -> MyReviewState:
     product = catalog_service.product_ref(session, slug)
     review = repository.by_buyer(session, product.id, viewer.id)
-    can_review = review is None and escrow_service.has_completed_purchase(
-        session, viewer.id, product.offer_ids
-    )
+    purchase = escrow_service.latest_completed_purchase(session, viewer.id, product.offer_ids)
     names = users_service.full_names(session, [viewer.id])
     return MyReviewState(
-        can_review=can_review,
+        can_review=review is None and purchase is not None,
+        size=(review and review.size) or (purchase and purchase.size),
         review=_out(review, names) if review else None,
         helpful_review_ids=repository.voted_ids(session, viewer.id, product.id),
     )
@@ -163,7 +170,8 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
     purchase = escrow_service.latest_completed_purchase(session, viewer.id, product.offer_ids)
     if purchase is None:
         raise NotPurchasedError()
-    seller_id, delivered_at = purchase
+    if data.fit and purchase.size is None:
+        raise NoSizeError()
     photos = media_service.attach(
         session, viewer.id, data.photo_ids, media_service.MediaPurpose.REVIEW, alt="Buyer's photo"
     )
@@ -173,9 +181,11 @@ def create_review(session: Session, slug: str, viewer: Viewer, data: ReviewIn) -
         rating=data.rating,
         title=data.title or None,
         body=data.body,
-        seller_id=seller_id,
-        delivered_at=delivered_at,
+        seller_id=purchase.seller_id,
+        delivered_at=purchase.delivered_at,
         photos=photos,
+        size=purchase.size,
+        fit=data.fit,
     )
     session.add(review)
     try:
@@ -196,6 +206,19 @@ def _own(session: Session, review_id: uuid.UUID, viewer: Viewer) -> Review:
     return review
 
 
+def _set_fit(session: Session, review: Review, fit: Fit | None) -> None:
+    if fit and review.size is None:  # from before reviews kept the size
+        slug, _ = catalog_service.product_names(session, [review.product_id])[review.product_id]
+        product = catalog_service.product_ref(session, slug)
+        purchase = escrow_service.latest_completed_purchase(
+            session, review.buyer_id, product.offer_ids
+        )
+        if purchase is None or purchase.size is None:
+            raise NoSizeError()
+        review.size = purchase.size
+    review.fit = fit
+
+
 def update_review(
     session: Session, review_id: uuid.UUID, viewer: Viewer, changes: ReviewChanges
 ) -> ReviewOut:
@@ -207,6 +230,8 @@ def update_review(
         review.title = fields["title"] or None
     if "body" in fields and fields["body"] is not None:
         review.body = fields["body"]
+    if "fit" in fields:
+        _set_fit(session, review, changes.fit)
     if changes.photo_ids is not None:
         photos = media_service.attach(
             session,
@@ -338,6 +363,8 @@ def export_for(session: Session, buyer_id: uuid.UUID) -> list[dict[str, object]]
             "title": r.title,
             "body": r.body,
             "status": r.status.value,
+            "size": r.size,
+            "fit": r.fit,
             "photos": [p.get("url") for p in r.photos or []],
             "created_at": r.created_at.isoformat(),
         }

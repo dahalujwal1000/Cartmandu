@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.modules.catalog.fit import Fit
 
 
 class ReviewStatus(enum.StrEnum):
@@ -78,6 +79,11 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # Up to 3 photos the buyer uploaded (ADR 0023); shown and held together with the review.
     photos: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
     # The seller's one public answer (M5), editable; only the review's seller_id may write it.
+    # The size this buyer received, and how it fits; both empty for a product without sizes.
+    size: Mapped[str | None] = mapped_column(String(60))
+    fit: Mapped[Fit | None] = mapped_column(
+        Enum(Fit, name="review_fit", values_callable=lambda e: [m.value for m in e])
+    )
     seller_reply: Mapped[str | None] = mapped_column(Text)
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

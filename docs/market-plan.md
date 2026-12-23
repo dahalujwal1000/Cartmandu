@@ -151,7 +151,7 @@ without the others. In order of what helps buyers and sellers most:
 | R16 | Buyer | 695 products share 131 Nepali names (1.7): cat food is called "dog food", and a search for "सामसुङ" finds nothing | An own Nepali name for every product, with brand, kind, size and model. The product page shows the English name under it | **Done** |
 | R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
 | R18 | Admin | Nobody checks every day that the money adds up (5) | Admin → Money check: once a day the shop adds up every order, says if it is right, and names the orders that are wrong | **Done** |
-| R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
+| R19 | Buyer | Reviews don't say if a size fits | A review can say "Small", "True to size" or "Large", and shows the size bought. From three answers on, the product page says so under the sizes, with advice for between two sizes | **Done** |
 | R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data. A form can be sent while its photos are still on their way, and then goes without them | The browser makes a photo smaller before it is sent, and the form waits for it | **Done** |
 | R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
 | R22 | Everyone | A long form that is refused marks its wrong field, but on a phone that can be a whole screen above the button, so the tap seems to do nothing. Only the checkout address was fixed (R2) | Every form goes to its first wrong field by itself, also when the shop refuses one after sending, such as an SKU that is taken | **Done** |
@@ -161,6 +161,12 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R19, not deployed.** The review form asks "How did EU 42 fit?" for products with sizes;
+  the answer is optional and can be taken back. The size comes from the order, so nobody types it. The
+  product page speaks from three answers on: more than half decides ("Runs small, say 6 of 9 buyers.
+  Between two sizes, take the larger one."), otherwise it says that buyers disagree. Held and removed
+  reviews do not count. The seller sees size and answer in their reviews. Migration `f8b0d2e4a6c8`.
+  There are no reviews in the demo data, so nothing shows until demo buyers write some.
 - **2026-12-23, R18, not deployed.** Escrow already kept its rules while booking, but nobody looked at
   the result afterwards. A daily job now checks every order against the same rules and keeps what it
   found (table `ledger_checks`, migration `e7a9c1d3f5b7`). The page shows what came in and where it is

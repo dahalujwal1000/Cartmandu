@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.modules.catalog.fit import Fit
 from app.modules.catalog.schemas import ImageResponse
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
@@ -29,6 +30,7 @@ class ReviewIn(BaseModel):
     title: Title | None = None
     body: Body
     photo_ids: PhotoIds = Field(default_factory=list)
+    fit: Fit | None = Field(default=None, description="Only for a product with sizes")
 
 
 class ReviewChanges(BaseModel):
@@ -36,6 +38,7 @@ class ReviewChanges(BaseModel):
     title: Title | None = None
     body: Body | None = None
     photo_ids: PhotoIds | None = Field(default=None, description="Replaces the photos when sent")
+    fit: Fit | None = Field(default=None, description="Sent as null: takes the answer back")
 
 
 class ReviewOut(BaseModel):
@@ -55,6 +58,8 @@ class ReviewOut(BaseModel):
         "checked by an admin) and hidden (removed by an admin)",
     )
     seller_reply: "SellerReplyOut | None" = None
+    size: str | None = Field(default=None, description="The size this buyer received")
+    fit: Fit | None = Field(default=None, description="How that size fits, if they said")
 
 
 class SellerReplyOut(BaseModel):
@@ -94,6 +99,9 @@ class ReviewPage(BaseModel):
 class MyReviewState(BaseModel):
     can_review: bool = Field(description="Received this product in a completed order")
     review: ReviewOut | None
+    size: str | None = Field(
+        default=None, description="The size they received; null when it has no sizes to ask about"
+    )
     helpful_review_ids: list[UUID]
 
 

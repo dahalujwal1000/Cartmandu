@@ -1,4 +1,4 @@
-"""Keep each product's rating count and total in step with its published reviews (M3).
+"""Keep each product's rating count, total and fit in step with its published reviews (M3).
 
 Product lists sort and filter by rating without reading the reviews table, so every change to
 what is published (a new, edited, held, restored, removed or deleted review) calls `refresh`
@@ -24,4 +24,15 @@ def refresh(session: Session, product_ids: Iterable[uuid.UUID]) -> None:
                 published(product_id)
             )
         ).one()
-        catalog_service.set_rating(session, product_id, count=int(count), total=int(total))
+        fits = session.execute(
+            select(Review.fit, func.count())
+            .where(published(product_id), Review.fit.is_not(None))
+            .group_by(Review.fit)
+        ).all()
+        catalog_service.set_rating(
+            session,
+            product_id,
+            count=int(count),
+            total=int(total),
+            fits={fit.value: int(answers) for fit, answers in fits if fit},
+        )

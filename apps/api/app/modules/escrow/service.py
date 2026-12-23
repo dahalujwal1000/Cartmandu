@@ -55,6 +55,7 @@ __all__ = [
     "OrderNotFoundError",
     "OrderStatus",
     "PaymentMethod",
+    "Purchase",
     "ReasonRequiredError",
     "RiskLevel",
     "SalesDay",
@@ -68,7 +69,6 @@ __all__ = [
     "find_checkout",
     "get_checkout",
     "get_order",
-    "has_completed_purchase",
     "has_prior_order",
     "invariant_violations",
     "latest_completed_purchase",
@@ -819,18 +819,22 @@ def delivery_history(
     return repository.delivery_history(session, buyer_id=buyer_id, phone=phone)
 
 
+@dataclass(frozen=True)
+class Purchase:
+    seller_id: uuid.UUID
+    delivered_at: datetime | None
+    size: str | None
+
+
 def latest_completed_purchase(
     session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
-) -> tuple[uuid.UUID, datetime | None] | None:
-    """(seller, completed at) of the buyer's latest completed order with one of these offers."""
-    return repository.latest_completed_item(session, buyer_id, offer_ids)
-
-
-def has_completed_purchase(
-    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
-) -> bool:
-    """Whether the buyer received one of these offers in a completed order (verified purchase)."""
-    return repository.has_completed_item(session, buyer_id, offer_ids)
+) -> Purchase | None:
+    """The buyer's latest completed order with one of these offers."""
+    found = repository.latest_completed_item(session, buyer_id, offer_ids)
+    if found is None:
+        return None
+    seller_id, delivered_at, options = found
+    return Purchase(seller_id, delivered_at, options.get("size"))
 
 
 # --- Account deletion (M4) ------------------------------------------------------------------

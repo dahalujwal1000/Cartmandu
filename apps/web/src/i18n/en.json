@@ -616,7 +616,13 @@
       "smaller": "Even the smallest size here would be too large.",
       "larger": "Even the largest size here would be too small."
     },
-    "note": "General figures: brands differ a little. Between two sizes, take the larger one."
+    "note": "General figures: brands differ a little. Between two sizes, take the larger one.",
+    "fit": {
+      "right": "True to size, say {{said, number}} of {{all, number}} buyers.",
+      "small": "Runs small, say {{said, number}} of {{all, number}} buyers. Between two sizes, take the larger one.",
+      "large": "Runs large, say {{said, number}} of {{all, number}} buyers. Between two sizes, take the smaller one.",
+      "mixed": "Buyers disagree about the fit: {{small, number}} say small, {{right, number}} true to size, {{large, number}} large."
+    }
   },
   "search": {
     "back": "Back",
@@ -1261,7 +1267,14 @@
     "hiddenNote": "An admin removed this review, so other shoppers do not see it. Editing it sends it to be checked again.",
     "photosLabel": "Photos (optional)",
     "photoAlt": "Buyer's photo {{number}}",
-    "replyFrom": "Reply from {{shop}}"
+    "replyFrom": "Reply from {{shop}}",
+    "fit": {
+      "ask": "How did {{size}} fit?",
+      "size": "Size {{size}}",
+      "small": "Small",
+      "right": "True to size",
+      "large": "Large"
+    }
   },
   "notifications": {
     "title": "Notifications",

@@ -40,10 +40,13 @@ export function YourReview({
   }
   if (!isBuyer || loading || !state) return null;
 
+  const size = state.size ?? null;
   if (state.review) {
     const review = state.review;
     if (editing) {
-      return <ReviewForm slug={slug} existing={review} onDone={() => setEditing(false)} />;
+      return (
+        <ReviewForm slug={slug} size={size} existing={review} onDone={() => setEditing(false)} />
+      );
     }
     return (
       <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
@@ -106,7 +109,7 @@ export function YourReview({
     );
   }
 
-  if (writing) return <ReviewForm slug={slug} onDone={() => setWriting(false)} />;
+  if (writing) return <ReviewForm slug={slug} size={size} onDone={() => setWriting(false)} />;
   return (
     <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
       <p className="text-sm text-stone-700">{t("reviews.youBought")}</p>

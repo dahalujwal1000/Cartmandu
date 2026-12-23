@@ -1,11 +1,12 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Review } from "../../api/client";
+import type { Fit, Review } from "../../api/client";
 import { type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { useCreateReview, useUpdateReview } from "./api";
 import { reviewErrorKey } from "./errors";
+import { FitField } from "./FitField";
 
 const BODY_MIN = 10;
 const BODY_MAX = 2000;
@@ -13,10 +14,13 @@ const TITLE_MAX = 120;
 
 export function ReviewForm({
   slug,
+  size,
   existing,
   onDone,
 }: {
   slug: string;
+  /** The size they received; none for a product without sizes. */
+  size: string | null;
   existing?: Review;
   onDone: () => void;
 }) {
@@ -27,6 +31,7 @@ export function ReviewForm({
   const [rating, setRating] = useState(existing?.rating ?? 0);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
+  const [fit, setFit] = useState<Fit | null>(existing?.fit ?? null);
   const [errors, setErrors] = useState<{ rating?: string; body?: string }>({});
   const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>(() =>
@@ -50,6 +55,7 @@ export function ReviewForm({
       title: title.trim() || null,
       body: text,
       photo_ids: photos.map((p) => p.id),
+      ...(size && { fit }),
     };
     if (existing) update.mutate({ id: existing.id, changes: payload }, { onSuccess: onDone });
     else create.mutate(payload, { onSuccess: onDone });
@@ -102,6 +108,7 @@ export function ReviewForm({
           </p>
         )}
       </fieldset>
+      {size && <FitField size={size} value={fit} onChange={setFit} />}
       <div className="space-y-1">
         <label htmlFor={`${ids}-title`} className="block text-sm font-medium text-stone-800">
           {t("reviews.titleLabel")}{" "}

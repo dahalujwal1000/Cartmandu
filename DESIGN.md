@@ -344,7 +344,7 @@ Under the price, in the buying column: a heading with the unit ("Size (EU)", "Si
 
 **Size filter:** in the product list the same keys, but several can be on. Shoes (EU), clothes and waist each have a small heading. The group is open where one kind of size is in the list (footwear) and folded where kinds are mixed. With a size chosen, a card's price and number of sellers are those of that size, and the product opens in it.
 
-"Size guide" with a ruler stands at the right end of the heading. It opens a small dialog: how to measure, one field for the measure (cm or inches), the answer in words with a button that chooses the size, and a table of this product's sizes with the matching row in brand-50. It only appears for sizes with a known measure: EU shoes, letters for men and women, waist in inches.
+"Size guide" with a ruler stands at the right end of the heading. It opens a small dialog: how to measure, one field for the measure (cm or inches), the answer in words with a button that chooses the size, and a table of this product's sizes with the matching row in brand-50. It only appears for sizes with a known measure: EU shoes, letters for men and women, waist in inches. Under the sizes stands what buyers said about the fit, one or two plain sentences in stone-700, from three answers on. The review form asks for it with the same keys as the sizes; pressing the chosen one again takes the answer back.
 
 ### Price chart
 The product page's 30-day price is a 2px step line over three solid hairline gridlines, with round rupee amounts beside them and the first and last day below. The axis spans at least 30% of the price, so a 1% change looks like a small step, never a crash. The current, lowest and highest prices are written out underneath.

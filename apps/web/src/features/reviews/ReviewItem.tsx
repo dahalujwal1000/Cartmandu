@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Review } from "../../api/client";
 import { formatDate } from "../../lib/dates";
 import { PhotoLinks } from "../media/PhotoLinks";
+import { ReviewedSize } from "./ReviewedSize";
 import { Stars } from "./Stars";
 
 export function ReviewItem({
@@ -57,6 +58,7 @@ export function ReviewItem({
         <time dateTime={review.created_at}>{formatDate(review.created_at, language)}</time>
         {review.edited_at && <span>{t("reviews.edited")}</span>}
       </p>
+      <ReviewedSize review={review} />
       <p className="text-pretty whitespace-pre-line text-stone-800">{review.body}</p>
       {review.seller_reply && (
         <div className="ml-3 border-l-2 border-brass-300 pl-3">

@@ -33,6 +33,11 @@ helpful votes. The fake-review detector (R25) comes in Phase 4 and must be able 
    decision (storage, size limits, image checks, attribution). Recorded as a gap.
 8. **No seeded reviews.** Demo data has none, so the product page never shows invented reviews
    (PRODUCT.md); reviews appear only when demo buyers write them.
+9. **How the size fits** (added 2026-12-23). A review keeps the size from the order (`size`) and may say
+   `small`, `right` or `large` (`fit`); a product without sizes refuses it. `products.fit_counts` holds
+   the answers of published reviews, written together with the rating, so the product page needs no
+   second request and nothing jumps when it arrives. The page says something from three answers on
+   (`catalog/fit.py`), and calls it mixed when no answer has more than half.
 
 ## Consequences
 

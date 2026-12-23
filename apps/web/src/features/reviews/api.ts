@@ -57,7 +57,12 @@ export function useMyReview(slug: string, enabled: boolean) {
 
 function useRefresh(slug: string) {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: reviewsKey(slug) });
+  // The stars and the fit at the top of the page come with the product.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: reviewsKey(slug) }),
+      queryClient.invalidateQueries({ queryKey: ["product", slug] }),
+    ]);
 }
 
 export function useCreateReview(slug: string) {

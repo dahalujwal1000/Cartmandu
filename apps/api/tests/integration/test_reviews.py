@@ -65,6 +65,7 @@ def buy(
     *,
     item: str = "kettle",
     status: OrderStatus = OrderStatus.COMPLETED,
+    attributes: dict[str, str] | None = None,
 ) -> Order:
     """An order for one item, put straight into `status` (setup only: the app itself changes
     order state through escrow transitions)."""
@@ -92,7 +93,7 @@ def buy(
                             product_slug=f"product-{'k1' if item == 'kettle' else 's1'}",
                             name_en=item,
                             name_ne=None,
-                            variant_attributes={},
+                            variant_attributes=attributes or {},
                             image=None,
                             unit_price_paisa=200_000,
                             quantity=1,
@@ -150,7 +151,12 @@ class TestWriting:
         second = write(c)
         after = c.get(f"{API}/products/{SLUG}/reviews/mine").json()
 
-        assert before == {"can_review": True, "review": None, "helpful_review_ids": []}
+        assert before == {
+            "can_review": True,
+            "review": None,
+            "helpful_review_ids": [],
+            "size": None,
+        }
         assert first.status_code == 201, first.text
         body = first.json()
         assert body["author_name"] == "Maya G."

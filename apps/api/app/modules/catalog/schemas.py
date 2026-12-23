@@ -15,6 +15,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.modules.catalog.fit import FitSummary
+
 
 class ProductSort(StrEnum):
     RELEVANCE = "relevance"  # best search match first; same as newest without a query
@@ -210,6 +212,9 @@ class ProductDetail(BaseModel):
         default=None, description="Published reviews, one decimal; null without reviews"
     )
     rating_count: int = 0
+    fit: FitSummary | None = Field(
+        default=None, description="How its sizes fit; null until 3 buyers have said"
+    )
 
 
 class DealItem(BaseModel):

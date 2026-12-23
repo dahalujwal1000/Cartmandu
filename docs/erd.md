@@ -59,7 +59,7 @@ erDiagram
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
 | `categories` | parent_id FK self, slug (unique), name_en, name_ne, sort_order | unique(slug), index(parent_id) |
-| `products` | external_ref (catalogue id, unique), category_id FK, slug (unique), brand, name_en, name_ne, name_romanized, spelled_name and spelled_kind (generated: the texts the search compares with, in one Nepali spelling), description, mrp_paisa, attributes (jsonb), images (jsonb, hotlinked URLs + credit), deleted_at | index(category_id); GIN `pg_trgm` on name_en, name_ne, name_romanized (search migration, ADR 0004) |
+| `products` | external_ref (catalogue id, unique), category_id FK, slug (unique), brand, name_en, name_ne, name_romanized, spelled_name and spelled_kind (generated: the texts the search compares with, in one Nepali spelling), fit_counts (jsonb, answers of published reviews), description, mrp_paisa, attributes (jsonb), images (jsonb, hotlinked URLs + credit), deleted_at | index(category_id); GIN `pg_trgm` on name_en, name_ne, name_romanized (search migration, ADR 0004) |
 | `product_variants` | product_id FK, sku (unique), attributes (jsonb: size, colour), position (order of the sizes) | unique(sku). One variant per size (ADR 0040) |
 | `offers` | variant_id FK, seller_id FK, price_paisa, delivery_fee_paisa, stock, cod_available, delivery_days_min, delivery_days_max, is_active | unique(variant_id, seller_id), index(seller_id); check price_paisa > 0, delivery_fee_paisa >= 0, stock >= 0, delivery day range |
 | `price_history` | offer_id FK, price_paisa, recorded_at | index(offer_id, recorded_at) for 30-day window |
@@ -92,7 +92,7 @@ erDiagram
 
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
-| `reviews` | order_item_id FK (unique: verified purchase), author_id FK, product_id FK, rating (1-5), body, photos (jsonb), fraud_score, fraud_flags, status (`published`/`flagged`/`hidden`) | unique(order_item_id); index(product_id, status) |
+| `reviews` | order_item_id FK (unique: verified purchase), author_id FK, product_id FK, rating (1-5), body, photos (jsonb), size and fit (`small`/`right`/`large`, only for products with sizes), fraud_score, fraud_flags, status (`published`/`flagged`/`hidden`) | unique(order_item_id); index(product_id, status) |
 | `review_votes` | review_id FK, user_id FK, helpful (bool) | unique(review_id, user_id) |
 | `disputes` | order_id FK, opened_by FK, kind (`return`/`dispute`/`otp_lockout`), reason, status, resolution, resolved_by FK | index(status) |
 | `cod_risk_scores` | order_id FK (unique), level, score, reasons (jsonb), model_version, fallback_used | |

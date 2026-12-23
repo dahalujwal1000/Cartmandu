@@ -400,32 +400,15 @@ def held_by_order(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid
     return {order_id: int(total) for order_id, total in rows}
 
 
-def has_completed_item(
-    session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
-) -> bool:
-    if not offer_ids:
-        return False
-    found = session.scalar(
-        select(OrderItem.id)
-        .join(Order, Order.id == OrderItem.order_id)
-        .where(
-            Order.buyer_id == buyer_id,
-            Order.status == OrderStatus.COMPLETED,
-            OrderItem.offer_id.in_(offer_ids),
-        )
-        .limit(1)
-    )
-    return found is not None
-
-
 def latest_completed_item(
     session: Session, buyer_id: uuid.UUID, offer_ids: Sequence[uuid.UUID]
-) -> tuple[uuid.UUID, datetime | None] | None:
-    """(seller, completed at) of the buyer's latest completed order holding one of the offers."""
+) -> tuple[uuid.UUID, datetime | None, dict[str, str]] | None:
+    """(seller, completed at, options such as the size) of the buyer's latest completed order
+    holding one of the offers."""
     if not offer_ids:
         return None
     row = session.execute(
-        select(Order.seller_id, Order.completed_at)
+        select(Order.seller_id, Order.completed_at, OrderItem.variant_attributes)
         .join(OrderItem, OrderItem.order_id == Order.id)
         .where(
             Order.buyer_id == buyer_id,
@@ -435,7 +418,7 @@ def latest_completed_item(
         .order_by(Order.completed_at.desc().nulls_last())
         .limit(1)
     ).first()
-    return (row[0], row[1]) if row is not None else None
+    return (row[0], row[1], row[2]) if row is not None else None
 
 
 def _live_checkout() -> ColumnElement[bool]:

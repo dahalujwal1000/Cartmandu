@@ -12067,6 +12067,50 @@
         ],
         "title": "FestivalPicks"
       },
+      "Fit": {
+        "type": "string",
+        "enum": [
+          "small",
+          "right",
+          "large"
+        ],
+        "title": "Fit"
+      },
+      "FitSummary": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "small",
+              "right",
+              "large",
+              "mixed"
+            ],
+            "title": "Verdict",
+            "description": "What more than half of them say; `mixed` when no answer has that many"
+          },
+          "small": {
+            "type": "integer",
+            "title": "Small"
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "large": {
+            "type": "integer",
+            "title": "Large"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "small",
+          "right",
+          "large"
+        ],
+        "title": "FitSummary"
+      },
       "FlaggedOrder": {
         "properties": {
           "id": {
@@ -13798,6 +13842,18 @@
                 "type": "null"
               }
             ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size",
+            "description": "The size they received; null when it has no sizes to ask about"
           },
           "helpful_review_ids": {
             "items": {
@@ -16362,6 +16418,17 @@
             "type": "integer",
             "title": "Rating Count",
             "default": 0
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FitSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How its sizes fit; null until 3 buyers have said"
           }
         },
         "type": "object",
@@ -17774,6 +17841,17 @@
             ],
             "title": "Photo Ids",
             "description": "Replaces the photos when sent"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sent as null: takes the answer back"
           }
         },
         "type": "object",
@@ -17867,6 +17945,17 @@
             "maxItems": 3,
             "title": "Photo Ids",
             "description": "Uploaded with POST /media?purpose=review"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a product with sizes"
           }
         },
         "type": "object",
@@ -17960,6 +18049,29 @@
                 "type": "null"
               }
             ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size",
+            "description": "The size this buyer received"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How that size fits, if they said"
           }
         },
         "type": "object",
@@ -19959,6 +20071,29 @@
                 "type": "null"
               }
             ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size",
+            "description": "The size this buyer received"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How that size fits, if they said"
           },
           "product_slug": {
             "type": "string",

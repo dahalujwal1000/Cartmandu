@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
-from app.modules.catalog import repository, seller_repository
+from app.modules.catalog import fit, repository, seller_repository
 from app.modules.catalog.listing_check import ToAdd, to_add
 from app.modules.catalog.models import (
     Category,
@@ -266,9 +266,11 @@ def rating_average(count: int, total: int) -> float | None:
     return round(total / count, 1) if count else None
 
 
-def set_rating(session: Session, product_id: uuid.UUID, *, count: int, total: int) -> None:
+def set_rating(
+    session: Session, product_id: uuid.UUID, *, count: int, total: int, fits: dict[str, int]
+) -> None:
     """Called by the reviews module whenever published reviews change. Does not commit."""
-    repository.set_rating(session, product_id, count=count, total=total)
+    repository.set_rating(session, product_id, count=count, total=total, fits=fits)
 
 
 def product_names(
@@ -511,6 +513,7 @@ def get_product(
         lowest_in_30_days=is_lowest_in_window(current, points),
         rating_average=rating_average(product.rating_count, product.rating_sum),
         rating_count=product.rating_count,
+        fit=fit.summary(product.fit_counts),
     )
 
 
