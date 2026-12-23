@@ -58,7 +58,7 @@ function Section({
         <h2 id={id}>
           <button
             type="button"
-            className="flex min-h-14 w-full items-center gap-3 px-4 text-left font-sans text-[0.95rem] font-medium tracking-normal"
+            className="flex min-h-14 w-full items-center gap-3 px-4 text-left font-sans text-sm font-medium tracking-normal"
             aria-expanded={expanded}
             aria-controls={anchor + "-body"}
             onClick={() => setExpanded(!expanded)}
@@ -358,13 +358,13 @@ export function NotificationsSection({
                 if (!items.length) return null;
                 return (
                   <fieldset key={group} className="min-w-0">
-                    <legend className="mb-1 text-[0.9375rem] font-semibold text-brand-900">
+                    <legend className="mb-1 text-sm font-semibold text-brand-900">
                       {t(`account.notifications.groups.${group}`)}
                     </legend>
                     {items.map((item) => (
                       <label
                         key={item.kind}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-[0.9375rem] text-stone-700"
+                        className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm text-stone-700"
                       >
                         <input
                           type="checkbox"

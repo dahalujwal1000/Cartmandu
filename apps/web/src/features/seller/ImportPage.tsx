@@ -110,7 +110,7 @@ function Upload() {
           accept=".csv,text/csv"
           aria-describedby={`${id}-hint`}
           onChange={choose}
-          className="block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-stone-300 file:bg-white file:px-4 file:text-[0.95rem] file:font-semibold file:text-stone-800 hover:file:border-stone-400"
+          className="block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-stone-300 file:bg-white file:px-4 file:text-sm file:font-semibold file:text-stone-800 hover:file:border-stone-400"
         />
         <p id={`${id}-hint`} className="text-xs text-stone-500">
           {t("seller.import.fileHint")}
@@ -305,7 +305,7 @@ function Table({ headings, rows }: { headings: string[]; rows: string[][] }) {
             <tr key={i}>
               {cells.map((cell, j) => (
                 <td key={j} className={`py-2 pr-4 align-top ${j < 2 ? "whitespace-nowrap" : ""}`}>
-                  {j === 1 && cell ? <code className="text-[0.85rem]">{cell}</code> : cell}
+                  {j === 1 && cell ? <code className="text-sm">{cell}</code> : cell}
                 </td>
               ))}
             </tr>

@@ -47,7 +47,7 @@ export function OrderRow({
             )}
           </p>
         </div>
-        <p className="money text-[1.0625rem] font-bold text-stone-900">
+        <p className="money text-lg font-bold text-stone-900">
           {formatNpr(order.total_paisa, lang)}
         </p>
       </div>

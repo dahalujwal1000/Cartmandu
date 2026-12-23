@@ -98,9 +98,7 @@ export function CheckoutPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-        {t("checkout.title")}
-      </h1>
+      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{t("checkout.title")}</h1>
       <ol aria-label={t("checkout.title")} className="grid grid-cols-3 gap-2 text-sm font-medium">
         {(["cart", "delivery", "review"] as const).map((step, index) => {
           const current = shown ? 2 : 1;

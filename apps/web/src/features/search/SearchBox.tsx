@@ -230,7 +230,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
         )}
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-white pl-3 text-stone-600 focus-within:ring-2 focus-within:ring-brass-400">
           <Icon name="search" className="size-5" />
-          {input("h-11 min-w-0 flex-1 bg-transparent text-base lg:text-[0.95rem]")}
+          {input("h-11 min-w-0 flex-1 bg-transparent text-base lg:text-sm")}
           {mobile ? (
             text && (
               <button
@@ -250,7 +250,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
           ) : (
             <button
               type="submit"
-              className="press relative mr-1 h-9 shrink-0 rounded-[7px] before:absolute before:-inset-1 bg-brand-700 px-5 text-[0.95rem] font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
+              className="press relative mr-1 h-9 shrink-0 rounded-[7px] before:absolute before:-inset-1 bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
             >
               {t("search.submit")}
             </button>
@@ -310,7 +310,7 @@ export function SearchBox({ onBack }: { onBack?: () => void }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => go(option.href)}
               onMouseEnter={() => setActive(index)}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-x-3 px-4 py-2.5 text-[0.95rem] ${
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-x-3 px-4 py-2.5 text-sm ${
                 index === active ? "bg-brand-50 text-brand-900" : "text-stone-800"
               }`}
             >

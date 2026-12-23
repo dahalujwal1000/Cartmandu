@@ -21,7 +21,7 @@ export function DoorPanel({ order }: { order: OrderDetail }) {
     >
       <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-7">
         <div role="status" className="space-y-3">
-          <h2 id="door-heading" className="text-[1.75rem] leading-tight font-semibold sm:text-4xl">
+          <h2 id="door-heading" className="text-3xl leading-tight font-semibold sm:text-4xl">
             {t("orders.atDoorTitle")}
           </h2>
           {order.payment_method === "cod" && (
@@ -92,7 +92,7 @@ function Digits({ code, expires }: { code: string; expires: string }) {
   return (
     <div ref={box} tabIndex={-1} className="space-y-1">
       <p className="text-sm font-semibold text-brand-100">{t("orders.code.label")}</p>
-      <p className="money font-display text-5xl leading-tight font-bold tracking-[0.18em] sm:text-6xl">
+      <p className="money font-display text-5xl leading-tight font-bold tracking-[0.18em]">
         <span aria-hidden="true">{code}</span>
         <span className="sr-only">{[...code].join(" ")}</span>
       </p>

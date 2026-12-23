@@ -49,7 +49,7 @@ export function AnalyticsGraphs({
         className="max-sm:grid max-sm:w-full max-sm:grid-cols-2"
       />
       {report.totals[measure] === 0 ? (
-        <p className="py-12 text-center text-[0.95rem] text-stone-600">
+        <p className="py-12 text-center text-sm text-stone-600">
           {t(`seller.analytics.graphs.none.${label}`, { n: report.days })}
         </p>
       ) : (

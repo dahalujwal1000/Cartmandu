@@ -42,7 +42,7 @@ export function ThemeSwatches({
                 <FestivalArt theme={key} />
               )}
             </span>
-            <span className="flex min-h-9 items-start gap-1.5 px-2 py-1.5 text-[0.8125rem] font-medium">
+            <span className="flex min-h-9 items-start gap-1.5 px-2 py-1.5 text-xs font-medium">
               <input
                 className="mt-px size-4 shrink-0 accent-brand-800"
                 type="radio"

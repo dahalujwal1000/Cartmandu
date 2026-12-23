@@ -21,7 +21,7 @@ export function SkeletonCards({ count = 8, grid = CARD_GRID, action = false }: P
       {Array.from({ length: count }, (_, i) => (
         <div key={i}>
           <Box className="aspect-square rounded-xl" />
-          <div className="h-34 space-y-2.5 pt-3">
+          <div className="h-34 space-y-2.5 pt-3 sm:h-40">
             <Box className="h-4 w-4/5 rounded" />
             <Box className="h-4 w-1/2 rounded" />
             <Box className="h-5 w-2/5 rounded" />

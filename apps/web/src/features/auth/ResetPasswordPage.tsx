@@ -36,29 +36,26 @@ export function ResetPasswordPage() {
 
   return (
     <div className="mx-auto max-w-[420px] space-y-5 sm:pt-6">
-      <h1 className="font-display text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em]">
+      <h1 className="font-display text-3xl leading-[1.1] font-semibold tracking-[-0.015em]">
         {t(reset.isSuccess ? "auth.reset.doneTitle" : "auth.reset.title")}
       </h1>
       {reset.isSuccess ? (
         <>
-          <p className="text-[1.0625rem] text-stone-600">{t("auth.reset.doneBody")}</p>
-          <SignInLink className="btn-primary h-[52px] w-full rounded-xl text-[1.0625rem]">
+          <p className="text-lg text-stone-600">{t("auth.reset.doneBody")}</p>
+          <SignInLink className="btn-primary h-[52px] w-full rounded-xl text-lg">
             {t("auth.panel.login")}
           </SignInLink>
         </>
       ) : expired ? (
         <>
-          <p className="text-[1.0625rem] text-stone-600">{t("auth.errors.resetInvalid")}</p>
-          <SignInLink
-            view="forgot"
-            className="btn-primary h-[52px] w-full rounded-xl text-[1.0625rem]"
-          >
+          <p className="text-lg text-stone-600">{t("auth.errors.resetInvalid")}</p>
+          <SignInLink view="forgot" className="btn-primary h-[52px] w-full rounded-xl text-lg">
             {t("auth.reset.newLink")}
           </SignInLink>
         </>
       ) : (
         <form noValidate onSubmit={onSubmit} className="space-y-5">
-          <p className="text-[1.0625rem] text-stone-600">{t("auth.reset.body")}</p>
+          <p className="text-lg text-stone-600">{t("auth.reset.body")}</p>
           <PasswordField
             label={t("auth.reset.newPassword")}
             autoComplete="new-password"

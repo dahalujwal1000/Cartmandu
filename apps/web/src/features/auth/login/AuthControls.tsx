@@ -15,7 +15,7 @@ export function AuthHeading({
       <Heading
         id={id}
         tabIndex={-1}
-        className="font-display text-[1.85rem] leading-[1.15] font-semibold tracking-[-0.015em] text-stone-900 outline-none sm:text-[2.1rem]"
+        className="font-display text-3xl leading-[1.15] font-semibold tracking-[-0.015em] text-stone-900 outline-none"
       >
         {title}
       </Heading>
@@ -49,7 +49,7 @@ export function Choice<T extends string>({
             onChange={() => onChange(option.value)}
             className="peer absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
           />
-          <span className="flex min-h-11 items-center justify-center rounded-[10px] text-[0.9375rem] font-semibold text-stone-600 peer-checked:bg-white peer-checked:text-stone-900 peer-checked:shadow-[0_1px_3px_rgba(28,25,23,0.16)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-700">
+          <span className="flex min-h-11 items-center justify-center rounded-[10px] text-sm font-semibold text-stone-600 peer-checked:bg-white peer-checked:text-stone-900 peer-checked:shadow-[0_1px_3px_rgba(28,25,23,0.16)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-700">
             {option.label}
           </span>
         </label>

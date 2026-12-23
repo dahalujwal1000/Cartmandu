@@ -44,10 +44,7 @@ export function QuestionsSection({ slug, sellerIds }: { slug: string; sellerIds:
       aria-labelledby="questions-heading"
       className="scroll-mt-6 space-y-5 border-t border-stone-200 pt-8"
     >
-      <h2
-        id="questions-heading"
-        className="text-[1.6rem] leading-tight font-semibold text-stone-900"
-      >
+      <h2 id="questions-heading" className="text-2xl leading-tight font-semibold text-stone-900">
         {t("questions.title")}
       </h2>
 

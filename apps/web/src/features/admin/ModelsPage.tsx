@@ -80,7 +80,7 @@ function ModelCard({ model }: { model: ModelMetrics }) {
           {t("admin.models.trained", { at: formatDateTime(model.trained_at, i18n.language) })}
         </p>
       </div>
-      <table className="w-full text-[0.95rem]">
+      <table className="w-full text-sm">
         <caption className="sr-only">
           {t("admin.models.tableCaption", {
             name: t(`admin.models.names.${model.name}`, { defaultValue: model.name }),

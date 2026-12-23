@@ -47,7 +47,7 @@ export function CaseFacts({
       </div>
       {issue && <SellerHasUntil issue={issue} />}
       {issue && <CaseRecord issue={issue} />}
-      <dl className="grid gap-x-6 gap-y-1.5 text-[0.95rem] sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
         <Fact label={t("admin.case.seller")} value={order.seller_name} phone={order.seller_phone} />
         <Fact label={t("admin.case.buyer")} value={order.buyer_name} phone={order.buyer_phone} />
         {delivery?.rider_name && (
@@ -81,9 +81,7 @@ export function CaseFacts({
         ) : (
           <p>
             {t("admin.case.held")}{" "}
-            <span className="money text-[1.0625rem] font-bold">
-              {formatNpr(order.held_paisa, lang)}
-            </span>
+            <span className="money text-lg font-bold">{formatNpr(order.held_paisa, lang)}</span>
           </p>
         )}
         {cash > 0 && (
@@ -94,7 +92,7 @@ export function CaseFacts({
         )}
       </div>
       {why && (
-        <p className="text-[0.95rem] text-pretty text-stone-800">
+        <p className="text-sm text-pretty text-stone-800">
           <span className="text-stone-600">{t("admin.case.why")}: </span>
           <Why text={why} />
         </p>

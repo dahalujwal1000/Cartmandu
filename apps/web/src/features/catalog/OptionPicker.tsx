@@ -30,7 +30,7 @@ export function OptionPicker({ variants, garment, chosen, onChoose, asked, boxRe
       className="scroll-mt-40"
       aria-describedby={missing ? messageId : undefined}
     >
-      <legend className="text-[0.95rem] font-semibold text-stone-900">{heading}</legend>
+      <legend className="text-sm font-semibold text-stone-900">{heading}</legend>
       <div className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
         {variants.map((variant, n) => {
           const soldOut = !variant.offers.some((offer) => offer.stock > 0);

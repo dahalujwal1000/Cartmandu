@@ -34,7 +34,7 @@ export function RecordReasons({ record }: { record: ShopRecord }) {
   const happened = REASONS.filter((reason) => record[reason] > 0);
   if (happened.length === 0) return null;
   return (
-    <ul className="list-disc space-y-0.5 pl-5 text-[0.95rem] text-stone-700 marker:text-stone-400">
+    <ul className="list-disc space-y-0.5 pl-5 text-sm text-stone-700 marker:text-stone-400">
       {happened.map((reason) => (
         <li key={reason}>{t(`shops.record.${reason}`, { count: record[reason] })}</li>
       ))}

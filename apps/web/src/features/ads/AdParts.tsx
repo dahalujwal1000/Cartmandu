@@ -56,7 +56,7 @@ export function WhyThisAd({
       {createPortal(
         <Drawer centered open={open} title={t("ads.whyTitle")} close={close}>
           <div className="space-y-2 px-5 pt-4 pb-3">
-            <p className="text-[0.95rem] leading-relaxed text-pretty">
+            <p className="text-sm leading-relaxed text-pretty">
               {audience
                 ? t("ads.whyBody", { brand, area: audience })
                 : t("ads.whyBodyNoArea", { brand })}

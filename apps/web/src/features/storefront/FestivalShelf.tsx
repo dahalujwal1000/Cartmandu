@@ -129,7 +129,7 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
               value={shelf.district}
               onChange={(e) => shelf.chooseDistrict(e.target.value)}
               placeholder={t("delivery.chooseDistrict")}
-              className="field min-h-11 w-48 min-w-0 text-[0.95rem] max-sm:flex-1"
+              className="field min-h-11 w-48 min-w-0 text-sm max-sm:flex-1"
             />
           </div>
         )}

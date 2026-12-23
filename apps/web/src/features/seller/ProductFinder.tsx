@@ -99,7 +99,7 @@ export function ProductLine({ product, nameId }: { product: SellerListing[]; nam
         <span
           id={nameId}
           lang="en"
-          className="line-clamp-2 text-[0.9375rem] font-medium text-stone-900 sm:line-clamp-1"
+          className="line-clamp-2 text-sm font-medium text-stone-900 sm:line-clamp-1"
         >
           {name_en}
         </span>

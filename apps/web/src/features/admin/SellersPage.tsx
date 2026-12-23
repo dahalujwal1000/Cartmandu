@@ -266,7 +266,7 @@ function SellerDetails({
               </StatusChip>
               {!seller.kyc_document && <StatusChip>{t("admin.sellers.kycNone")}</StatusChip>}
             </div>
-            <dl className="divide-y divide-stone-100 text-[0.9375rem]">
+            <dl className="divide-y divide-stone-100 text-sm">
               {facts.map((fact) => (
                 <div key={fact.label} className="flex min-w-0 justify-between gap-x-3 py-3">
                   <dt className="shrink-0 text-stone-500">{fact.label}:</dt>
@@ -283,7 +283,7 @@ function SellerDetails({
                 href={`/api/v1/admin/sellers/${seller.user_id}/kyc-document`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold text-brand-700 hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-700 hover:underline"
               >
                 <Icon name="folder" className="h-[18px] w-[18px]" />
                 {t("admin.sellers.kycOpen", {

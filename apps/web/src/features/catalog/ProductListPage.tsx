@@ -93,7 +93,7 @@ export function ProductListPage() {
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   usePageTitle(q || selected ? title : undefined);
   const chip = (active: boolean) =>
-    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-[0.95rem] lg:w-full lg:rounded-lg lg:min-h-9 lg:whitespace-normal lg:px-2 lg:py-1 lg:text-sm ${
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm lg:w-full lg:rounded-lg lg:min-h-9 lg:whitespace-normal lg:px-2 lg:py-1 ${
       active
         ? "border-brand-800 bg-brand-800 font-medium text-white"
         : "border-stone-300 bg-white lg:border-transparent lg:bg-transparent text-stone-800 hover:border-brand-600 hover:text-brand-800"
@@ -223,9 +223,7 @@ export function ProductListPage() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-4xl">
-        {title}
-      </h1>
+      <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">{title}</h1>
 
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
         {!phone && (
@@ -245,7 +243,7 @@ export function ProductListPage() {
                 onChange={(e) =>
                   update({ sort: e.target.value === defaultSort ? undefined : e.target.value })
                 }
-                className="field sm:mt-1 text-[0.95rem] sm:w-auto"
+                className="field sm:mt-1 text-sm sm:w-auto"
               >
                 {sorts.map((sort) => (
                   <option key={sort} value={sort}>

@@ -79,7 +79,7 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
       <h1
         id={CART_TITLE_ID}
         tabIndex={-1}
-        className="text-[1.85rem] leading-tight font-semibold sm:text-4xl"
+        className="text-3xl leading-tight font-semibold sm:text-4xl"
       >
         {t("cart.title")}{" "}
         <span className="font-sans text-base font-normal text-stone-600">

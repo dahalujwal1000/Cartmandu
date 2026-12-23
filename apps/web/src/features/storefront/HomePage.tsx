@@ -260,7 +260,7 @@ function ProductSection({
         </h2>
         <Link
           to={viewAll}
-          className="inline-flex min-h-11 shrink-0 items-center text-[0.875rem] font-semibold text-brand-700 hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-700 hover:underline"
         >
           {t("catalog.viewAll")}
         </Link>
@@ -292,7 +292,7 @@ function PromoStrip() {
   return (
     <aside
       aria-label={t("ads.label.house")}
-      className="bg-brass-400 px-4 py-2 text-center text-[0.875rem] font-medium text-brand-900 print:hidden"
+      className="bg-brass-400 px-4 py-2 text-center text-sm font-medium text-brand-900 print:hidden"
     >
       <p className="mx-auto flex min-h-5 max-w-[1180px] flex-wrap items-center justify-center gap-x-2">
         <b>{promo.headline}</b>

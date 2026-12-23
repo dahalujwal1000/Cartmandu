@@ -24,7 +24,7 @@ export function NotificationsPage() {
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+          <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
             {t("notifications.title")}
           </h1>
           <p className="text-pretty text-stone-700">{t("notifications.intro")}</p>

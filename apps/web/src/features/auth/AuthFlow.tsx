@@ -50,7 +50,7 @@ export function AuthFlow({
   const next = safeNext(params.get("next"));
   const heading = dialog ? "h2" : "h1";
   const link = (
-    <p className="text-center text-[0.9375rem] text-stone-600">
+    <p className="text-center text-sm text-stone-600">
       {t(registering ? "auth.register.haveAccount" : "auth.panel.newHere")}{" "}
       <Link
         to={

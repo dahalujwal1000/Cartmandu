@@ -91,7 +91,7 @@ function Sum({ payouts }: { payouts: SellerPayouts }) {
   const lang = i18n.language;
 
   return (
-    <section aria-labelledby="payout-sum" className="space-y-1 text-[0.95rem]">
+    <section aria-labelledby="payout-sum" className="space-y-1 text-sm">
       <h2 id="payout-sum" className="text-sm font-semibold text-stone-700">
         {t("seller.payouts.sum")}
       </h2>
@@ -173,9 +173,7 @@ function EntryRow({ entry }: { entry: PayoutEntry }) {
           </p>
         )}
       </div>
-      <p className="money text-[1.0625rem] font-bold text-stone-900">
-        {signed(entry.net_paisa, lang)}
-      </p>
+      <p className="money text-lg font-bold text-stone-900">{signed(entry.net_paisa, lang)}</p>
     </li>
   );
 }

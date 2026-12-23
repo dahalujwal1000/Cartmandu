@@ -47,9 +47,7 @@ export function AdPreview({
           <p lang="en" className="line-clamp-2 text-sm leading-snug font-medium text-stone-900">
             {first.name_en}
           </p>
-          <p className="money text-[0.9375rem] font-semibold">
-            {formatNpr(first.price_paisa, lang)}
-          </p>
+          <p className="money text-sm font-semibold">{formatNpr(first.price_paisa, lang)}</p>
           <p lang="en" className="truncate text-xs text-stone-600">
             {shop}
           </p>
@@ -83,10 +81,7 @@ export function AdPreview({
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="flex items-center gap-2">
             <AdChip kind="ad" />
-            <span
-              lang="en"
-              className="truncate text-[0.6875rem] tracking-[0.15em] uppercase opacity-90"
-            >
+            <span lang="en" className="truncate text-xs tracking-[0.15em] uppercase opacity-90">
               {shop}
             </span>
           </p>

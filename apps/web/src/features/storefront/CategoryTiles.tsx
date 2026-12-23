@@ -13,7 +13,7 @@ const SHORTCUTS = [
 ] as const;
 
 const shortcut =
-  "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-[0.8125rem] leading-tight font-medium text-brand-900 hover:bg-stone-50";
+  "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-xs leading-tight font-medium text-brand-900 hover:bg-stone-50";
 
 export function CategoryTiles() {
   const { t, i18n } = useTranslation();

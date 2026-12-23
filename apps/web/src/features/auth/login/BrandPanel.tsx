@@ -35,7 +35,7 @@ export function BrandPanel({ registering }: { registering: boolean }) {
             <span lang="ne">नमस्ते</span> ·{" "}
             {t(registering ? "auth.brand.welcome" : "auth.brand.eyebrow")}
           </p>
-          <p className="mt-3.5 font-display text-[2.5rem] leading-[1.08] font-semibold tracking-[-0.015em] text-balance">
+          <p className="mt-3.5 font-display text-4xl leading-[1.08] font-semibold tracking-[-0.015em] text-balance">
             {t("auth.brand.headline")}
           </p>
         </div>
@@ -57,10 +57,8 @@ export function BrandPanel({ registering }: { registering: boolean }) {
                 </svg>
               </span>
               <span>
-                <span className="block text-[1.0625rem] font-semibold">
-                  {t(`auth.brand.${key}Title`)}
-                </span>
-                <span className="mt-0.5 block text-[0.9375rem] text-brand-100">
+                <span className="block text-lg font-semibold">{t(`auth.brand.${key}Title`)}</span>
+                <span className="mt-0.5 block text-sm text-brand-100">
                   {t(`auth.brand.${key}Text`)}
                 </span>
               </span>

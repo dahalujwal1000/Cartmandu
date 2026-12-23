@@ -82,8 +82,8 @@ export function ProductCard({
       )}
       <SaveButton slug={product.slug} name={name} onPhoto />
       <div className="flex flex-1 flex-col pt-2 sm:pt-3">
-        <p className="hidden sm:block text-[0.8125rem] text-stone-600">{category}</p>
-        <h3 className="mt-0.5 wrap-anywhere min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
+        <p className="hidden sm:block text-xs text-stone-600">{category}</p>
+        <h3 className="mt-0.5 wrap-anywhere min-h-11 text-base leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
             to={{ pathname: `/products/${product.slug}`, search: link.toString() }}
@@ -96,7 +96,7 @@ export function ProductCard({
           </Link>
         </h3>
         {product.rating_average != null && (product.rating_count ?? 0) > 0 && (
-          <p className="mt-1 flex items-center gap-1 text-[0.8rem] text-stone-600 max-sm:order-1">
+          <p className="mt-1 flex items-center gap-1 text-xs text-stone-600 max-sm:order-1">
             <span className="sr-only">
               {t("catalog.ratingLabel", {
                 average: formatNumber(product.rating_average, i18n.language),
@@ -130,7 +130,7 @@ export function ProductCard({
                 }}
               />
               <p
-                className="mt-1 truncate text-[0.8125rem] font-medium text-stone-700"
+                className="mt-1 truncate text-xs font-medium text-stone-700"
                 title={promotion.seller}
               >
                 {promotion.seller}
@@ -158,7 +158,7 @@ export function ProductCard({
               ) : (
                 <p className="text-sm text-stone-500">{t("catalog.unavailable")}</p>
               )}
-              <p className="mt-1 text-[0.8125rem] font-medium text-stone-700">
+              <p className="mt-1 text-xs font-medium text-stone-700">
                 {product.in_stock
                   ? t("catalog.sellers", { count: product.offer_count })
                   : t("catalog.outOfStock")}
@@ -167,9 +167,7 @@ export function ProductCard({
             </>
           )}
           {note && !sponsored && (
-            <p className="mt-1 max-sm:line-clamp-2 text-[0.8125rem] font-medium text-brand-700">
-              {note}
-            </p>
+            <p className="mt-1 max-sm:line-clamp-2 text-xs font-medium text-brand-700">{note}</p>
           )}
           {sponsored && (
             <p className="mt-1 text-xs text-stone-600">

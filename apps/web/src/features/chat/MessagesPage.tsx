@@ -17,9 +17,7 @@ export function MessagesPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
-          {t("chat.title")}
-        </h1>
+        <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{t("chat.title")}</h1>
         <p className="text-pretty text-stone-700">{t("chat.intro")}</p>
       </div>
       {threads.isPending ? (

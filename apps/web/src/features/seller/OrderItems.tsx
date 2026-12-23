@@ -11,7 +11,7 @@ export function OrderItems({ items }: { items: SellerOrder["items"] }) {
   const { i18n } = useTranslation();
   const lang = i18n.language;
   return (
-    <ul className="space-y-2 text-[0.95rem] text-stone-800">
+    <ul className="space-y-2 text-sm text-stone-800">
       {items.map((item) => {
         const nepali = lang.startsWith("ne") && item.name_ne;
         return (

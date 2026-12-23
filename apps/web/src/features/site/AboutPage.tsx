@@ -14,7 +14,7 @@ export function AboutPage() {
   return (
     <article className="mx-auto max-w-[70ch] space-y-6">
       <header className="space-y-3">
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+        <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
           {t("site.about.title")}
         </h1>
         <p className="text-lg text-pretty text-stone-800">{t("site.about.lede")}</p>

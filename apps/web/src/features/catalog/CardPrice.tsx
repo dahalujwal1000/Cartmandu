@@ -22,13 +22,13 @@ export function CardPrice({ paisa, before }: { paisa: number; before?: Before })
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-1.5">
-        <strong className="money text-lg font-bold text-stone-900">
+        <strong className="money text-lg font-bold text-stone-900 sm:text-xl">
           {formatNpr(paisa, i18n.language)}
         </strong>
         <span className="text-xs text-stone-600">{t("catalog.withDelivery")}</span>
       </p>
       {before && (
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[0.8125rem] text-stone-600">
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-stone-600">
           <span>
             {before.label} <s className="money">{formatNpr(before.paisa, i18n.language)}</s>
           </span>

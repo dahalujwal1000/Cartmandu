@@ -34,7 +34,7 @@ export function AccountMenu() {
 
   if (!user) {
     return (
-      <nav aria-label={t("auth.menu.label")} className="flex items-center gap-1 text-[0.95rem]">
+      <nav aria-label={t("auth.menu.label")} className="flex items-center gap-1 text-sm">
         <SignInLink className="inline-flex min-h-11 items-center justify-center rounded-full font-medium text-white press-navy max-sm:w-11 sm:rounded-lg sm:px-2.5">
           {/* Phones show the person icon to keep the header on one row; the name stays. */}
           <span className="sm:hidden">
@@ -60,7 +60,7 @@ export function AccountMenu() {
     .map((part) => part[0]?.toUpperCase())
     .join("");
   const row =
-    "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[0.95rem] font-medium hover:bg-stone-100 focus-visible:bg-stone-100";
+    "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-stone-100 focus-visible:bg-stone-100";
   return (
     <nav
       aria-label={t("auth.menu.label")}

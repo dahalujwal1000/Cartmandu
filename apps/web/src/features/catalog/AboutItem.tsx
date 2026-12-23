@@ -41,7 +41,7 @@ export function AboutItem({
       aria-labelledby="about-heading"
       className={`space-y-3 border-t border-stone-200 pt-8 ${className}`}
     >
-      <h2 id="about-heading" className="text-lg font-semibold text-stone-900 md:text-2xl">
+      <h2 id="about-heading" className="text-2xl font-semibold text-stone-900">
         {t("catalog.aboutItem")}
       </h2>
       {facts.length > 0 && (
@@ -59,7 +59,7 @@ export function AboutItem({
       {bullets.length > 0 && (
         <ul
           lang="en"
-          className={`list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-pretty text-stone-700 marker:text-stone-500 ${narrow ? "" : "md:columns-2 md:gap-x-10"}`}
+          className={`list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-pretty text-stone-700 marker:text-stone-500 ${narrow ? "" : "md:columns-2 md:gap-x-10"}`}
         >
           {bullets.map((line) => (
             <li key={line} className="break-inside-avoid">

@@ -190,7 +190,7 @@ function NeedsYou({ orders }: { orders: SellerDashboard["orders"] }) {
         {clear && <p className="text-sm text-stone-600">{t("seller.overview.allClear")}</p>}
       </div>
       {orders.last_day > 0 && (
-        <p className="mx-4 mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-[0.95rem] font-semibold text-amber-900 sm:mx-5">
+        <p className="mx-4 mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900 sm:mx-5">
           {t("seller.overview.lastDay", { count: orders.last_day })}
         </p>
       )}
@@ -210,7 +210,7 @@ function Sales({ dashboard }: { dashboard: SellerDashboard }) {
       </h2>
       {dashboard.sales_orders > 0 ? (
         <>
-          <p className="text-[1.0625rem] font-semibold text-stone-900">
+          <p className="text-lg font-semibold text-stone-900">
             {t("seller.overview.salesSummary", {
               count: dashboard.sales_orders,
               amount: formatNpr(dashboard.sales_gross_paisa, lang),

@@ -159,7 +159,7 @@ export function AuditLine({ entry, compact = false }: { entry: AuditEntry; compa
             : t("admin.audit.by", { name: entry.actor_name, at: formatTime(entry.at, lang) })}
         </p>
         {!compact && reason && (
-          <p className="pt-0.5 text-[0.95rem] text-pretty text-stone-800">
+          <p className="pt-0.5 text-sm text-pretty text-stone-800">
             <span className="text-stone-600">{t("admin.audit.reason")}: </span>
             <span lang="en">{reason}</span>
           </p>

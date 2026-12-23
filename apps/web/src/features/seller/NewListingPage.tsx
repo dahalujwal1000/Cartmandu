@@ -88,7 +88,7 @@ export function NewListingPage() {
     <div className="max-w-2xl space-y-5">
       <Link
         to="/seller/products"
-        className="inline-flex min-h-11 items-center text-[0.95rem] font-medium text-brand-700 underline"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline"
       >
         {t("seller.newProduct.back")}
       </Link>

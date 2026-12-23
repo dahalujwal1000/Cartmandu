@@ -54,7 +54,7 @@ export function StatusChip({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] leading-5 font-semibold whitespace-nowrap ring-1 ring-inset ${TONES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs leading-5 font-semibold whitespace-nowrap ring-1 ring-inset ${TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -74,7 +74,7 @@ export function EmptyState({
   return (
     <div className="surface flex flex-col items-center gap-2 px-6 py-10 text-center">
       <p className="font-semibold text-stone-900">{title}</p>
-      {body && <p className="max-w-[52ch] text-[0.95rem] text-pretty text-stone-600">{body}</p>}
+      {body && <p className="max-w-[52ch] text-sm text-pretty text-stone-600">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -92,7 +92,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "lg"
     <span
       aria-hidden="true"
       className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-100 ring-inset ${
-        size === "lg" ? "h-14 w-14 text-lg" : "h-10 w-10 text-[0.9375rem]"
+        size === "lg" ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm"
       }`}
     >
       {initials || "?"}

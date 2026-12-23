@@ -61,7 +61,7 @@ export function OrdersPage() {
       )}
 
       <div>
-        <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+        <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
           {isGuest ? t("orders.guestTitle") : t("orders.title")}
         </h1>
         {isGuest && items.length > 0 && (
@@ -189,7 +189,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
             </span>
           )}
         </p>
-        <p className="text-[0.8125rem] text-stone-600">
+        <p className="text-xs text-stone-600">
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
           {t("orders.from", { seller: order.seller_name })}
         </p>

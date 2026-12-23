@@ -141,7 +141,7 @@ function ProblemRow({ problem }: { problem: LedgerProblem }) {
         </Link>
         <OrderStatusBadge status={problem.status as OrderStatus} forStaff />
       </div>
-      <ul className="space-y-0.5 text-[0.95rem] text-stone-700">
+      <ul className="space-y-0.5 text-sm text-stone-700">
         {problem.codes.map((code) => (
           <li key={code}>{t([`admin.ledger.codes.${code}`, "admin.ledger.codes.other"])}</li>
         ))}
@@ -183,7 +183,7 @@ function Side({ title, lines }: { title: string; lines: Line[] }) {
   return (
     <section aria-label={t(title)} className="surface flex flex-col p-4 sm:p-5">
       <h2 className="panel-title">{t(title)}</h2>
-      <dl className="mt-2 flex flex-1 flex-col text-[0.95rem]">
+      <dl className="mt-2 flex flex-1 flex-col text-sm">
         {lines.map(({ label, paisa, held }) => (
           <div key={label} className="flex justify-between gap-4 py-1.5">
             <dt className="text-stone-700">{t(label)}</dt>
@@ -212,7 +212,7 @@ function Earlier({
       <h2 id="ledger-earlier" className="panel-title px-4 pt-4 pb-3 sm:px-5">
         {t("admin.ledger.earlier")}
       </h2>
-      <ul className="divide-y divide-stone-100 border-t border-stone-100 text-[0.95rem]">
+      <ul className="divide-y divide-stone-100 border-t border-stone-100 text-sm">
         {checks.map((check) => (
           <li
             key={check.id}

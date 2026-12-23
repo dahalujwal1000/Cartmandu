@@ -110,7 +110,7 @@ export function OtpInput({
           onKeyDown={(e) => onKeyDown(index, e)}
           onPaste={(e) => onPaste(index, e)}
           onFocus={(e) => e.target.select()}
-          className="h-14 w-full min-w-0 rounded-xl border-[1.5px] border-stone-500 bg-white text-center text-[1.375rem] font-semibold text-stone-900 tabular-nums focus:border-brand-700 focus:ring-[3px] focus:ring-brand-200 focus:outline-none disabled:bg-stone-50 aria-[invalid=true]:border-red-700"
+          className="h-14 w-full min-w-0 rounded-xl border-[1.5px] border-stone-500 bg-white text-center text-2xl font-semibold text-stone-900 tabular-nums focus:border-brand-700 focus:ring-[3px] focus:ring-brand-200 focus:outline-none disabled:bg-stone-50 aria-[invalid=true]:border-red-700"
         />
       ))}
     </div>

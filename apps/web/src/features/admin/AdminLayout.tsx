@@ -100,7 +100,7 @@ export function AdminLayout() {
                   onClick={() => setOpen(false)}
                   to={path}
                   className={({ isActive }) =>
-                    `flex min-h-11 md:pointer-fine:min-h-9 items-center gap-3 rounded-lg px-3 text-[0.95rem] ${isActive ? "bg-white font-semibold text-brand-800 ring-1 ring-stone-200 max-md:bg-brand-50" : "text-stone-700 hover:bg-stone-100"}`
+                    `flex min-h-11 md:pointer-fine:min-h-9 items-center gap-3 rounded-lg px-3 text-sm ${isActive ? "bg-white font-semibold text-brand-800 ring-1 ring-stone-200 max-md:bg-brand-50" : "text-stone-700 hover:bg-stone-100"}`
                   }
                 >
                   <Icon name={icon} className="size-[18px]" />

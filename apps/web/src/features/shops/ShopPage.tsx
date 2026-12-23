@@ -73,7 +73,7 @@ export function ShopPage() {
           <h1
             id="shop-heading"
             lang="en"
-            className="text-[1.85rem] leading-tight font-semibold sm:text-4xl"
+            className="text-3xl leading-tight font-semibold sm:text-4xl"
           >
             {s.name}
           </h1>

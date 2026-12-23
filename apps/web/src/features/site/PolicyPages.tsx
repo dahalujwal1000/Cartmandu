@@ -34,7 +34,7 @@ function Page({
   const policies = usePolicies();
   return (
     <article className="mx-auto max-w-[70ch] space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
         {t(`site.${name}.title`)}
       </h1>
       {policies.isPending ? (

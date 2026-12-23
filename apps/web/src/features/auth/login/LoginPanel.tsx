@@ -225,10 +225,7 @@ function PhoneSignIn({
     return (
       <form noValidate onSubmit={send} className="space-y-5">
         <div className="space-y-2">
-          <label
-            htmlFor={`${ids}-phone`}
-            className="block text-[0.9375rem] font-semibold text-stone-800"
-          >
+          <label htmlFor={`${ids}-phone`} className="block text-sm font-semibold text-stone-800">
             {t("auth.panel.phoneLabel")}
           </label>
           <div
@@ -249,7 +246,7 @@ function PhoneSignIn({
               onChange={(e) => onPhoneChange(e.target.value)}
               aria-invalid={phoneError ? true : undefined}
               aria-describedby={`${ids}-phone-hint${phoneError ? ` ${ids}-phone-error` : ""}`}
-              className="min-w-0 flex-1 bg-transparent px-3.5 text-[1.0625rem] text-stone-900 placeholder:text-stone-500 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-3.5 text-lg text-stone-900 placeholder:text-stone-500 focus:outline-none"
             />
           </div>
           <p
@@ -271,10 +268,8 @@ function PhoneSignIn({
     return (
       <form noValidate onSubmit={onName} className="space-y-5">
         <div>
-          <p className="text-[0.9375rem] font-semibold text-stone-800">
-            {t("auth.panel.newNumber")}
-          </p>
-          <p className="mt-1 text-[0.9375rem] text-stone-600">
+          <p className="text-sm font-semibold text-stone-800">{t("auth.panel.newNumber")}</p>
+          <p className="mt-1 text-sm text-stone-600">
             {t("auth.panel.newNumberBody", { phone: `+977 ${phone}` })}
           </p>
         </div>
@@ -296,7 +291,7 @@ function PhoneSignIn({
         <button
           type="button"
           onClick={change}
-          className="min-h-11 w-full text-[0.9375rem] font-semibold text-brand-700 underline"
+          className="min-h-11 w-full text-sm font-semibold text-brand-700 underline"
         >
           {t("auth.panel.useOtherNumber")}
         </button>
@@ -309,10 +304,10 @@ function PhoneSignIn({
   return (
     <form noValidate onSubmit={onVerify} className="space-y-5">
       <div>
-        <p id={`${ids}-otp-label`} className="text-[0.9375rem] font-semibold text-stone-800">
+        <p id={`${ids}-otp-label`} className="text-sm font-semibold text-stone-800">
           {t("auth.panel.otpLabel")}
         </p>
-        <p className="mt-1 text-[0.9375rem] text-stone-600">
+        <p className="mt-1 text-sm text-stone-600">
           {t("auth.panel.sentTo")}{" "}
           <strong className="font-semibold text-stone-900">+977 {phone}</strong> ·{" "}
           <button
@@ -451,7 +446,7 @@ function EmailSignIn({
           </button>
         }
       />
-      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem] text-stone-700">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-stone-700">
         <input
           type="checkbox"
           checked={remember}
@@ -522,11 +517,11 @@ function ForgotPassword({
       <div>
         <Heading
           id={headingId}
-          className="font-display text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em] text-stone-900"
+          className="font-display text-3xl leading-[1.1] font-semibold tracking-[-0.015em] text-stone-900"
         >
           {t("auth.panel.forgotTitle")}
         </Heading>
-        <p className="mt-1.5 text-[1.0625rem] text-stone-600">
+        <p className="mt-1.5 text-lg text-stone-600">
           {sentTo ? t("auth.panel.forgotSent", { email: sentTo }) : t("auth.panel.forgotBody")}
         </p>
       </div>
@@ -556,7 +551,7 @@ function ForgotPassword({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-brand-700 hover:text-brand-900"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-900"
       >
         <svg
           viewBox="0 0 24 24"
@@ -637,7 +632,7 @@ export function SubmitButton({
       type="submit"
       disabled={busy}
       aria-busy={busy}
-      className="press inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-[1.0625rem] font-semibold text-white hover:bg-brand-900 active:bg-brand-950 disabled:cursor-progress disabled:opacity-90"
+      className="press inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-700 px-5 text-lg font-semibold text-white hover:bg-brand-900 active:bg-brand-950 disabled:cursor-progress disabled:opacity-90"
     >
       {busy && (
         <span
@@ -653,7 +648,7 @@ export function SubmitButton({
 const CONTROL =
   "flex h-12 overflow-hidden rounded-xl border-[1.5px] border-stone-500 bg-white focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200 data-[invalid]:border-red-700";
 const INPUT =
-  "min-w-0 flex-1 bg-transparent px-3.5 text-[1.0625rem] text-stone-900 placeholder:text-stone-500 focus:outline-none";
+  "min-w-0 flex-1 bg-transparent px-3.5 text-lg text-stone-900 placeholder:text-stone-500 focus:outline-none";
 
 export function TextField({
   label,
@@ -681,7 +676,7 @@ export function TextField({
   const id = useId();
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-[0.9375rem] font-semibold text-stone-800">
+      <label htmlFor={id} className="block text-sm font-semibold text-stone-800">
         {label}
       </label>
       <div className={CONTROL} data-invalid={error ? true : undefined}>
@@ -733,7 +728,7 @@ export function PasswordField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="block text-[0.9375rem] font-semibold text-stone-800">
+        <label htmlFor={id} className="block text-sm font-semibold text-stone-800">
           {label}
         </label>
         {aside}

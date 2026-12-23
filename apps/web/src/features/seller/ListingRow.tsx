@@ -14,7 +14,7 @@ import { StockNote } from "./StockNote";
 
 // A row action: text until hovered, still a 44px target.
 export const ROW_ACTION =
-  "inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-semibold text-brand-700 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-800";
+  "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-brand-700 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-800";
 
 /** The table's columns: photo, name, stock, price, actions. Every row and size shares them. */
 export const COLUMNS = "@min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem]";
@@ -111,7 +111,7 @@ export function ListingName({ item }: { item: SellerListing }) {
     <>
       <h2
         lang="en"
-        className="line-clamp-2 min-w-0 font-sans text-[0.975rem] leading-snug font-semibold tracking-normal text-stone-900"
+        className="line-clamp-2 min-w-0 font-sans text-sm leading-snug font-semibold tracking-normal text-stone-900"
       >
         {item.name_en}
       </h2>

@@ -26,7 +26,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="inline-flex items-center gap-2">
       <LogoMark className={compact ? "size-10 shrink-0 sm:size-8" : "size-7 shrink-0 sm:size-8"} />
       <span
-        className={`font-display text-[1.2rem] leading-none font-semibold tracking-[-0.01em] sm:text-[1.35rem] ${compact ? "max-sm:sr-only" : ""}`}
+        className={`font-display text-xl leading-none font-semibold tracking-[-0.01em] ${compact ? "max-sm:sr-only" : ""}`}
       >
         {t("app.name")}
       </span>

@@ -185,7 +185,7 @@ function Panel({
       aria-labelledby="payment-heading"
       className="surface mx-auto max-w-lg space-y-4 p-5 text-pretty text-stone-700 sm:p-7"
     >
-      <h1 id="payment-heading" className="text-[1.6rem] leading-tight font-semibold text-stone-900">
+      <h1 id="payment-heading" className="text-2xl leading-tight font-semibold text-stone-900">
         {title}
       </h1>
       {children}

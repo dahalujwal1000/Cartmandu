@@ -139,7 +139,7 @@ export function ImageCredit({ image }: { image: Image | null | undefined }) {
 
   if (image.source === "abo") {
     return (
-      <p className="text-[0.72rem] text-stone-500">
+      <p className="text-xs text-stone-500">
         {t("catalog.photoBy")} {image.credit_name} ·{" "}
         <a
           href={image.credit_url ?? ABO_URL}
@@ -161,7 +161,7 @@ export function ImageCredit({ image }: { image: Image | null | undefined }) {
   // The credit names the author and the licence; the file page links to the licence text.
   if (image.source?.startsWith("commons") && image.credit_url) {
     return (
-      <p className="text-[0.72rem] text-stone-500">
+      <p className="text-xs text-stone-500">
         {t("catalog.photoBy")}{" "}
         <a href={image.credit_url} className="underline" target="_blank" rel="noreferrer">
           {image.credit_name}
@@ -173,7 +173,7 @@ export function ImageCredit({ image }: { image: Image | null | undefined }) {
   }
 
   return (
-    <p className="text-[0.72rem] text-stone-500">
+    <p className="text-xs text-stone-500">
       {t("catalog.photoBy")}{" "}
       {image.credit_url ? (
         <a href={image.credit_url} className="underline" target="_blank" rel="noreferrer">

@@ -56,14 +56,14 @@ export function SplitBanners({
         >
           <p className="flex items-center gap-3">
             <AdChip kind="ad" />
-            <span className="text-[0.8rem] font-medium tracking-[0.15em] uppercase opacity-90">
+            <span className="text-xs font-medium tracking-[0.15em] uppercase opacity-90">
               {paid.brand}
             </span>
           </p>
           <p className="font-display text-2xl leading-tight font-black text-balance">
             {paid.headline}
           </p>
-          {paid.sub && <p className="text-[0.95rem] opacity-90">{paid.sub}</p>}
+          {paid.sub && <p className="text-sm opacity-90">{paid.sub}</p>}
           <Link
             to={paid.href}
             onClick={() => sendAdEvent(paid.token, "click")}
@@ -87,7 +87,7 @@ export function SplitBanners({
           <p className="font-display text-2xl leading-tight font-black text-balance text-stone-900">
             {house.headline}
           </p>
-          <p className="text-[0.95rem] text-stone-600">{house.sub}</p>
+          <p className="text-sm text-stone-600">{house.sub}</p>
           <Link
             to={house.href}
             className="press mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 active:bg-brand-900"
@@ -124,8 +124,8 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
         >
           {ad.brand.charAt(0)}
         </span>
-        <p className="font-display text-[1.375rem] leading-tight font-bold">{ad.brand}</p>
-        <p className="text-[0.95rem] opacity-90">{ad.headline}</p>
+        <p className="font-display text-2xl leading-tight font-bold">{ad.brand}</p>
+        <p className="text-sm opacity-90">{ad.headline}</p>
         <Link
           to={ad.href}
           onClick={click}
@@ -142,7 +142,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
             <div className="overflow-hidden rounded-xl bg-stone-100">
               <ProductImage image={p.image} size="thumb" className="aspect-[4/3] w-full" />
             </div>
-            <p className="mt-2 line-clamp-2 text-[0.95rem] leading-snug font-medium text-stone-900">
+            <p className="mt-2 line-clamp-2 text-sm leading-snug font-medium text-stone-900">
               <Link
                 to={`/products/${p.slug}`}
                 onClick={click}
@@ -152,7 +152,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
               </Link>
             </p>
             {p.best_price_paisa != null && <CardPrice paisa={p.best_price_paisa} />}
-            <p className="text-[0.8125rem] text-stone-600">
+            <p className="text-xs text-stone-600">
               {ad.brand}
               {p.cod_available && ` · ${t("catalog.cod")}`}
             </p>

@@ -82,7 +82,7 @@ function Identity({ user }: { user: User }) {
             {t("auth.logout")}
           </button>
         </div>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem]">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="font-semibold text-stone-900 [overflow-wrap:anywhere]">
             {user.full_name}
           </span>

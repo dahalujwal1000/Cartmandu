@@ -141,7 +141,7 @@ export function SellerAnalyticsPage() {
           )}
           <div className="surface overflow-hidden">
             {sorted.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[0.95rem] text-stone-600 sm:px-5">
+              <p className="px-4 py-6 text-center text-sm text-stone-600 sm:px-5">
                 {t("seller.analytics.quiet", { count: days })}
                 <span className="mt-2 flex flex-wrap justify-center gap-x-4 font-medium text-brand-700">
                   {days === 7 && (

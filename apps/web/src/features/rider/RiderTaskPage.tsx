@@ -48,11 +48,11 @@ function TaskView({ task }: { task: RiderTask }) {
       <div className="space-y-1">
         <Link
           to="/rider"
-          className="inline-flex min-h-12 items-center text-[0.95rem] font-medium text-brand-700 hover:underline"
+          className="inline-flex min-h-12 items-center text-sm font-medium text-brand-700 hover:underline"
         >
           {t("rider.back")}
         </Link>
-        <h1 className="text-[1.85rem] leading-tight font-semibold">
+        <h1 className="text-3xl leading-tight font-semibold">
           {t("orders.number", { number: task.order_number })}
         </h1>
         <p className="text-stone-600">{t(`rider.status.${task.status}`)}</p>
@@ -98,7 +98,7 @@ function TaskView({ task }: { task: RiderTask }) {
           <div className="surface px-4 pt-3 sm:px-5">
             <div className="space-y-3 pb-4">
               {task.address.pickup_point && (
-                <div className="surface p-4 text-[1.05rem] ring-1 ring-brand-200 sm:p-5">
+                <div className="surface p-4 text-lg ring-1 ring-brand-200 sm:p-5">
                   <PickupSummary
                     point={task.address.pickup_point}
                     heading={t("rider.pickupPoint")}

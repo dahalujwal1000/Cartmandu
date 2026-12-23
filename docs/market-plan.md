@@ -180,7 +180,7 @@ and the price graph were good and stay.
 | D4 | Snow and other festival particles fall over words, even in the menu | They fall behind the words and cards | **Done** |
 | D5 | One order status has two colours; there are four styles of tabs; "My shop" touches the logo on phones | One badge, one style of tabs, some room | **Done** |
 | D6 | The last column of the seller's analytics is cut off on a laptop. Cart tick boxes are 20 px and ad dots 28 px | The table fits; 44 px targets | **Done** |
-| D7 | 28 text sizes, many almost the same, and 80% of the text is 15 px or smaller | About eight sizes, larger names, prices and buttons | To do |
+| D7 | 28 text sizes, many almost the same, and 80% of the text is 15 px or smaller | Nine sizes, the smallest 13 px, a test that keeps it so, and larger names, prices and buttons | **Done** |
 | D8 | Eight dark grounds on the home page | Navy and two quiet shades of the same family | To do |
 | D9 | The home page repeats one grid three times and shows little of Nepal; gold is almost gone after the first panel | A wide story about Nepali handicrafts, local and seasonal products first, the promise about the money in gold, the Dhaka pattern in the footer and on empty pages | To do |
 | D10 | Uneven gaps on the product page; the total three times in the phone's cart | A line and the same room before every section; on phones the bar shows the total and the summary its parts | **Done** |

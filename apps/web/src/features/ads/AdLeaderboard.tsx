@@ -102,18 +102,18 @@ function AdPanel({ ad, shown }: { ad: AdCreative; shown: boolean }) {
       <div className="max-w-xl min-w-0 flex-1 space-y-2">
         <p className="flex flex-wrap items-center gap-3">
           <AdChip kind="ad" />
-          <span className="text-[0.8rem] font-medium tracking-[0.2em] uppercase opacity-90">
+          <span className="text-xs font-medium tracking-[0.2em] uppercase opacity-90">
             {ad.brand}
           </span>
         </p>
-        <p className="font-display text-[1.6rem] leading-tight font-black text-balance sm:text-[1.875rem]">
+        <p className="font-display text-2xl leading-tight font-black text-balance sm:text-3xl">
           {ad.headline}
         </p>
         {ad.sub && <p className="text-base opacity-90">{ad.sub}</p>}
         <Link
           to={ad.href}
           onClick={() => sendAdEvent(ad.token, "click")}
-          className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[0.95rem] font-semibold text-stone-900 hover:bg-stone-100 active:bg-stone-200"
+          className="press mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-stone-900 hover:bg-stone-100 active:bg-stone-200"
         >
           {ad.cta}
           <Icon name="arrow" className="size-4" />

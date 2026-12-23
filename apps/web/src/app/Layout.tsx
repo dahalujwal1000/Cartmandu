@@ -241,7 +241,7 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
   return (
     <nav
       aria-label={t("nav.categories")}
-      className="border-t border-navy-line/60 bg-brand-900 text-[0.875rem] text-brand-100 print:hidden"
+      className="border-t border-navy-line/60 bg-brand-900 text-sm text-brand-100 print:hidden"
     >
       <ul className="mx-auto flex max-w-[1180px] items-center gap-x-4 px-4 sm:px-6">
         <li>

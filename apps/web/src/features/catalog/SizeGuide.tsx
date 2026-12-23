@@ -49,7 +49,7 @@ function Contents({ chart, onChoose }: Props) {
   const found = measured && sizeFor(chart, measured.cm);
   return (
     <div className="space-y-5 p-5">
-      <p className="text-[0.95rem] leading-relaxed text-pretty text-stone-700">
+      <p className="text-sm leading-relaxed text-pretty text-stone-700">
         {t(`sizeGuide.how.${measure}`)}
       </p>
       <div className="space-y-3">
@@ -113,7 +113,7 @@ function Table({ chart, found }: { chart: Chart; found: SizeRow | null }) {
   // Shoes also say the UK size, clothes the inches on a tape. Jeans are in inches already.
   const second = measure === "foot" ? "uk" : measure === "waist" ? null : "inches";
   return (
-    <table className="w-full text-[0.95rem] tabular-nums [&_td]:pr-4 [&_th]:pr-4">
+    <table className="w-full text-sm tabular-nums [&_td]:pr-4 [&_th]:pr-4">
       <caption className="sr-only">{t("sizeGuide.title")}</caption>
       <thead>
         <tr className="border-b border-stone-300 text-left text-sm text-stone-600">

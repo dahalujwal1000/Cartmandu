@@ -135,7 +135,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
                 <p className="text-sm text-stone-500 wrap-anywhere">{product.brand}</p>
               )}
               {!phone && (
-                <h1 className="text-[1.85rem] leading-tight font-semibold text-stone-900 sm:text-[2.4rem]">
+                <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">
                   {name}
                 </h1>
               )}
@@ -335,7 +335,7 @@ function PriceBlock({ total, from, offer, estimate, mrp, district, quoted }: Pri
     <div className="space-y-1.5">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {from && <span className="text-stone-600">{t("options.from")}</span>}
-        <span className="money font-display text-3xl font-semibold text-stone-900 sm:text-[2.6rem]">
+        <span className="money font-display text-3xl font-semibold text-stone-900 sm:text-4xl">
           {formatNpr(total, lang)}
         </span>
         {off != null && mrp != null && (

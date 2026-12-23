@@ -219,7 +219,7 @@ function QuantityPicker({ most, stock, value, onChange }: QuantityProps) {
         id={id}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="field w-auto min-w-18 text-[0.95rem]"
+        className="field w-auto min-w-18 text-sm"
       >
         {Array.from({ length: most }, (_, i) => i + 1).map((n) => (
           <option key={n} value={n}>
@@ -259,7 +259,7 @@ function DeliverTo({
           value={district}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t("delivery.chooseDistrict")}
-          className="field min-w-0 flex-1 text-[0.95rem]"
+          className="field min-w-0 flex-1 text-sm"
         />
       </div>
       <p className="text-stone-700" aria-live="polite">

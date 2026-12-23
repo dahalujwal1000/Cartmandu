@@ -44,7 +44,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       aria-labelledby="reviews-heading"
       className="scroll-mt-20 space-y-6 border-t border-stone-200 pt-8"
     >
-      <h2 id="reviews-heading" className="text-[1.6rem] leading-tight font-semibold text-stone-900">
+      <h2 id="reviews-heading" className="text-2xl leading-tight font-semibold text-stone-900">
         {t("reviews.title")}
       </h2>
 

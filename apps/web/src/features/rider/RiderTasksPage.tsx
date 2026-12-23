@@ -13,7 +13,7 @@ export function RiderTasksPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <h1 className="text-[1.85rem] leading-tight font-semibold">{t("rider.title")}</h1>
+      <h1 className="text-3xl leading-tight font-semibold">{t("rider.title")}</h1>
       <RiderCashCard />
       {tasks.isPending ? (
         <div aria-busy="true" className="space-y-3">

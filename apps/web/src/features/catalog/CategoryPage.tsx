@@ -65,7 +65,7 @@ export function CategoryPage() {
             {categoryName(parent, lang)}
           </Link>
         )}
-        <h1 className="text-[1.85rem] leading-tight font-bold sm:text-4xl">{name}</h1>
+        <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{name}</h1>
         {children.length > 0 && (
           <nav aria-label={t("categoryPage.subcategories", { name })}>
             <ul className="flex flex-wrap gap-2">
@@ -107,7 +107,7 @@ function ListControls({ slug, name }: { slug: string; name: string }) {
           aria-label={t("catalog.sortBy")}
           value=""
           onChange={(e) => void navigate(`${list}&sort=${e.target.value}`)}
-          className="field min-w-0 text-[0.95rem] max-sm:flex-1"
+          className="field min-w-0 text-sm max-sm:flex-1"
         >
           <option value="" disabled>
             {t("catalog.sortBy")}
@@ -242,7 +242,7 @@ function Section({
         {viewAll && (
           <Link
             to={viewAll}
-            className="inline-flex min-h-11 shrink-0 items-center text-[0.875rem] font-semibold text-brand-700 hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-700 hover:underline"
           >
             {t("catalog.viewAll")}
           </Link>

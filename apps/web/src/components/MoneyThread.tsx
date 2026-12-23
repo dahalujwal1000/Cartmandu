@@ -86,7 +86,7 @@ export function MoneyThread({
               }`}
             />
             <span
-              className={`mt-2 block text-[0.8rem] leading-snug text-balance ${
+              className={`mt-2 block text-xs leading-snug text-balance ${
                 dark
                   ? done
                     ? "font-semibold text-white"
@@ -139,7 +139,7 @@ function VerticalThread({
           >
             <span aria-hidden="true" className="flex flex-col items-center">
               <span
-                className={`money flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.95rem] font-semibold ${
+                className={`money flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                   done
                     ? `bg-brass-400 text-brand-950 ${here ? "ring-4 ring-brass-400/25" : ""}`
                     : "border-2 border-brand-600 text-brand-200"
@@ -160,12 +160,12 @@ function VerticalThread({
             </span>
             <span className={`block pt-1 ${last ? "" : "pb-5"}`}>
               <span
-                className={`block text-[1.05rem] leading-snug font-semibold ${done ? "text-white" : "text-brand-100"}`}
+                className={`block text-lg leading-snug font-semibold ${done ? "text-white" : "text-brand-100"}`}
               >
                 {step.label}
               </span>
               {step.detail && (
-                <span className="mt-0.5 block text-[0.95rem] leading-normal text-pretty text-brand-200">
+                <span className="mt-0.5 block text-sm leading-normal text-pretty text-brand-200">
                   {step.detail}
                 </span>
               )}

@@ -83,7 +83,7 @@ function OrderView({ order }: { order: OrderDetail }) {
           {t("orders.back")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-4xl">
+          <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
             {t("orders.number", { number: order.number })}
           </h1>
           <OrderStatusBadge status={order.status} />

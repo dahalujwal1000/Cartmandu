@@ -64,12 +64,12 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
             >
               <Logo />
             </Link>
-            <p className="mt-3 hidden text-[0.95rem] leading-relaxed text-pretty sm:block">
+            <p className="mt-3 hidden text-sm leading-relaxed text-pretty sm:block">
               {t("app.tagline")}
             </p>
             {/* Names no wallet: which ones are switched on differs per server, and only checkout
                 knows (PRODUCT.md, every claim must be true). */}
-            <p className="mt-2 flex gap-2 text-[0.95rem] leading-relaxed text-pretty sm:mt-3">
+            <p className="mt-2 flex gap-2 text-sm leading-relaxed text-pretty sm:mt-3">
               <Icon name="money" className="mt-0.5 size-5 shrink-0 text-brand-900" />
               {t("footer.pay")}
             </p>
@@ -161,14 +161,14 @@ function LinkColumn({ title, children }: { title: string; children: ReactNode })
   return (
     <div>
       {/* A list heading: Hind, like everything people scan (The Two Voices Rule). */}
-      <h2 className="font-sans text-[0.95rem] font-semibold text-stone-900">{title}</h2>
+      <h2 className="font-sans text-sm font-semibold text-stone-900">{title}</h2>
       <ul className="mt-2">{children}</ul>
     </div>
   );
 }
 
 const FOOTER_LINK =
-  "inline-flex min-h-11 items-center text-[0.95rem] text-stone-700 underline-offset-4 hover:text-brand-800 hover:underline pointer-fine:min-h-9";
+  "inline-flex min-h-11 items-center text-sm text-stone-700 underline-offset-4 hover:text-brand-800 hover:underline pointer-fine:min-h-9";
 
 function FooterLink({ to, children }: { to: string; children: ReactNode }) {
   return (

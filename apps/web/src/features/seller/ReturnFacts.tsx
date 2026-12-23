@@ -16,9 +16,7 @@ export function ReturnFacts({ item, children }: { item: SellerReturn; children: 
         <h3 className="font-sans text-base font-semibold tracking-normal">
           {t("orders.number", { number: item.number })}
         </h3>
-        <p className="money text-[1.0625rem] font-bold">
-          {formatNpr(item.total_paisa, i18n.language)}
-        </p>
+        <p className="money text-lg font-bold">{formatNpr(item.total_paisa, i18n.language)}</p>
       </div>
       {children}
       {item.issue && <CaseRecord issue={item.issue} mine />}

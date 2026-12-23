@@ -111,7 +111,7 @@
 }
 
 .hero-eyebrow {
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
   font-weight: 600;
   color: var(--color-brass-300);
@@ -124,7 +124,7 @@
 
 .hero-description {
   color: var(--color-brand-50);
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
   line-height: 1.4;
   max-width: 41ch;
   text-wrap: pretty;
@@ -298,7 +298,7 @@
     line-height: 1.16;
   }
   .hero-eyebrow {
-    font-size: 0.6875rem;
+    font-size: var(--text-xs);
   }
   .hero-description,
   .hero-step {

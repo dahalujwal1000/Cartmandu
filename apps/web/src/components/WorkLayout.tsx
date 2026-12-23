@@ -90,7 +90,7 @@ export function WorkLayout({
           {group.label && (
             <p
               id={`${uid}-g${i}`}
-              className={`${disclosure ? "" : "hidden"} px-3 pb-1 text-[0.75rem] font-semibold tracking-[0.06em] text-stone-500 uppercase md:block`}
+              className={`${disclosure ? "" : "hidden"} px-3 pb-1 text-xs font-semibold tracking-[0.06em] text-stone-500 uppercase md:block`}
             >
               {group.label}
             </p>
@@ -167,7 +167,7 @@ export function WorkLayout({
 // Phones: underline tabs (the row the panels always had). From 768px: a quiet list where the
 // current page sits on a white tile with a hairline, the way a selected row looks elsewhere.
 const LINK =
-  "group inline-flex min-h-11 items-center gap-2 px-3 text-[0.95rem] font-semibold whitespace-nowrap transition-colors duration-150 max-md:-mb-px max-md:border-b-2 md:w-full md:pointer-fine:min-h-9 md:rounded-lg md:font-medium md:whitespace-normal";
+  "group inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 max-md:-mb-px max-md:border-b-2 md:w-full md:pointer-fine:min-h-9 md:rounded-lg md:font-medium md:whitespace-normal";
 const LINK_IDLE =
   "border-transparent text-stone-600 hover:text-stone-900 md:hover:bg-stone-100 md:text-stone-700";
 const LINK_ACTIVE =
@@ -216,7 +216,7 @@ function WorkNavLink({
       onClick={close}
       className={({ isActive }) =>
         close
-          ? `flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[0.95rem] wrap-anywhere ${isActive ? "bg-brand-50 font-semibold text-brand-800" : "font-medium text-stone-700"}`
+          ? `flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm wrap-anywhere ${isActive ? "bg-brand-50 font-semibold text-brand-800" : "font-medium text-stone-700"}`
           : `${LINK} ${isActive ? LINK_ACTIVE : LINK_IDLE}`
       }
     >

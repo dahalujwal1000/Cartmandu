@@ -15,7 +15,7 @@ export function MyRecord({ dashboard, slug }: { dashboard: SellerDashboard; slug
         {t("seller.record.title")}
       </h2>
       {shown && (
-        <p className="text-[1.0625rem] text-stone-900">
+        <p className="text-lg text-stone-900">
           <RecordLine record={record} className="font-semibold" />
         </p>
       )}

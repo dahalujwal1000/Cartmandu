@@ -119,7 +119,7 @@ function CouponRow({ coupon }: { coupon: CouponOut }) {
             {t(`admin.coupons.status.${status}`)}
           </span>
         </p>
-        <p className="text-[0.95rem] text-stone-800">{value}</p>
+        <p className="text-sm text-stone-800">{value}</p>
         {rules.length > 0 && <p className="text-sm text-stone-600">{rules.join(" · ")}</p>}
         <p className="text-sm text-stone-600">
           {coupon.valid_to
@@ -269,7 +269,7 @@ function CouponForm({ onDone }: { onDone: () => void }) {
           )}
         </Field>
         <fieldset className="space-y-2">
-          <legend className="mb-2 block text-[0.9375rem] font-semibold text-stone-800">
+          <legend className="mb-2 block text-sm font-semibold text-stone-800">
             {t("admin.coupons.kind")}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -433,7 +433,7 @@ function Field({
     .join(" ");
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-[0.9375rem] font-semibold text-stone-800">
+      <label htmlFor={id} className="block text-sm font-semibold text-stone-800">
         {label}
       </label>
       {hint && (

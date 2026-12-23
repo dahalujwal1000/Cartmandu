@@ -56,7 +56,7 @@ export function BuyerAccount({ user }: { user: User }) {
     ["/messages", "chat", t("chat.title")],
   ] as const;
   const link =
-    "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.95rem] font-medium text-stone-700 hover:bg-white hover:text-brand-800";
+    "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-white hover:text-brand-800";
   const anchor = ([id, icon, label]: (typeof sections)[number]) => (
     <Link
       key={id}
@@ -128,7 +128,7 @@ export function BuyerAccount({ user }: { user: User }) {
                   {phone && to === "/messages" && unread > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-2 left-3 min-w-4 rounded-full bg-brand-700 px-1 text-center text-[11px] leading-4 text-white md:hidden"
+                      className="absolute -top-2 left-3 min-w-4 rounded-full bg-brand-700 px-1 text-center text-xs leading-4 text-white md:hidden"
                     >
                       {unread > 99 ? "99+" : formatNumber(unread, i18n.language)}
                     </span>
@@ -170,7 +170,7 @@ export function BuyerAccount({ user }: { user: User }) {
           {phone && <LanguageRow />}
           <Link
             to="/register?as=seller"
-            className="flex min-h-14 items-center gap-3 px-4 text-[0.95rem] font-medium lg:hidden"
+            className="flex min-h-14 items-center gap-3 px-4 text-sm font-medium lg:hidden"
           >
             <Icon name="store" className="size-[18px]" />
             {t("nav.sell")}
@@ -186,7 +186,7 @@ export function BuyerAccount({ user }: { user: User }) {
 function LanguageRow() {
   const { t, i18n } = useTranslation();
   return (
-    <label className="flex min-h-14 items-center gap-3 px-4 text-[0.95rem] font-medium">
+    <label className="flex min-h-14 items-center gap-3 px-4 text-sm font-medium">
       <Icon name="globe" className="size-[18px]" />
       {t("language.label")}
       <select

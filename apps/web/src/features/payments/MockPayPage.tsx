@@ -44,7 +44,7 @@ export function MockPayPage() {
       className="surface mx-auto max-w-md overflow-hidden text-center"
     >
       <div className="space-y-2 px-6 pt-7 pb-6">
-        <h1 id="mock-heading" className="text-[1.6rem] leading-tight font-semibold">
+        <h1 id="mock-heading" className="text-2xl leading-tight font-semibold">
           {t("payment.mock.title", { method: methodName })}
         </h1>
         <p className="money font-display text-4xl font-semibold text-stone-900">

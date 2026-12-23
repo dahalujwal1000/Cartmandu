@@ -163,15 +163,19 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 **Character:** Merriweather is a sturdy, high-x-height serif that reads at headline size on cheap phone screens. Hind is a plain humanist sans designed for Devanagari and Latin together, so English and Nepali set at the same size and weight.
 
 ### Hierarchy
-- **Display** (900, 2.125rem on phones to 3.125rem, line-height 1.12): the home headline only.
-- **Headline** (700, 1.85rem to 2.25rem): page titles (h1).
-- **Work title** (700, 1.5rem on phones to 1.75rem, -0.015em): the h1 of the account page and of every seller and admin page, so the work, not the heading, fills the first screen. Under it at most one **Lead** paragraph (400, 0.9375rem, ink-soft, up to 78ch).
-- **Title** (700, 1.5rem): section headings (h2) such as Picked for you and New arrivals.
-- **Panel title** (700, 1.0625rem to 1.125rem, -0.01em): h2s inside account, seller and admin surfaces (Profile, Needs you, Waiting for a decision).
-- **Price** (700, Hind, tabular figures): 1.125rem on cards, larger on the product page.
+Nine sizes, named in `styles/index.css` and used by name only (`typeScale.test.ts` refuses a number in a class): 13, 15, 16, 18, 20, 24, 30, 36 and 48px (`text-xs` to `text-5xl`).
+
+- **Display** (900, fluid from 2rem to 2.75rem, line-height 1.12): the home headline only.
+- **Headline** (700, 1.875rem to 2.25rem): page titles (h1).
+- **Work title** (700, 1.5rem on phones to 1.875rem, -0.015em): the h1 of the account page and of every seller and admin page, so the work, not the heading, fills the first screen. Under it at most one **Lead** paragraph (400, 0.9375rem, ink-soft, up to 78ch).
+- **Title** (700, 1.5rem): section headings (h2) such as Picked for you and New arrivals, and every section of a product page.
+- **Panel title** (700, 1.125rem, -0.01em): h2s inside account, seller and admin surfaces (Profile, Needs you, Waiting for a decision).
+- **Price** (700, Hind, tabular figures): 1.125rem on cards, 1.25rem from 640px, 1.875rem and more on the product page.
+- **Product name** (600, 1rem): cards and lists a shopper reads.
 - **Body** (400, 1rem, 1.5): descriptions, addresses, notes; keep running text near 65ch.
-- **Label** (600, 0.95rem): buttons, chips, navigation.
-- **Caption** (400, 0.8125rem, ink-soft): card metadata, "Promoted by", photo credits.
+- **Label** (600, 1rem on buttons, 0.9375rem on chips and in navigation).
+- **Small** (400 to 600, 0.9375rem): what stands beside or under the main text, tables, forms.
+- **Caption** (400, 0.8125rem, ink-soft): card metadata, "Promoted by", photo credits. Nothing is smaller.
 
 ### Named Rules
 **The Two Voices Rule.** h1 and h2 speak in Merriweather; anything you tap, type into or scan in a list speaks in Hind.
