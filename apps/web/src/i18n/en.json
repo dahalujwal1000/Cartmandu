@@ -149,6 +149,11 @@
         "now": "Now:",
         "next": "Next:"
       }
+    },
+    "crafts": {
+      "title": "Made in Nepal",
+      "text": "Butter lamps, singing bowls, lokta paper and Dhaka cloth, from shops across the country.",
+      "all": "See all handicrafts"
     }
   },
   "status": {

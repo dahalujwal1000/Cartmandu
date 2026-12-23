@@ -71,6 +71,36 @@ describe("the rows of the home page", () => {
     expect(namesIn(await row("Real deals"))).toEqual(["boots"]);
   });
 
+  it("tell of handicrafts from Nepal as a story, with nothing shown above", async () => {
+    const made = (id: string) => ({ ...product(id), is_local_product: true });
+    const bowl = made("local-artisan-handmade-tibetan-singing-bowl-5-inch");
+    const crafts = [product("import"), ...["lamp", "topi", "paper", "felt"].map(made), bowl];
+    mockApi({
+      ...rows,
+      "GET /api/v1/categories": () =>
+        json([{ slug: "nepali-handicrafts", name_en: "Nepali Handicrafts", children: [] }]),
+      "GET /api/v1/products": (req) =>
+        new URL(req.url).searchParams.get("category") === "nepali-handicrafts"
+          ? page(crafts)
+          : page(["topi", "tent"].map(product)),
+    });
+    renderApp("/");
+
+    const story = await row("Made in Nepal");
+    const links = within(story)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"));
+    // The best photo leads. The lamp is in the popular row, and the import is not from Nepal.
+    expect(links).toEqual([
+      "/products/" + bowl.slug,
+      "/products/topi",
+      "/products/paper",
+      "/products/felt",
+      "/c/nepali-handicrafts",
+    ]);
+    await waitFor(async () => expect(namesIn(await row("New arrivals"))).toEqual(["tent"]));
+  });
+
   it("ask for new arrivals from every category in turn", async () => {
     const { requests } = mockApi(rows);
     renderApp("/");

@@ -23,12 +23,12 @@ colors:
 typography:
   display:
     fontFamily: "Merriweather, Hind, ui-serif, Georgia, serif"
-    fontSize: "3.125rem"
+    fontSize: "3rem"
     fontWeight: 900
     lineHeight: 1.12
   headline:
     fontFamily: "Merriweather, Hind, ui-serif, Georgia, serif"
-    fontSize: "1.85rem"
+    fontSize: "1.875rem"
     fontWeight: 700
     lineHeight: 1.25
   title:
@@ -38,7 +38,7 @@ typography:
     lineHeight: 1.3
   price:
     fontFamily: "Hind, Noto Sans Devanagari, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontSize: "1.125rem"
     fontWeight: 700
     fontFeature: "tnum"
   body:
@@ -48,7 +48,7 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Hind, Noto Sans Devanagari, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.95rem"
+    fontSize: "0.9375rem"
     fontWeight: 600
     lineHeight: 1.25
   caption:
@@ -131,13 +131,13 @@ The density is a phone shopper's: two product columns at 360px, 44px touch targe
 Navy and cream, with gold, madder and juniper each owning one meaning.
 
 ### Primary
-- **Navy Shell** (navy-shell): the sticky header, the category row, the handicrafts panel and catalogue fallback and the at-door card. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
+- **Navy Shell** (navy-shell): the sticky header, the category row, the catalogue fallback and the at-door card. Panels and adverts may also use its two quiet relatives, night blue (#1f3557) and night plum (#3a2950); no other dark ground. **Navy Deep** (navy-deep) is primary-button hover; **Navy Line** (navy-line) outlines controls on the shell.
 - **Navy Action** (navy-action): primary buttons on cream, links, "View all", the selected option ring and the search button.
 - **Navy Mist** (navy-mist): secondary text on the shell.
 
 ### Secondary
 - **Gold** (gold): the hero’s main action, the accent in the fallback headline, the cart count and the promo strip. On cream it never carries text.
-- **Gold Ink on Gold Wash** (gold-ink on gold-wash): the "Sponsored" chip, and protected-money surfaces such as held payments and deposits.
+- **Gold Ink on Gold Wash** (gold-ink on gold-wash): the "Sponsored" chip, and protected-money surfaces: the promise under the hero, "Buyer protection" on the product page and at checkout, held payments and deposits.
 
 ### Tertiary
 - **Madder** (madder): discounts only, and only from 10%. A discount of 5 to 9% stands in plain words beside the old price; less is not mentioned.
@@ -194,13 +194,13 @@ The home carousel sits in line with the product grid. Its first collection is �
 
 Show one linked product photo on phones. From 768px, add a second photo and a short description. For handicrafts, prioritize the lokta notebook, brass singing bowl and felt coasters. Omit the description if any of those three is unavailable. If a photo fails, try another in-stock product from the same collection and keep the collection link.
 
-A running sale with something to buy comes first. Without one, the greeting of the festival the shop wears does. Classic sales use photos from eligible sale offers only, up to three from 768px. Each links to the corresponding offer. Festival sales and greetings use the festival's artwork. “Sellers are paid after you confirm delivery” and “How it works” stay below the carousel. The promise is semibold navy, 20px from 640px and 16px on phones.
+A running sale with something to buy comes first. Without one, the greeting of the festival the shop wears does. Classic sales use photos from eligible sale offers only, up to three from 768px. Each links to the corresponding offer. Festival sales and greetings use the festival's artwork. “Sellers are paid after you confirm delivery” and “How it works” stay below the carousel. The promise is semibold navy on a gold-wash strip with a gold shield, 18px from 640px and 16px on phones.
 
 Rotate every six seconds with a 450ms horizontal transition. Support swipe, mouse drag, arrow keys, dot buttons and desktop arrows. Keep vertical touch scrolling native. Stop rotation on hover, keyboard focus, drag, a hidden tab or an off-screen carousel. A manual pause lasts until Play. With reduced motion, change panels only on request and skip transitions.
 
 Wide screens show eight category shortcuts. Below 1024px, one row combines Deals, Tech, Women, Living and All. All opens the complete category list. Skip missing categories. The buyer account and guest footer keep the seller registration link. Category sections exclude products already shown in earlier sections. On the home page no product appears twice either: the first row that has it keeps it, a paid placement always does, and only "Recently viewed" may repeat one. New arrivals take the newest product of each category in turn, so one shop's big delivery never fills the row.
 
-A marked parcel icon opens the priority delivery. Product recommendations, deals and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
+A marked parcel icon opens the priority delivery. Product recommendations, four deals, the handicrafts story and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
 
 Use a single particle layer on decorated pages. The hero and banners keep their still illustrations while the page animation runs. On larger screens the house promotion fills an empty leaderboard slot. New arrivals precede split banners and sponsored shops.
 
@@ -221,7 +221,7 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 ## Components
 
 ### Buttons
-- **Shape:** gently rounded (8px; 10px for the search button), 44px minimum height, 16px side padding, Hind 600 at 0.95rem.
+- **Shape:** gently rounded (8px; 10px for the search button), 44px minimum height, 16px side padding, Hind 600 at 0.9375rem.
 - **Hero** uses one gold shopping action with navy text. “How it works” is underlined in the buyer protection row. A running sale with available offers uses “Shop the sale”.
 - **Primary:** Navy Action with white text; hover deepens to navy-deep. Disabled turns cream-rule with ink-soft text. The Place order button carries the total after the label, hidden from screen readers so its name stays "Place order".
 - **Secondary:** white with a cream-rule stroke and ink text; hover darkens the stroke.
@@ -242,6 +242,15 @@ Small pills (0.8125rem, 600, 2px by 10px, a hairline ring in their own hue) that
 
 ### Empty states
 One surface, centred: a bold line saying what is missing, at most one line on what happens next, and at most one action ("Add a product", "Open the audit log"). Never a lone grey sentence in a box. Where a shopper has reached a dead end (page not found, no results, nothing to check out), the categories and four new products follow under it.
+
+### The handicrafts story
+"Made in Nepal" is the one section of the home page that is not a grid: a large photo of one piece, a heading, one sentence, three more pieces with their prices, and the way to the category. Only local products in stock that are not on the page yet; with fewer than four there is no story. It costs no request of its own: the hero asks for the same products.
+
+### The Dhaka band
+A 24px strip in the diamonds of Dhaka cloth, navy with gold hearts (`DhakaBand`). It marks edges: the top of the shop's footer, an empty page, the handicrafts story. The sign-in panel wears it large and quiet. Decoration only, so hidden from screen readers. Never on product cards, controls or staff pages.
+
+### Local and in season
+In the rows of the home page, products made in Nepal lead, and what is bought in the other half of the year (a fan in December) comes last. It is still sold and found. "Popular" stays true: a local product only leads from among the best sellers.
 
 ### Loading
 A page that is still loading shows cream-shade boxes in the shape of what comes next (a photo with the lines under it, rows, a card), never one block or a lone "Loading…". Nothing already on screen moves when the content arrives: whatever may come late keeps its place from the start. The page area is at least one screen tall, so the footer never shows first. The boxes pulse, and keep still under reduced motion.
@@ -288,17 +297,17 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 - **Recent searches** are the five latest distinct queries submitted in the mobile dialog on this browser. Clear removes them, as does sign-out or a change of account. Suggestion taps and abandoned drafts are excluded.
 
 ### Navigation
-- **Header:** the navy shell. Links in navy-100 at 0.95rem Hind, white on hover, gold-200 with a gold bar when active (Deals is always gold, so colour alone is not enough). Icon buttons are 44px circles that tint navy-800 on hover.
+- **Header:** the navy shell. Links in navy-100 at 0.9375rem Hind, white on hover, gold-200 with a gold bar when active (Deals is always gold, so colour alone is not enough). Icon buttons are 44px circles that tint navy-800 on hover.
 - **Categories:** “All categories” opens the complete list, from the left on computers and from the right on phones, with a tick at the category you are in. From 1024px the row beside it marks that category too, also on its subcategories and on the filtered product list. A category that is normally only in the menu joins the row while you are in it.
 - **Language:** a toggle that names the other language in that language ("नेपाली" while reading English).
 - **Roles.** The staff logo and panel name form a single link to the role’s overview. Staff have no search or cart. The avatar opens account and sign-out actions for every signed-in role. Buyers can also jump to orders, wishlist and messages. Escape restores focus to the avatar.
-- **Work menu:** staff account pages and seller panels share one layout. From 768px a side menu (13rem, 14rem from 1024px) sits beside the page, sticky under the header and scrolling on its own when taller than the window. Items are Hind 0.95rem rows, 44px tall (36px with a mouse); the current one is a white tile with a cream-rule ring and navy text. Groups have a small uppercase caption that also names the list for screen readers. A count of what waits sits at the row's end as a navy pill, with words for screen readers. On phones the seller panel button opens the grouped links in a modal drawer. Escape closes it and restores focus. Staff account sections retain their sticky, scrolling tabs. At panel widths below 52rem, operational tables stack each record with its labels and controls.
+- **Work menu:** staff account pages and seller panels share one layout. From 768px a side menu (13rem, 14rem from 1024px) sits beside the page, sticky under the header and scrolling on its own when taller than the window. Items are Hind 0.9375rem rows, 44px tall (36px with a mouse); the current one is a white tile with a cream-rule ring and navy text. Groups have a small uppercase caption that also names the list for screen readers. A count of what waits sits at the row's end as a navy pill, with words for screen readers. On phones the seller panel button opens the grouped links in a modal drawer. Escape closes it and restores focus. Staff account sections retain their sticky, scrolling tabs. At panel widths below 52rem, operational tables stack each record with its labels and controls.
 - **Finding a product (sales, ads):** a search field over a list with a row for each product, however many sizes it has: photo, name, stock of all sizes, number of sizes and price ("from" when sizes differ). Never a select with the first products.
 - **Seller panel:** menu groups Orders (Orders, Returns), Shoppers (Questions, Reviews), Catalogue (Products, Restock), Grow (Sales, Ads, Analytics) and Money (Payouts), under Overview. Orders to ship, returns to decide, unanswered questions and listings to restock show their number in the menu. Overview opens with the business name and two actions, then the figures (linked counts for products, low stock and hidden listings), the order queue and low stock; below 1024px the order queue comes before the figures. From 1024px low stock goes first when the order queue is clear. Sellers can change a quantity directly from Overview. Each order count opens its matching view. Orders opens on what must be shipped, longest waiting first; each line shows the photo, the option and, in Nepali, also the exact English name, because many products share one Nepali name. After Ship, a message with the packing slip stays in view until it is closed. Restock lists only what to order now or what is out of stock; the rest waits behind one button. A half-written product stays in the browser tab until it is added or cleared. Sales and best sellers follow on phones. An empty shop omits the best seller list. A product is one row when the panel has 49rem available (photo, name and SKU, stock, price and actions) and is edited in place in its row, never in a dialog. A product that comes in sizes is named once, with a line per size under it (size, SKU, stock, price, Edit). "Edit all sizes" replaces the lines with one form: the stock of each size first, then a price and delivery for all. A field that differs per size starts empty, says so and changes nothing while it stays empty. In a filtered list some sizes may be missing, so the button counts what it edits ("Edit these 2 sizes"). A page of the list never ends in the middle of a product. Sizes are chosen with the same keys the buyer sees (`option`), several at a time, in groups with a heading ("EU shoe sizes", "Letters", "Waist in inches") that follow from the category; a size that is not there is typed in and becomes a key too. A stock field appears for each chosen size, and one message under them speaks for all that are wrong. Analytics opens with a totals strip, then two graphs of one chosen figure (by day, and the five best products), then the products, which sort by any column, with those without views, carts or orders folded behind a checkbox. A new ad campaign picks products with a search, shows them as removable chips and sketches the ad beside the form. Money held in escrow for undelivered orders is the one gold element (gold wash).
 - **Rider deliveries.** Keep the cash balance visible with a retry on failure. At arrival, put the code, cash acknowledgement and confirmation above the collapsible address and parcel details. Accept Nepali and Latin digits.
 - **Admin panel.** A sticky sidebar groups links by management, orders and delivery, moderation, marketing and system tools. At phone widths the same links open in a left drawer. Selecting an account or seller opens details from the right, full screen on phones. Dashboard bars show placed orders or delivered sales over the last 7, 14 or 30 Kathmandu days. Current account counts stay independent of the selected period. Overview places the six decision queues (with chat reports) beside recent audit entries. Active queues come first. Ads have a separate link. Orders finds any order for someone on the phone: one short row each, which opens to the same facts as a case, read only. Seller verification names the shop and certificate status before confirmation. Cash handovers repeat the rider and amount before submission. The audit log writes each entry as a sentence ("Verified seller Hamro Juta Pasal") with an icon for its kind, grouped by day (Day lists). A case is one surface: the buyer's own words, facts with phone numbers to tap, the held money in a gold wash, then the decision inline. Both outcomes are written out in rupees before the admin chooses; the confirm button repeats the amount. When no money would move, the choice says so ("Close without a refund"), never "Rs. 0". Category groups start closed, and an empty category is deleted on a second tap. A reason field is required for every decision.
 - **Buyer account.** Use the navy header and cream page background. From 768px the sticky sidebar groups Profile, Orders, Wishlist and Messages above settings and Sign out. The main column starts with initials, name and email or phone sign-in. Show the newest active order or most recent order, its actual status, total and tracking link. The four segments follow the delivery stages. Personal details, saved addresses, password, notifications and privacy use separate white surfaces. The address grid uses two columns from 1024px with an outlined add action. Below 768px put three shopping shortcuts under the name and a full-width tracking action under the order. Show the email once, then editable fields. Password, notification and privacy settings expand in place above language and sign-out controls. Staff retain their role badge and work shortcut.
-- **Footer.** Use a cream background and a thin top border. Shoppers see the brand, how to pay, the demo limits and three groups of links; the service indicator appears only when the service is down. Don't name online wallets here: which ones are switched on differs per server, and only checkout knows. Keep developer notes for staff. Below 640px each group expands independently and the repeated payment promise is omitted. Staff see a short demo disclosure and service indicator. Only admins see the API version.
+- **Footer.** Use a cream background with the Dhaka band on its top edge. Shoppers see the brand, how to pay, the demo limits and three groups of links; the service indicator appears only when the service is down. Don't name online wallets here: which ones are switched on differs per server, and only checkout knows. Keep developer notes for staff. Below 640px each group expands independently and the repeated payment promise is omitted. Staff see a short demo disclosure and service indicator. Only admins see the API version.
 
 ### Product card
 On phones, align the square photos, reserve two lines for names and keep the price immediately below each name. Sponsored cards keep the sponsor name, disclosure and explanation link. A card asks the same price as the product page: delivery included, and a running sale price counts. The product page shows the selected item price and delivery fee underneath the total. The price chart uses the lowest daily item price before delivery, with today's sale price as its last point.

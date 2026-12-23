@@ -26,6 +26,8 @@ const PHONE_CARDS = 4;
 const SPARE_CARDS = 4;
 /** Where most orders go: the dates' district until the shopper names their own. */
 const FIRST_DISTRICT = "Kathmandu";
+/** Nothing arrives sooner than in one to two days. */
+const QUICKEST_DELIVERY_MS = 2 * 24 * 60 * 60 * 1000;
 
 export interface Shelf {
   theme: FestivalTheme;
@@ -39,6 +41,8 @@ export interface Shelf {
   chooseDistrict: (district: string) => void;
   items: FestivalPick[];
   pending: boolean;
+  /** Something ordered now can still arrive in time, so the page keeps room for the shelf. */
+  likely: boolean;
   /** Another district's dates are on their way. */
   updating: boolean;
 }
@@ -97,6 +101,7 @@ export function useFestivalShelf(
     },
     items,
     pending,
+    likely: !by || by >= kathmanduIsoDay(new Date(Date.now() + QUICKEST_DELIVERY_MS)),
     updating: picks.isPlaceholderData,
   };
 }

@@ -181,13 +181,18 @@ and the price graph were good and stay.
 | D5 | One order status has two colours; there are four styles of tabs; "My shop" touches the logo on phones | One badge, one style of tabs, some room | **Done** |
 | D6 | The last column of the seller's analytics is cut off on a laptop. Cart tick boxes are 20 px and ad dots 28 px | The table fits; 44 px targets | **Done** |
 | D7 | 28 text sizes, many almost the same, and 80% of the text is 15 px or smaller | Nine sizes, the smallest 13 px, a test that keeps it so, and larger names, prices and buttons | **Done** |
-| D8 | Eight dark grounds on the home page | Navy and two quiet shades of the same family | To do |
-| D9 | The home page repeats one grid three times and shows little of Nepal; gold is almost gone after the first panel | A wide story about Nepali handicrafts, local and seasonal products first, the promise about the money in gold, the Dhaka pattern in the footer and on empty pages | To do |
+| D8 | Eight dark grounds on the home page | Navy and two quiet shades of the same family | **Done** |
+| D9 | The home page repeats one grid three times and shows little of Nepal; gold is almost gone after the first panel | A wide story about Nepali handicrafts, local and seasonal products first, the promise about the money in gold, the Dhaka pattern in the footer and on empty pages | **Done** |
 | D10 | Uneven gaps on the product page; the total three times in the phone's cart | A line and the same room before every section; on phones the bar shows the total and the summary its parts | **Done** |
 | D11 | Category pages hide the filters, search shows them; a search lists every category | The same filters at the side on both; only categories that have results | To do |
 
 ## Log
 
+- **2026-12-23, D8 and D9, not deployed.** The home page no longer jumps while it loads: layout shift
+  0.40 to 0.006 on a phone and 0.17 to 0.004 on a computer, with the API 350 ms slower. It keeps no
+  room for a festival shelf that can't come any more, and room for as many cards as will come.
+- **2026-12-23, D4 to D7 and D10, not deployed.** Text sizes went from 28 to nine; a test refuses new
+  ones (`typeScale.test.ts`).
 - **2026-12-23, D1 to D3, not deployed.** The API sends the delivery fee with every deal and sale
   offer (`delivery_fee_paisa`), and deals sort by the price with delivery.
 - **2026-12-23, R31, not deployed.** On 24 common searches, 80% of the first products (up to eight)

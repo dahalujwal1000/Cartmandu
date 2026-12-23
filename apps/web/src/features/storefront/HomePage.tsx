@@ -12,6 +12,7 @@ import { useCurrentUser } from "../auth/api";
 import { productQuery, useDeals, useProducts } from "../catalog/api";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
+import { CraftStory, useCraftStory } from "./CraftStory";
 import { FestivalShelf, SHELF_CARDS, useFestivalShelf } from "./FestivalShelf";
 import { HOME_DEALS, HomeHero } from "./HomeHero";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -25,7 +26,7 @@ import { isPersonal, recentlyViewed, useShopperRecommendations } from "../recomm
 import { onlyDifferent, useReason } from "../recommendations/RecommendationRow";
 
 const PICKED = 8;
-const DEALS = 8;
+const DEALS = 4;
 const SPONSORED_AT = [0, 5]; // DESIGN.md 4: positions 1 and 6, at most 25% of the grid
 /** Asked for beyond what a section shows: some are already on the festival shelf or paid cards. */
 const SPARE = SHELF_CARDS + SPONSORED_AT.length;
@@ -50,18 +51,21 @@ export function HomePage() {
   const festival = useShopFestival();
   // Both grids wait for the ads (or their failure), so cards never shuffle once shown.
   const shelf = useFestivalShelf(festival, idsOf(paid), ads.isPending);
+  const ideas = !!shelf && (!shelf.pending || shelf.likely);
   const shelved = [...paid, ...(shelf?.items ?? []).map((pick) => pick.product)];
   const picked = usePicked(sponsored, idsOf(shelved), ads.isPending || !!shelf?.pending);
   const above = [...shelved, ...picked.cards.map((c) => c.product)];
   const deals = useRealDeals(idsOf(above), picked.pending);
-  const shown = idsOf([...above, ...deals.items.map((d) => d.product)]);
+  const onDeals = [...above, ...deals.items.map((d) => d.product)];
+  const story = useCraftStory(idsOf(onDeals), deals.pending);
+  const shown = idsOf([...onDeals, ...story.pieces]);
 
   return (
     <div className="pb-16">
-      <HomeHero festival={festival} ideas={!!shelf} />
+      <HomeHero festival={festival} ideas={ideas} />
       <div className="mx-auto max-w-[1180px] space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
-        {shelf && <FestivalShelf shelf={shelf} />}
+        {shelf && ideas && <FestivalShelf shelf={shelf} />}
         <SaleBanner upcomingOnly />
         <ProductSection
           id="picked-heading"
@@ -80,6 +84,7 @@ export function HomePage() {
           ))}
         </ProductSection>
         <RealDeals items={deals.items} />
+        <CraftStory pieces={story.pieces} />
         <RecentProducts products={recent} />
         {roomy && !ads.data?.leaderboard.length && <PromoStrip />}
         {ads.isPending ? (
@@ -88,7 +93,7 @@ export function HomePage() {
           ads.data &&
           ads.data.leaderboard.length > 0 && <AdLeaderboard ads={ads.data.leaderboard} />
         )}
-        <NewArrivals shown={shown} waiting={deals.pending} />
+        <NewArrivals shown={shown} waiting={story.pending} />
         {roomy && ads.data && (
           <SplitBanners paid={ads.data.split_paid} house={ads.data.split_house} />
         )}
@@ -215,14 +220,14 @@ function NewArrivals({ shown, waiting }: { shown: Set<string>; waiting: boolean 
   const { t } = useTranslation();
   const compact = useMediaQuery("(width < 40rem)", false);
   const query = useProducts({ sort: "varied" }, 16 + SPARE);
-  const items = (query.data?.pages[0]?.items ?? [])
-    .filter((p) => !shown.has(p.id))
-    .slice(0, compact ? 4 : 8);
+  const count = compact ? 4 : 8;
+  const items = (query.data?.pages[0]?.items ?? []).filter((p) => !shown.has(p.id)).slice(0, count);
   return (
     <ProductSection
       id="new-heading"
       title={t("catalog.newArrivals")}
       viewAll="/products?sort=newest"
+      count={count}
       pending={query.isPending || waiting}
       error={query.isError}
       onRetry={() => void query.refetch()}
@@ -238,6 +243,7 @@ function ProductSection({
   id,
   title,
   viewAll = "/products",
+  count = PICKED,
   pending = false,
   error = false,
   onRetry,
@@ -246,6 +252,8 @@ function ProductSection({
   id: string;
   title: string;
   viewAll?: string;
+  /** Cards to keep room for while they load. */
+  count?: number;
   pending?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -267,7 +275,7 @@ function ProductSection({
       </div>
       {pending ? (
         <Loading>
-          <SkeletonCards grid={HOME_GRID} />
+          <SkeletonCards grid={HOME_GRID} count={count} />
         </Loading>
       ) : error ? (
         <p role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">
