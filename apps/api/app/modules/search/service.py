@@ -133,8 +133,10 @@ class SearchQuery:
 
 
 def normalize(text: str) -> str:
-    """NFC (so composed and decomposed Devanagari compare equal), lower case, single spaces."""
+    """NFC (so composed and decomposed Devanagari compare equal), lower case, single spaces, and
+    "men" for "men's"."""
     text = unicodedata.normalize("NFC", text).lower()
+    text = re.sub(r"['\u2019]s\b", "", text)
     text = re.sub(r"[^\w\sऀ-ॿ-]", " ", text)  # keep letters, digits, Devanagari, -
     return re.sub(r"\s+", " ", text).strip()[:MAX_QUERY_LENGTH]
 

@@ -156,9 +156,14 @@ without the others. In order of what helps buyers and sellers most:
 | R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
 | R22 | Everyone | A long form that is refused marks its wrong field, but on a phone that can be a whole screen above the button, so the tap seems to do nothing. Only the checkout address was fixed (R2) | Every form goes to its first wrong field by itself, also when the shop refuses one after sending, such as an SKU that is taken | **Done** |
 | R23 | Seller | A mistake in the name, brand, description or MRP of a product could not be corrected after adding it | "Details" on every product the seller added. The English name stays once buyers have reviewed it, so that good reviews can't be moved to another product | **Done** |
+| R24 | Buyer | A short word is found inside other words: "dal" finds sandals, "men" finds women's shoes, "ac" finds 213 products and "iphone 5" the iPhone 15 | A word of up to three letters has to be a word of its own | **Done** |
 
 ## Log
 
+- **2026-12-23, R24, not deployed.** On the full catalogue "ac" finds the 3 air conditioners (213
+  before), "दाल" the 11 lentils (31, with sandals), "मह" the honey first instead of the toys of Jam &
+  Honey. "ram" and "top" find little or nothing now, because no product says them. Suggestions while
+  typing show the Nepali name in the Nepali shop. The rules are in ADR 0004.
 - **2026-12-23, R16, not deployed.** Good to know:
   - The names are our own, written by hand in `data/catalogue/names_ne.json`; model numbers stay in
     Latin letters. A running shop gets them with the next deploy (`import_catalogue.py --details`),

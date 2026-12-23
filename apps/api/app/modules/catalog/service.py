@@ -66,6 +66,7 @@ from app.modules.catalog.schemas import (
     SuggestResponse,
     VariantResponse,
 )
+from app.modules.catalog.search_match import SearchMatch, starts_a_word
 from app.modules.catalog.sizes import (
     MAX_SIZES,
     by_kind,
@@ -124,16 +125,16 @@ def category_tree(session: Session) -> list[CategoryResponse]:
     ]
 
 
-_CURSOR_MATCH: dict[str, repository.SearchMatch] = {"o": "all", "a": "any", "s": "similar"}
+_CURSOR_MATCH: dict[str, SearchMatch] = {"o": "all", "a": "any", "s": "similar"}
 
 
-def encode_cursor(offset: int, *, match: repository.SearchMatch = "all") -> str:
+def encode_cursor(offset: int, *, match: SearchMatch = "all") -> str:
     """`match` remembers that page 1 fell back to looser matching, so later pages do too."""
     prefix = next(p for p, m in _CURSOR_MATCH.items() if m == match)
     return base64.urlsafe_b64encode(f"{prefix}:{offset}".encode()).decode()
 
 
-def _cursor_match(cursor: str | None) -> repository.SearchMatch:
+def _cursor_match(cursor: str | None) -> SearchMatch:
     """How the page behind this (already decoded, so valid) cursor matched."""
     if cursor is None:
         return "all"
@@ -171,7 +172,7 @@ def list_products(
     cursor: str | None = None,
     limit: int = 24,
     include_facets: bool = True,
-    allow_similar: bool = True,
+    typing: bool = False,
 ) -> ProductPage:
     if seller is not None:
         shop = users_service.seller_by_slug(session, seller)
@@ -187,10 +188,11 @@ def list_products(
     limit = max(1, min(limit, MAX_PAGE_SIZE))
     now = datetime.now(UTC)
 
-    def filters(match: repository.SearchMatch) -> repository.ProductFilters:
+    def filters(match: SearchMatch) -> repository.ProductFilters:
         return repository.ProductFilters(
             search=query.expansions,
             match=match,
+            typing=typing,
             category_ids=category_ids,
             min_price=min_price,
             max_price=max_price,
@@ -201,7 +203,7 @@ def list_products(
             seller_id=seller_id,
         )
 
-    def fetch(match: repository.SearchMatch) -> list[repository.ProductRow]:
+    def fetch(match: SearchMatch) -> list[repository.ProductRow]:
         return repository.list_products(
             session,
             filters(match),
@@ -215,8 +217,8 @@ def list_products(
     rows = fetch(match)
     if not query.is_empty and offset == 0:
         # Nothing matched every word: some of them, then words that look alike, and say so.
-        fallbacks: list[repository.SearchMatch] = ["any"] if len(query.tokens) > 1 else []
-        if allow_similar:
+        fallbacks: list[SearchMatch] = ["any"] if len(query.tokens) > 1 else []
+        if not typing:  # look-alikes need the note on the results page
             fallbacks.append("similar")
         for looser in fallbacks:
             if rows:
@@ -342,17 +344,15 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     categories = [
         CategoryRef.model_validate(cat)
         for cat in repository.visible_categories(session)
-        if any(
-            term in cat.name_en.lower() or (cat.name_ne and term in cat.name_ne) for term in terms
-        )
+        if any(starts_a_word(term, f"{cat.name_en} {cat.name_ne or ''}") for term in terms)
     ][:3]
     # Typeahead never renders brand counts. Avoid a second full search on each keystroke.
-    # Look-alikes need the note on the results page, so the typeahead leaves them out.
-    page = list_products(session, q=q, limit=limit, include_facets=False, allow_similar=False)
+    page = list_products(session, q=q, limit=limit, include_facets=False, typing=True)
     products = [
         SuggestProduct(
             slug=item.slug,
             name_en=item.name_en,
+            name_ne=item.name_ne,
             category=item.category,
             best_price_paisa=item.best_price_paisa,
             image=item.image,

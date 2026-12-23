@@ -157,10 +157,76 @@ class TestSearch:
         assert client.get(f"{API}/products", params={"q": "a" * 201}).status_code == 422
 
 
+@pytest.fixture
+def short_words(db_session: Session) -> None:
+    """Products whose names hold a short word inside a longer one."""
+    records = [
+        item("W1", "Toor Dal 1kg", "वेदका रहरको दाल", "dal lentils daal"),
+        item("W2", "Tan Sandals", "ट्यान रङको स्यान्डल", "sandal chappal"),
+        item("W3", "Men's Loafers", "पुरुष लोफर", "shoes juta"),
+        item("W4", "Women's Loafers", "महिला लोफर", "shoes juta"),
+        item("W5", "Apple iPhone 5 (16GB)", "एप्पल आइफोन 5", "phone mobail"),
+        item("W6", "Apple iPhone 15 (128GB)", "एप्पल आइफोन 15", "phone mobail"),
+        item("W7", "Garam Masala 25kg", "गरम मसला", "spices masala"),
+        item("W8", "Pashmina Shawl", "पश्मिनाको सल", "shawl pashmina"),
+        item("W9", "Samsung Tote Bags", "सामसुङ झोला", "jhola"),
+        item("X1", "Yonex Badminton Racket", "योनेक्स ब्याडमिन्टन र्याकेट", "badminton khel"),
+        item("X2", "Bookcase 7 Shelves", "किताब राख्ने फर्निचर", "furniture"),
+    ]
+    import_catalogue(db_session, [seller("S1")], records, demo_password="test-password-123")
+
+
+@pytest.mark.usefixtures("short_words")
+class TestShortWords:
+    """Three letters or fewer are too often part of another word."""
+
+    @pytest.mark.parametrize(
+        ("q", "found"),
+        [
+            ("dal", ["Toor Dal 1kg"]),  # not sanDALs
+            ("दाल", ["Toor Dal 1kg"]),
+            ("men", ["Men's Loafers"]),  # not woMEN's
+            ("सल", ["Pashmina Shawl"]),  # not मसला
+            ("iphone 5", ["Apple iPhone 5 (16GB)"]),  # not iPhone 15
+            ("bag", ["Samsung Tote Bags"]),  # more than one of them
+            ("kg", ["Garam Masala 25kg", "Toor Dal 1kg"]),  # a unit stands behind its number
+            ("25 kg", ["Garam Masala 25kg"]),
+        ],
+    )
+    def test_are_found_as_whole_words(self, client: TestClient, q: str, found: list[str]) -> None:
+        body = search(client, q)
+
+        assert sorted(names(body)) == found
+        assert body["match"] == "all"
+
+    def test_a_number_alone_is_not_a_search_for_everything_with_it(
+        self, client: TestClient
+    ) -> None:
+        body = search(client, "iphone 7")  # not in the shop
+
+        assert sorted(names(body)) == ["Apple iPhone 15 (128GB)", "Apple iPhone 5 (16GB)"]
+        assert body["match"] == "any"
+
+    def test_find_what_starts_with_them_when_nothing_else_does(self, client: TestClient) -> None:
+        body = search(client, "sam")
+
+        assert names(body) == ["Samsung Tote Bags"]
+        assert body["match"] == "similar"
+
+    def test_are_the_start_of_a_word_while_typing(self, client: TestClient) -> None:
+        def suggested(q: str) -> list[str]:
+            body = client.get(f"{API}/search/suggest", params={"q": q}).json()
+            return [p["name_en"] for p in body["products"]]
+
+        assert suggested("sam") == ["Samsung Tote Bags"]
+        assert suggested("da") == ["Toor Dal 1kg"]
+
+
 @pytest.mark.usefixtures("catalogue")
 class TestSuggest:
     def test_suggests_products_and_categories(self, client: TestClient) -> None:
         body = client.get(f"{API}/search/suggest", params={"q": "मोबाइल"}).json()
+        assert body["products"][0]["name_ne"] == "मोबाइल"
 
         assert [c["slug"] for c in body["categories"]] == ["electronic-devices-mobiles"]
         assert body["products"][0]["name_en"] == "Samsung Galaxy A15"

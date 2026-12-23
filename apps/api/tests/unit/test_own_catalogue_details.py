@@ -71,6 +71,14 @@ def test_the_nepali_word_for_the_kind_still_finds_it(catalogue: list[Any]) -> No
     assert "mobail" in phone.name_romanized or "mobile" in phone.name_romanized
 
 
+def test_a_brand_is_not_a_kind_of_product(catalogue: list[Any]) -> None:
+    """Else "honey" finds the toys of Jam & Honey before the honey."""
+    lion = next(p for p in catalogue if p.ref == "A0123")
+
+    assert lion.brand == "Jam & Honey"
+    assert "honey" not in lion.name_romanized
+
+
 def test_every_own_product_has_a_description(own: list[Any]) -> None:
     assert len(own) == 195
     for product in own:

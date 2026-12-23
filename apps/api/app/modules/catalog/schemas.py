@@ -116,6 +116,7 @@ class ProductPage(BaseModel):
 class SuggestProduct(BaseModel):
     slug: str
     name_en: str
+    name_ne: str | None
     category: CategoryRef
     best_price_paisa: int | None
     image: ImageResponse | None

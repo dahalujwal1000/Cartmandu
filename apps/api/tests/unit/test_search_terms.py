@@ -62,6 +62,12 @@ def test_normalize_unifies_case_spacing_and_unicode_forms() -> None:
     assert normalize("%_'; DROP") == "_ drop"
 
 
+def test_a_possessive_is_the_word_itself() -> None:
+    assert normalize("Men's shoes") == "men shoes"
+    assert normalize("Levi\u2019s jeans") == "levi jeans"
+    assert normalize("L'Oreal") == "l oreal"
+
+
 def test_empty_and_oversized_queries() -> None:
     assert parse_query("   ").is_empty
     assert parse_query(None).is_empty

@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.db import for_update
 from app.modules.catalog.listing_check import lacks_something
 from app.modules.catalog.models import Offer, Product, ProductVariant
-from app.modules.catalog.repository import in_the_shop, like_escape
+from app.modules.catalog.repository import in_the_shop
+from app.modules.catalog.search_match import like_escape
 
 
 def _seller_offers(seller_id: uuid.UUID, q: str | None, view: str, low_stock: int) -> Select[Offer]:

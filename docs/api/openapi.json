@@ -20358,6 +20358,17 @@
             "type": "string",
             "title": "Name En"
           },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
@@ -20387,6 +20398,7 @@
         "required": [
           "slug",
           "name_en",
+          "name_ne",
           "category",
           "best_price_paisa",
           "image"

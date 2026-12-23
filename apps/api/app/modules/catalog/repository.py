@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any, Literal, NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from sqlalchemy import (
     ARRAY,
@@ -42,6 +42,7 @@ from app.modules.catalog.models import (
     SaleOffer,
 )
 from app.modules.catalog.schemas import ProductSort
+from app.modules.catalog.search_match import SearchMatch, telling, term_matches, term_score
 
 
 @dataclass(frozen=True)
@@ -144,58 +145,6 @@ def _offer_stats(
     )
 
 
-# Fuzzy matching (pg_trgm word_similarity) catches typos such as "jutaa"; short terms only use
-# substring matching because their trigrams are too few to be reliable.
-FUZZY_THRESHOLD = 0.65  # keeps "jutaa" -> "juta" (0.67), drops "topi" -> "top" (0.6)
-FUZZY_MIN_LENGTH = 4
-# Only for a search that found nothing: "snekers" -> "sneakers" (0.55). Not for four letters.
-SIMILAR_THRESHOLD = 0.5
-SIMILAR_MIN_LENGTH = 5
-
-# How a search matched: every word, some words, or only words that look alike.
-SearchMatch = Literal["all", "any", "similar"]
-
-
-def _search_columns() -> list[ColumnElement[str]]:
-    return [
-        func.coalesce(col, "")
-        for col in (Product.name_en, Product.name_ne, Product.name_romanized, Product.brand)
-    ]
-
-
-def like_escape(term: str) -> str:
-    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def _token_match(terms: Sequence[str], *, similar: bool = False) -> ColumnElement[bool]:
-    """True when any column contains any term, or (for longer terms) is a close fuzzy match;
-    with `similar`, a looser one."""
-    threshold = SIMILAR_THRESHOLD if similar else FUZZY_THRESHOLD
-    min_length = SIMILAR_MIN_LENGTH if similar else FUZZY_MIN_LENGTH
-    conditions: list[ColumnElement[bool]] = []
-    for col in _search_columns():
-        for term in terms:
-            conditions.append(col.ilike(f"%{like_escape(term)}%", escape="\\"))
-            if len(term) >= min_length:
-                conditions.append(func.word_similarity(term, col) >= threshold)
-    return or_(*conditions)
-
-
-TYPE_MATCH_BONUS = 0.5
-
-
-def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
-    """Best word similarity of any term against any column (1.0 for a whole-word hit), plus a
-    bonus when the term names the kind of product, so phones outrank phone holders for "mobile".
-    The search words say what kind it is; a seller's own product has only its Nepali name."""
-    similarity = func.greatest(
-        *[func.word_similarity(term, col) for col in _search_columns() for term in terms]
-    )
-    kind = func.coalesce(Product.name_romanized, Product.name_ne, "")
-    names_type = or_(*[kind.ilike(f"%{like_escape(term)}%", escape="\\") for term in terms])
-    return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
-
-
 def _product_rows(at: datetime, sizes: Sequence[str] = ()) -> tuple[Select[Any], Any]:
     """Live products with their offer stats at `at`: the rows behind every product card. With
     `sizes`, what the card says is about those sizes."""
@@ -235,6 +184,7 @@ def products_by_slugs(session: Session, slugs: Sequence[str], at: datetime) -> l
 class ProductFilters:
     search: Sequence[Sequence[str]] = ()
     match: SearchMatch = "all"
+    typing: bool = False  # the search is still being typed, so words may be unfinished
     category_ids: list[uuid.UUID] | None = None
     min_price: int | None = None
     max_price: int | None = None
@@ -264,9 +214,14 @@ def _filtered(
 ) -> tuple[Select[Any], ColumnElement[float]]:
     relevance: ColumnElement[float] = literal(0.0)
     if f.search:
-        matches = [_token_match(terms, similar=f.match == "similar") for terms in f.search]
+        similar = f.match == "similar"
+        words = f.search if f.match == "all" else telling(f.search)
+        matches = [term_matches(terms, similar=similar, starts=f.typing) for terms in words]
         query = query.where(and_(*matches) if f.match == "all" else or_(*matches))
-        relevance = sum((_token_score(terms) for terms in f.search), start=literal(0.0))
+        relevance = sum(
+            (term_score(terms, starts=f.typing or similar) for terms in f.search),
+            start=literal(0.0),
+        )
     if f.category_ids is not None:
         query = query.where(Product.category_id.in_(f.category_ids))
     if f.min_price is not None:

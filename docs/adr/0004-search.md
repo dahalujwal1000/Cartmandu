@@ -17,13 +17,20 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
    such as "dhaka topi" are matched first, and each remaining word expands to its group.
    A fixed word list in `tests/unit/test_search_terms.py` guards the table.
 2. **PostgreSQL `pg_trgm` for matching.** Each word must match (substring `ILIKE`, or
-   `word_similarity >= 0.65` for words of 4+ letters, which tolerates typos like "jutaa") in the
-   product's English name, Nepali name, Romanized tags or brand. GIN trigram indexes back the
+   `word_similarity >= 0.65` for words of 4+ letters, which tolerates typos like "jutaa"; 0.75 for
+   words in Nepali letters, where other words look more alike) in the
+   product's English name, Nepali name, search words or brand. A word of up to three letters has to
+   be a word of its own, with an ending such as "s" or "को" at most: "dal" is not found in "sandal",
+   "men" not in "women" and "5" not in "15" (amended 2026-12-23). While typing, and when nothing
+   else is found, it may be the start of a word. GIN trigram indexes back the
    `ILIKE` scans. Trigrams work on Devanagari as well as Latin text.
 3. **Ranking.** Sum over words of the best word similarity, plus a bonus when the word names the
-   product's type (Nepali name or Romanized tags), so phones outrank phone holders for "mobile".
+   product's type (its search words, or the Nepali name of a seller's own product), so phones
+   outrank phone holders for "mobile". The brand is not among the search words: "honey" finds honey
+   before the toys of Jam & Honey.
 4. **Fallback.** If no product matches every word, the API returns products matching any word
-   and says so (`match: "any"`), so one unknown word does not empty the page. If that finds nothing either, words of 5+
+   and says so (`match: "any"`), so one unknown word does not empty the page. A number alone does
+   not count there: "iphone 5" shows iPhones, not everything with a 5. If that finds nothing either, words of 5+
    letters may match at 0.5 ("snekers" finds sneakers; `match: "similar"`). The page says that
    nothing matched and that these are similar, the search still counts in the admin's report of
    searches without results, and the typeahead leaves them out.

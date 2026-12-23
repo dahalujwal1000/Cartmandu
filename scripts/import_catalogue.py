@@ -54,6 +54,7 @@ import re
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -228,8 +229,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 slug=p["slug"],
                 name_en=p["title"],
                 name_ne=names_ne[p["product_id"]],
-                # What it is, in both scripts: found by "mobail" and by "मोबाइल".
-                name_romanized=" ".join([*p["search_tags"], p["name_ne"]]),
+                name_romanized=kind_words(p),
                 brand=p.get("brand"),
                 category_slug=cat_slug,
                 category_name_en=p["category"],
@@ -248,6 +248,13 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
             )
         )
     return seller_records, product_records
+
+
+def kind_words(p: dict[str, Any]) -> str:
+    """What it is, in both scripts: found by "mobail" and by "मोबाइल". The brand is not a kind of
+    product, and the search knows it already."""
+    brand = (p.get("brand") or "").lower()
+    return " ".join([*(tag for tag in p["search_tags"] if tag != brand), p["name_ne"]])
 
 
 DEMO_BUYER_EMAIL = "buyer@example.com"

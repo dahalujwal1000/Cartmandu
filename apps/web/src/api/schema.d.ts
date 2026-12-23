@@ -7963,6 +7963,8 @@ export interface components {
       slug: string;
       /** Name En */
       name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
       category: components["schemas"]["CategoryRef"];
       /** Best Price Paisa */
       best_price_paisa: number | null;
