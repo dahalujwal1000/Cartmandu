@@ -362,10 +362,25 @@ class PayoutEntry(BaseModel):
     gross_paisa: int
     commission_paisa: int
     net_paisa: int = Field(description="To you; negative when taken back")
+    on_hold: Literal["return_window", "return_open", "dispute_open"] | None = Field(
+        description="Why a buyer can still get this back; null when it is yours for good"
+    )
+    free_on: date | None = Field(description="The day the return window ends")
+
+
+class PayoutHold(BaseModel):
+    day: date | None = Field(
+        description="From this day it is ready; null as long as a return or dispute is undecided"
+    )
+    paisa: int
+    orders: int
 
 
 class SellerPayouts(BaseModel):
     balance_paisa: int = Field(description="Earned and not yet paid out (no transfers in the demo)")
+    ready_paisa: int = Field(description="The part of it that no buyer can get back any more")
+    on_hold_paisa: int = Field(description="The part of it that a buyer can still get back")
+    holds: list[PayoutHold] = Field(description="When it becomes ready, soonest first")
     released_paisa: int
     clawed_back_paisa: int
     commission_paisa: int

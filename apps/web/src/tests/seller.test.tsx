@@ -523,6 +523,9 @@ describe("seller payouts", () => {
       "GET /api/v1/seller/payouts": () =>
         json({
           balance_paisa: 0,
+          ready_paisa: 0,
+          on_hold_paisa: 0,
+          holds: [],
           released_paisa: 199500,
           clawed_back_paisa: 199500,
           commission_paisa: 0,
@@ -537,6 +540,8 @@ describe("seller payouts", () => {
               gross_paisa: -210000,
               commission_paisa: -10500,
               net_paisa: -199500,
+              on_hold: null,
+              free_on: null,
             },
             {
               at: "2026-12-07T09:00:00Z",
@@ -546,6 +551,8 @@ describe("seller payouts", () => {
               gross_paisa: 210000,
               commission_paisa: 10500,
               net_paisa: 199500,
+              on_hold: null,
+              free_on: null,
             },
           ],
           total: 2,
@@ -555,10 +562,10 @@ describe("seller payouts", () => {
 
     renderApp("/seller/payouts");
 
-    expect(await screen.findByText("Earned, not yet paid out")).toBeInTheDocument();
+    expect(await screen.findByText("Ready to pay out")).toBeInTheDocument();
     expect(screen.getByText("Held until delivery").nextSibling).toHaveTextContent("Rs. 2,100");
     expect(screen.getByText("Taken back for returns").nextSibling).toHaveTextContent("−Rs. 1,995");
-    expect(screen.getByText("Cartmandu commission (5%)")).toBeInTheDocument();
+    expect(screen.getByText(/commission of 5% is already taken off: Rs. 0 so far/)).toBeVisible();
     expect(screen.getByText(/Transfers to a bank account are not part of this demo/)).toBeVisible();
     const history = screen.getByRole("region", { name: "History" });
     const rows = within(history).getAllByRole("listitem");

@@ -135,8 +135,10 @@ or **Hidden** in the summary to open that inventory view.
 4. **Returns.** Refund or reject a return request, with a reason, or send it to Cartmandu.
    Orders Cartmandu is deciding are listed below, with what the buyer wrote. **Show more** opens
    the rest of a long list.
-5. **Payouts and restock.** Payouts lists money released from escrow after delivery, less the
-   platform commission. Restock shows what to order now, from the demand forecast, and what is
+5. **Payouts and restock.** Payouts starts with what is ready to be paid out, less the commission.
+   Money of an order that the buyer can still return, or that has an open return or dispute, is on
+   hold: the list shows on which day how much becomes ready. Money of orders not yet delivered is
+   held until delivery. This demo makes no bank transfers. Restock shows what to order now, from the demand forecast, and what is
    out of stock. One button shows the other listings.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    track record. Rates show once you have 10 orders.

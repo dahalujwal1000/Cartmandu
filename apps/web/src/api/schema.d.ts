@@ -1615,7 +1615,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Money released to me, held, and taken back */
+    /** Money that is mine, on hold, held in escrow */
     get: operations["payouts_api_v1_seller_payouts_get"];
     put?: never;
     post?: never;
@@ -5591,6 +5591,28 @@ export interface components {
        * @description To you; negative when taken back
        */
       net_paisa: number;
+      /**
+       * On Hold
+       * @description Why a buyer can still get this back; null when it is yours for good
+       */
+      on_hold: ("return_window" | "return_open" | "dispute_open") | null;
+      /**
+       * Free On
+       * @description The day the return window ends
+       */
+      free_on: string | null;
+    };
+    /** PayoutHold */
+    PayoutHold: {
+      /**
+       * Day
+       * @description From this day it is ready; null as long as a return or dispute is undecided
+       */
+      day: string | null;
+      /** Paisa */
+      paisa: number;
+      /** Orders */
+      orders: number;
     };
     /** PhoneSignInResponse */
     PhoneSignInResponse: {
@@ -7179,6 +7201,21 @@ export interface components {
        * @description Earned and not yet paid out (no transfers in the demo)
        */
       balance_paisa: number;
+      /**
+       * Ready Paisa
+       * @description The part of it that no buyer can get back any more
+       */
+      ready_paisa: number;
+      /**
+       * On Hold Paisa
+       * @description The part of it that a buyer can still get back
+       */
+      on_hold_paisa: number;
+      /**
+       * Holds
+       * @description When it becomes ready, soonest first
+       */
+      holds: components["schemas"]["PayoutHold"][];
       /** Released Paisa */
       released_paisa: number;
       /** Clawed Back Paisa */

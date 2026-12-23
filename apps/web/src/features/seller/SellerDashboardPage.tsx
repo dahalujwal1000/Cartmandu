@@ -20,7 +20,7 @@ export function SellerDashboardPage() {
   const { data: user } = useCurrentUser();
   const dashboard = useSellerDashboard();
   const narrow = useMediaQuery("(width < 64rem)", false);
-  const balance = usePayouts().data?.pages[0]?.balance_paisa;
+  const payouts = usePayouts().data?.pages[0];
   const listings = dashboard.data?.listings;
   const orders = dashboard.data?.orders;
   const stockFirst = !!(
@@ -54,15 +54,31 @@ export function SellerDashboardPage() {
         <div className="surface overflow-hidden">
           <dl className="grid grid-cols-3 divide-x divide-stone-200 border-b border-stone-200 bg-white">
             {[
-              [t("shopUI.sellerSales"), formatNpr(dashboard.data.sales_gross_paisa, i18n.language)],
-              [t("shopUI.sellerOrders"), formatNumber(dashboard.data.sales_orders, i18n.language)],
-              [t("shopUI.balance"), balance == null ? "—" : formatNpr(balance, i18n.language)],
-            ].map(([label, value]) => (
-              <div key={label} className="flex flex-col justify-between gap-2 p-3 sm:p-5">
+              {
+                label: t("shopUI.sellerSales"),
+                value: formatNpr(dashboard.data.sales_gross_paisa, i18n.language),
+              },
+              {
+                label: t("shopUI.sellerOrders"),
+                value: formatNumber(dashboard.data.sales_orders, i18n.language),
+              },
+              {
+                label: t("seller.payouts.ready"),
+                value: payouts ? formatNpr(payouts.ready_paisa, i18n.language) : "—",
+                note:
+                  !!payouts?.on_hold_paisa &&
+                  t("seller.payouts.onHoldAmount", {
+                    amount: formatNpr(payouts.on_hold_paisa, i18n.language),
+                  }),
+              },
+            ].map(({ label, value, note }) => (
+              // The three figures share their rows, so amounts line up under labels of any length.
+              <div key={label} className="row-span-3 grid grid-rows-subgrid gap-1 p-3 sm:p-5">
                 <dt className="text-xs text-stone-600 sm:text-sm">{label}</dt>
                 <dd className="text-sm font-semibold tabular-nums text-brand-900 wrap-anywhere sm:text-2xl">
                   {value}
                 </dd>
+                {note && <dd className="text-xs text-pretty text-stone-600 sm:text-sm">{note}</dd>}
               </div>
             ))}
           </dl>

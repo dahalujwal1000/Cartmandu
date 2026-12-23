@@ -291,11 +291,28 @@
     },
     "payouts": {
       "title": "Payouts",
-      "balance": "Earned, not yet paid out",
+      "ready": "Ready to pay out",
+      "readyBody": "No buyer can get this back any more.",
+      "sum": "How it adds up",
+      "released": "Released to you so far",
+      "clawedBack": "Taken back for returns",
+      "onHold": "On hold after delivery",
+      "onHoldBody": "Buyers can still return these orders, so this money may go back. It is ready from the day shown.",
+      "nothingOnHold": "Nothing right now. After a delivery the money waits here until the buyer can no longer return the order.",
+      "whenReady": "When it becomes ready",
+      "undecided": "Return or dispute open",
+      "orderCount_one": "{{count, number}} order",
+      "orderCount_other": "{{count, number}} orders",
+      "onHoldAmount": "{{amount}} on hold",
+      "onHoldUntil": "On hold until {{date}}",
+      "holdReasons": {
+        "return_open": "On hold: the buyer asked for a return",
+        "dispute_open": "On hold: Cartmandu is deciding a dispute"
+      },
+      "commission": "Cartmandu's commission of {{percent}}% is already taken off: {{amount}} so far.",
+      "note": "An order's money is released to you when the buyer confirms the delivery with their code. It is ready to pay out once the buyer can no longer return the order. Transfers to a bank account are not part of this demo, so nothing is paid out here.",
       "held": "Held until delivery",
       "heldBody": "Paid by buyers for orders not yet delivered. Released to you when the buyer confirms with their code.",
-      "commission": "Cartmandu commission ({{percent}}%)",
-      "note": "Cartmandu releases an order's money to you when the buyer confirms delivery with their code, less a {{percent}}% commission. Transfers to a bank account are not part of this demo, so the balance is never paid out here.",
       "history": "History",
       "empty": "Nothing released yet. Money appears here when your first order is delivered.",
       "kinds": {
@@ -304,9 +321,7 @@
         "other": "Adjustment"
       },
       "breakdown": "Order {{gross}} · commission {{commission}}",
-      "showMore": "Show more",
-      "released": "Released to you so far",
-      "clawedBack": "Taken back for returns"
+      "showMore": "Show more"
     },
     "restock": {
       "title": "Restock",

@@ -76,6 +76,11 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
    released). The demo has no posting for a transfer to a bank, so the balance is released minus
    taken back and is never paid out; the page says so in words. The history groups ledger rows
    by posting.
+   - Since 2026-12-23 the page leads with what is ready to be paid out. The ledger still pays the
+     seller at delivery, but as long as a buyer can ask for a return (7 days) or a return or dispute
+     is open, that money counts as on hold, with the day on which it becomes ready
+     (`escrow/payouts.py`). It is worked out from the ledger and the order's state on every read, so
+     nothing is stored and escrow has not changed.
 9. **Web.** The seller's header link is "My shop" and goes to `/seller`, a panel with four tabs:
    Overview, Orders, Products and Payouts. Products are edited in place in their row (no
    dialog). Adding a product and the CSV page live under Products. The product page now shows

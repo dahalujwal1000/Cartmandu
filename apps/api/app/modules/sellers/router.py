@@ -17,6 +17,7 @@ from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
 from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
 from app.modules.sellers import cancelling, csv_import, listing_import, service
+from app.modules.sellers import payouts as payouts_service
 from app.modules.sellers.schemas import (
     ImportReport,
     ListingPage,
@@ -284,13 +285,13 @@ def dashboard(seller: Seller, session: DbSession) -> SellerDashboard:
     return service.dashboard(session, seller.id)
 
 
-@router.get("/payouts", dependencies=LIMITED, summary="Money released to me, held, and taken back")
+@router.get("/payouts", dependencies=LIMITED, summary="Money that is mine, on hold, held in escrow")
 def payouts(
     seller: Seller,
     session: DbSession,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> SellerPayouts:
-    return service.payouts(session, seller.id, offset=offset)
+    return payouts_service.page(session, seller.id, offset=offset)
 
 
 @router.get("/reviews", dependencies=LIMITED, summary="Reviews of what I sold, newest first")

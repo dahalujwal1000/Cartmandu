@@ -21,8 +21,8 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 
 | # | Work | Status |
 | --- | --- | --- |
-| 2.1 | Pay sellers after the return window | Needs a decision (changes escrow) |
-| 2.2 | Shipping deadline, then automatic cancel and refund | Needs a decision (changes escrow) |
+| 2.1 | Pay sellers after the return window | **Done** 2026-12-23, not live yet: R11 below. Escrow itself did not change |
+| 2.2 | Shipping deadline, then automatic cancel and refund | **Done** 2026-12-23, not live yet: R10 below |
 | 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, not live yet. See I1 below |
 | 2.4 | Seller score | To do |
 | 2.5 | Dispute steps with dates and evidence | To do |
@@ -143,7 +143,7 @@ without the others. In order of what helps buyers and sellers most:
 | R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | New arrivals take the newest product of every category in turn. No row repeats a product of a row above it | **Done** |
 | R9 | Buyer | The Deals page is empty on a day without real deals | Below the deals: smaller price drops (5 to 9%), and on a day with few of both, things well below their printed price, which the page says are not deals | **Done** |
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | Every order names the last day on which the seller can send it. The seller is reminded the day before. After that day it is cancelled by itself and the buyer gets everything back. A seller who can't send an order can now say so, with the reason | **Done** |
-| R11 | Seller | Payouts don't say what may still come back (2.1) | Money stays on hold until the return window ends, with the date | To do |
+| R11 | Seller | Payouts don't say what may still come back (2.1) | The page leads with what is ready to pay out. What a buyer can still return is on hold, listed by the day it becomes ready, and every order says why its money waits | **Done** |
 | R12 | Both | A dispute has no photos and no visible steps (2.5) | Evidence photos, and steps with dates | To do |
 | R13 | Buyer | A shop's record is hard to judge (2.4) | One score from delivery, cancellations, returns and ratings, with the reasons | To do |
 | R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
@@ -155,6 +155,11 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R11, not deployed.** Good to know:
+  - "On hold" is worked out from the books each time the page opens. Nothing about how money moves has
+    changed: a delivery still pays the seller and a refund still takes it back.
+  - `GET /seller/payouts` now also gives `ready_paisa`, `on_hold_paisa`, the list `holds` by day, and
+    `on_hold` and `free_on` for each entry. No migration.
 - **2026-12-23, R10, not deployed.** Good to know:
   - It changes who may end an order (ADR 0041): the system after the last day to send, and the seller
     also after a failed delivery. No state is new. Please look at this one, because the order rules

@@ -1,4 +1,5 @@
-"""How long a seller has to send an order (ADR 0041). Kathmandu calendar days, no database."""
+"""How long a seller has to send an order (ADR 0041), in Kathmandu calendar days, and how long a
+buyer has to ask for a return. No database."""
 
 from datetime import date, datetime, timedelta
 
@@ -34,3 +35,12 @@ def is_over(ship_by: date | None, moment: datetime) -> bool:
 def still_to_send(order: Order) -> date | None:
     """The last day to send this order, as long as that is what everyone waits for."""
     return order.ship_by if order.status in WITH_SELLER else None
+
+
+def return_window() -> timedelta:
+    return timedelta(days=get_settings().return_window_days)
+
+
+def return_window_ends(completed_at: datetime) -> datetime:
+    """The last moment at which a return or dispute may be opened (T19, T20)."""
+    return completed_at + return_window()

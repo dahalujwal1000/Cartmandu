@@ -22,6 +22,7 @@ from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
 from app.modules.chat import service as chat_service
 from app.modules.checkout import service as checkout_service
+from app.modules.escrow import payouts
 from app.modules.escrow import service as escrow_service
 from app.modules.notifications import service as notifications_service
 from app.modules.questions import service as questions_service
@@ -146,7 +147,7 @@ def delete_account(session: Session, user: User, body: DeleteAccount) -> None:
     if user.role is UserRole.SELLER:
         if escrow_service.open_order_count(session, seller_id=user.id):
             raise OrdersInProgressError()
-        if escrow_service.seller_money(session, user.id).held_paisa > 0:
+        if payouts.money(session, user.id).held_paisa > 0:
             raise MoneyHeldError()
         catalog_service.hide_seller_offers(session, user.id)
     _erase(session, user.id, user)

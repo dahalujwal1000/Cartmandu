@@ -4651,7 +4651,7 @@
         "tags": [
           "seller"
         ],
-        "summary": "Money released to me, held, and taken back",
+        "summary": "Money that is mine, on hold, held in escrow",
         "operationId": "payouts_api_v1_seller_payouts_get",
         "parameters": [
           {
@@ -14726,6 +14726,36 @@
             "type": "integer",
             "title": "Net Paisa",
             "description": "To you; negative when taken back"
+          },
+          "on_hold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "return_window",
+                  "return_open",
+                  "dispute_open"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Hold",
+            "description": "Why a buyer can still get this back; null when it is yours for good"
+          },
+          "free_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free On",
+            "description": "The day the return window ends"
           }
         },
         "type": "object",
@@ -14736,9 +14766,43 @@
           "kind",
           "gross_paisa",
           "commission_paisa",
-          "net_paisa"
+          "net_paisa",
+          "on_hold",
+          "free_on"
         ],
         "title": "PayoutEntry"
+      },
+      "PayoutHold": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "From this day it is ready; null as long as a return or dispute is undecided"
+          },
+          "paisa": {
+            "type": "integer",
+            "title": "Paisa"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "paisa",
+          "orders"
+        ],
+        "title": "PayoutHold"
       },
       "PhoneSignInResponse": {
         "properties": {
@@ -18467,6 +18531,24 @@
             "title": "Balance Paisa",
             "description": "Earned and not yet paid out (no transfers in the demo)"
           },
+          "ready_paisa": {
+            "type": "integer",
+            "title": "Ready Paisa",
+            "description": "The part of it that no buyer can get back any more"
+          },
+          "on_hold_paisa": {
+            "type": "integer",
+            "title": "On Hold Paisa",
+            "description": "The part of it that a buyer can still get back"
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutHold"
+            },
+            "type": "array",
+            "title": "Holds",
+            "description": "When it becomes ready, soonest first"
+          },
           "released_paisa": {
             "type": "integer",
             "title": "Released Paisa"
@@ -18514,6 +18596,9 @@
         "type": "object",
         "required": [
           "balance_paisa",
+          "ready_paisa",
+          "on_hold_paisa",
+          "holds",
           "released_paisa",
           "clawed_back_paisa",
           "commission_paisa",

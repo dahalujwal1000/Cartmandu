@@ -205,7 +205,8 @@ def list_orders(
 # --- Seller panel figures (read only) ------------------------------------------------------
 
 
-def _signed() -> ColumnElement[int]:
+def signed_paisa() -> ColumnElement[int]:
+    """What an entry adds to its account's balance: credits count up, debits down."""
     return case(
         (LedgerEntry.direction == Direction.CREDIT, LedgerEntry.amount_paisa),
         else_=-LedgerEntry.amount_paisa,
@@ -326,54 +327,6 @@ def seller_top_items(
     return [(slug, name, int(n), int(gross)) for slug, name, n, gross in rows]
 
 
-def seller_ledger_totals(
-    session: Session, seller_id: uuid.UUID
-) -> dict[tuple[LedgerAccount, Direction], int]:
-    """Sum of entries per account and direction over all of this seller's orders."""
-    rows = session.execute(
-        select(LedgerEntry.account, LedgerEntry.direction, func.sum(LedgerEntry.amount_paisa))
-        .join(Order, Order.id == LedgerEntry.order_id)
-        .where(Order.seller_id == seller_id)
-        .group_by(LedgerEntry.account, LedgerEntry.direction)
-    ).all()
-    return {(account, direction): int(total) for account, direction, total in rows}
-
-
-def seller_postings(
-    session: Session, seller_id: uuid.UUID, *, limit: int, offset: int
-) -> tuple[list[tuple[uuid.UUID, datetime, uuid.UUID, str, int, int]], int]:
-    """Postings that moved money to or from the seller, newest first, and how many there are:
-    (posting id, time, order id, reason, seller's change, platform's change)."""
-    seller_change = func.sum(
-        case((LedgerEntry.account == LedgerAccount.SELLER, _signed()), else_=0)
-    )
-    platform_change = func.sum(
-        case((LedgerEntry.account == LedgerAccount.PLATFORM, _signed()), else_=0)
-    )
-    touches_seller = func.bool_or(LedgerEntry.account == LedgerAccount.SELLER)
-    grouped = (
-        select(
-            LedgerEntry.posting_id,
-            func.min(LedgerEntry.created_at).label("at"),
-            LedgerEntry.order_id,
-            func.min(LedgerEntry.reason),
-            seller_change,
-            platform_change,
-        )
-        .join(Order, Order.id == LedgerEntry.order_id)
-        .where(Order.seller_id == seller_id)
-        .group_by(LedgerEntry.posting_id, LedgerEntry.order_id)
-        .having(touches_seller)
-    )
-    total = session.scalar(select(func.count()).select_from(grouped.subquery())) or 0
-    rows = session.execute(
-        grouped.order_by(func.min(LedgerEntry.created_at).desc(), LedgerEntry.posting_id)
-        .limit(limit)
-        .offset(offset)
-    ).all()
-    return [(p, at, o, reason, int(s), int(pl)) for p, at, o, reason, s, pl in rows], total
-
-
 def orders_by_ids(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Order]:
     if not order_ids:
         return {}
@@ -440,7 +393,7 @@ def held_by_order(session: Session, order_ids: Sequence[uuid.UUID]) -> dict[uuid
     if not order_ids:
         return {}
     rows = session.execute(
-        select(LedgerEntry.order_id, func.sum(_signed()))
+        select(LedgerEntry.order_id, func.sum(signed_paisa()))
         .where(LedgerEntry.order_id.in_(order_ids), LedgerEntry.account == LedgerAccount.ESCROW)
         .group_by(LedgerEntry.order_id)
     ).all()

@@ -3,12 +3,11 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.cart import service as cart_service
 from app.modules.cart.schemas import MAX_QUANTITY
@@ -322,7 +321,7 @@ def send_refund(session: Session, order: Order) -> None:
 def _return_until(order: Order) -> datetime | None:
     if order.status is not S.COMPLETED or order.completed_at is None:
         return None
-    return order.completed_at + timedelta(days=get_settings().return_window_days)
+    return deadlines.return_window_ends(order.completed_at)
 
 
 def _cash_refund(order: Order) -> int:

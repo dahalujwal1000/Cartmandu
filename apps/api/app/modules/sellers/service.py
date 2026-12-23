@@ -1,5 +1,5 @@
-"""The seller panel: own orders and shipping (slice 2); listings, CSV import, dashboard and
-payouts (slice 4, ADR 0010). Every query is scoped to the signed-in seller."""
+"""The seller panel: own orders and shipping (slice 2); listings, CSV import and dashboard
+(slice 4, ADR 0010). Every query is scoped to the signed-in seller. Payouts are in payouts.py."""
 
 import uuid
 from collections.abc import Sequence
@@ -8,7 +8,6 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.errors import PermissionDeniedError
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.service import (
@@ -36,7 +35,6 @@ from app.modules.sellers.schemas import (
     OffersUpdate,
     OfferUpdate,
     PackingSlip,
-    PayoutEntry,
     PhotosRequest,
     ReturnDecision,
     SalesPoint,
@@ -44,7 +42,6 @@ from app.modules.sellers.schemas import (
     SellerListing,
     SellerOrder,
     SellerOrderList,
-    SellerPayouts,
     SellerReturn,
     SellerReturnPage,
     SizesRequest,
@@ -359,7 +356,7 @@ def update_listings(
     return [listing_view(i) for i in catalog_service.update_listings(session, seller_id, changes)]
 
 
-# --- Dashboard and payouts -------------------------------------------------------------------
+# --- Dashboard and packing slip ----------------------------------------------------------------
 
 SALES_DAYS = 30
 
@@ -408,43 +405,6 @@ def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
         listings=_counts(session, seller_id),
         low_stock=[listing_view(i) for i in low],
         restock_alerts=forecasts_service.alert_count(session, seller_id, now=datetime.now(UTC)),
-    )
-
-
-PAYOUT_PAGE_SIZE = 50
-PayoutKind = Literal["released", "refunded_after_completion", "other"]
-KINDS: dict[str, PayoutKind] = {
-    "escrow_released": "released",
-    "refund_after_completion": "refunded_after_completion",
-}
-
-
-def payouts(session: Session, seller_id: uuid.UUID, *, offset: int) -> SellerPayouts:
-    money = escrow_service.seller_money(session, seller_id)
-    entries, count = escrow_service.seller_postings(
-        session, seller_id, limit=PAYOUT_PAGE_SIZE, offset=offset
-    )
-    return SellerPayouts(
-        balance_paisa=money.balance_paisa,
-        released_paisa=money.released_paisa,
-        clawed_back_paisa=money.clawed_back_paisa,
-        commission_paisa=money.commission_paisa,
-        commission_bps=get_settings().platform_commission_bps,
-        held_paisa=money.held_paisa,
-        entries=[
-            PayoutEntry(
-                at=e.at,
-                order_id=e.order_id,
-                order_number=e.order_number,
-                kind=KINDS.get(e.reason, "other"),
-                gross_paisa=e.gross_paisa,
-                commission_paisa=e.commission_paisa,
-                net_paisa=e.net_paisa,
-            )
-            for e in entries
-        ],
-        total=count,
-        next_offset=offset + PAYOUT_PAGE_SIZE if offset + PAYOUT_PAGE_SIZE < count else None,
     )
 
 
