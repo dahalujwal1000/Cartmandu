@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SellerListing } from "../../api/client";
-import type { Photo } from "../media/api";
+import { type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { useSetPhotos } from "./api";
 import { sellerErrorKey } from "./errors";
@@ -17,6 +17,7 @@ export function PhotosEditor({
 }) {
   const { t } = useTranslation();
   const save = useSetPhotos(item.offer_id);
+  const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>(() =>
     (item.photos ?? []).flatMap((p) => (p.media_id ? [{ id: p.media_id, thumb: p.thumb }] : [])),
   );
@@ -44,7 +45,7 @@ export function PhotosEditor({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={save.isPending} className="btn-primary">
+        <button type="submit" disabled={save.isPending || photoOnItsWay} className="btn-primary">
           {t("seller.products.savePhotos")}
         </button>
         <button type="button" onClick={() => onClose(false)} className="btn-secondary">

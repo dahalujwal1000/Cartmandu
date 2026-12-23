@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -164,6 +164,29 @@ describe("the buyer's side of a return", () => {
     expect(await post.json()).toEqual({ reason: "damaged", details: "", photo_ids: ["m9"] });
     const upload = requests.find((r) => r.url.endsWith("/orders/ord1/photos"))!;
     expect(upload.headers.get("Content-Type")).toBe("image/jpeg");
+  });
+
+  it("waits for a photo that is on its way before the request can be sent", async () => {
+    let arrive: () => void = () => undefined;
+    as("buyer", {
+      "GET /api/v1/orders/ord1": () => json(DELIVERED),
+      "POST /api/v1/orders/ord1/photos": () =>
+        new Promise((done) => (arrive = () => done(json(UPLOADED, 201)))),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/orders/ord1");
+    await user.click(await screen.findByRole("button", { name: "Return this order" }));
+    await user.click(screen.getByRole("radio", { name: "It arrived damaged" }));
+    await user.upload(screen.getByLabelText("Add photos"), lidPhoto());
+
+    expect(await screen.findByText("Uploading…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Request return" })).toBeDisabled();
+    await waitFor(() => {
+      arrive();
+      expect(screen.getByRole("img", { name: "Photo 1" })).toBeVisible();
+    });
+    expect(screen.getByRole("button", { name: "Request return" })).toBeEnabled();
   });
 
   it("says why a photo cannot be added any more", async () => {

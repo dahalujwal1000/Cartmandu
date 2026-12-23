@@ -152,11 +152,23 @@ without the others. In order of what helps buyers and sellers most:
 | R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
 | R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
 | R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
-| R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data | The browser makes a photo smaller before it is sent | To do |
+| R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data. A form can be sent while its photos are still on their way, and then goes without them | The browser makes a photo smaller before it is sent, and the form waits for it | **Done** |
 | R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
 
 ## Log
 
+- **2026-12-23, R20, not deployed.** Good to know:
+  - A test photo of 7.5 MB went out as 0.24 MB. The browser test with a photo taken sideways runs in
+    Chromium only. Safari and Firefox were not tried; a browser that cannot do it sends the photo as
+    it was, like before.
+  - Photos in Apple's HEIC format are still refused, except on an iPhone, which turns them into JPEG
+    by itself.
+  - A photo that was removed while the next one was on its way came back. It stays away now.
+- **2026-12-23, R21, not deployed.** Good to know:
+  - Without Wi-Fi a shop on this very computer used to stand still, although it could answer. It goes
+    on now, which matters for a demo on a laptop.
+  - To see the strip on localhost, choose "Offline" in the browser's developer tools (Network). Only
+    turning the Wi-Fi off does not show it there.
 - **2026-12-23, R13, not deployed.** Good to know:
   - A shop shows its record from 10 ended orders (ADR 0043). The demo shops have fewer, so their pages
     say "Too few orders to tell yet" and product pages say nothing.

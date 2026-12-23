@@ -456,10 +456,10 @@
       "none": "Not uploaded yet.",
       "onFile": "On file: {{kind}}, uploaded {{date}}.",
       "photo": "photo",
-      "file": "Certificate file (JPG, PNG or PDF, up to 5 MB)",
+      "file": "Certificate file (a JPG or PNG photo, or a PDF up to 5 MB)",
       "upload": "Upload certificate",
       "replace": "Replace certificate",
-      "wrongFile": "Choose a JPG, PNG or PDF of up to 5 MB."
+      "wrongFile": "Choose a JPG or PNG photo, or a PDF."
     },
     "ads": {
       "title": "Ads",

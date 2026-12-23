@@ -16,7 +16,7 @@ import {
   useReviews,
   useUpdateReview,
 } from "./api";
-import type { Photo } from "../media/api";
+import { type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoLinks } from "../media/PhotoLinks";
 import { PhotoPicker } from "../media/PhotoPicker";
 
@@ -500,6 +500,7 @@ function ReviewForm({
   const [title, setTitle] = useState(existing?.title ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
   const [errors, setErrors] = useState<{ rating?: string; body?: string }>({});
+  const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>(() =>
     (existing?.photos ?? []).flatMap((p) =>
       p.media_id ? [{ id: p.media_id, thumb: p.thumb }] : [],
@@ -625,7 +626,11 @@ function ReviewForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="btn-primary" disabled={mutation.isPending}>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={mutation.isPending || photoOnItsWay}
+        >
           {mutation.isPending
             ? t("reviews.saving")
             : existing

@@ -38,6 +38,15 @@ be a photo can be a script, a polyglot, a decompression bomb, or carry the uploa
    deleted review, are deleted by the media sweep (in the API process every `MEDIA_SWEEP_MINUTES`,
    or `python -m app.jobs.media_sweep`).
 
+7. **Smaller before it is sent** (added 2026-12-23). Phones take photos of 5 to 12 MB, which the
+   limit refused and which cost mobile data for pixels that point 2 throws away. The browser now
+   sends a photo over 500 KB at most 1600 px wide (2000 px for a certificate), in its own format at
+   quality 0.85. The server's checks stay as they are, because anybody can call the API. A browser
+   that cannot do this sends the photo as it was. It uses `createImageBitmap` with
+   `imageOrientation: "from-image"`: an `<img>` of the chosen file would need `blob:` in our
+   security headers, and a browser that does not know the option refuses it instead of sending the
+   photo on its side.
+
 ## Consequences
 
 - The photo of a held review can still be opened by anyone who already has its URL; it is not
@@ -53,4 +62,5 @@ be a photo can be a script, a polyglot, a decompression bomb, or carry the uploa
 type mismatch, text and SVG refused, polyglot re-encoded, 5 MB limit, 2 MB guard elsewhere, roles,
 unknown widths, listing photos in order, another seller's upload, 8-photo limit, reorder and
 remove, catalogue products, review photos and the 3-photo limit, sweep. Web: `seller.test.tsx`
-("listing photos"), `reviews.test.tsx`.
+("listing photos"), `reviews.test.tsx`, `photoUpload.test.tsx`; in a real browser
+`tests/e2e/photo-upload.spec.ts` (a large photo is sent small and arrives upright).

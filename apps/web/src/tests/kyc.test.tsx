@@ -52,7 +52,7 @@ describe("seller verification document", () => {
     expect(await within(card).findByText("Not uploaded yet.")).toBeVisible();
     const file = new File(["%PDF-1.4 test"], "pan.pdf", { type: "application/pdf" });
     await user.upload(
-      within(card).getByLabelText("Certificate file (JPG, PNG or PDF, up to 5 MB)"),
+      within(card).getByLabelText("Certificate file (a JPG or PNG photo, or a PDF up to 5 MB)"),
       file,
     );
     await user.click(within(card).getByRole("button", { name: "Upload certificate" }));
@@ -73,12 +73,12 @@ describe("seller verification document", () => {
     const card = await screen.findByRole("region", { name: "PAN or VAT certificate" });
     const gif = new File(["GIF89a"], "pan.gif", { type: "image/gif" });
     await user.upload(
-      within(card).getByLabelText("Certificate file (JPG, PNG or PDF, up to 5 MB)"),
+      within(card).getByLabelText("Certificate file (a JPG or PNG photo, or a PDF up to 5 MB)"),
       gif,
     );
     await user.click(within(card).getByRole("button", { name: "Upload certificate" }));
 
-    expect(within(card).getByText("Choose a JPG, PNG or PDF of up to 5 MB.")).toBeVisible();
+    expect(within(card).getByText("Choose a JPG or PNG photo, or a PDF.")).toBeVisible();
     expect(requests.some((r) => r.method === "POST")).toBe(false);
   });
 

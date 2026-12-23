@@ -1,8 +1,8 @@
-import { useId, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../api/client";
-import { MAX_PHOTO_BYTES, PHOTO_TYPES, type Photo, type PhotoTarget, useUploadPhoto } from "./api";
+import { PHOTO_TYPES, type Photo, type PhotoTarget, useUploadPhoto } from "./api";
 
 const ERRORS: Record<string, string> = {
   not_an_image: "media.errors.type",
@@ -38,38 +38,35 @@ export function PhotoPicker({
   const upload = useUploadPhoto(target);
   const ordered = target === "product";
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(0);
+  /** Which of the chosen photos is on its way. */
+  const [sending, setSending] = useState<{ at: number; of: number } | null>(null);
+  // A photo can be removed while the next one is on its way.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
   async function add(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const chosen = Array.from(event.target.files ?? []);
+    const files = chosen.slice(0, max - value.length);
     event.target.value = "";
-    setProblem(null);
-    let photos = value;
-    for (const file of files) {
-      if (photos.length >= max) {
-        setProblem(t("media.errors.max", { count: max }));
-        break;
-      }
+    setProblem(files.length < chosen.length ? t("media.errors.max", { count: max }) : null);
+    for (const [index, file] of files.entries()) {
       if (!PHOTO_TYPES.includes(file.type)) {
         setProblem(t("media.errors.type"));
         continue;
       }
-      if (file.size > MAX_PHOTO_BYTES) {
-        setProblem(t("media.errors.size"));
-        continue;
-      }
-      setBusy((n) => n + 1);
+      setSending({ at: index + 1, of: files.length });
       try {
         const photo = await upload.mutateAsync(file);
-        photos = [...photos, photo];
-        onChange(photos);
+        latest.current = [...latest.current, photo];
+        onChange(latest.current);
       } catch (error) {
         const code = error instanceof ApiError ? error.problem.code : "";
         setProblem(t(ERRORS[code] ?? "media.errors.failed"));
-      } finally {
-        setBusy((n) => n - 1);
       }
     }
+    setSending(null);
   }
 
   function move(index: number, to: number) {
@@ -119,12 +116,16 @@ export function PhotoPicker({
       )}
       {value.length < max && (
         <label className="btn-secondary inline-flex cursor-pointer">
-          {busy > 0 ? t("media.uploading") : t("media.add")}
+          {!sending
+            ? t("media.add")
+            : sending.of === 1
+              ? t("media.uploading")
+              : t("media.uploadingOf", sending)}
           <input
             type="file"
             accept={PHOTO_TYPES.join(",")}
             multiple={max - value.length > 1}
-            disabled={busy > 0}
+            disabled={!!sending}
             aria-describedby={`${id}-hint`}
             onChange={(event) => void add(event)}
             className="sr-only"

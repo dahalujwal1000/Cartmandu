@@ -6,7 +6,7 @@ import { ApiError } from "../../api/client";
 import { FormField } from "../../components/FormField";
 import { useCurrentUser } from "../auth/api";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
-import type { Photo } from "../media/api";
+import { type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { useCreateListing } from "./api";
 import { CategorySelect } from "./CategorySelect";
@@ -30,6 +30,7 @@ export function NewListingPage() {
   useEffect(() => writeDraft(draftKey, form), [draftKey, form]);
   const [errors, setErrors] = useState<FieldErrors<NewListingForm>>({});
   const [asked, setAsked] = useState(false);
+  const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const sized = form.sized ?? comesInSizes(form.category);
   const verified = user?.seller_profile?.verification_status === "verified";
@@ -243,7 +244,7 @@ export function NewListingPage() {
         )}
         <button
           type="submit"
-          disabled={create.isPending || !verified}
+          disabled={create.isPending || photoOnItsWay || !verified}
           className="btn-primary max-sm:w-full"
         >
           {create.isPending ? t("seller.newProduct.submitting") : t("seller.newProduct.submit")}

@@ -1341,17 +1341,18 @@
     "wording_like_fakes": "Wording like known fake reviews"
   },
   "media": {
-    "hint": "JPEG, PNG or WebP, up to 5 MB each, at most {{count, number}}.",
+    "hint": "JPEG, PNG or WebP, at most {{count, number}}. Large photos are made smaller for you.",
     "mainHint": "The first photo is the main one.",
     "add": "Add photos",
     "uploading": "Uploading…",
+    "uploadingOf": "Uploading {{at, number}} of {{of, number}}…",
     "main": "Main photo",
     "makeMain": "Make photo {{number}} the main one",
     "remove": "Remove photo {{number}}",
     "photoAlt": "Photo {{number}}",
     "errors": {
       "type": "Choose a JPEG, PNG or WebP photo.",
-      "size": "That photo is larger than 5 MB.",
+      "size": "This photo is too large. Choose one under 5 MB.",
       "max": "You can add at most {{count}} photos.",
       "tooMany": "Too many uploads at once. Wait a minute and try again.",
       "failed": "The photo could not be uploaded. Try again.",

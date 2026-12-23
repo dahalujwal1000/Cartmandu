@@ -5,20 +5,13 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { withSession } from "../cart/api";
+import { fileBody } from "../media/fileBody";
 import { sellerErrorKey } from "./errors";
 
 const KYC_TYPES = ["image/jpeg", "image/png", "application/pdf"];
-const MAX_BYTES = 5_000_000;
+/** As wide as the server keeps it, for the small print (KYC_WIDTH in its media/service.py). */
+const SEND_WIDTH = 2000;
 const kycKey = ["seller", "kyc-document"] as const;
-
-function readBytes(file: Blob): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
-    reader.onerror = () => reject(reader.error ?? new Error("could not read the file"));
-    reader.readAsArrayBuffer(file);
-  });
-}
 
 /** The seller's PAN or VAT certificate for verification (Nepal roadmap N12). Only admins can
  * open it; it is deleted 30 days after their decision. */
@@ -35,14 +28,8 @@ export function KycCard() {
   });
   const upload = useMutation({
     mutationFn: async (chosen: File) => {
-      const bytes = await readBytes(chosen);
-      return withSession(() =>
-        api.POST("/api/v1/seller/kyc-document", {
-          body: bytes as unknown as string,
-          bodySerializer: (body) => body,
-          headers: { "Content-Type": chosen.type },
-        }),
-      );
+      const body = await fileBody(chosen, SEND_WIDTH, "document_too_large");
+      return withSession(() => api.POST("/api/v1/seller/kyc-document", body));
     },
     onSuccess: (doc) => {
       queryClient.setQueryData(kycKey, doc);
@@ -52,7 +39,7 @@ export function KycCard() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!file || !KYC_TYPES.includes(file.type) || file.size > MAX_BYTES) {
+    if (!file || !KYC_TYPES.includes(file.type)) {
       setProblem(t("seller.kyc.wrongFile"));
       return;
     }

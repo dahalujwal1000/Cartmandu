@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { SellerReturn } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
-import { MAX_PROOF_PHOTOS, type Photo } from "../media/api";
+import { MAX_PROOF_PHOTOS, type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { useAnswerDispute } from "./api";
 import { ReturnFacts, caseErrorKey } from "./ReturnFacts";
@@ -43,6 +43,7 @@ function SideForm({ orderId, onClose }: { orderId: string; onClose: () => void }
   const { t } = useTranslation();
   const answer = useAnswerDispute(orderId);
   const [text, setText] = useState("");
+  const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [short, setShort] = useState(false);
   const problem = short
@@ -90,7 +91,7 @@ function SideForm({ orderId, onClose }: { orderId: string; onClose: () => void }
         </p>
       )}
       <div className="flex flex-wrap gap-2 max-sm:*:grow">
-        <button type="submit" disabled={answer.isPending} className="btn-primary">
+        <button type="submit" disabled={answer.isPending || photoOnItsWay} className="btn-primary">
           {t("seller.returns.confirm.escalate")}
         </button>
         <button type="button" className="btn-secondary" onClick={onClose}>

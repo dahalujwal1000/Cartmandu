@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { ApiError, type OrderDetail } from "../../api/client";
 import { cartErrorKey } from "../cart/errors";
-import { MAX_PROOF_PHOTOS, type Photo } from "../media/api";
+import { MAX_PROOF_PHOTOS, type Photo, usePhotoOnItsWay } from "../media/api";
 import { PhotoPicker } from "../media/PhotoPicker";
 import { type IssueKind, type IssueReason, useOpenIssue } from "./api";
 
@@ -29,6 +29,7 @@ export function IssueForm({
   const send = useOpenIssue(order.id, kind);
   const [reason, setReason] = useState<IssueReason | null>(null);
   const [details, setDetails] = useState("");
+  const photoOnItsWay = usePhotoOnItsWay();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [missing, setMissing] = useState<"reason" | "details" | null>(null);
 
@@ -97,7 +98,7 @@ export function IssueForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={send.isPending} className="btn-primary">
+        <button type="submit" disabled={send.isPending || photoOnItsWay} className="btn-primary">
           {t(kind === "return" ? "orders.after.sendReturn" : "orders.after.sendReport")}
         </button>
         <button type="button" onClick={onDone} className="btn-secondary">

@@ -922,6 +922,27 @@ describe("listing photos", () => {
     expect((await post.json()).photo_ids).toEqual(["m1"]);
   });
 
+  it("does not put a product on sale without the photo that is on its way", async () => {
+    let arrive: () => void = () => undefined;
+    mockApi({
+      ...signedIn(),
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "POST /api/v1/media": () => new Promise((done) => (arrive = () => done(json(MEDIA, 201)))),
+    });
+    renderApp("/seller/products/new");
+    const file = new File([new Uint8Array(4)], "notebook.png", { type: "image/png" });
+
+    await userEvent.upload(await screen.findByLabelText("Add photos"), file);
+
+    expect(await screen.findByText("Uploading…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Put on sale" })).toBeDisabled();
+    await waitFor(() => {
+      arrive();
+      expect(screen.getByRole("img", { name: "Photo 1" })).toBeVisible();
+    });
+    expect(screen.getByRole("button", { name: "Put on sale" })).toBeEnabled();
+  });
+
   it("refuses a file that is not a photo before uploading it", async () => {
     const { requests } = mockApi({
       ...signedIn(),
