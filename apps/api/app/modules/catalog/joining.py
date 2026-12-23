@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError
-from app.modules.catalog import repository, service
+from app.modules.catalog import repository, seller_repository, service
 from app.modules.catalog.models import Product, ProductVariant
 from app.modules.catalog.schemas import ProductSummary
 from app.modules.catalog.service import ListingInfo, OfferChanges, SizeStock
@@ -67,9 +67,11 @@ def similar_products(
 ) -> list[tuple[ProductSummary, bool]]:
     """What the shop may have already of a product that the seller is about to add, the most alike
     first, and whether they sell it themselves."""
-    ids = repository.products_named_like(session, name, least=NEARLY_THE_SAME, limit=MOST_SIMILAR)
+    ids = seller_repository.products_named_like(
+        session, name, least=NEARLY_THE_SAME, limit=MOST_SIMILAR
+    )
     cards = service.summaries_by_ids(session, ids)
-    own = repository.products_sold_by(session, seller_id, ids)
+    own = seller_repository.products_sold_by(session, seller_id, ids)
     return [(cards[i], i in own) for i in ids if i in cards]
 
 

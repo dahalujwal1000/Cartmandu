@@ -7,7 +7,7 @@ from typing import TypedDict
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, PermissionDeniedError
-from app.modules.catalog import repository, service
+from app.modules.catalog import seller_repository, service
 from app.modules.catalog.models import Product
 from app.modules.catalog.service import ListingInfo, OfferNotFoundError
 
@@ -42,7 +42,7 @@ def change_details(
 ) -> ListingInfo:
     """Correct the product behind one of the seller's listings. Its address stays the same, and
     orders keep the name they were placed under."""
-    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
     if offer is None:
         raise OfferNotFoundError()
     product = offer.variant.product

@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
-from app.modules.catalog import repository
+from app.modules.catalog import repository, seller_repository
 from app.modules.catalog.listing_check import ToAdd, to_add
 from app.modules.catalog.models import (
     Category,
@@ -395,7 +395,7 @@ def sitemap(session: Session) -> tuple[list[tuple[str, datetime]], list[str]]:
 
 def product_ids_sold_by(session: Session, seller_id: uuid.UUID) -> list[uuid.UUID]:
     """Live products the seller has an offer on sale for (their questions tab, M7)."""
-    return repository.product_ids_sold_by(session, seller_id)
+    return seller_repository.product_ids_sold_by(session, seller_id)
 
 
 def _options(variant: ProductVariant) -> dict[str, str]:
@@ -906,7 +906,7 @@ def seller_listings(
 ) -> tuple[list[ListingInfo], int]:
     """A page of the seller's own offers and how many match in total. With `whole_products` it runs
     on past the limit to the last size of the product it would have ended in."""
-    offers, total = repository.list_seller_offers(
+    offers, total = seller_repository.list_seller_offers(
         session,
         seller_id,
         q=(q or "").strip() or None,
@@ -929,7 +929,7 @@ def _end_of_product(offers: Sequence[Offer], end: int) -> int:
 
 
 def listing_counts(session: Session, seller_id: uuid.UUID) -> dict[ListingView, int]:
-    every, low, hidden, bare = repository.seller_offer_counts(session, seller_id, LOW_STOCK)
+    every, low, hidden, bare = seller_repository.seller_offer_counts(session, seller_id, LOW_STOCK)
     return {"all": every, "low_stock": low, "hidden": hidden, "to_improve": bare}
 
 
@@ -982,7 +982,7 @@ def update_listing(
     now: datetime | None = None,
 ) -> ListingInfo:
     """Change the seller's own offer. Another seller's offer is "not found", never "forbidden"."""
-    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
     if offer is None:
         raise OfferNotFoundError()
     if _apply(session, offer, changes, now or datetime.now(UTC)):
@@ -1004,7 +1004,7 @@ def update_listings(
     offers: dict[uuid.UUID, Offer] = {}
     try:
         for offer_id in sorted(changes):
-            offer = repository.lock_seller_offer(session, seller_id, offer_id)
+            offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
             if offer is None:
                 raise OfferNotFoundError()
             _apply(session, offer, changes[offer_id], moment)
@@ -1026,7 +1026,7 @@ def own_product_photos(
     session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID
 ) -> tuple[str, list[dict[str, Any]]]:
     """The product name and current photos, if this seller added the product (ADR 0023)."""
-    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
     if offer is None:
         raise OfferNotFoundError()
     product = offer.variant.product
@@ -1039,7 +1039,7 @@ def set_photos(
     session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID, images: list[dict[str, Any]]
 ) -> ListingInfo:
     """Replace the product's photos (call own_product_photos first). Commits."""
-    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
     if offer is None:
         raise OfferNotFoundError()
     offer.variant.product.images = images
@@ -1206,7 +1206,7 @@ def add_sizes(
 ) -> list[ListingInfo]:
     """Give the seller's own product (more) sizes, on the terms of one of its listings. A product
     without sizes comes in these from now on: they replace the listing it had."""
-    offer = repository.lock_seller_offer(session, seller_id, offer_id)
+    offer = seller_repository.lock_seller_offer(session, seller_id, offer_id)
     if offer is None:
         raise OfferNotFoundError()
     product = offer.variant.product
@@ -1256,7 +1256,9 @@ def sku_states(session: Session, seller_id: uuid.UUID, skus: Sequence[str]) -> d
     variants = repository.variants_by_skus(session, list(skus))
     offers = {
         o.variant_id: o
-        for o in repository.seller_offers_for_variants(session, seller_id, [v.id for v in variants])
+        for o in seller_repository.seller_offers_for_variants(
+            session, seller_id, [v.id for v in variants]
+        )
     }
     states = {}
     for v in variants:
@@ -1287,7 +1289,7 @@ def _facts(product: Product) -> ProductFacts:
 def _own_products(
     session: Session, seller_id: uuid.UUID, names: Collection[str]
 ) -> dict[NameAndCategory, Product]:
-    found = repository.own_products(session, seller_id, names)
+    found = seller_repository.own_products(session, seller_id, names)
     return {(p.name_en.lower(), p.category.slug): p for p in found}
 
 
@@ -1327,7 +1329,7 @@ def apply_listing_changes(
     variants = {v.sku: v for v in repository.variants_by_skus(session, skus)}
     locked = {
         o.variant_id: o
-        for o in repository.seller_offers_for_variants(
+        for o in seller_repository.seller_offers_for_variants(
             session, seller_id, [v.id for v in variants.values()], lock=True
         )
     }
@@ -1365,12 +1367,12 @@ def offer_counts_by_seller(
     session: Session, seller_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[int, int]]:
     """(all listings, listings buyers can see) per seller."""
-    return repository.offer_counts_by_seller(session, list(seller_ids))
+    return seller_repository.offer_counts_by_seller(session, list(seller_ids))
 
 
 def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
     """Hide all of a seller's listings from buyers (a rejected seller). Does not commit."""
-    return repository.hide_seller_offers(session, seller_id)
+    return seller_repository.hide_seller_offers(session, seller_id)
 
 
 # --- Deals backed by price history (Nepal roadmap N8) -------------------------------------------
@@ -1800,9 +1802,9 @@ def opt_in_sale(
     if _sale_status(event, at) == "ended":
         raise SaleClosedError()
     if body.all_sizes:
-        found = repository.lock_all_sizes(session, seller_id, body.offer_id)
+        found = seller_repository.lock_all_sizes(session, seller_id, body.offer_id)
     else:
-        offer = repository.lock_seller_offer(session, seller_id, body.offer_id)
+        offer = seller_repository.lock_seller_offer(session, seller_id, body.offer_id)
         found = [offer] if offer is not None else []
     offers = [o for o in found if o.is_active]
     if not offers:
