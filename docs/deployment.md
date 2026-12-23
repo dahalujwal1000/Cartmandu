@@ -96,6 +96,7 @@ turns a job off.
 | --- | --- | --- | --- |
 | Payment sweep (timeouts, refund retries, refunds never sent) | `PAYMENT_SWEEP_SECONDS` | 60 s | `make expire-payments` |
 | Last day to send: reminders, and ending what was not sent (ADR 0041) | `SHIP_DEADLINE_MINUTES` | 15 min | `make late-orders` |
+| Money check: does the money of every order add up (ADR 0006) | `LEDGER_CHECK_HOURS` | 24 h | `make check-ledger` |
 | Fake-review check | `REVIEW_CHECK_SECONDS` | 30 s | `make check-reviews` |
 | Demand forecasts | `FORECAST_BATCH_HOURS` | 24 h (first run 60 s after start) | `make forecast` |
 | Unused photo sweep | `MEDIA_SWEEP_MINUTES` | 60 min | `python -m app.jobs.media_sweep` |

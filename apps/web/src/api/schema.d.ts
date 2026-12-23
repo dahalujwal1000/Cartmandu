@@ -2667,6 +2667,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/ledger": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The last checks of the whole ledger */
+    get: operations["ledger_page_api_v1_admin_ledger_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/ledger/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check now that the money of every order adds up (changes no order) */
+    post: operations["check_ledger_api_v1_admin_ledger_check_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{slug}/reviews": {
     parameters: {
       query?: never;
@@ -3280,6 +3314,12 @@ export interface components {
        * @default 0
        */
       chat_reports: number;
+      /**
+       * Ledger Problems
+       * @description Orders whose money did not add up at the last check
+       * @default 0
+       */
+      ledger_problems: number;
     };
     /** AdminSaleOut */
     AdminSaleOut: {
@@ -3501,6 +3541,19 @@ export interface components {
       /** Unavailable */
       unavailable: components["schemas"]["BuyAgainMiss"][];
       cart: components["schemas"]["CartResponse"];
+    };
+    /** CameIn */
+    CameIn: {
+      /**
+       * Buyers Paisa
+       * @description Paid by buyers, less what went back to them
+       */
+      buyers_paisa: number;
+      /**
+       * Promotion Paisa
+       * @description Discounts Cartmandu paid
+       */
+      promotion_paisa: number;
     };
     /**
      * CancelReason
@@ -4308,6 +4361,23 @@ export interface components {
       /** Districts */
       districts: string[];
     };
+    /** EarlierCheck */
+    EarlierCheck: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string;
+      /** Orders */
+      orders: number;
+      /** Problem Orders */
+      problem_orders: number;
+    };
     /** FailedRequest */
     FailedRequest: {
       reason: components["schemas"]["FailureReason"];
@@ -4757,6 +4827,23 @@ export interface components {
        */
       ignored?: string[];
     };
+    /** IsNow */
+    IsNow: {
+      /**
+       * Held Paisa
+       * @description Held by Cartmandu until the delivery is confirmed
+       */
+      held_paisa: number;
+      /** Sellers Paisa */
+      sellers_paisa: number;
+      /** Commission Paisa */
+      commission_paisa: number;
+      /**
+       * Cod Paisa
+       * @description Cash collected and not yet divided; always 0
+       */
+      cod_paisa: number;
+    };
     /**
      * IssueKind
      * @enum {string}
@@ -4841,6 +4928,59 @@ export interface components {
        * @description Deleted then: 30 days after the verification decision
        */
       delete_after?: string | null;
+    };
+    /** LedgerCheckOut */
+    LedgerCheckOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string;
+      /** Orders */
+      orders: number;
+      /** Postings */
+      postings: number;
+      /** Debits Paisa */
+      debits_paisa: number;
+      /** Credits Paisa */
+      credits_paisa: number;
+      came_in: components["schemas"]["CameIn"];
+      is_now: components["schemas"]["IsNow"];
+      /** Problem Orders */
+      problem_orders: number;
+      /**
+       * Problems
+       * @description At most 50 of them
+       */
+      problems: components["schemas"]["LedgerProblem"][];
+    };
+    /** LedgerPage */
+    LedgerPage: {
+      latest: components["schemas"]["LedgerCheckOut"] | null;
+      /** Earlier */
+      earlier: components["schemas"]["EarlierCheck"][];
+    };
+    /** LedgerProblem */
+    LedgerProblem: {
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Number */
+      number: string;
+      /** Status */
+      status: string;
+      /**
+       * Codes
+       * @description What is wrong, e.g. `unbalanced`, `escrow_left`
+       */
+      codes: string[];
     };
     /** ListingCounts */
     ListingCounts: {
@@ -13516,6 +13656,46 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ledger_page_api_v1_admin_ledger_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LedgerPage"];
+        };
+      };
+    };
+  };
+  check_ledger_api_v1_admin_ledger_check_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LedgerCheckOut"];
         };
       };
     };

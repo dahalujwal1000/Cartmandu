@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core import ml
 from app.core.errors import ConflictError, DomainError, NotFoundError
-from app.modules.admin import repository
+from app.modules.admin import ledger, repository
 from app.modules.admin.models import AuditLog
 from app.modules.admin.schemas import (
     ActivityDay,
@@ -164,6 +164,7 @@ def overview(session: Session) -> AdminOverview:
         held_reviews=reviews_service.held_count(session),
         returns_waiting=escrow_service.open_return_count(session),
         chat_reports=chat_service.open_report_count(session),
+        ledger_problems=ledger.problem_orders(session),
     )
 
 

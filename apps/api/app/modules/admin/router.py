@@ -9,7 +9,8 @@ from fastapi.responses import FileResponse
 
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.admin import service
+from app.modules.admin import ledger, service
+from app.modules.admin.ledger import LedgerCheckOut, LedgerPage
 from app.modules.admin.schemas import (
     AdminActivity,
     AdminOverview,
@@ -421,3 +422,18 @@ def record_cash_handover(
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
+
+
+@router.get("/ledger", dependencies=LIMITED, summary="The last checks of the whole ledger")
+def ledger_page(admin: Admin, session: DbSession) -> LedgerPage:
+    return ledger.page(session)
+
+
+@router.post(
+    "/ledger/check",
+    dependencies=LIMITED,
+    status_code=201,
+    summary="Check now that the money of every order adds up (changes no order)",
+)
+def check_ledger(admin: Admin, session: DbSession) -> LedgerCheckOut:
+    return ledger.check_now(session)

@@ -1130,7 +1130,8 @@
       "categories": "Categories",
       "pickup": "Pickup points",
       "chat": "Chat reports",
-      "orders": "Orders"
+      "orders": "Orders",
+      "ledger": "Money check"
     },
     "sales": {
       "title": "Festival sales"

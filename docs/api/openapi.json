@@ -7764,6 +7764,48 @@
         }
       }
     },
+    "/api/v1/admin/ledger": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "The last checks of the whole ledger",
+        "operationId": "ledger_page_api_v1_admin_ledger_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ledger/check": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Check now that the money of every order adds up (changes no order)",
+        "operationId": "check_ledger_api_v1_admin_ledger_check_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerCheckOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{slug}/reviews": {
       "get": {
         "tags": [
@@ -9443,6 +9485,12 @@
             "type": "integer",
             "title": "Chat Reports",
             "default": 0
+          },
+          "ledger_problems": {
+            "type": "integer",
+            "title": "Ledger Problems",
+            "description": "Orders whose money did not add up at the last check",
+            "default": 0
           }
         },
         "type": "object",
@@ -9974,6 +10022,26 @@
         ],
         "title": "BuyAgainResult",
         "description": "Buy again (N2): what went into the cart at today's offer, and what could not."
+      },
+      "CameIn": {
+        "properties": {
+          "buyers_paisa": {
+            "type": "integer",
+            "title": "Buyers Paisa",
+            "description": "Paid by buyers, less what went back to them"
+          },
+          "promotion_paisa": {
+            "type": "integer",
+            "title": "Promotion Paisa",
+            "description": "Discounts Cartmandu paid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "buyers_paisa",
+          "promotion_paisa"
+        ],
+        "title": "CameIn"
       },
       "CancelReason": {
         "type": "string",
@@ -11851,6 +11919,36 @@
         ],
         "title": "DistrictList"
       },
+      "EarlierCheck": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "problem_orders": {
+            "type": "integer",
+            "title": "Problem Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "checked_at",
+          "orders",
+          "problem_orders"
+        ],
+        "title": "EarlierCheck"
+      },
       "FailedRequest": {
         "properties": {
           "reason": {
@@ -12971,6 +13069,36 @@
         ],
         "title": "ImportRow"
       },
+      "IsNow": {
+        "properties": {
+          "held_paisa": {
+            "type": "integer",
+            "title": "Held Paisa",
+            "description": "Held by Cartmandu until the delivery is confirmed"
+          },
+          "sellers_paisa": {
+            "type": "integer",
+            "title": "Sellers Paisa"
+          },
+          "commission_paisa": {
+            "type": "integer",
+            "title": "Commission Paisa"
+          },
+          "cod_paisa": {
+            "type": "integer",
+            "title": "Cod Paisa",
+            "description": "Cash collected and not yet divided; always 0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "held_paisa",
+          "sellers_paisa",
+          "commission_paisa",
+          "cod_paisa"
+        ],
+        "title": "IsNow"
+      },
       "IssueKind": {
         "type": "string",
         "enum": [
@@ -13134,6 +13262,128 @@
         ],
         "title": "KycDocumentOut",
         "description": "A seller's PAN/VAT certificate (N12). Never a URL: only admins can open the file."
+      },
+      "LedgerCheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "postings": {
+            "type": "integer",
+            "title": "Postings"
+          },
+          "debits_paisa": {
+            "type": "integer",
+            "title": "Debits Paisa"
+          },
+          "credits_paisa": {
+            "type": "integer",
+            "title": "Credits Paisa"
+          },
+          "came_in": {
+            "$ref": "#/components/schemas/CameIn"
+          },
+          "is_now": {
+            "$ref": "#/components/schemas/IsNow"
+          },
+          "problem_orders": {
+            "type": "integer",
+            "title": "Problem Orders"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerProblem"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "At most 50 of them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "checked_at",
+          "orders",
+          "postings",
+          "debits_paisa",
+          "credits_paisa",
+          "came_in",
+          "is_now",
+          "problem_orders",
+          "problems"
+        ],
+        "title": "LedgerCheckOut"
+      },
+      "LedgerPage": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/EarlierCheck"
+            },
+            "type": "array",
+            "title": "Earlier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest",
+          "earlier"
+        ],
+        "title": "LedgerPage"
+      },
+      "LedgerProblem": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Codes",
+            "description": "What is wrong, e.g. `unbalanced`, `escrow_left`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "number",
+          "status",
+          "codes"
+        ],
+        "title": "LedgerProblem"
       },
       "ListingCounts": {
         "properties": {

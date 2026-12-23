@@ -273,6 +273,9 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    **Rider cash.** Enter the rupees received from the rider and an optional note. Choose
    Record handover, check the rider and amount, then confirm or cancel. The cash balance
    updates separately from the order ledger.
+   **Money check.** Once a day the shop adds up the money of every order. The page says whether it
+   is right, what came in and where it is now: the two totals must be equal. Orders whose money is
+   wrong are listed with the reason and a link. **Check now** does it at once; it changes no order.
    **Pickup points.** Add a counter (name, district, address, opening hours, phone), or hide one
    to stop new orders using it. Orders already sent there keep it. Each change is audited.
 6. **Users.** Search accounts by name, email or phone, and filter by role. Deactivating an

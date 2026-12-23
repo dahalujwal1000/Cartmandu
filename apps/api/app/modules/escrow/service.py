@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
 from app.modules.catalog import service as catalog_service
-from app.modules.escrow import deadlines, ledger, machine, repository
+from app.modules.escrow import deadlines, invariants, ledger, machine, repository
 from app.modules.escrow.ledger import Leg
 from app.modules.escrow.models import (
     ActorRole,
@@ -607,45 +607,19 @@ def ledger_entries(session: Session, order_id: uuid.UUID) -> Sequence[LedgerEntr
 
 
 def invariant_violations(session: Session, order_id: uuid.UUID) -> list[str]:
-    """ADR 0002 invariants for one order. Empty means the order's money is consistent."""
+    """ADR 0002 invariants for one order. Empty means the order's money is consistent. All orders
+    together are checked in `escrow.books`."""
     order = repository.get_order(session, order_id)
     if order is None:
         raise OrderNotFoundError()
-    entries = repository.entries(session, order_id)
-    problems: list[str] = []
-
     postings: dict[uuid.UUID, list[Leg]] = {}
-    for entry in entries:
-        postings.setdefault(entry.posting_id, []).append(
-            Leg(entry.account, entry.direction, entry.amount_paisa)
-        )
-    for posting_id, legs in postings.items():
-        if not ledger.is_balanced(legs):
-            problems.append(f"posting {posting_id} does not balance")
-
-    bal = ledger.balances(leg for legs in postings.values() for leg in legs)
-    if order.status in (S.COMPLETED, S.REFUNDED, S.CANCELLED) and bal[A.ESCROW] != 0:
-        problems.append(f"escrow holds {bal[A.ESCROW]} in {order.status}")
-    if order.status is S.PAID_HELD and bal[A.ESCROW] != order.total_paisa:
-        problems.append("escrow does not hold the order total in PAID_HELD")
-    if order.status is S.COD_PENDING and bal[A.ESCROW] != order.deposit_paisa:
-        problems.append("escrow does not hold the deposit in COD_PENDING")
-    if order.status is S.CANCELLED and entries:
-        problems.append("a cancelled order has ledger entries")
-    for account in (A.ESCROW, A.PLATFORM):
-        if bal[account] < 0:
-            problems.append(f"{account} is negative")
-    if bal[A.COD_COLLECTED] != 0:
-        problems.append("cash on delivery was collected but not paid out")
-    if bal[A.BUYER] > 0:
-        problems.append("the buyer got back more than they paid")
-    if bal[A.PROMOTION] > 0:
-        problems.append("promotion is positive")
-    if -bal[A.PROMOTION] > order.discount_paisa:
-        problems.append("promotion paid more than the order's discount")
-    if order.status is S.COMPLETED and -bal[A.PROMOTION] != order.discount_paisa:
-        problems.append("a completed order's discount was not paid by promotion")
-    return problems
+    for entry in repository.entries(session, order_id):
+        leg = Leg(entry.account, entry.direction, entry.amount_paisa)
+        postings.setdefault(entry.posting_id, []).append(leg)
+    money = invariants.OrderMoney(
+        order.status, order.total_paisa, order.deposit_paisa, order.discount_paisa
+    )
+    return [problem.text for problem in invariants.problems(money, postings)]
 
 
 # --- Seller panel figures (read only; ADR 0010) ----------------------------------------------

@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     ship_min_days: int = 2
     reship_days: int = 3
     ship_deadline_minutes: float = 15
+    # Hours between checks that the money of every order adds up (0: off; `make check-ledger`).
+    ledger_check_hours: float = 24
     # Uploaded photos (ADR 0023): a Docker volume in the stack; the sweep deletes unused ones.
     media_root: str = "/data/media"
     media_sweep_minutes: float = 60

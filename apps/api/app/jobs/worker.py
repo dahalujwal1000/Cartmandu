@@ -20,6 +20,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_engine
 from app.jobs import (
     forecast_batch,
+    ledger_check,
     media_sweep,
     payment_sweep,
     review_check,
@@ -53,6 +54,12 @@ def jobs(settings: Settings) -> list[Job]:
             first_after_seconds=forecast_batch.FIRST_RUN_SECONDS,
         ),
         Job("media-sweep", media_sweep.run_once, settings.media_sweep_minutes * 60),
+        Job(
+            "ledger-check",
+            ledger_check.run_once,
+            settings.ledger_check_hours * 3600,
+            first_after_seconds=ledger_check.FIRST_RUN_SECONDS,
+        ),
         Job("wishlist-alerts", wishlist_alerts.run_once, settings.wishlist_alert_minutes * 60),
     ]
     return [job for job in candidates if job.every_seconds > 0]

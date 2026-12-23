@@ -666,7 +666,8 @@
       "recent": "Recent decisions",
       "openAudit": "Open the audit log",
       "other": "Review separately",
-      "chat": "Reported chat messages"
+      "chat": "Reported chat messages",
+      "ledger": "Orders whose money doesn’t add up"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -1308,6 +1309,47 @@
       "none": "No orders found",
       "count_one": "{{count, number}} order",
       "count_other": "{{count, number}} orders"
+    },
+    "ledger": {
+      "title": "Money check",
+      "intro": "Once a day the shop adds up the money of every order. What came in must be exactly what is held, plus what was passed on.",
+      "fine": "All the money adds up",
+      "wrong_one": "The money of {{count, number}} order doesn’t add up",
+      "wrong_other": "The money of {{count, number}} orders doesn’t add up",
+      "orders": "Orders checked",
+      "bookings": "Bookings",
+      "at": "Last check",
+      "checkNow": "Check now",
+      "checking": "Checking…",
+      "cameIn": "What came in",
+      "buyers": "Paid by buyers, after refunds",
+      "promotion": "Discounts paid by Cartmandu",
+      "isNow": "Where it is now",
+      "held": "Held until the delivery is confirmed",
+      "sellers": "Passed on to sellers",
+      "commission": "Cartmandu’s commission",
+      "cod": "Cash collected, not yet divided",
+      "total": "Total",
+      "problems": "Orders to look at",
+      "first": "The first {{count, number}} are shown.",
+      "earlier": "Earlier checks",
+      "ok": "Added up",
+      "bad_one": "{{count, number}} order wrong",
+      "bad_other": "{{count, number}} orders wrong",
+      "never": "Not checked yet",
+      "neverBody": "The first check runs a few minutes after the server starts. You can also start it now.",
+      "codes": {
+        "unbalanced": "An amount left one account and did not arrive in another.",
+        "escrow_left": "The order has ended, but money is still held for it.",
+        "total_not_held": "The order is paid, but its full amount is not held.",
+        "deposit_not_held": "The deposit is not held.",
+        "cancelled_with_money": "The order was cancelled, but money was booked for it.",
+        "account_negative": "More was paid out than came in.",
+        "cash_not_paid_out": "Cash was collected, but not divided.",
+        "buyer_overpaid": "The buyer got back more than they paid.",
+        "promotion_wrong": "The discount paid does not match the order.",
+        "other": "Something else does not add up."
+      }
     }
   },
   "rider": {

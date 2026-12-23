@@ -32,7 +32,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Features
 
-All 73 tracked requirements are implemented and linked to tests in the
+All 74 tracked requirements are implemented and linked to tests in the
 [requirements traceability matrix](docs/requirements-traceability.md).
 
 ### For shoppers
@@ -212,6 +212,7 @@ for your PostgreSQL and a random `JWT_SECRET`:
 | `make seed` | Load or refresh the synthetic catalogue (safe to re-run) |
 | `make expire-payments` | Run the payment timeout sweep once (it also runs every minute inside the API) |
 | `make late-orders` | Remind sellers of orders to send, and end the ones past their last day (it also runs every 15 minutes inside the API) |
+| `make check-ledger` | Check that the money of every order adds up (it also runs once a day inside the API; admins see it under Money check) |
 | `make help` | List all targets |
 
 ## Repository layout

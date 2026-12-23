@@ -117,6 +117,7 @@ export const routes: RouteObject[] = [
               { path: "ads", element: admin("AdsPage") },
               { path: "searches", element: admin("SearchMissesPage") },
               { path: "rider-cash", element: admin("RiderCashPage") },
+              { path: "ledger", element: admin("LedgerPage") },
               { path: "pickup-points", element: admin("PickupPointsPage") },
               { path: "chat-reports", element: admin("ChatReportsPage") },
               { path: "sales", element: admin("SalesPage") },

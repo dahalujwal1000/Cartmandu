@@ -44,6 +44,10 @@ No real money is involved: payments are mock or sandbox only (AGENTS.md rule 1).
    whenever no posting is in progress, a `CANCELLED` order has no entries, and escrow is empty in
    every terminal state. `escrow.service.invariant_violations()` checks all of this and the
    seeded random-walk tests call it after every step.
+   Since 2026-12-23 the rules are pure functions in `escrow/invariants.py`, and `escrow/books.py` runs
+   them over all orders once a day (`LEDGER_CHECK_HOURS`). It reads orders and entries in one
+   statement, so an order that changes meanwhile is never seen half. Each result is a row in
+   `ledger_checks`; admins see it under Money check. The check never corrects anything.
 6. **Consolidated legs.** Some postings credit one account twice (a return refunds both the
    seller's and the platform's share to the buyer). Legs are summed per account and direction
    before writing, which satisfies `unique(idempotency_key, account, direction)` from ADR 0002.

@@ -16,6 +16,11 @@ export function AdminOverviewPage() {
   const overview = useAdminOverview();
   const rows = overview.data
     ? [
+        {
+          to: "/admin/ledger",
+          label: "admin.overview.ledger",
+          count: overview.data.ledger_problems ?? 0,
+        },
         { to: "/admin/disputes", label: "admin.overview.disputes", count: overview.data.disputes },
         {
           to: "/admin/returns",

@@ -39,6 +39,7 @@ export function AdminLayout() {
         item("/returns", "returns", "box", overview?.returns_waiting),
         item("/disputes", "disputes", "shield", overview?.disputes),
         item("/rider-cash", "riderCash", "money"),
+        item("/ledger", "ledger", "layers", overview?.ledger_problems),
       ],
     },
     {

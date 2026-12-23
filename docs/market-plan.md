@@ -150,7 +150,7 @@ without the others. In order of what helps buyers and sellers most:
 | R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | "To improve" on the products page lists the products the seller added that have fewer than 3 photos, a short description or no Nepali name, each with a button for what to add. While a new product's name is typed, the page asks "Is it one of these?" when the shop has nearly the same name already | **Done** |
 | R16 | Buyer | 695 products share 131 Nepali names (1.7): cat food is called "dog food", and a search for "सामसुङ" finds nothing | An own Nepali name for every product, with brand, kind, size and model. The product page shows the English name under it | **Done** |
 | R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
-| R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
+| R18 | Admin | Nobody checks every day that the money adds up (5) | Admin → Money check: once a day the shop adds up every order, says if it is right, and names the orders that are wrong | **Done** |
 | R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
 | R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data. A form can be sent while its photos are still on their way, and then goes without them | The browser makes a photo smaller before it is sent, and the form waits for it | **Done** |
 | R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
@@ -161,6 +161,12 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R18, not deployed.** Escrow already kept its rules while booking, but nobody looked at
+  the result afterwards. A daily job now checks every order against the same rules and keeps what it
+  found (table `ledger_checks`, migration `e7a9c1d3f5b7`). The page shows what came in and where it is
+  now, with two totals that must be equal, and a button that checks at once. Wrong orders are counted
+  in the admin menu and on the overview, and written to the log as an error. The check only reads:
+  no rule, booking or order changed. `LEDGER_CHECK_HOURS=0` turns the job off.
 - **2026-12-23, R25, not deployed.** 13 of 20 common spellings found nothing before; all 20 now find
   what the other spelling finds. A search takes 57 ms on average instead of 133 (11 searches on the
   full catalogue, on the development computer), because the shop saves the folded text with the

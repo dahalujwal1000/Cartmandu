@@ -38,4 +38,4 @@ def test_zero_interval_turns_a_job_off() -> None:
     names = {job.name for job in worker.jobs(settings)}
     assert not {"payment-sweep", "wishlist-alerts", "ship-deadline"} & names
     assert {"review-check", "forecast-batch", "media-sweep"} <= names
-    assert len({worker.lock_key(job.name) for job in worker.jobs(Settings())}) == 6
+    assert len({worker.lock_key(job.name) for job in worker.jobs(Settings())}) == 7

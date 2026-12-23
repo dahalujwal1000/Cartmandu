@@ -10,6 +10,7 @@ export { DisputesPage } from "./DisputesPage";
 export { OrdersPage } from "./OrdersPage";
 export { FlaggedOrdersPage } from "./FlaggedOrdersPage";
 export { HeldReviewsPage } from "./HeldReviewsPage";
+export { LedgerPage } from "./LedgerPage";
 export { ModelsPage } from "./ModelsPage";
 export { PickupPointsPage } from "./PickupPointsPage";
 export { ReturnsPage } from "./ReturnsPage";

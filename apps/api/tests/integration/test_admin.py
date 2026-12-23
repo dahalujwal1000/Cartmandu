@@ -254,6 +254,7 @@ class TestAccess:
             "held_reviews": 0,
             "returns_waiting": 0,
             "chat_reports": 0,
+            "ledger_problems": 0,
         }
 
 

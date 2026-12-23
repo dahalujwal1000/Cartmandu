@@ -281,3 +281,19 @@ class LedgerEntry(UUIDPrimaryKeyMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
     )
+
+
+class LedgerCheck(UUIDPrimaryKeyMixin, Base):
+    """One daily look at the whole ledger and what it found (escrow/books.py)."""
+
+    __tablename__ = "ledger_checks"
+
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    orders: Mapped[int] = mapped_column(Integer)
+    postings: Mapped[int] = mapped_column(Integer)
+    debits_paisa: Mapped[int] = mapped_column(BigInteger)
+    credits_paisa: Mapped[int] = mapped_column(BigInteger)
+    balances: Mapped[dict[str, int]] = mapped_column(JSONB)  # per account, credits minus debits
+    problem_orders: Mapped[int] = mapped_column(Integer)
+    # The first of them: {order_id, number, status, codes}
+    problems: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
