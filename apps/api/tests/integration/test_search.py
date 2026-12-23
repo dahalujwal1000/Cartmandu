@@ -5,9 +5,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.catalog.importing import ProductRecord, import_catalogue
+from app.modules.catalog.models import Product
+from app.modules.search.spelling import fold
 from tests.factories.catalog import offer, product, seller
 
 API = "/api/v1"
@@ -220,6 +223,46 @@ class TestShortWords:
 
         assert suggested("sam") == ["Samsung Tote Bags"]
         assert suggested("da") == ["Toor Dal 1kg"]
+
+
+@pytest.mark.usefixtures("db_session")
+class TestNepaliSpelling:
+    @pytest.mark.parametrize(
+        ("name_ne", "typed"),
+        [
+            ("पाल्पाली टोपी", "टोपि"),
+            ("ऊनी सल", "शल"),
+            ("सामसुङ टिभी", "सामसुंग"),
+            ("शर्ट, सुती", "सर्ट"),
+            ("५ तहको र्\u200dयाक", "र्याक"),
+            ("वेदका चीनी", "चिनी"),
+        ],
+    )
+    def test_a_word_is_found_however_it_is_spelled(
+        self, client: TestClient, db_session: Session, name_ne: str, typed: str
+    ) -> None:
+        records = [item("N1", "The one", name_ne, "x"), item("N2", "Another", "काठको टेबल", "y")]
+        import_catalogue(db_session, [seller("S1")], records, demo_password="test-password-123")
+
+        body = search(client, typed)
+
+        assert names(body) == ["The one"]
+        assert body["match"] == "all"
+
+    def test_the_database_folds_like_the_search_does(self, db_session: Session) -> None:
+        """A new rule in spelling.py needs a migration that writes the columns again."""
+        name = "जुत्ता सिङ्गिङ रन्ग्ग ऊँट र्\u200dयाक शर्ट इंग्लिस वन अन्य ऋषि"
+        import_catalogue(
+            db_session,
+            [seller("S1")],
+            [item("N1", "Bottle A15", name, name)],
+            demo_password="x" * 12,
+        )
+
+        saved = db_session.scalars(select(Product)).one()
+
+        assert saved.spelled_name == fold(f"Bottle A15 {name} {saved.brand}")
+        assert saved.spelled_kind == fold(name)
 
 
 @pytest.mark.usefixtures("catalogue")

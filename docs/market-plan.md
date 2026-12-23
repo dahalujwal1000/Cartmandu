@@ -157,9 +157,15 @@ without the others. In order of what helps buyers and sellers most:
 | R22 | Everyone | A long form that is refused marks its wrong field, but on a phone that can be a whole screen above the button, so the tap seems to do nothing. Only the checkout address was fixed (R2) | Every form goes to its first wrong field by itself, also when the shop refuses one after sending, such as an SKU that is taken | **Done** |
 | R23 | Seller | A mistake in the name, brand, description or MRP of a product could not be corrected after adding it | "Details" on every product the seller added. The English name stays once buyers have reviewed it, so that good reviews can't be moved to another product | **Done** |
 | R24 | Buyer | A short word is found inside other words: "dal" finds sandals, "men" finds women's shoes, "ac" finds 213 products and "iphone 5" the iPhone 15 | A word of up to three letters has to be a word of its own | **Done** |
+| R25 | Buyer | Nepali words are often spelled in more than one way, and the shop knew one: "जुता", "टोपि", "शर्ट" and "चीनी" found nothing | Words that sound alike count as the same: long and short vowels, श, ष and स, ब and व, nasals, doubled letters | **Done** |
 
 ## Log
 
+- **2026-12-23, R25, not deployed.** 13 of 20 common spellings found nothing before; all 20 now find
+  what the other spelling finds. A search takes 57 ms on average instead of 133 (11 searches on the
+  full catalogue, on the development computer), because the shop saves the folded text with the
+  product and looks for typing mistakes only in the word that was typed. Two new columns on
+  `products` (migration `d6f8b0c2e4a6`), which PostgreSQL fills by itself.
 - **2026-12-23, R24, not deployed.** On the full catalogue "ac" finds the 3 air conditioners (213
   before), "दाल" the 11 lentils (31, with sandals), "मह" the honey first instead of the toys of Jam &
   Honey. "ram" and "top" find little or nothing now, because no product says them. Suggestions while

@@ -38,6 +38,16 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
    categories, rate limited to 120 requests per minute per IP. The web client debounces typing
    (200 ms) and asks only from 2 characters.
 
+6. **One spelling for Nepali words that sound alike** (added 2026-12-23). "टोपि" is "टोपी", "शर्ट" is
+   "सर्ट" and "सामसुंग" is "सामसुङ". `search/spelling.py` folds long and short vowels, श, ष and स,
+   ब and व, the ways to write a nasal, doubled letters and invisible joiners. The typed word is
+   folded in Python; the product's texts are folded by PostgreSQL in two generated columns,
+   `products.spelled_name` (both names and the brand) and `spelled_kind` (the search words, or the
+   Nepali name of a seller's own product). A new rule needs a migration that writes them again; a
+   test compares both sides. Folding during each search took three times as long.
+7. **Only the typed word can have a typo.** Synonyms are compared letter for letter, which more than
+   halves the time of a search.
+
 ## Alternatives considered
 
 - **Elasticsearch / Meilisearch:** better relevance tuning, but another service to run, secure

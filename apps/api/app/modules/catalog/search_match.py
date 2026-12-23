@@ -4,9 +4,10 @@ import re
 from collections.abc import Sequence
 from typing import Literal
 
-from sqlalchemy import ColumnElement, case, func, or_
+from sqlalchemy import ColumnElement, SQLColumnExpression, case, func, or_
 
 from app.modules.catalog.models import Product
+from app.modules.search.spelling import fold
 
 # How a search matched: every word, some words, or only words that look alike.
 SearchMatch = Literal["all", "any", "similar"]
@@ -20,6 +21,8 @@ NEPALI_THRESHOLD = 0.75
 SIMILAR_THRESHOLD = 0.5
 SIMILAR_MIN_LENGTH = 5
 TYPE_MATCH_BONUS = 0.5
+
+SPELLED = (Product.spelled_name, Product.spelled_kind)
 
 # A word this short is too often part of another one ("dal" in "sandal", "सल" in "मसला"), and has
 # too few trigrams to compare. It has to be a word of its own.
@@ -49,7 +52,7 @@ def _start_of_word(term: str) -> str:
     return f"{_no_more(term[0], '?<!')}{re.escape(term)}"
 
 
-def _has(column: ColumnElement[str], term: str, *, starts: bool) -> ColumnElement[bool]:
+def _has(column: SQLColumnExpression[str], term: str, *, starts: bool) -> ColumnElement[bool]:
     """The column has the term in it. With `starts`, a short term may be the start of a word."""
     if len(term) > SHORT_WORD:
         return column.ilike(f"%{like_escape(term)}%", escape="\\")
@@ -58,6 +61,7 @@ def _has(column: ColumnElement[str], term: str, *, starts: bool) -> ColumnElemen
 
 def starts_a_word(term: str, text: str) -> bool:
     """The same for a text at hand: a longer term may also be inside a word."""
+    term, text = fold(term), fold(text)
     if len(term) > SHORT_WORD:
         return term in text.lower()
     return any(word.startswith(term) for word in re.split(r"[\s&/-]+", text.lower()))
@@ -73,36 +77,30 @@ def telling(search: Sequence[Sequence[str]]) -> Sequence[Sequence[str]]:
     return [terms for terms in search if not all(term.isdigit() for term in terms)] or search
 
 
-def _columns() -> list[ColumnElement[str]]:
-    return [
-        func.coalesce(col, "")
-        for col in (Product.name_en, Product.name_ne, Product.name_romanized, Product.brand)
-    ]
-
-
 def term_matches(
     terms: Sequence[str], *, similar: bool = False, starts: bool = False
 ) -> ColumnElement[bool]:
-    """True when any column has any term, or (for longer terms) a close fuzzy match. `starts` is
-    for a word that is still being typed; `similar` is looser in both ways."""
-    min_length = SIMILAR_MIN_LENGTH if similar else SHORT_WORD + 1
-    conditions: list[ColumnElement[bool]] = []
-    for col in _columns():
-        for term in terms:
-            conditions.append(_has(col, term, starts=starts or similar))
-            if len(term) >= min_length:
-                least = SIMILAR_THRESHOLD if similar else _fuzzy_threshold(term)
-                conditions.append(func.word_similarity(term, col) >= least)
+    """True when the product has any term. The first one is what the shopper typed: a word that is
+    close to it counts too, unless it is short. `starts` is for a word that is still being typed;
+    `similar` is looser in both ways."""
+    typed, *synonyms = map(fold, terms)
+    conditions = [
+        _has(text, term, starts=starts or similar)
+        for term in (typed, *synonyms)
+        for text in SPELLED
+    ]
+    if len(typed) >= (SIMILAR_MIN_LENGTH if similar else SHORT_WORD + 1):
+        least = SIMILAR_THRESHOLD if similar else _fuzzy_threshold(typed)
+        conditions += [func.word_similarity(typed, text) >= least for text in SPELLED]
     return or_(*conditions)
 
 
 def term_score(terms: Sequence[str], *, starts: bool = False) -> ColumnElement[float]:
-    """Best word similarity of any term against any column (1.0 for a whole-word hit), plus a
-    bonus when the term names the kind of product, so phones outrank phone holders for "mobile".
-    The search words say what kind it is; a seller's own product has only its Nepali name."""
+    """Best word similarity of any term (1.0 for a whole-word hit), plus a bonus when the term
+    names the kind of product, so phones outrank phone holders for "mobile"."""
+    folded = [fold(term) for term in terms]
     similarity = func.greatest(
-        *[func.word_similarity(term, col) for col in _columns() for term in terms]
+        *[func.word_similarity(term, text) for term in folded for text in SPELLED]
     )
-    kind = func.coalesce(Product.name_romanized, Product.name_ne, "")
-    names_type = or_(*[_has(kind, term, starts=starts) for term in terms])
-    return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
+    names_kind = or_(*[_has(Product.spelled_kind, term, starts=starts) for term in folded])
+    return similarity + case((names_kind, TYPE_MATCH_BONUS), else_=0.0)

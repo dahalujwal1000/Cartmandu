@@ -62,6 +62,15 @@ def test_normalize_unifies_case_spacing_and_unicode_forms() -> None:
     assert normalize("%_'; DROP") == "_ drop"
 
 
+def test_the_word_as_typed_comes_first() -> None:
+    """Only that one can have a typo, so only that one is compared letter by letter."""
+    assert [terms[0] for terms in parse_query("shoes rice cooker juta").expansions] == [
+        "rice cooker",
+        "shoes",
+        "juta",
+    ]
+
+
 def test_a_possessive_is_the_word_itself() -> None:
     assert normalize("Men's shoes") == "men shoes"
     assert normalize("Levi\u2019s jeans") == "levi jeans"

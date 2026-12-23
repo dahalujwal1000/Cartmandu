@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -25,6 +26,11 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.modules.search.spelling import fold_sql
+
+SPELLED_NAME = "name_en || ' ' || coalesce(name_ne, '') || ' ' || coalesce(brand, '')"
+# The search words say what kind it is; a seller's own product has only its Nepali name.
+SPELLED_KIND = "coalesce(name_romanized, name_ne, '')"
 
 
 class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -73,6 +79,13 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name_ne: Mapped[str | None] = mapped_column(String(200))
     # Search words that say what it is, Romanized and in Nepali ("juta jutta shoes जुत्ता").
     name_romanized: Mapped[str | None] = mapped_column(Text)
+    # What the search compares with, in one spelling (search/spelling.py). PostgreSQL writes them.
+    spelled_name: Mapped[str] = mapped_column(
+        Text, Computed(fold_sql(SPELLED_NAME), persisted=True), deferred=True
+    )
+    spelled_kind: Mapped[str] = mapped_column(
+        Text, Computed(fold_sql(SPELLED_KIND), persisted=True), deferred=True
+    )
     description: Mapped[str | None] = mapped_column(Text)
     mrp_paisa: Mapped[int | None] = mapped_column(BigInteger)
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")

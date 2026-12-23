@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.search.models import SearchMiss, SearchSynonym
+from app.modules.search.spelling import fold
 
 MAX_QUERY_LENGTH = 80
 MAX_TOKENS = 5
@@ -69,7 +70,7 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("चामल", "rice", "chamal"),
     ("तेल", "oil", "tel", "cooking oil"),
     ("दाल", "lentils", "dal"),
-    ("मसला", "spices", "masala"),
+    ("मसला", "मसाला", "spices", "masala"),
     ("बिस्कुट", "biscuit", "biskut"),
     ("मह", "honey", "maha"),
     ("कुकुरको खाना", "pet food", "dog food", "kukur"),
@@ -102,7 +103,7 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("गाडी सामान", "car accessory", "car", "gadi"),
     ("किताब", "book", "kitab"),
     ("स्टेसनरी", "stationery", "copy", "pen"),
-    ("ढाका टोपी", "topi", "dhaka topi", "cap"),
+    ("ढाका टोपी", "टोपी", "topi", "dhaka topi", "cap"),
     ("हस्तकला", "handicraft", "hastakala"),
     ("पश्मिना", "pashmina", "shawl", "sal"),
     ("सिंगिङ बाउल", "singing bowl", "bowl"),
@@ -112,15 +113,18 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("सस्तो", "sasto", "cheap"),
 )
 
+# By spelling (see spelling.py), so that every way to write a word finds its group.
 _INDEX: dict[str, frozenset[str]] = {}
 for _group in SYNONYM_GROUPS:
     for _word in _group:
-        _INDEX[_word] = _INDEX.get(_word, frozenset()) | frozenset(_group)
+        _INDEX[fold(_word)] = _INDEX.get(fold(_word), frozenset()) | frozenset(_group)
+_PHRASES = sorted((word.split() for word in _INDEX if " " in word), key=len, reverse=True)
 
 
 @dataclass(frozen=True)
 class SearchQuery:
-    """`tokens` are what the shopper typed; `expansions[i]` are all terms that satisfy token i.
+    """`tokens` are what the shopper typed; `expansions[i]` are all terms that satisfy token i,
+    the typed one first.
     A product matches when every token is satisfied by at least one of its expansions."""
 
     text: str
@@ -133,23 +137,29 @@ class SearchQuery:
 
 
 def normalize(text: str) -> str:
-    """NFC (so composed and decomposed Devanagari compare equal), lower case, single spaces, and
-    "men" for "men's"."""
+    """NFC (so composed and decomposed Devanagari compare equal), lower case, single spaces,
+    "men" for "men's", and no invisible joiners, which would split a word."""
     text = unicodedata.normalize("NFC", text).lower()
-    text = re.sub(r"['\u2019]s\b", "", text)
+    text = re.sub(r"['\u2019]s\b|[\u200c\u200d]", "", text)
     text = re.sub(r"[^\w\sऀ-ॿ-]", " ", text)  # keep letters, digits, Devanagari, -
     return re.sub(r"\s+", " ", text).strip()[:MAX_QUERY_LENGTH]
 
 
-def _synonyms(token: str, extra: Mapping[str, frozenset[str]]) -> frozenset[str]:
+def _synonyms(token: str, extra: Mapping[str, frozenset[str]]) -> tuple[str, ...]:
     candidates = {token}
     if len(token) > 3 and token.endswith("s"):
         candidates.add(token[:-1])  # "shoes" -> "shoe", "phones" -> "phone"
     found: set[str] = set(candidates)
     for candidate in candidates:
-        found |= _INDEX.get(candidate, frozenset())
+        found |= _INDEX.get(fold(candidate), frozenset())
         found |= extra.get(candidate, frozenset())
-    return frozenset(found)
+    return (token, *sorted(found - {token}))
+
+
+def _find(phrase: list[str], words: list[str]) -> int | None:
+    """Where the words of the phrase stand together."""
+    size = len(phrase)
+    return next((i for i in range(len(words) - size + 1) if words[i : i + size] == phrase), None)
 
 
 def parse_query(text: str | None, extra: Mapping[str, frozenset[str]] | None = None) -> SearchQuery:
@@ -162,16 +172,17 @@ def parse_query(text: str | None, extra: Mapping[str, frozenset[str]] | None = N
     # Multi-word synonyms ("rice cooker", "dhaka topi") are matched before splitting.
     tokens: list[str] = []
     expansions: list[tuple[str, ...]] = []
-    rest = clean
-    for phrase in sorted((w for w in _INDEX if " " in w), key=len, reverse=True):
-        if re.search(rf"(?<!\S){re.escape(phrase)}(?!\S)", rest):
-            tokens.append(phrase)
-            expansions.append(tuple(sorted(_synonyms(phrase, extra))))
-            rest = re.sub(rf"(?<!\S){re.escape(phrase)}(?!\S)", " ", rest)
-    for token in rest.split():
+    rest = clean.split()
+    for phrase in _PHRASES:
+        while (at := _find(phrase, [fold(word) for word in rest])) is not None:
+            typed = " ".join(rest[at : at + len(phrase)])
+            del rest[at : at + len(phrase)]
+            tokens.append(typed)
+            expansions.append(_synonyms(typed, extra))
+    for token in rest:
         if token not in tokens:
             tokens.append(token)
-            expansions.append(tuple(sorted(_synonyms(token, extra))))
+            expansions.append(_synonyms(token, extra))
     return SearchQuery(
         text=clean,
         tokens=tuple(tokens[:MAX_TOKENS]),
