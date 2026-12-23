@@ -1,9 +1,31 @@
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint, true
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+class InOrderAdded(TimestampMixin):
+    """Lines that are added together ("Buy again", signing in) each get a moment of their own. With
+    the transaction's time they would all be equal, and change places when one of them changes."""
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        server_default=func.now(),
+        nullable=False,
+    )
 
 
 class Cart(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -26,17 +48,17 @@ class Cart(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="cart",
         cascade="all, delete-orphan",
         lazy="selectin",
-        order_by="CartItem.created_at",
+        order_by="(CartItem.created_at, CartItem.id)",
     )
     saved: Mapped[list["SavedItem"]] = relationship(
         back_populates="cart",
         cascade="all, delete-orphan",
         lazy="selectin",
-        order_by="SavedItem.created_at",
+        order_by="(SavedItem.created_at, SavedItem.id)",
     )
 
 
-class CartItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class CartItem(UUIDPrimaryKeyMixin, InOrderAdded, Base):
     __tablename__ = "cart_items"
     __table_args__ = (
         UniqueConstraint("cart_id", "offer_id", name="uq_cart_items_cart_id_offer_id"),
@@ -54,7 +76,7 @@ class CartItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     cart: Mapped[Cart] = relationship(back_populates="items")
 
 
-class SavedItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class SavedItem(UUIDPrimaryKeyMixin, InOrderAdded, Base):
     """A line saved for later (N11): kept under the cart, not checked out."""
 
     __tablename__ = "saved_items"

@@ -222,6 +222,20 @@ class TestLivePricing:
         assert body["groups"][1]["delivery_fee_paisa"] == 0  # nothing left to ship from S2
         assert body["can_checkout"] is False
 
+    def test_lines_added_together_keep_their_places_when_one_changes(
+        self, client: TestClient, offers: dict[str, uuid.UUID]
+    ) -> None:
+        # "Buy again" and signing in add several lines at once.
+        add(client, offers["A1"])
+        body = add(client, offers["B1"]).json()
+        before = [i["id"] for g in body["groups"] for i in g["items"]]
+
+        changed = client.patch(f"{API}/cart/items/{before[0]}", json={"quantity": 2})
+
+        assert changed.status_code == 200, changed.text
+        for cart in (changed.json(), client.get(f"{API}/cart").json()):
+            assert [i["id"] for g in cart["groups"] for i in g["items"]] == before
+
 
 class TestBuyerCart:
     def test_cart_is_kept_across_sign_ins(

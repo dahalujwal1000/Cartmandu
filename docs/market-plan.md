@@ -162,9 +162,13 @@ without the others. In order of what helps buyers and sellers most:
 | R27 | Seller | With real amounts the overview breaks numbers in two ("10,08,929. / 45"), and long product names are cut after two words, so every line reads "Amazon Basics…" | "Ready to pay out" has a row of its own below desktop width; names may use two lines | **Done** |
 | R28 | Seller | The payout history can only be read on the page, 50 lines at a time, and a shop has to copy it for its books | "Download as a file (CSV)" gives every line; the last column adds up to the balance | **Done** |
 | R29 | Buyer | An empty cart is a dead end: one line and one button | It also leads to the deals and shows eight products, from what this browser looked at before, or what sells well. Not when saved products follow | **Done** |
+| R30 | Buyer | Lines that were put in the cart together ("Buy again", signing in) change places when the quantity of one changes | Every line keeps its place | **Done** |
 
 ## Log
 
+- **2026-12-23, R30, not deployed.** Found through a test that failed once in a run of 1,674. Lines
+  added in one step all carried the same time, and the cart sorts by it, so PostgreSQL was free to
+  hand them back in any order. Each line now has its own moment. No migration.
 - **2026-12-23, R26, not deployed.** 386 orders on a copy of the shop, 0 problems in the money check
   afterwards. The first run on the full catalogue failed: two parcels arrived in the same minute and
   the ledger refused the second booking with the same key. The keys now come from the order, and the
