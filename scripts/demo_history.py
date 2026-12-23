@@ -18,6 +18,7 @@ Rules, all from one fixed seed, so every run on the same catalogue gives the sam
 - Each verified shop gets 18 to 42 orders of its own products, spread over 84 days: more on
   Saturdays (x 1.6) and slowly growing (x 0.7 at the start, x 1.3 at the end). A few products of a
   shop sell most of it (weight 1 / rank).
+- A shop joined 20 to 300 days before that, if its account is not older; the buyers one day.
 - All are cash on delivery, 1 item (75 %) or 2. The price is today's.
 - 4 % are cancelled by the shop before sending and 3 % by the buyer. 5 % need a second delivery.
   5 % arrive after the promised day. The fourth shop is a weak one: 12 % cancelled, 20 % late.
@@ -57,6 +58,7 @@ from app.modules.escrow import deadlines  # noqa: E402
 from app.modules.escrow import service as escrow  # noqa: E402
 from app.modules.notifications import service as notifications  # noqa: E402
 from app.modules.users import service as users_service  # noqa: E402
+from app.modules.users.models import User  # noqa: E402
 
 
 load_models()  # orders point to tables of modules that are not imported here
@@ -147,6 +149,12 @@ def sample_buyers(session: Session, password: str) -> list[tuple[uuid.UUID, str]
         session.flush()
         found.append((buyer.id, name))
     return found
+
+
+def joined_by(session: Session, user_id: uuid.UUID, day: datetime) -> None:
+    """Nobody ordered or sold anything before they had an account."""
+    user = session.get_one(User, user_id)
+    user.created_at = min(user.created_at, day)
 
 
 def shops(session: Session) -> list[Shop]:
@@ -330,6 +338,9 @@ def make_history(
             continue
         for n, placed in enumerate(moments(rng, now)):
             planned.append((placed, n, shop, rng))
+        joined_by(session, shop.id, now - timedelta(days=DAYS + rng.randint(20, 300)))
+    for buyer_id, _ in buyers:
+        joined_by(session, buyer_id, now - timedelta(days=DAYS + 1))
     made = 0
     for placed, n, shop, rng in sorted(planned, key=lambda order: order[0]):
         buyer = rng.choice(buyers)

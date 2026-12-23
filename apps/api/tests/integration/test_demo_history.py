@@ -21,6 +21,7 @@ from app.modules.escrow import books
 from app.modules.escrow import service as escrow
 from app.modules.escrow.models import Checkout, LedgerEntry, Order, OrderEvent, OrderStatus
 from app.modules.notifications.models import Notification
+from app.modules.users import service as users_service
 from app.modules.users.service import UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import make_user
@@ -134,6 +135,18 @@ def test_many_parcels_may_arrive_in_the_same_minute(
     monkeypatch.setattr(script, "at", on_the_hour)
 
     assert script.make_history(shops, now=NOW) > 20
+
+
+def test_a_shop_joined_before_its_first_order(script: Any, shops: Session) -> None:
+    script.make_history(shops, now=NOW)
+
+    first_orders = shops.execute(
+        select(Order.seller_id, func.min(Order.created_at)).group_by(Order.seller_id)
+    ).all()
+    assert len(first_orders) == 2
+    for seller_id, first_order in first_orders:
+        joined = users_service.joined_at(shops, seller_id)
+        assert joined is not None and joined < first_order
 
 
 def test_people_looked_before_they_bought(script: Any, shops: Session) -> None:
