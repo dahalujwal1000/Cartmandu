@@ -16,6 +16,7 @@ from app.core.deps import get_db
 from app.modules.admin.models import AuditLog
 from app.modules.ads import service
 from app.modules.ads.models import AdCampaign, AdCampaignProduct, AdEvent
+from app.modules.catalog import season
 from app.modules.catalog.models import Product
 from app.modules.users.service import UserRole
 from tests.factories.users import csrf_headers, login, make_user
@@ -110,6 +111,17 @@ def test_slots_fill_by_bid_with_house_ads_apart(
     sponsored = body["sponsored"]
     assert len(sponsored) == 1 and sponsored[0]["product"]["slug"] == "product-k1"
     assert sponsored[0]["brand"] == "Seller A"
+
+
+def test_a_product_in_season_is_shown_before_one_that_is_not(
+    client: TestClient, db_session: Session, shop: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fan = db_session.scalars(select(Product).where(Product.external_ref == "S1")).one()
+    fan.attributes = {**fan.attributes, "type": "fan"}
+    campaign(db_session, shop, "home_grid_sponsored", products=("S1", "K1"))
+    for month, slug in ((6, "product-s1"), (12, "product-k1")):
+        monkeypatch.setattr(season, "month_now", lambda month=month: month)
+        assert home(client)["sponsored"][0]["product"]["slug"] == slug
 
 
 def test_only_products_the_advertiser_sells_in_stock(

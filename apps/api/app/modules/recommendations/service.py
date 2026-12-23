@@ -7,8 +7,8 @@ live and in stock, and topped up from the popularity fallback. If the recommende
 never waits on or breaks because of the ML service.
 
 Fallback: best-selling products of the shopper's categories (units ordered in the last 90 days,
-newest first among equals), then best sellers overall, then the newest product of each category
-that is not in the row yet.
+newest first among equals), then best sellers overall (of those, products made in Nepal lead and
+what is out of season closes), then the newest product of each category that is not in the row yet.
 """
 
 import logging
@@ -35,6 +35,7 @@ MODEL_REASONS = frozenset({"chosen_together", "similar"})
 POPULAR_WINDOW = timedelta(days=90)
 MAX_SEEN = 20  # recently viewed products the browser may send
 MAX_TOUCHES = 50
+LEAD_POOL = 2  # of this many times the places, the best sellers: which of them come first
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,16 @@ def _popular(
                 why = reason if reason != "popular" or sold.get(p.slug) else "new_arrival"
                 out.append(Recommendation(product=p, reason=why))
 
+    def lead(products: Sequence[ProductSummary]) -> None:
+        """The best sellers. Among them what is made in Nepal comes first, and what nobody
+        needs at this time of the year last."""
+        free = [p for p in products if p.in_stock and p.slug not in taken]
+        top = sorted(free, key=lambda p: -sold.get(p.slug, 0))[: (k - len(out)) * LEAD_POOL]
+        top.sort(key=lambda p: (not p.in_season, not p.is_local_product))
+        for p in top[: k - len(out)]:
+            taken.add(p.slug)
+            out.append(Recommendation(product=p, reason="popular"))
+
     for category in categories:
         page = catalog_service.list_products(
             session, category=category, sort=ProductSort.NEWEST, limit=catalog_service.MAX_PAGE_SIZE
@@ -102,13 +113,16 @@ def _popular(
         if len(out) >= k:
             return out
     best = catalog_service.summaries_by_slugs(session, list(sold))
-    add(list(best.values()), "popular")
+    lead(list(best.values()))
     if len(out) < k:
         newest = catalog_service.list_products(
             session, sort=ProductSort.VARIED, limit=catalog_service.MAX_PAGE_SIZE
         )
         there = {r.product.category.slug for r in out}
-        add(sorted(newest.items, key=lambda p: p.category.slug in there), "popular")
+        add(
+            sorted(newest.items, key=lambda p: (not p.in_season, p.category.slug in there)),
+            "popular",
+        )
     return out
 
 

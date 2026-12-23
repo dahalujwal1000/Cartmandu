@@ -219,7 +219,9 @@ def home_ads(session: Session, visitor: str | None, now: datetime | None = None)
     used: set[uuid.UUID] = set()  # no product twice among the ads
     sponsored: list[SponsoredProduct] = []
     for c in paid("home_grid_sponsored"):
-        product = next((p for p in items(c) if p.id not in used), None)
+        # The advertiser's own order, but what fits the time of the year first.
+        ready = sorted(items(c), key=lambda p: not p.in_season)
+        product = next((p for p in ready if p.id not in used), None)
         if product is None:
             continue
         used.add(product.id)
@@ -392,20 +394,20 @@ DEMO_PAID = (
     # slot, shop, headline, sub, audience, bg, fg, bid, daily budget
     ("home_leaderboard", "Everest Sports Nepal", "Gear up for the hills",
      "Trekking and sports kit, shipped from Kathmandu.", "Sports and outdoor",
-     "#0e3b3a", "#ffffff", 1_500, 50_000),
+     "#1f3557", "#ffffff", 1_500, 50_000),
     ("home_leaderboard", "Kathmandu Gadget Hub", "Phones and gadgets, every offer compared",
      "Pay when it reaches you. Cash on delivery available.", "Electronics",
      "#2a2b5e", "#ffffff", 1_200, 40_000),
     ("home_leaderboard", "Thamel Handicraft House", "Made by hand in the valley",
      "Singing bowls, felt and lokta paper from Thamel workshops.", "Nepali handicrafts",
-     "#7a3e12", "#ffffff", 1_000, 30_000),
+     "#3a2950", "#ffffff", 1_000, 30_000),
     ("home_grid_sponsored", "Newroad Electronics", "", "", "Electronics",
      "#2a2b5e", "#ffffff", 800, 20_000),
     ("home_grid_sponsored", "Himalayan Fashion Point", "", "", "Fashion",
      "#2a2b5e", "#ffffff", 700, 20_000),
     ("home_split_left", "Kalimati Kirana Pasal", "Your weekly groceries, delivered",
      "Rice, dal, oil and chiya from Kalimati.", "Groceries",
-     "#2f4a2a", "#ffffff", 900, 30_000),
+     "#1f3557", "#ffffff", 900, 30_000),
     ("home_brand_row", "Baneshwor Book Corner", "Books for every reader",
      "Textbooks, novels and stationery from Baneshwor.", "Books and stationery",
      "#efe6d4", "#1c1c28", 600, 20_000),
@@ -442,7 +444,10 @@ def seed_demo(session: Session) -> int:
         cards = catalog_service.summaries_by_ids(
             session, catalog_service.product_ids_sold_by(session, seller_id)
         )
-        in_stock = sorted((c for c in cards.values() if c.in_stock), key=lambda c: c.name_en)
+        in_stock = sorted(
+            (c for c in cards.values() if c.in_stock),
+            key=lambda c: (not c.is_local_product, c.name_en),
+        )
         if not in_stock or summary is None:
             continue
         campaign = AdCampaign(

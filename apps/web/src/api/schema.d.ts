@@ -6456,6 +6456,18 @@ export interface components {
        * @default 0
        */
       rating_count: number;
+      /**
+       * Is Local Product
+       * @description Made in Nepal
+       * @default false
+       */
+      is_local_product: boolean;
+      /**
+       * In Season
+       * @description False for what is bought in the other half of the year (a fan in winter)
+       * @default true
+       */
+      in_season: boolean;
     };
     /** ProfileUpdate */
     ProfileUpdate: {
@@ -8116,6 +8128,18 @@ export interface components {
        * @default 0
        */
       rating_count: number;
+      /**
+       * Is Local Product
+       * @description Made in Nepal
+       * @default false
+       */
+      is_local_product: boolean;
+      /**
+       * In Season
+       * @description False for what is bought in the other half of the year (a fan in winter)
+       * @default true
+       */
+      in_season: boolean;
       /**
        * Yours
        * @description This seller has a listing for it, perhaps a hidden one

@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
-from app.modules.catalog import fit, repository, seller_repository
+from app.modules.catalog import fit, repository, season, seller_repository
 from app.modules.catalog.listing_check import ToAdd, to_add
 from app.modules.catalog.models import (
     Category,
@@ -259,6 +259,8 @@ def _summary(row: repository.ProductRow) -> ProductSummary:
         image=_first_image(row.product.images),
         rating_average=rating_average(row.product.rating_count, row.product.rating_sum),
         rating_count=row.product.rating_count,
+        is_local_product=bool(row.product.attributes.get("is_local_product", False)),
+        in_season=season.in_season(row.product.attributes.get("type"), season.month_now()),
     )
 
 

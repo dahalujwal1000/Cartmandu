@@ -60,6 +60,8 @@ def product(
     category: str = "Men's Fashion",
     subcategory: str = "Footwear",
     name: str | None = None,
+    local: bool = False,
+    kind: str = "shoes",
 ) -> ProductRecord:
     cat_slug = slugify(category)
     return ProductRecord(
@@ -76,8 +78,8 @@ def product(
         subcategory_slug=f"{cat_slug}-{slugify(subcategory)}",
         subcategory_name_en=subcategory,
         mrp_paisa=None,
-        is_local_product=False,
-        product_type="shoes",
+        is_local_product=local,
+        product_type=kind,
         images=[],
         offers=offers,
     )

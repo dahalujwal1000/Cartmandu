@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import ml
+from app.modules.catalog import season
 from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import Offer, Product, ProductVariant
 from app.modules.users.models import UserRole
@@ -286,3 +287,41 @@ class TestEdges:
             {"slug": slug("P2"), "kind": "purchase"},
             {"slug": "gone-from-the-shop", "kind": "view"},  # the model may still know it
         ]
+
+    def test_of_the_best_sellers_local_ones_lead_and_out_of_season_ones_close(
+        self,
+        client: TestClient,
+        db_session: Session,
+        shop: dict[str, uuid.UUID],
+        recommender: Recommender,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(season, "month_now", lambda: 12)
+        import_catalogue(
+            db_session,
+            [seller("SA")],
+            [
+                product("AC", offers=[offer("SA", 900_000)], kind="ac"),
+                product("TEA", offers=[offer("SA", 40_000)], local=True),
+            ],
+            demo_password="test-password-123",
+        )
+        ids = {
+            ref: db_session.scalars(
+                select(Offer.id).join(ProductVariant).join(Product).where(Product.slug == slug(ref))
+            ).one()
+            for ref in ("AC", "TEA")
+        }
+        add(client, ids["AC"], quantity=3)
+        add(client, shop["P5"], quantity=2)
+        add(client, ids["TEA"])
+        assert place(client).status_code == 201
+        client.cookies.clear()
+
+        body = client.get(f"{API}/recommendations", params={"limit": 3}).json()
+        assert shown(body) == [
+            (slug("TEA"), "popular"),  # made in Nepal
+            (slug("P5"), "popular"),
+            (slug("AC"), "popular"),  # sold most, but nobody buys one in December
+        ]
+        assert [i["product"]["is_local_product"] for i in body["items"]] == [True, False, False]

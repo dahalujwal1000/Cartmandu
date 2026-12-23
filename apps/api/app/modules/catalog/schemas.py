@@ -79,6 +79,11 @@ class ProductSummary(BaseModel):
         default=None, description="Published reviews, one decimal; null without reviews"
     )
     rating_count: int = 0
+    is_local_product: bool = Field(default=False, description="Made in Nepal")
+    in_season: bool = Field(
+        default=True,
+        description="False for what is bought in the other half of the year (a fan in winter)",
+    )
 
 
 class BrandCount(BaseModel):

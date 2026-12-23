@@ -16791,6 +16791,18 @@
             "type": "integer",
             "title": "Rating Count",
             "default": 0
+          },
+          "is_local_product": {
+            "type": "boolean",
+            "title": "Is Local Product",
+            "description": "Made in Nepal",
+            "default": false
+          },
+          "in_season": {
+            "type": "boolean",
+            "title": "In Season",
+            "description": "False for what is bought in the other half of the year (a fan in winter)",
+            "default": true
           }
         },
         "type": "object",
@@ -20618,6 +20630,18 @@
             "type": "integer",
             "title": "Rating Count",
             "default": 0
+          },
+          "is_local_product": {
+            "type": "boolean",
+            "title": "Is Local Product",
+            "description": "Made in Nepal",
+            "default": false
+          },
+          "in_season": {
+            "type": "boolean",
+            "title": "In Season",
+            "description": "False for what is bought in the other half of the year (a fan in winter)",
+            "default": true
           },
           "yours": {
             "type": "boolean",
