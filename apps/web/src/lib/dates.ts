@@ -66,6 +66,13 @@ export function kathmanduIsoDay(timestamp: string | Date): string {
   return KATHMANDU_DAY.format(typeof timestamp === "string" ? new Date(timestamp) : timestamp);
 }
 
+const DAY_MS = 86_400_000;
+
+/** Kathmandu's calendar day `days` from now as "YYYY-MM-DD", so text order is date order. */
+export function kathmanduDayFromNow(days: number): string {
+  return kathmanduIsoDay(new Date(Date.now() + days * DAY_MS));
+}
+
 /** A UTC timestamp's Kathmandu time of day, e.g. "20:15". */
 export function formatTime(isoTimestamp: string, language: string = "en"): string {
   return (isNe(language) ? TIME_NE : TIME_EN).format(new Date(isoTimestamp));

@@ -76,8 +76,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    parcel. If the code expires, ask the rider for another. It comes by SMS, or where no SMS is sent,
    such as on a hosted demo, press **Show my code** on the order page when the rider is at the door.
 5. **After delivery.** Open the order and choose **Rate this product** (only verified purchases can
-   be reviewed), or report a problem. The order page then says what became of it. Within the return window (7 days) you can ask for a return. The seller refunds or
-   rejects it, and an admin settles a dispute.
+   be reviewed). For 7 days you can ask for a return or report a problem, with up to three photos
+   that only the seller and Cartmandu see. The order page says by when the seller answers, how the
+   item goes back, and what became of it. If the seller misses the last day, Cartmandu decides.
 6. **Message the seller.** Use "Message <shop>" on a product's offer, your order or the shop
    page. Conversations are under Messages (the speech-bubble icon). Text only: phone numbers,
    emails and links are hidden, so payment stays in checkout. Report a message that asks you to
@@ -132,9 +133,11 @@ or **Hidden** in the summary to open that inventory view.
 3. **Questions and reviews.** Answer buyers' questions, and reply once to each review. Replies
    show under the review. Buyers' messages are under Messages (the speech-bubble icon, with the
    unread count). Reply there; contact details and links are hidden in both directions.
-4. **Returns.** Refund or reject a return request, with a reason, or send it to Cartmandu.
-   Orders Cartmandu is deciding are listed below, with what the buyer wrote. **Show more** opens
-   the rest of a long list.
+4. **Returns.** Each request shows the buyer's words and photos and your last day to answer (3
+   days). **Accept the return** and say how the item comes back; the buyer reads that. When it is
+   there, tap **Item received, refund** (within 7 days). Or reject it with a reason, or send it to
+   Cartmandu. Orders Cartmandu is deciding are listed below: **Tell your side**, once, with photos.
+   **Show more** opens the rest of a long list.
 5. **Payouts and restock.** Payouts starts with what is ready to be paid out, less the commission.
    Money of an order that the buyer can still return, or that has an open return or dispute, is on
    hold: the list shows on which day how much becomes ready. Money of orders not yet delivered is
@@ -202,8 +205,9 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    status. Choose Confirm verification or Cancel.
 3. **Orders, disputes and returns.** When someone calls, find the order under **Orders** by its
    number, shop, product or delivery phone. Tap it for the payment, delivery and phone numbers.
-   In a dispute, read what the buyer wrote, call if you need to, then refund the buyer or release
-   the money to the seller. If the seller was already paid, the second choice is
+   Under **Returns** the seller goes first: a return says until when, and "Late" once that day is
+   over. In a dispute, read both sides and their photos, call if you need to, then refund the buyer
+   or release the money to the seller. If the seller was already paid, the second choice is
    **Close without a refund**. The escrow ledger records each decision.
 4. **Orders to review and reviews.** Cash orders the risk model marked high, with its reasons.
    Reviews the fake-review detector held back, to publish or remove. You can also hide a question

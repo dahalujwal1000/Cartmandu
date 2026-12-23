@@ -187,6 +187,8 @@ class TestPolicies:
     def test_the_figures_come_from_the_settings(self, client: TestClient) -> None:
         body = client.get(f"{API}/site/policies").json()
         assert body["return_window_days"] == 7
+        assert body["return_answer_days"] == 3
+        assert body["return_collect_days"] == 7
         assert body["payment_timeout_minutes"] == 30
         assert [z["zone"] for z in body["delivery_zones"]] == ["local", "city", "hill", "remote"]
         assert body["delivery_zones"][-1]["cod_allowed"] is False

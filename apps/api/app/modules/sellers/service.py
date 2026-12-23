@@ -36,14 +36,11 @@ from app.modules.sellers.schemas import (
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
-    ReturnDecision,
     SalesPoint,
     SellerDashboard,
     SellerListing,
     SellerOrder,
     SellerOrderList,
-    SellerReturn,
-    SellerReturnPage,
     SizesRequest,
     TopProduct,
 )
@@ -116,78 +113,6 @@ def list_orders(
         total=total,
         next_offset=end if orders and end < total else None,
     )
-
-
-def list_returns(session: Session, seller_id: uuid.UUID, *, offset: int = 0) -> SellerReturnPage:
-    """Return requests on my orders, longest waiting first (ADR 0022)."""
-    rows = escrow_service.return_requests(
-        session, seller_id=seller_id, limit=ORDER_PAGE_SIZE, offset=offset
-    )
-    return _issue_page(session, *rows, S.RETURN_REQUESTED, offset)
-
-
-def list_disputes(session: Session, seller_id: uuid.UUID, *, offset: int = 0) -> SellerReturnPage:
-    """My orders that Cartmandu is deciding: nothing for me to do."""
-    rows = escrow_service.disputed_orders(
-        session, seller_id=seller_id, limit=ORDER_PAGE_SIZE, offset=offset
-    )
-    return _issue_page(session, *rows, S.DISPUTED, offset)
-
-
-def _issue_page(
-    session: Session, orders: Sequence[Order], total: int, status: OrderStatus, offset: int
-) -> SellerReturnPage:
-    end = offset + len(orders)
-    return SellerReturnPage(
-        items=_issue_views(session, orders, status),
-        total=total,
-        next_offset=end if orders and end < total else None,
-    )
-
-
-def _issue_views(
-    session: Session, orders: Sequence[Order], status: OrderStatus
-) -> list[SellerReturn]:
-    """Orders with what the buyer last said about them and when they entered `status`."""
-    ids = [o.id for o in orders]
-    issues = orders_service.issues_for(session, ids)
-    entered = escrow_service.latest_events_into(session, ids, status)
-    views = []
-    for order in orders:
-        said = issues.get(order.id, [])
-        event = entered.get(order.id)
-        views.append(
-            SellerReturn(
-                **order_view(session, order).model_dump(),
-                requested_at=event.created_at if event else order.updated_at,
-                issue=orders_service.issue_response(said[-1]) if said else None,
-            )
-        )
-    return views
-
-
-def decide_return(
-    session: Session,
-    seller_id: uuid.UUID,
-    order_id: uuid.UUID,
-    body: ReturnDecision,
-    *,
-    idempotency_key: str,
-    request_id: str | None = None,
-) -> SellerOrder:
-    order = escrow_service.get_order(session, order_id)
-    if order is None or order.seller_id != seller_id:
-        raise escrow_service.OrderNotFoundError()  # never reveal other sellers' orders
-    order = orders_service.decide_return(
-        session,
-        order_id,
-        body.decision,
-        actor=Actor(ActorRole.SELLER, seller_id),
-        reason=body.note,
-        idempotency_key=f"seller-return:{order_id}:{idempotency_key}",
-        request_id=request_id,
-    )
-    return order_view(session, order)
 
 
 def ship(

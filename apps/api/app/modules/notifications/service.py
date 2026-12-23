@@ -78,6 +78,7 @@ SELLER: dict[str, str] = {
 NOT_SENT = "order_not_sent"
 NOT_SENT_TRANSITIONS = frozenset({"T8", "T10", "T10b"})
 SHIP_REMINDER = "ship_reminder"
+RETURN_ACCEPTED = "return_accepted"
 
 # Key order updates that also go by SMS when the user has both an email and a phone (N7):
 # placed, shipped, delivered and refunded. "Rider at the door" is the delivery-code SMS itself,
@@ -142,22 +143,44 @@ def ship_reminder(
 ) -> Notification | None:
     """Tell a seller once that an order's last day to send it is near (ADR 0041). Does not
     commit; None if they already know about this day."""
-    kind = f"seller.{SHIP_REMINDER}"
-    user = users_service.get_by_id(session, seller_id)
-    if user is None or repository.reminded_of(session, kind, order_id, ship_by):
+    if repository.reminded_of(session, f"seller.{SHIP_REMINDER}", order_id, ship_by):
+        return None
+    extra = {"ship_by": ship_by.isoformat()}
+    return _tell(session, seller_id, "seller", SHIP_REMINDER, order_id, number, extra)
+
+
+def return_accepted(
+    session: Session, *, order_id: uuid.UUID, number: str, buyer_id: uuid.UUID
+) -> Notification | None:
+    """The shop takes a return back (ADR 0042); the order page says how. Does not commit."""
+    return _tell(session, buyer_id, "buyer", RETURN_ACCEPTED, order_id, number)
+
+
+def _tell(
+    session: Session,
+    user_id: uuid.UUID,
+    audience: str,
+    message: str,
+    order_id: uuid.UUID,
+    number: str,
+    extra: dict[str, str] | None = None,
+) -> Notification | None:
+    """One message about an order that no transition sends by itself."""
+    user = users_service.get_by_id(session, user_id)
+    if user is None:  # pragma: no cover - orders keep their users (RESTRICT)
         return None
     note = Notification(
-        user_id=seller_id,
-        kind=kind,
+        user_id=user_id,
+        kind=f"{audience}.{message}",
         order_id=order_id,
-        payload={"number": number, "audience": "seller", "ship_by": ship_by.isoformat()},
+        payload={"number": number, "audience": audience, **(extra or {})},
         channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
     )
     session.add(note)
-    if SHIP_REMINDER not in users_service.muted_kinds(user):
+    if message not in users_service.muted_kinds(user):
         contact = user.email or user.phone or ""
         session.info.setdefault(_OUTBOX, []).append(
-            (kind, f"order {number}", note.channel, contact)
+            (note.kind, f"order {number}", note.channel, contact)
         )
     return note
 
@@ -321,7 +344,7 @@ PRODUCT_KINDS = {
     "buyer": ("price_drop", "back_in_stock", "question_answered"),
     "seller": ("new_question",),
 }
-BUYER_KINDS = sorted({*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT})
+BUYER_KINDS = sorted({*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT, RETURN_ACCEPTED})
 SELLER_KINDS = sorted({*SELLER.values(), *PRODUCT_KINDS["seller"], NOT_SENT, SHIP_REMINDER})
 
 

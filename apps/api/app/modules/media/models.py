@@ -17,6 +17,7 @@ class MediaPurpose(enum.StrEnum):
     PRODUCT = "product"  # a seller's listing photo
     REVIEW = "review"  # a buyer's review photo
     KYC = "kyc"  # a seller's PAN/VAT certificate (N12): private, admins only
+    EVIDENCE = "evidence"  # proof for a return or dispute (ADR 0042): private, links that expire
 
 
 class MediaStatus(enum.StrEnum):

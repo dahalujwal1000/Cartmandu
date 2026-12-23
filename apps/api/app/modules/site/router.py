@@ -19,6 +19,10 @@ class DeliveryZone(BaseModel):
 
 class Policies(BaseModel):
     return_window_days: int
+    return_answer_days: int = Field(description="A seller's days to answer a return")
+    return_collect_days: int = Field(
+        description="Once accepted, the seller's days to get the item back and refund it"
+    )
     payment_timeout_minutes: int
     cod_deposit_percent: float = Field(description="Of the order, for high-risk COD orders")
     cod_deposit_min_paisa: int
@@ -26,11 +30,13 @@ class Policies(BaseModel):
     delivery_zones: list[DeliveryZone]
 
 
-@router.get("/policies", summary="Return window, payment timeout, deposit and delivery rules")
+@router.get("/policies", summary="Return days, payment timeout, deposit and delivery rules")
 def policies() -> Policies:
     s = get_settings()
     return Policies(
         return_window_days=s.return_window_days,
+        return_answer_days=s.return_answer_days,
+        return_collect_days=s.return_collect_days,
         payment_timeout_minutes=s.payment_timeout_minutes,
         cod_deposit_percent=s.cod_deposit_bps / 100,
         cod_deposit_min_paisa=s.cod_deposit_min_paisa,

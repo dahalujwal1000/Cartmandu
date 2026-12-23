@@ -4,6 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import status as codes
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
@@ -12,7 +13,10 @@ from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
 from app.modules.checkout.schemas import PaymentRedirect
 from app.modules.escrow.service import OrderStatus
-from app.modules.orders import service
+from app.modules.media.schemas import MediaOut
+from app.modules.media.uploads import PHOTO_BODY, PhotoUpload
+from app.modules.orders import after_delivery, service
+from app.modules.orders.models import IssueKind
 from app.modules.orders.schemas import (
     BuyAgainResult,
     CancelRequest,
@@ -27,6 +31,7 @@ from app.modules.orders.schemas import (
 router = APIRouter(prefix="/orders", tags=["orders"])
 orders_limiter = RateLimiter("orders", limit=60, window_seconds=60)
 LIMITED = [Depends(orders_limiter.dependency())]
+proof_limiter = RateLimiter("proof-upload", limit=20, window_seconds=60)
 
 
 @router.get("", dependencies=LIMITED, summary="Orders placed by this buyer or on this device")
@@ -122,6 +127,22 @@ def cancel_order(
 
 
 @router.post(
+    "/{order_id}/photos",
+    status_code=codes.HTTP_201_CREATED,
+    dependencies=[Depends(proof_limiter.dependency())],
+    summary="Upload a photo that shows what is wrong with a delivered order",
+    description="The body is the photo itself, as for `POST /media`, and guests can send one too. "
+    "Send its id with the return or the report within 24 hours, or it is deleted. Only the buyer, "
+    "the shop and admins get links to it, and the links expire.",
+    openapi_extra=PHOTO_BODY,
+)
+def add_photo(
+    order_id: uuid.UUID, body: PhotoUpload, shopper: CurrentShopper, session: DbSession
+) -> MediaOut:
+    return after_delivery.add_photo(session, shopper, order_id, *body)
+
+
+@router.post(
     "/{order_id}/return",
     dependencies=LIMITED,
     summary="Ask to return a delivered order (within the return window)",
@@ -134,10 +155,11 @@ def request_return(
     request: Request,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
 ) -> OrderDetail:
-    return service.request_return(
+    return after_delivery.open_issue(
         session,
         shopper,
         order_id,
+        IssueKind.RETURN,
         payload,
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
@@ -157,10 +179,11 @@ def report_problem(
     request: Request,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
 ) -> OrderDetail:
-    return service.report_problem(
+    return after_delivery.open_issue(
         session,
         shopper,
         order_id,
+        IssueKind.PROBLEM,
         payload,
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,

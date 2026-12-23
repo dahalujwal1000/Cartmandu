@@ -108,6 +108,9 @@ Roles: `buyer`, `seller` (owner of the order only), `rider` (assigned rider only
 | T24 | `DISPUTED` | `REFUNDED` | admin | decision note required | if escrow holds funds: escrow -> buyer; else seller -> buyer and platform -> buyer |
 | T25 | `DISPUTED` | `COMPLETED` | admin | decision note required | if escrow holds funds: release as T13; else none |
 
+A seller who accepts a return changes no state: `RETURN_REQUESTED` goes on until the item is back
+(T21). The seller's last days for a return (ADR 0042) change none either, they only call Cartmandu in.
+
 `CANCELLED` always means no money was captured; any path that holds money ends in `COMPLETED`
 or `REFUNDED`.
 

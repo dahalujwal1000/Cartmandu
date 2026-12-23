@@ -12,6 +12,13 @@ class MediaOut(BaseModel):
     height: int
 
 
+class PrivatePhoto(BaseModel):
+    """Proof for a return or dispute (ADR 0042). The links stop working after one to two hours."""
+
+    url: str = Field(description="1200 px wide WebP (or the original width, if smaller)")
+    thumb: str = Field(description="640 px wide WebP")
+
+
 class KycDocumentOut(BaseModel):
     """A seller's PAN/VAT certificate (N12). Never a URL: only admins can open the file."""
 

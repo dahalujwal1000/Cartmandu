@@ -26,6 +26,7 @@ export const KIND_LOOK: Record<string, Look> = {
   "buyer.delivery_failed": look("scooter", "attention"),
   "buyer.order_delivered": look("box", "good"),
   "buyer.order_disputed": look("shield", "attention"),
+  "buyer.return_accepted": look("undo", "good"),
   "buyer.return_contested": look("shield", "attention"),
   "buyer.return_rejected": look("undo", "closed"),
   "buyer.order_refunded": look("undo", "good"),

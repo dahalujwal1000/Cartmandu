@@ -22,10 +22,12 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 # The largest request body accepted anywhere. The biggest legitimate one is a seller's CSV
 # import, capped at 1 MB by its own check (sellers/csv_import.py).
 MAX_BODY_BYTES = 2_000_000
-# The one exception: a photo upload (ADR 0023), up to 5 MB by its own check. Photos are binary,
-# so NUL bytes are normal there; Pillow decodes and re-encodes them before anything is stored.
-# A seller's PAN/VAT certificate (N12) is the other: a photo or a PDF, up to 5 MB.
-UPLOAD_PATHS = frozenset({"/api/v1/media", "/api/v1/seller/kyc-document"})
+# The exceptions, up to 5 MB by their own check: a photo (ADR 0023), also as proof for an order
+# (ADR 0042), and a seller's PAN/VAT certificate (N12), a photo or a PDF. These are binary, so
+# NUL bytes are normal there; Pillow decodes and re-encodes photos before anything is stored.
+UPLOAD_PATHS = re.compile(
+    r"/api/v1/(media|seller/kyc-document|(seller/)?orders/[0-9a-fA-F-]{36}/photos)"
+)
 MAX_UPLOAD_BYTES = 5_100_000
 
 SECURITY_HEADERS = {
@@ -75,7 +77,9 @@ class RequestGuard:
             await self.app(scope, receive, send)
             return
 
-        upload = scope.get("method") == "POST" and scope.get("path") in UPLOAD_PATHS
+        upload = scope.get("method") == "POST" and bool(
+            UPLOAD_PATHS.fullmatch(scope.get("path", ""))
+        )
         limit = MAX_UPLOAD_BYTES if upload else MAX_BODY_BYTES
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         declared = headers.get("content-length", "")

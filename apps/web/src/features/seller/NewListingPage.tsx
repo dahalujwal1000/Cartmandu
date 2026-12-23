@@ -230,7 +230,7 @@ export function NewListingPage() {
         </fieldset>
         <hr className="border-stone-200" />
         <PhotoPicker
-          purpose="product"
+          target="product"
           max={8}
           value={photos}
           onChange={setPhotos}

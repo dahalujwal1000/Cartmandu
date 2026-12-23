@@ -40,7 +40,8 @@ postings and notifications existed, but no route or page called T19 to T23, so A
 ## Consequences
 
 - No automatic escalation when a seller does not decide: admins see waiting returns, longest first,
-  with a count on the overview.
+  with a count on the overview. Since ADR 0042 the seller has a last day, and the return is marked
+  late after it.
 - The 7 days appear in the seller page copy; if `return_window_days` changes, that copy changes too.
 - Return pickups by riders would need a new delivery task type: future work with courier
   integration.

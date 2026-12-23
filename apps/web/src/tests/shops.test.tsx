@@ -35,6 +35,8 @@ const PRODUCT = {
 
 const POLICIES = {
   return_window_days: 7,
+  return_answer_days: 3,
+  return_collect_days: 5,
   payment_timeout_minutes: 30,
   cod_deposit_percent: 10,
   cod_deposit_min_paisa: 10000,
@@ -114,6 +116,7 @@ describe("policy pages", () => {
     renderApp("/returns-policy");
     expect(await screen.findByRole("heading", { level: 1, name: "Returns policy" })).toBeVisible();
     expect(await screen.findByText(/for 7 days after delivery/)).toBeVisible();
+    expect(screen.getByText(/answers within 3 days.* they have 5 days to get/)).toBeVisible();
     expect(screen.getByText(/student project/)).toBeVisible();
   });
 

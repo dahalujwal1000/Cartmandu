@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -8,10 +8,17 @@ from app.modules.cart.schemas import CartResponse
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.escrow.service import ActorRole, OrderStatus, PaymentMethod
+from app.modules.media.schemas import PrivatePhoto
 from app.modules.orders.models import IssueKind, IssueReason
 
 # What a seller or admin does with a return request (ADR 0022).
 ReturnOutcome = Literal["refund", "reject", "escalate"]
+
+MAX_PROOF_PHOTOS = 3
+ProofIds = Annotated[
+    list[uuid.UUID],
+    Field(max_length=MAX_PROOF_PHOTOS, description="Uploaded for this order (POST …/photos)"),
+]
 
 
 class OrderItemResponse(BaseModel):
@@ -72,16 +79,39 @@ class RefundResponse(BaseModel):
     method: str = Field(description="esewa or khalti")
 
 
+class ShopAnswer(BaseModel):
+    """The shop's side of a dispute, told once (ADR 0042)."""
+
+    text: str
+    photos: list[PrivatePhoto]
+    at: datetime
+
+
 class IssueResponse(BaseModel):
+    """What was said about an order after delivery. The buyer, the shop and admins see the same."""
+
     kind: IssueKind
     reason: IssueReason
     details: str
     created_at: datetime
+    photos: list[PrivatePhoto] = Field(default_factory=list)
+    accepted_at: datetime | None = Field(
+        default=None, description="When the shop agreed to take the item back (returns only)"
+    )
+    accept_note: str = Field(default="", description="How the item goes back, in the shop's words")
+    answer: ShopAnswer | None = None
+    answer_by: date | None = Field(
+        default=None,
+        description="The shop's last day (Kathmandu) to answer the return, or once accepted, to "
+        "get the item back and refund it. Null when nobody waits for the shop",
+    )
+    late: bool = Field(default=False, description="That day is over: Cartmandu steps in")
 
 
 class IssueRequest(BaseModel):
     reason: IssueReason
     details: str = Field(default="", max_length=1000)
+    photo_ids: ProofIds = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _other_needs_details(self) -> "IssueRequest":

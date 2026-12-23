@@ -17,6 +17,7 @@ import {
   useUpdateReview,
 } from "./api";
 import type { Photo } from "../media/api";
+import { PhotoLinks } from "../media/PhotoLinks";
 import { PhotoPicker } from "../media/PhotoPicker";
 
 const BODY_MIN = 10;
@@ -341,22 +342,7 @@ function ReviewItem({
           </p>
         </div>
       )}
-      {(review.photos ?? []).length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {(review.photos ?? []).map((photo, index) => (
-            <li key={photo.media_id ?? photo.thumb}>
-              <a href={photo.url} target="_blank" rel="noreferrer">
-                <img
-                  src={photo.thumb}
-                  alt={t("reviews.photoAlt", { number: index + 1 })}
-                  loading="lazy"
-                  className="h-20 w-20 rounded-lg border border-stone-200 object-cover"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PhotoLinks photos={review.photos ?? []} alt="reviews.photoAlt" />
       <div className="flex flex-wrap items-center gap-3 text-sm text-stone-600">
         {canVote ? (
           <button
@@ -627,7 +613,7 @@ function ReviewForm({
         )}
       </div>
       <PhotoPicker
-        purpose="review"
+        target="review"
         max={3}
         value={photos}
         onChange={setPhotos}

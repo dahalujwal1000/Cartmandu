@@ -4,9 +4,9 @@ dashboard and payouts (slice 4, ADR 0010). Money is integer paisa."""
 import uuid
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.catalog.service import (
@@ -17,7 +17,7 @@ from app.modules.catalog.service import (
 )
 from app.modules.catalog.sizes import MAX_SIZE_LENGTH, MAX_SIZES
 from app.modules.checkout.schemas import AddressSnapshot
-from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ReturnOutcome
+from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ProofIds, ReturnOutcome
 
 
 class SellerOrder(BaseModel):
@@ -90,12 +90,34 @@ class SellerReturnPage(BaseModel):
 
 
 class ReturnDecision(BaseModel):
-    decision: ReturnOutcome
+    """`accept` promises to take the item back, and the note says how it gets there. `refund`
+    means that it is back and pays the buyer."""
+
+    decision: Literal["accept"] | ReturnOutcome
     note: str | None = Field(
         default=None,
         max_length=300,
-        description="Required to reject or escalate: the buyer sees it",
+        description="Required to accept, reject or escalate: the buyer sees it",
     )
+
+    @model_validator(mode="after")
+    def _accepting_says_how(self) -> Self:
+        self.note = (self.note or "").strip() or None
+        if self.decision == "accept" and self.note is None:
+            raise ValueError("Say how the item comes back to you.")
+        return self
+
+
+MIN_ANSWER = 10
+
+
+class DisputeAnswer(BaseModel):
+    """The shop's side of a dispute, told once. Cartmandu and the buyer read it."""
+
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=MIN_ANSWER, max_length=1000)
+    ]
+    photo_ids: ProofIds = Field(default_factory=list)
 
 
 # --- Listings --------------------------------------------------------------------------------

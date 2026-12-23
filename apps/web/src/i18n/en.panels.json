@@ -353,23 +353,43 @@
     },
     "returns": {
       "title": "Returns",
-      "intro": "Buyers can ask to return an order for 7 days after delivery. Arrange collection with the buyer, then refund once the item is back with you. If you disagree, reject with a reason or send it to Cartmandu to decide.",
+      "intro": "Buyers can ask to return an order for 7 days after delivery. Answer by the last day shown: accept and say how the item comes back, then refund once it is with you. If you disagree, reject with a reason or send it to Cartmandu to decide.",
       "none": "No return requests right now.",
-      "requested": "Requested {{date}}",
+      "accept": "Accept the return",
       "refund": "Item received, refund",
       "reject": "Reject",
       "escalate": "Send to Cartmandu",
       "refundConfirm": "Refund {{amount}} to the buyer? Do this only when the item is back with you.",
       "noteLabel": "Reason (the buyer sees this)",
+      "acceptLabel": "How does the item come back to you?",
+      "acceptHint": "The buyer reads this. For example: a rider collects it on Friday between 10 and 12, keep it in its box.",
       "confirm": {
         "refund": "Yes, refund",
         "reject": "Reject return",
-        "escalate": "Send to Cartmandu"
+        "escalate": "Send to Cartmandu",
+        "accept": "Accept"
       },
       "disputes": "Cartmandu is deciding",
-      "disputesBody": "You do not need to do anything. Cartmandu may call you, and you will be told the result.",
+      "disputesBody": "You can tell your side of each once, with photos. Cartmandu reads both sides, may call you, and you will be told the result.",
       "disputedSince": "In dispute since {{date}}",
-      "waiting": "Waiting for you"
+      "waiting": "Waiting for you",
+      "by": {
+        "answer": "Answer by {{date}}. After that Cartmandu decides.",
+        "finish": "Get the item back and refund by {{date}}. After that Cartmandu decides.",
+        "over": "Your last day was {{date}}. Cartmandu can decide any time."
+      },
+      "side": {
+        "tell": "Tell your side",
+        "label": "What happened, from your side?",
+        "tooShort": "Write at least {{count, number}} letters.",
+        "photos": "Photos (optional)",
+        "note": "For example the parcel as you packed it. Only the buyer and Cartmandu see them."
+      },
+      "errors": {
+        "decided": "This order was already decided. Reload the page to see the result.",
+        "accepted": "You already accepted this return. Refund it once the item is back, or send it to Cartmandu.",
+        "answered": "You already told your side of this order."
+      }
     },
     "reviews": {
       "title": "Reviews",
@@ -683,7 +703,15 @@
       "resends_other": "code sent again {{count}} times",
       "riderName": "Rider",
       "paidOut": "Nothing is held: the seller was already paid.",
-      "cashToCollect": "Cash to collect at the door:"
+      "cashToCollect": "Cash to collect at the door:",
+      "until": {
+        "answer": "The seller has until {{date}} to answer.",
+        "finish": "The seller has until {{date}} to finish the return."
+      },
+      "late": {
+        "answer": "Late: the seller had until {{date}} to answer.",
+        "finish": "Late: the seller had until {{date}} to finish the return."
+      }
     },
     "disputes": {
       "title": "Disputes",
@@ -923,7 +951,7 @@
     },
     "returns": {
       "title": "Returns",
-      "intro": "Return requests the seller has not decided yet, longest waiting first. Refund once the item is back with the seller, or reject with a reason the buyer will see.",
+      "intro": "Returns that are still open, longest waiting first. The seller goes first: step in once their last day is over. Refund the buyer, or reject with a reason the buyer will see.",
       "empty": "No returns are waiting.",
       "decide": "Decision",
       "refund": "Refund {{amount}} to the buyer",

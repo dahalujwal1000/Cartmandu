@@ -785,7 +785,7 @@ describe("seller returns", () => {
     expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("shows a dispute Cartmandu is deciding, with nothing to press", async () => {
+  it("shows a dispute Cartmandu is deciding", async () => {
     mockApi({
       ...signedIn(),
       "GET /api/v1/seller/returns": () => json(issues()),
@@ -805,7 +805,6 @@ describe("seller returns", () => {
     const section = await screen.findByRole("region", { name: "Cartmandu is deciding" });
     expect(section).toHaveTextContent("Items missing");
     expect(section).toHaveTextContent("No charger");
-    expect(within(section).queryByRole("button")).toBeNull();
   });
 
   it("shows the rest of a long list on request, returns and disputes apart", async () => {

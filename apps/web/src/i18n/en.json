@@ -401,6 +401,7 @@
         "delivery_failed": "Delivery failed",
         "order_delivered": "Order delivered",
         "order_disputed": "Order in dispute",
+        "return_accepted": "Return accepted",
         "return_contested": "Return sent to Cartmandu",
         "return_rejected": "Return rejected",
         "order_refunded": "Order refunded",
@@ -1023,6 +1024,8 @@
       "reasonNeeded": "Choose what went wrong.",
       "detailsLabel": "Tell the seller more",
       "detailsNeeded": "Describe the problem in a few words.",
+      "photosLabel": "Photos of the problem (optional)",
+      "photosNote": "They help the seller answer faster. Only the seller and Cartmandu see them.",
       "sendReturn": "Request return",
       "sendReport": "Send to Cartmandu",
       "returnSent": "Return requested. The seller will arrange collection and decide once the item is back.",
@@ -1031,12 +1034,24 @@
       "windowClosed": "The return window for this order has closed.",
       "alreadySent": "You have already sent this for this order.",
       "notNow": "This order cannot be returned right now.",
-      "returnAccepted": "Your return was accepted.",
+      "returnAccepted": "Your return was accepted. You get your money back.",
       "returnRefused": "Your return was refused.",
       "returnEscalated": "The seller asked Cartmandu to decide about your return. The answer will be here.",
       "reportAccepted": "Cartmandu agreed with you. You get your money back.",
       "reportRefused": "Cartmandu closed your report without a refund.",
-      "decisionReason": "Reason: {{reason}}"
+      "decisionReason": "Reason: {{reason}}",
+      "wait": {
+        "answer": "Return requested. The seller answers by {{date}}.",
+        "finish": "The seller takes it back. You get your money once they have it, by {{date}}."
+      },
+      "late": {
+        "answer": "The seller did not answer by {{date}}. Cartmandu decides now; you don't need to do anything.",
+        "finish": "The seller did not finish the return by {{date}}. Cartmandu decides now; you don't need to do anything."
+      },
+      "accepted": "Return accepted",
+      "sellerSide": "The seller's side",
+      "yourSide": "Your side",
+      "sellerPhoto": "Seller's photo {{number}}"
     },
     "buyAgain": {
       "button": "Buy again",
@@ -1262,6 +1277,7 @@
         "delivery_failed": "The rider could not deliver order {{number}}. The seller will try again or refund you.",
         "order_delivered": "Order {{number}} was delivered. Thank you for shopping with Cartmandu.",
         "order_disputed": "Order {{number}} is under review by our team.",
+        "return_accepted": "The seller takes back order {{number}}. Open it to see how the item goes back.",
         "return_contested": "The seller disputed your return for order {{number}}. Our team will decide.",
         "return_rejected": "The seller did not accept the return for order {{number}}.",
         "order_refunded": "Order {{number}} was refunded.",
@@ -1325,7 +1341,8 @@
     "wording_like_fakes": "Wording like known fake reviews"
   },
   "media": {
-    "hint": "JPEG, PNG or WebP, up to 5 MB each, at most {{count}}. The first photo is the main one.",
+    "hint": "JPEG, PNG or WebP, up to 5 MB each, at most {{count, number}}.",
+    "mainHint": "The first photo is the main one.",
     "add": "Add photos",
     "uploading": "Uploading…",
     "main": "Main photo",
@@ -1339,6 +1356,7 @@
       "tooMany": "Too many uploads at once. Wait a minute and try again.",
       "failed": "The photo could not be uploaded. Try again.",
       "gone": "A photo was not found. Upload it again.",
+      "closed": "Photos can no longer be added to this order.",
       "notYours": "Only the seller who added this product can change its photos."
     }
   },
@@ -1398,7 +1416,8 @@
       "reasonsTitle": "Reasons",
       "reasons": "It arrived damaged, it is the wrong item, it is not as described, items are missing, or something else you describe. Change-of-mind returns are not accepted.",
       "howTitle": "How it works",
-      "how": "The seller arranges collection with you. When the item is back with them, they refund it. If they disagree, they can reject with a reason or send it to Cartmandu, and an admin decides.",
+      "how": "The seller answers within {{answer, number}} days: they accept and say how the item goes back, reject with a reason, or ask Cartmandu to decide. Once they accept, they have {{collect, number}} days to get the item back and refund you. If they miss a last day, Cartmandu steps in.",
+      "photos": "Photos help. Add up to {{photos, number}} when you ask; only the seller and Cartmandu see them.",
       "moneyTitle": "Your money",
       "money": "Online payments and cash-on-delivery deposits go back the way they came. Cash you paid at the door is returned in cash when the item is collected.",
       "problemTitle": "Problems",
@@ -1421,7 +1440,7 @@
       "title": "Privacy",
       "what": "We keep what is needed to deliver and support your orders: your name, email or phone, delivery addresses, orders, reviews and notifications.",
       "whoTitle": "Who sees it",
-      "who": "Sellers and riders see your name, phone and address only on orders they handle. Reviews show your first name and initial. Admins see what they need to settle disputes and verify sellers.",
+      "who": "Sellers and riders see your name, phone and address only on orders they handle. Reviews show your first name and initial. Admins see what they need to settle disputes and verify sellers. Photos you send with a return or a report are seen only by the seller of that order and Cartmandu.",
       "rightsTitle": "Your choices",
       "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
       "cookiesTitle": "Cookies",

@@ -11,14 +11,16 @@ from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.media import service as media_service
-from app.modules.media.schemas import KycDocumentOut
+from app.modules.media.schemas import KycDocumentOut, MediaOut
+from app.modules.media.uploads import PHOTO_BODY, PhotoUpload
 from app.modules.questions import service as questions_service
 from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
 from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
-from app.modules.sellers import cancelling, csv_import, listing_import, service
+from app.modules.sellers import cancelling, cases, csv_import, listing_import, service
 from app.modules.sellers import payouts as payouts_service
 from app.modules.sellers.schemas import (
+    DisputeAnswer,
     ImportReport,
     ListingPage,
     NewListingRequest,
@@ -33,6 +35,7 @@ from app.modules.sellers.schemas import (
     SellerOrder,
     SellerOrderList,
     SellerPayouts,
+    SellerReturn,
     SellerReturnPage,
     SizesRequest,
 )
@@ -42,6 +45,7 @@ router = APIRouter(prefix="/seller", tags=["seller"])
 Seller = Annotated[User, Depends(require_roles(UserRole.SELLER))]
 seller_limiter = RateLimiter("seller", limit=60, window_seconds=60)
 import_limiter = RateLimiter("seller-import", limit=10, window_seconds=60)
+proof_limiter = RateLimiter("seller-proof-upload", limit=20, window_seconds=60)
 LIMITED = [Depends(limit_per_user(seller_limiter))]
 CSV_TYPES = ("text/csv", "text/plain", "application/csv", "application/vnd.ms-excel")
 
@@ -139,7 +143,7 @@ def list_returns(
     session: DbSession,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> SellerReturnPage:
-    return service.list_returns(session, seller.id, offset=offset)
+    return cases.list_returns(session, seller.id, offset=offset)
 
 
 @router.get("/disputes", dependencies=LIMITED, summary="My orders that Cartmandu is deciding")
@@ -148,13 +152,13 @@ def list_disputes(
     session: DbSession,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> SellerReturnPage:
-    return service.list_disputes(session, seller.id, offset=offset)
+    return cases.list_disputes(session, seller.id, offset=offset)
 
 
 @router.post(
     "/returns/{order_id}/decision",
     dependencies=LIMITED,
-    summary="Refund once the item is back, reject (with a note) or send to Cartmandu",
+    summary="Accept a return, refund it once the item is back, reject it or send it to Cartmandu",
 )
 def decide_return(
     order_id: uuid.UUID,
@@ -164,7 +168,7 @@ def decide_return(
     request: Request,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
 ) -> SellerOrder:
-    return service.decide_return(
+    return cases.decide_return(
         session,
         seller.id,
         order_id,
@@ -172,6 +176,32 @@ def decide_return(
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )
+
+
+@router.post(
+    "/orders/{order_id}/photos",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_per_user(proof_limiter))],
+    summary="Upload a photo for my side of a dispute",
+    description="The body is the photo itself, as for `POST /media`. Send its id with the answer "
+    "within 24 hours, or it is deleted. Only the buyer, the shop and admins get links to it.",
+    openapi_extra=PHOTO_BODY,
+)
+def add_photo(
+    order_id: uuid.UUID, body: PhotoUpload, seller: Seller, session: DbSession
+) -> MediaOut:
+    return cases.add_photo(session, seller.id, order_id, *body)
+
+
+@router.post(
+    "/disputes/{order_id}/answer",
+    dependencies=LIMITED,
+    summary="Tell my side of a dispute, once",
+)
+def answer_dispute(
+    order_id: uuid.UUID, body: DisputeAnswer, seller: Seller, session: DbSession
+) -> SellerReturn:
+    return cases.answer(session, seller.id, order_id, body)
 
 
 @router.get(

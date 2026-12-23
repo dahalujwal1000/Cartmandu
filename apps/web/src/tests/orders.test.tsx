@@ -517,7 +517,11 @@ describe("after delivery", () => {
 
     expect(await screen.findByText(/Return requested\./)).toBeVisible();
     const post = requests.find((r) => r.url.endsWith("/return"))!;
-    expect(await post.json()).toEqual({ reason: "damaged", details: "Cracked lid" });
+    expect(await post.json()).toEqual({
+      reason: "damaged",
+      details: "Cracked lid",
+      photo_ids: [],
+    });
     expect(post.headers.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.queryByRole("button", { name: "Report a problem" })).not.toBeInTheDocument();
   });

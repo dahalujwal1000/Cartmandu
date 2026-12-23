@@ -19,6 +19,7 @@ from tests.factories.users import csrf_headers, login, make_user
 PUBLIC_ROUTES = {
     ("GET", "/api/v1/pickup-points"),  # N13: the counters a buyer may collect from
     ("POST", "/api/v1/products/{slug}/viewed"),  # N16: a daily count, no visitor data
+    ("GET", "/api/v1/media/evidence/{media_id}/{width}.webp"),  # the link is signed and expires
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/health/ready"),
     ("POST", "/api/v1/auth/register"),
@@ -74,6 +75,7 @@ GUEST_ROUTES = {
     ("GET", "/api/v1/orders/{order_id}"),
     ("GET", "/api/v1/orders/{order_id}/receipt"),  # printable receipt (M8)
     ("GET", "/api/v1/orders/{order_id}/gift-slip"),  # gift slip (N4)
+    ("POST", "/api/v1/orders/{order_id}/photos"),  # proof for a return or report (ADR 0042)
     ("POST", "/api/v1/orders/{order_id}/cancel"),
     ("POST", "/api/v1/orders/{order_id}/pay"),
     ("POST", "/api/v1/orders/{order_id}/delivery-code"),  # owner or same device (ADR 0039)

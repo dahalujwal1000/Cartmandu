@@ -54,6 +54,14 @@ def root() -> Path:
     return Path(get_settings().media_root)
 
 
+def folder(purpose: MediaPurpose, media_id: uuid.UUID) -> Path:
+    """Where the copies of a photo lie. The public route reads only {root}/{id}/, so evidence
+    (evidence.py) is out of its reach."""
+    if purpose is MediaPurpose.EVIDENCE:
+        return root() / "private" / "evidence" / str(media_id)
+    return root() / str(media_id)
+
+
 def url(media_id: uuid.UUID, width: int) -> str:
     return URL.format(id=media_id, width=width)
 
@@ -108,20 +116,22 @@ def store(
     media = MediaFile(owner_id=owner_id, purpose=purpose, width=width, height=height)
     session.add(media)
     session.flush()
-    folder = root() / str(media.id)
-    folder.mkdir(parents=True, exist_ok=True)
+    target = folder(purpose, media.id)
+    target.mkdir(parents=True, exist_ok=True)
     try:
         for w, (body, _, _) in copies.items():
-            (folder / f"{w}.webp").write_bytes(body)
+            (target / f"{w}.webp").write_bytes(body)
         session.commit()
     except Exception:
-        shutil.rmtree(folder, ignore_errors=True)
+        shutil.rmtree(target, ignore_errors=True)
         raise
     return out(media)
 
 
-def file_path(media_id: uuid.UUID, width: int) -> Path:
-    path = root() / str(media_id) / f"{width}.webp"
+def file_path(
+    media_id: uuid.UUID, width: int, purpose: MediaPurpose = MediaPurpose.PRODUCT
+) -> Path:
+    path = folder(purpose, media_id) / f"{width}.webp"
     if width not in WIDTHS or not path.is_file():
         raise MediaNotFoundError()
     return path
@@ -146,8 +156,15 @@ def attach(
     *,
     alt: str,
 ) -> list[dict[str, Any]]:
-    """Mark the owner's uploads as used and return them as images, in the order given. Another
-    user's upload, or one sent for another purpose, is not found. Does not commit."""
+    """Mark the owner's uploads as used and return them as images. Does not commit."""
+    return [image(i, alt) for i in claim(session, owner_id, ids, purpose)]
+
+
+def claim(
+    session: Session, owner_id: uuid.UUID, ids: Sequence[uuid.UUID], purpose: MediaPurpose
+) -> list[uuid.UUID]:
+    """Mark the owner's uploads as used and return their ids, in the order given. Another user's
+    upload, or one sent for another purpose, is not found. Does not commit."""
     wanted = list(dict.fromkeys(ids))
     if not wanted:
         return []
@@ -165,7 +182,7 @@ def attach(
         raise MediaNotFoundError()
     for m in rows.values():
         m.status = MediaStatus.ATTACHED
-    return [image(i, alt) for i in wanted]
+    return wanted
 
 
 def release(
@@ -186,15 +203,13 @@ def sweep(session: Session, *, now: datetime | None = None) -> int:
     (N12), files first."""
     at = now or datetime.now(UTC)
     cutoff = at - timedelta(hours=PENDING_HOURS)
-    ids = list(
-        session.scalars(
-            select(MediaFile.id).where(
-                MediaFile.status == MediaStatus.PENDING, MediaFile.created_at < cutoff
-            )
+    unused = session.execute(
+        select(MediaFile.id, MediaFile.purpose).where(
+            MediaFile.status == MediaStatus.PENDING, MediaFile.created_at < cutoff
         )
-    )
-    for media_id in ids:
-        shutil.rmtree(root() / str(media_id), ignore_errors=True)
+    ).all()
+    for media_id, purpose in unused:
+        shutil.rmtree(folder(purpose, media_id), ignore_errors=True)
     expired = list(
         session.scalars(
             select(MediaFile).where(
@@ -204,7 +219,7 @@ def sweep(session: Session, *, now: datetime | None = None) -> int:
     )
     for doc in expired:
         _kyc_path(doc).unlink(missing_ok=True)
-    gone = ids + [d.id for d in expired]
+    gone = [row.id for row in unused] + [d.id for d in expired]
     if gone:
         session.execute(delete(MediaFile).where(MediaFile.id.in_(gone)))
         session.commit()

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { api, toApiError } from "../../api/client";
 import { Box, Loading } from "../../components/Skeletons";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { MAX_PROOF_PHOTOS } from "../media/api";
 
 function usePolicies() {
   return useQuery({
@@ -195,7 +196,11 @@ export function ReturnsPolicyPage() {
           <h2>{t("site.returns.reasonsTitle")}</h2>
           <Para k="site.returns.reasons" />
           <h2>{t("site.returns.howTitle")}</h2>
-          <Para k="site.returns.how" />
+          <Para
+            k="site.returns.how"
+            values={{ answer: p.return_answer_days, collect: p.return_collect_days }}
+          />
+          <Para k="site.returns.photos" values={{ photos: MAX_PROOF_PHOTOS }} />
           <h2>{t("site.returns.moneyTitle")}</h2>
           <Para k="site.returns.money" />
           <h2>{t("site.returns.problemTitle")}</h2>

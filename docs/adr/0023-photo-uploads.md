@@ -41,7 +41,8 @@ be a photo can be a script, a polyglot, a decompression bomb, or carry the uploa
 ## Consequences
 
 - The photo of a held review can still be opened by anyone who already has its URL; it is not
-  listed anywhere. Acceptable for a demo; a signed-URL scheme would close it.
+  listed anywhere. Acceptable for a demo; a signed-URL scheme would close it (ADR 0042 has one, for
+  photos in returns and disputes).
 - One API host owns the files. Several hosts would need shared storage (S3-compatible) behind the
   same `media_service` functions.
 - Backups must include the `media-data` volume (M13).

@@ -3285,6 +3285,73 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/photos": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Upload a photo that shows what is wrong with a delivered order",
+        "description": "The body is the photo itself, as for `POST /media`, and guests can send one too. Send its id with the return or the report within 24 hours, or it is deleted. Only the buyer, the shop and admins get links to it, and the links expire.",
+        "operationId": "add_photo_api_v1_orders__order_id__photos_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}/return": {
       "post": {
         "tags": [
@@ -4164,7 +4231,7 @@
         "tags": [
           "seller"
         ],
-        "summary": "Refund once the item is back, reject (with a note) or send to Cartmandu",
+        "summary": "Accept a return, refund it once the item is back, reject it or send it to Cartmandu",
         "operationId": "decide_return_api_v1_seller_returns__order_id__decision_post",
         "parameters": [
           {
@@ -4206,6 +4273,126 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{order_id}/photos": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Upload a photo for my side of a dispute",
+        "description": "The body is the photo itself, as for `POST /media`. Send its id with the answer within 24 hours, or it is deleted. Only the buyer, the shop and admins get links to it.",
+        "operationId": "add_photo_api_v1_seller_orders__order_id__photos_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/disputes/{order_id}/answer": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Tell my side of a dispute, once",
+        "operationId": "answer_dispute_api_v1_seller_disputes__order_id__answer_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReturn"
                 }
               }
             }
@@ -6109,7 +6296,7 @@
         "tags": [
           "site"
         ],
-        "summary": "Return window, payment timeout, deposit and delivery rules",
+        "summary": "Return days, payment timeout, deposit and delivery rules",
         "operationId": "policies_api_v1_site_policies_get",
         "responses": {
           "200": {
@@ -8119,6 +8306,77 @@
             "schema": {
               "type": "integer",
               "title": "Width"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/evidence/{media_id}/{width}.webp": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "A photo sent as proof, opened with a link that expires",
+        "description": "No sign-in here: the signature in the link is the permission. Only the buyer, the shop and\nCartmandu are given such links, with the order.",
+        "operationId": "evidence_photo_api_v1_media_evidence__media_id___width__webp_get",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          },
+          {
+            "name": "width",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Width"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Until"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "",
+              "title": "Sig"
             }
           }
         ],
@@ -11146,6 +11404,32 @@
         ],
         "title": "DeliveryZone"
       },
+      "DisputeAnswer": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Text"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Photo Ids",
+            "description": "Uploaded for this order (POST …/photos)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "DisputeAnswer",
+        "description": "The shop's side of a dispute, told once. Cartmandu and the buyer read it."
+      },
       "DisputeCase": {
         "properties": {
           "id": {
@@ -12556,6 +12840,16 @@
             "maxLength": 1000,
             "title": "Details",
             "default": ""
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Photo Ids",
+            "description": "Uploaded for this order (POST …/photos)"
           }
         },
         "type": "object",
@@ -12580,6 +12874,61 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PrivatePhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At",
+            "description": "When the shop agreed to take the item back (returns only)"
+          },
+          "accept_note": {
+            "type": "string",
+            "title": "Accept Note",
+            "description": "How the item goes back, in the shop's words",
+            "default": ""
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShopAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answer_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer By",
+            "description": "The shop's last day (Kathmandu) to answer the return, or once accepted, to get the item back and refund it. Null when nobody waits for the shop"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "That day is over: Cartmandu steps in",
+            "default": false
           }
         },
         "type": "object",
@@ -12589,7 +12938,8 @@
           "details",
           "created_at"
         ],
-        "title": "IssueResponse"
+        "title": "IssueResponse",
+        "description": "What was said about an order after delivery. The buyer, the shop and admins see the same."
       },
       "KycDocumentOut": {
         "properties": {
@@ -12851,7 +13201,8 @@
         "enum": [
           "product",
           "review",
-          "kyc"
+          "kyc",
+          "evidence"
         ],
         "title": "MediaPurpose"
       },
@@ -15277,6 +15628,16 @@
             "type": "integer",
             "title": "Return Window Days"
           },
+          "return_answer_days": {
+            "type": "integer",
+            "title": "Return Answer Days",
+            "description": "A seller's days to answer a return"
+          },
+          "return_collect_days": {
+            "type": "integer",
+            "title": "Return Collect Days",
+            "description": "Once accepted, the seller's days to get the item back and refund it"
+          },
           "payment_timeout_minutes": {
             "type": "integer",
             "title": "Payment Timeout Minutes"
@@ -15305,6 +15666,8 @@
         "type": "object",
         "required": [
           "return_window_days",
+          "return_answer_days",
+          "return_collect_days",
           "payment_timeout_minutes",
           "cod_deposit_percent",
           "cod_deposit_min_paisa",
@@ -15333,6 +15696,27 @@
           "price_paisa"
         ],
         "title": "PricePoint"
+      },
+      "PrivatePhoto": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "1200 px wide WebP (or the original width, if smaller)"
+          },
+          "thumb": {
+            "type": "string",
+            "title": "Thumb",
+            "description": "640 px wide WebP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "thumb"
+        ],
+        "title": "PrivatePhoto",
+        "description": "Proof for a return or dispute (ADR 0042). The links stop working after one to two hours."
       },
       "ProductDetail": {
         "properties": {
@@ -16674,11 +17058,19 @@
       "ReturnDecision": {
         "properties": {
           "decision": {
-            "type": "string",
-            "enum": [
-              "refund",
-              "reject",
-              "escalate"
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "accept"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "refund",
+                  "reject",
+                  "escalate"
+                ]
+              }
             ],
             "title": "Decision"
           },
@@ -16693,14 +17085,15 @@
               }
             ],
             "title": "Note",
-            "description": "Required to reject or escalate: the buyer sees it"
+            "description": "Required to accept, reject or escalate: the buyer sees it"
           }
         },
         "type": "object",
         "required": [
           "decision"
         ],
-        "title": "ReturnDecision"
+        "title": "ReturnDecision",
+        "description": "`accept` promises to take the item back, and the note says how it gets there. `refund`\nmeans that it is back and pays the buyer."
       },
       "ReturnPage": {
         "properties": {
@@ -19178,6 +19571,34 @@
           "cod_available"
         ],
         "title": "ShipmentQuote"
+      },
+      "ShopAnswer": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PrivatePhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "photos",
+          "at"
+        ],
+        "title": "ShopAnswer",
+        "description": "The shop's side of a dispute, told once (ADR 0042)."
       },
       "ShopRate": {
         "properties": {

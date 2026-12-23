@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 
 import type { CaseOrder, DisputeCase } from "../../api/client";
-import { formatDateTime } from "../../lib/dates";
+import { LastDay } from "../../components/LastDay";
+import { formatDateTime, formatDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { optionText } from "../../lib/options";
-import { BuyerWords } from "../orders/BuyerWords";
+import { CaseRecord, type Issue } from "../orders/CaseRecord";
 
 /** After these, no money held and none to collect means the seller already has it. */
 const DELIVERED = new Set(["COMPLETED", "RETURN_REQUESTED", "DISPUTED"]);
@@ -18,7 +19,7 @@ export function CaseFacts({
   untitled = false,
 }: {
   order: CaseOrder;
-  /** What the buyer reported, in the buyer's words. */
+  /** What the buyer reported, and what the seller said to it. */
   issue?: DisputeCase["issue"];
   /** The row above already names the order. */
   untitled?: boolean;
@@ -44,7 +45,8 @@ export function CaseFacts({
           })}
         </p>
       </div>
-      {issue && <BuyerWords issue={issue} />}
+      {issue && <SellerHasUntil issue={issue} />}
+      {issue && <CaseRecord issue={issue} />}
       <dl className="grid gap-x-6 gap-y-1.5 text-[0.95rem] sm:grid-cols-2">
         <Fact label={t("admin.case.seller")} value={order.seller_name} phone={order.seller_phone} />
         <Fact label={t("admin.case.buyer")} value={order.buyer_name} phone={order.buyer_phone} />
@@ -112,6 +114,20 @@ export function CaseFacts({
         </p>
       )}
     </div>
+  );
+}
+
+/** Until that day Cartmandu leaves a return to the seller (ADR 0042). */
+function SellerHasUntil({ issue }: { issue: Issue }) {
+  const { t, i18n } = useTranslation();
+  if (!issue.answer_by) return null;
+  const step = issue.accepted_at ? "finish" : "answer";
+  return (
+    <LastDay urgent={issue.late}>
+      {t(`admin.case.${issue.late ? "late" : "until"}.${step}`, {
+        date: formatDay(issue.answer_by, i18n.language),
+      })}
+    </LastDay>
   );
 }
 

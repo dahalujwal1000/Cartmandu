@@ -2,32 +2,41 @@ import { useId, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../api/client";
-import { MAX_PHOTO_BYTES, PHOTO_TYPES, type Photo, type PhotoPurpose, useUploadPhoto } from "./api";
+import { MAX_PHOTO_BYTES, PHOTO_TYPES, type Photo, type PhotoTarget, useUploadPhoto } from "./api";
 
 const ERRORS: Record<string, string> = {
   not_an_image: "media.errors.type",
   image_too_large: "media.errors.size",
   payload_too_large: "media.errors.size",
   rate_limited: "media.errors.tooMany",
+  no_photos_needed: "media.errors.closed",
+  not_in_dispute: "media.errors.closed",
 };
 
-/** Pick, order and remove photos; the first is the main photo. Uploads start at once. */
+const ACTION = "flex min-h-11 w-full items-center text-left text-sm underline";
+
+/** Pick and remove photos. For a product the first one is its main photo, so there they can also
+ * be put in order. Uploads start at once. */
 export function PhotoPicker({
-  purpose,
+  target,
   max,
   value,
   onChange,
   label,
+  note,
 }: {
-  purpose: PhotoPurpose;
+  target: PhotoTarget;
   max: number;
   value: Photo[];
   onChange: (photos: Photo[]) => void;
   label: string;
+  /** What the photos are for, or who sees them. */
+  note?: string;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const upload = useUploadPhoto(purpose);
+  const upload = useUploadPhoto(target);
+  const ordered = target === "product";
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(0);
 
@@ -73,28 +82,33 @@ export function PhotoPicker({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
-      <p id={`${id}-hint`} className="text-sm text-stone-600">
+      <p id={`${id}-hint`} className="text-sm text-pretty text-stone-600">
+        {note && <>{note} </>}
         {t("media.hint", { count: max })}
+        {ordered && <> {t("media.mainHint")}</>}
       </p>
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-3">
+        <ul className="flex flex-wrap gap-x-3">
           {value.map((photo, index) => (
-            <li key={photo.id} className="w-32 space-y-1">
+            <li key={photo.id} className="w-29">
               <img
                 src={photo.thumb}
                 alt={t("media.photoAlt", { number: index + 1 })}
-                className="aspect-square w-32 rounded-lg border border-stone-200 object-cover"
+                className="aspect-square w-29 rounded-lg border border-stone-200 object-cover"
               />
-              {index === 0 ? (
-                <p className="text-xs font-semibold text-brand-800">{t("media.main")}</p>
-              ) : (
-                <button type="button" className="text-xs underline" onClick={() => move(index, 0)}>
+              {ordered && index === 0 && (
+                <p className="flex min-h-11 items-center text-sm font-semibold text-brand-800">
+                  {t("media.main")}
+                </p>
+              )}
+              {ordered && index > 0 && (
+                <button type="button" className={ACTION} onClick={() => move(index, 0)}>
                   {t("media.makeMain", { number: index + 1 })}
                 </button>
               )}
               <button
                 type="button"
-                className="block text-xs text-red-700 underline"
+                className={`${ACTION} text-red-700`}
                 onClick={() => onChange(value.filter((p) => p.id !== photo.id))}
               >
                 {t("media.remove", { number: index + 1 })}

@@ -5,8 +5,6 @@ A code that is sent is random. Where no SMS is sent, the buyer opens the code on
 kept in a readable form.
 """
 
-import hashlib
-import hmac
 import logging
 import secrets
 import uuid
@@ -18,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError
+from app.core.signing import keyed
 from app.modules.auth.totp import hotp
 from app.modules.delivery import repository
 from app.modules.delivery.models import TaskStatus
@@ -30,18 +29,13 @@ class DeliveryCodeNotReadyError(ConflictError):
     title = "There is no code to show yet. It is here while the rider is with you."
 
 
-def _keyed(message: str) -> bytes:
-    key = get_settings().jwt_secret.encode()
-    return hmac.new(key, message.encode(), hashlib.sha256).digest()
-
-
 def new_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
 def code_hash(task_id: uuid.UUID, code: str) -> str:
     """HMAC with a server secret: a leaked table alone cannot be brute-forced offline."""
-    return _keyed(f"delivery-otp:{task_id}:{code}").hex()
+    return keyed(f"delivery-otp:{task_id}:{code}").hex()
 
 
 # --- Sending the code ------------------------------------------------------------------------
@@ -91,7 +85,7 @@ class OpenedCode:
 def _page_code(task_id: uuid.UUID, reissue: int) -> str:
     """Made the way an authenticator app makes its codes (RFC 4226), counting the rider's new
     codes: the same digits after a reload or on a second phone, others once a new code is asked."""
-    return hotp(_keyed(f"delivery-page-code:{task_id}"), reissue, digest="sha256")
+    return hotp(keyed(f"delivery-page-code:{task_id}"), reissue, digest="sha256")
 
 
 def open_code(session: Session, order_id: uuid.UUID) -> OpenedCode:

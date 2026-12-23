@@ -25,7 +25,7 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 2.2 | Shipping deadline, then automatic cancel and refund | **Done** 2026-12-23, not live yet: R10 below |
 | 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, not live yet. See I1 below |
 | 2.4 | Seller score | To do |
-| 2.5 | Dispute steps with dates and evidence | To do |
+| 2.5 | Dispute steps with dates and evidence | **Done** 2026-12-23, not live yet: R12 below |
 
 ## 3 to 8. Later phases
 
@@ -144,7 +144,7 @@ without the others. In order of what helps buyers and sellers most:
 | R9 | Buyer | The Deals page is empty on a day without real deals | Below the deals: smaller price drops (5 to 9%), and on a day with few of both, things well below their printed price, which the page says are not deals | **Done** |
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | Every order names the last day on which the seller can send it. The seller is reminded the day before. After that day it is cancelled by itself and the buyer gets everything back. A seller who can't send an order can now say so, with the reason | **Done** |
 | R11 | Seller | Payouts don't say what may still come back (2.1) | The page leads with what is ready to pay out. What a buyer can still return is on hold, listed by the day it becomes ready, and every order says why its money waits | **Done** |
-| R12 | Both | A dispute has no photos and no visible steps (2.5) | Evidence photos, and steps with dates | To do |
+| R12 | Both | A dispute has no photos and no visible steps (2.5). A seller can't say "yes, send it back", nor tell their side | Photos with a return or report, private to that order. The seller accepts and says how the item goes back, with a last day, or tells their side of a dispute. Everyone reads the same record with its dates | **Done** |
 | R13 | Buyer | A shop's record is hard to judge (2.4) | One score from delivery, cancellations, returns and ratings, with the reasons | To do |
 | R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
 | R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
@@ -152,9 +152,20 @@ without the others. In order of what helps buyers and sellers most:
 | R17 | Buyer | Hearts wait for the server (6) | They fill at once and go back if saving fails | To do |
 | R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
 | R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
+| R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data | The browser makes a photo smaller before it is sent | To do |
 
 ## Log
 
+- **2026-12-23, R12, not deployed.** Good to know:
+  - The order states and how money moves are as before. New is a last day for the seller: 3 days to
+    answer a return, then 7 days to get the item back and refund it (`RETURN_ANSWER_DAYS`,
+    `RETURN_COLLECT_DAYS`, ADR 0042). After it nothing happens by itself: the return is marked late
+    and an admin decides, because somebody has to look at the item.
+  - A seller who accepted a return can't reject it any more, only refund it or send it to Cartmandu.
+  - The photos need the disk for uploads on Railway (point I5), like all uploads.
+  - The API has a migration (`c5e7a9b1d3f5`).
+  - A seller who refused a return that Cartmandu had just decided read "This order can no longer be
+    cancelled". It now says that the order was already decided.
 - **2026-12-23, a mistake in the order rules, found while working on R12. The live site has it too.**
   - When two people decided about one order at the same moment, both could succeed. In a test with
     real requests, a shop and an admin refunded the same return at once: 7 of 8 were recorded as

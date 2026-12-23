@@ -224,12 +224,12 @@ def test_seller_lists_return_requests(seller_client: TestClient, returned: uuid.
     items = seller_client.get(f"{API}/seller/returns").json()["items"]
 
     assert [i["id"] for i in items] == [str(returned)]
-    assert items[0]["issue"] == {
-        "kind": "return",
-        "reason": "damaged",
-        "details": "Cracked lid",
-        "created_at": items[0]["issue"]["created_at"],
-    }
+    issue = items[0]["issue"]
+    assert (issue["kind"], issue["reason"], issue["details"]) == (
+        "return",
+        "damaged",
+        "Cracked lid",
+    )
     assert items[0]["requested_at"]
 
 
@@ -244,7 +244,7 @@ def test_a_seller_can_page_through_every_return_and_dispute(
     kind: str,
     queue: str,
 ) -> None:
-    monkeypatch.setattr("app.modules.sellers.service.ORDER_PAGE_SIZE", 2)
+    monkeypatch.setattr("app.modules.sellers.cases.ORDER_PAGE_SIZE", 2)
     order_ids = [delivered]
     for _ in range(2):
         add(client, offers["O1"])

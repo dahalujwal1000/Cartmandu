@@ -1,11 +1,10 @@
-"""Buyer-facing order views and cancelling. State changes are delegated to escrow.service."""
+"""Buyer-facing order views and cancelling. State changes are delegated to escrow.service.
+Returns and problem reports are in after_delivery.py."""
 
 import uuid
-from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
@@ -26,8 +25,8 @@ from app.modules.escrow.service import (
     OrderStatus,
     PaymentMethod,
 )
-from app.modules.orders import paying
-from app.modules.orders.models import IssueKind, OrderIssue
+from app.modules.orders import issues, paying
+from app.modules.orders.models import IssueKind
 from app.modules.orders.schemas import (
     BuyAgainLine,
     BuyAgainMiss,
@@ -35,8 +34,6 @@ from app.modules.orders.schemas import (
     DeliveryCode,
     GiftSlip,
     GiftSlipItem,
-    IssueRequest,
-    IssueResponse,
     OrderDetail,
     OrderEventResponse,
     OrderItemResponse,
@@ -45,7 +42,6 @@ from app.modules.orders.schemas import (
     PaymentDue,
     Receipt,
     RefundResponse,
-    ReturnOutcome,
 )
 from app.modules.payments import service as payments_service
 from app.modules.users import service as users_service
@@ -69,7 +65,7 @@ def owns_checkout(shopper: cart_service.Shopper, checkout: Checkout) -> bool:
     return False
 
 
-def _owned_order(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> Order:
+def owned_order(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> Order:
     order = escrow_service.get_order(session, order_id)
     if order is None or not owns_checkout(shopper, order.checkout):
         raise escrow_service.OrderNotFoundError()  # 404 either way: never confirm it exists
@@ -111,20 +107,20 @@ def list_orders(
 
 
 def get_order(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> OrderDetail:
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     return detail(session, order)
 
 
 def open_delivery_code(
     session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
 ) -> DeliveryCode:
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     opened = delivery_codes.open_code(session, order.id)
     return DeliveryCode(code=opened.code, expires_at=opened.expires_at)
 
 
 def pay(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> PaymentRedirect:
-    return paying.pay(session, _owned_order(session, shopper, order_id))
+    return paying.pay(session, owned_order(session, shopper, order_id))
 
 
 def cancel(
@@ -136,7 +132,7 @@ def cancel(
     reason: str | None = None,
     request_id: str | None = None,
 ) -> OrderDetail:
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     target = _cancel_target(session, order)
     escrow_service.transition(
         session,
@@ -172,143 +168,7 @@ def can_cancel(order: Order) -> bool:
     return order.status in (*_CANCEL_TARGET, S.COD_PENDING)
 
 
-# --- After delivery: returns and problem reports (ADR 0022) --------------------------------------
-
-
-class OrderNotFinishedError(ConflictError):
-    code = "order_not_finished"
-    title = "Buy again works once an order is delivered, cancelled or refunded."
-
-
-class IssueExistsError(ConflictError):
-    code = "issue_exists"
-    title = "You have already sent this for this order"
-
-
-_ISSUE_TARGET = {IssueKind.RETURN: S.RETURN_REQUESTED, IssueKind.PROBLEM: S.DISPUTED}
-
-
-def request_return(
-    session: Session,
-    shopper: cart_service.Shopper,
-    order_id: uuid.UUID,
-    data: IssueRequest,
-    *,
-    idempotency_key: str,
-    request_id: str | None = None,
-) -> OrderDetail:
-    """T19: the seller arranges collection and decides once the item is back."""
-    return _open_issue(
-        session, shopper, order_id, IssueKind.RETURN, data, idempotency_key, request_id
-    )
-
-
-def report_problem(
-    session: Session,
-    shopper: cart_service.Shopper,
-    order_id: uuid.UUID,
-    data: IssueRequest,
-    *,
-    idempotency_key: str,
-    request_id: str | None = None,
-) -> OrderDetail:
-    """T20: straight to an admin dispute."""
-    return _open_issue(
-        session, shopper, order_id, IssueKind.PROBLEM, data, idempotency_key, request_id
-    )
-
-
-def _open_issue(
-    session: Session,
-    shopper: cart_service.Shopper,
-    order_id: uuid.UUID,
-    kind: IssueKind,
-    data: IssueRequest,
-    idempotency_key: str,
-    request_id: str | None,
-) -> OrderDetail:
-    order = _owned_order(session, shopper, order_id)
-    target = _ISSUE_TARGET[kind]
-    if _issue(session, order.id, kind) is not None:
-        if order.status is target:
-            return detail(session, order)  # the same request again: nothing new
-        raise IssueExistsError()
-    escrow_service.transition(
-        session,
-        order.id,
-        target,
-        actor=escrow_service.Actor(ActorRole.BUYER, order.buyer_id),
-        idempotency_key=f"buyer-{kind.value}:{idempotency_key}",
-        reason=data.reason.value,
-        request_id=request_id,
-        commit=False,
-    )
-    session.add(OrderIssue(order_id=order.id, kind=kind, reason=data.reason, details=data.details))
-    session.commit()
-    session.refresh(order)
-    return detail(session, order)
-
-
-def _issue(session: Session, order_id: uuid.UUID, kind: IssueKind) -> OrderIssue | None:
-    return session.scalar(
-        select(OrderIssue).where(OrderIssue.order_id == order_id, OrderIssue.kind == kind)
-    )
-
-
-def issues_for(
-    session: Session, order_ids: Sequence[uuid.UUID]
-) -> dict[uuid.UUID, list[OrderIssue]]:
-    found: dict[uuid.UUID, list[OrderIssue]] = defaultdict(list)
-    if order_ids:
-        rows = session.scalars(
-            select(OrderIssue)
-            .where(OrderIssue.order_id.in_(order_ids))
-            .order_by(OrderIssue.created_at)
-        )
-        for row in rows:
-            found[row.order_id].append(row)
-    return found
-
-
-def issue_response(issue: OrderIssue) -> IssueResponse:
-    return IssueResponse(
-        kind=issue.kind, reason=issue.reason, details=issue.details, created_at=issue.created_at
-    )
-
-
-def decide_return(
-    session: Session,
-    order_id: uuid.UUID,
-    outcome: ReturnOutcome,
-    *,
-    actor: escrow_service.Actor,
-    reason: str | None,
-    idempotency_key: str,
-    request_id: str | None = None,
-    commit: bool = True,
-) -> Order:
-    """A seller's or admin's decision on a return: refund (T21, the item is back), reject (T22)
-    or escalate to an admin dispute (T23, sellers only). With commit, also sends any refund."""
-    target, facts = {
-        "refund": (S.REFUNDED, escrow_service.Facts(item_received=True)),
-        "reject": (S.COMPLETED, None),
-        "escalate": (S.DISPUTED, None),
-    }[outcome]
-    order = escrow_service.transition(
-        session,
-        order_id,
-        target,
-        actor=actor,
-        idempotency_key=idempotency_key,
-        reason=reason,
-        facts=facts,
-        request_id=request_id,
-        commit=commit,
-    )
-    if commit:
-        session.refresh(order)
-        send_refund(session, order)
-    return order
+# --- Refunds ----------------------------------------------------------------------------------
 
 
 def send_refund(session: Session, order: Order) -> None:
@@ -411,15 +271,15 @@ def detail(session: Session, order: Order) -> OrderDetail:
 
 
 def _after_delivery(session: Session, order: Order) -> dict[str, object]:
-    issues = issues_for(session, [order.id]).get(order.id, [])
-    kinds = {i.kind for i in issues}
+    said = issues.of_orders(session, [order.id]).get(order.id, [])
+    kinds = {i.kind for i in said}
     until = _return_until(order)
     open_window = until is not None and datetime.now(UTC) <= until
     return {
         "return_until": until if open_window else None,
         "can_return": open_window and IssueKind.RETURN not in kinds,
         "can_report": open_window and IssueKind.PROBLEM not in kinds,
-        "issues": [issue_response(i) for i in issues],
+        "issues": [issues.response(i, order.status) for i in said],
         "cash_refund_paisa": _cash_refund(order),
     }
 
@@ -442,7 +302,7 @@ def vat_included(total_paisa: int) -> int:
 
 
 def receipt(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> Receipt:
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     seller = users_service.get_seller_summaries(session, [order.seller_id]).get(order.seller_id)
     address = order.checkout.address_snapshot
     registered = bool(seller and seller.vat_registered)
@@ -477,7 +337,7 @@ class NotAGiftError(NotFoundError):
 
 def gift_slip(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> GiftSlip:
     """The slip a buyer prints for a gift (N4): the message and the items, never a price."""
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     if not order.is_gift:
         raise NotAGiftError()
     seller = users_service.get_seller_summaries(session, [order.seller_id]).get(order.seller_id)
@@ -504,6 +364,11 @@ def gift_slip(session: Session, shopper: cart_service.Shopper, order_id: uuid.UU
 FINISHED = (OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.REFUNDED)
 
 
+class OrderNotFinishedError(ConflictError):
+    code = "order_not_finished"
+    title = "Buy again works once an order is delivered, cancelled or refunded."
+
+
 def buy_again(
     session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
 ) -> tuple[BuyAgainResult, str | None]:
@@ -512,7 +377,7 @@ def buy_again(
     The same seller's offer is preferred while it is on sale and in stock; otherwise the
     cheapest in-stock offer for the same variant. Quantities are capped at what is available.
     """
-    order = _owned_order(session, shopper, order_id)
+    order = owned_order(session, shopper, order_id)
     if order.status not in FINISHED:
         raise OrderNotFinishedError()
     in_cart = {

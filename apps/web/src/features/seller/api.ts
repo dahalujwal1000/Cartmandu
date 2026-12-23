@@ -243,11 +243,14 @@ export function useSellerDisputes() {
   });
 }
 
-/** Refund once the item is back, reject (note needed) or send to Cartmandu (ADR 0022). */
+export type ReturnStep = "accept" | "refund" | "reject" | "escalate";
+
+/** Take the item back, refund once it is there, reject or send to Cartmandu (ADR 0022, 0042).
+ * All but the refund need a note. */
 export function useDecideReturn(orderId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { decision: "refund" | "reject" | "escalate"; note: string | null }) => {
+    mutationFn: (body: { decision: ReturnStep; note: string | null }) => {
       const key = crypto.randomUUID();
       return withSession(() =>
         api.POST("/api/v1/seller/returns/{order_id}/decision", {
@@ -257,10 +260,26 @@ export function useDecideReturn(orderId: string) {
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: returnsKey });
       void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
       void queryClient.invalidateQueries({ queryKey: dashboardKey });
+      // Waited for, so an accepted return never shows its old buttons again.
+      return queryClient.invalidateQueries({ queryKey: returnsKey });
     },
+  });
+}
+
+/** The seller's side of a dispute, told once: Cartmandu and the buyer read it (ADR 0042). */
+export function useAnswerDispute(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { text: string; photo_ids: string[] }) =>
+      withSession(() =>
+        api.POST("/api/v1/seller/disputes/{order_id}/answer", {
+          params: { path: { order_id: orderId } },
+          body,
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: returnsKey }),
   });
 }
 

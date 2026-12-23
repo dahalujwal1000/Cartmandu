@@ -1142,6 +1142,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload a photo that shows what is wrong with a delivered order
+     * @description The body is the photo itself, as for `POST /media`, and guests can send one too. Send its id with the return or the report within 24 hours, or it is deleted. Only the buyer, the shop and admins get links to it, and the links expire.
+     */
+    post: operations["add_photo_api_v1_orders__order_id__photos_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}/return": {
     parameters: {
       query?: never;
@@ -1457,8 +1477,45 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Refund once the item is back, reject (with a note) or send to Cartmandu */
+    /** Accept a return, refund it once the item is back, reject it or send it to Cartmandu */
     post: operations["decide_return_api_v1_seller_returns__order_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders/{order_id}/photos": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload a photo for my side of a dispute
+     * @description The body is the photo itself, as for `POST /media`. Send its id with the answer within 24 hours, or it is deleted. Only the buyer, the shop and admins get links to it.
+     */
+    post: operations["add_photo_api_v1_seller_orders__order_id__photos_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/disputes/{order_id}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Tell my side of a dispute, once */
+    post: operations["answer_dispute_api_v1_seller_disputes__order_id__answer_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2117,7 +2174,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Return window, payment timeout, deposit and delivery rules */
+    /** Return days, payment timeout, deposit and delivery rules */
     get: operations["policies_api_v1_site_policies_get"];
     put?: never;
     post?: never;
@@ -2772,6 +2829,27 @@ export interface paths {
     };
     /** A stored photo */
     get: operations["photo_api_v1_media__media_id___width__webp_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/media/evidence/{media_id}/{width}.webp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A photo sent as proof, opened with a link that expires
+     * @description No sign-in here: the signature in the link is the permission. Only the buyer, the shop and
+     *     Cartmandu are given such links, with the order.
+     */
+    get: operations["evidence_photo_api_v1_media_evidence__media_id___width__webp_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -4050,6 +4128,19 @@ export interface components {
       /** Cod Allowed */
       cod_allowed: boolean;
     };
+    /**
+     * DisputeAnswer
+     * @description The shop's side of a dispute, told once. Cartmandu and the buyer read it.
+     */
+    DisputeAnswer: {
+      /** Text */
+      text: string;
+      /**
+       * Photo Ids
+       * @description Uploaded for this order (POST …/photos)
+       */
+      photo_ids?: string[];
+    };
     /** DisputeCase */
     DisputeCase: {
       /**
@@ -4627,8 +4718,16 @@ export interface components {
        * @default
        */
       details: string;
+      /**
+       * Photo Ids
+       * @description Uploaded for this order (POST …/photos)
+       */
+      photo_ids?: string[];
     };
-    /** IssueResponse */
+    /**
+     * IssueResponse
+     * @description What was said about an order after delivery. The buyer, the shop and admins see the same.
+     */
     IssueResponse: {
       kind: components["schemas"]["IssueKind"];
       reason: components["schemas"]["IssueReason"];
@@ -4639,6 +4738,31 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Photos */
+      photos?: components["schemas"]["PrivatePhoto"][];
+      /**
+       * Accepted At
+       * @description When the shop agreed to take the item back (returns only)
+       */
+      accepted_at?: string | null;
+      /**
+       * Accept Note
+       * @description How the item goes back, in the shop's words
+       * @default
+       */
+      accept_note: string;
+      answer?: components["schemas"]["ShopAnswer"] | null;
+      /**
+       * Answer By
+       * @description The shop's last day (Kathmandu) to answer the return, or once accepted, to get the item back and refund it. Null when nobody waits for the shop
+       */
+      answer_by?: string | null;
+      /**
+       * Late
+       * @description That day is over: Cartmandu steps in
+       * @default false
+       */
+      late: boolean;
     };
     /**
      * KycDocumentOut
@@ -4764,7 +4888,7 @@ export interface components {
      * MediaPurpose
      * @enum {string}
      */
-    MediaPurpose: "product" | "review" | "kyc";
+    MediaPurpose: "product" | "review" | "kyc" | "evidence";
     /** MessageIn */
     MessageIn: {
       /** Body */
@@ -5801,6 +5925,16 @@ export interface components {
     Policies: {
       /** Return Window Days */
       return_window_days: number;
+      /**
+       * Return Answer Days
+       * @description A seller's days to answer a return
+       */
+      return_answer_days: number;
+      /**
+       * Return Collect Days
+       * @description Once accepted, the seller's days to get the item back and refund it
+       */
+      return_collect_days: number;
       /** Payment Timeout Minutes */
       payment_timeout_minutes: number;
       /**
@@ -5828,6 +5962,22 @@ export interface components {
        * @description Lowest regular offer price that day; today also counts a running sale price
        */
       price_paisa: number;
+    };
+    /**
+     * PrivatePhoto
+     * @description Proof for a return or dispute (ADR 0042). The links stop working after one to two hours.
+     */
+    PrivatePhoto: {
+      /**
+       * Url
+       * @description 1200 px wide WebP (or the original width, if smaller)
+       */
+      url: string;
+      /**
+       * Thumb
+       * @description 640 px wide WebP
+       */
+      thumb: string;
     };
     /** ProductDetail */
     ProductDetail: {
@@ -6372,16 +6522,17 @@ export interface components {
        */
       refund_to_buyer_paisa: number;
     };
-    /** ReturnDecision */
+    /**
+     * ReturnDecision
+     * @description `accept` promises to take the item back, and the note says how it gets there. `refund`
+     *     means that it is back and pays the buyer.
+     */
     ReturnDecision: {
-      /**
-       * Decision
-       * @enum {string}
-       */
-      decision: "refund" | "reject" | "escalate";
+      /** Decision */
+      decision: "accept" | ("refund" | "reject" | "escalate");
       /**
        * Note
-       * @description Required to reject or escalate: the buyer sees it
+       * @description Required to accept, reject or escalate: the buyer sees it
        */
       note?: string | null;
     };
@@ -7481,6 +7632,21 @@ export interface components {
        * @default 0
        */
       discount_paisa: number;
+    };
+    /**
+     * ShopAnswer
+     * @description The shop's side of a dispute, told once (ADR 0042).
+     */
+    ShopAnswer: {
+      /** Text */
+      text: string;
+      /** Photos */
+      photos: components["schemas"]["PrivatePhoto"][];
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
     };
     /** ShopRate */
     ShopRate: {
@@ -10142,6 +10308,43 @@ export interface operations {
       };
     };
   };
+  add_photo_api_v1_orders__order_id__photos_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "image/webp": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   request_return_api_v1_orders__order_id__return_post: {
     parameters: {
       query?: never;
@@ -10744,6 +10947,78 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_photo_api_v1_seller_orders__order_id__photos_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "image/webp": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  answer_dispute_api_v1_seller_disputes__order_id__answer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DisputeAnswer"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerReturn"];
         };
       };
       /** @description Validation Error */
@@ -13375,6 +13650,41 @@ export interface operations {
   photo_api_v1_media__media_id___width__webp_get: {
     parameters: {
       query?: never;
+      header?: never;
+      path: {
+        media_id: string;
+        width: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  evidence_photo_api_v1_media_evidence__media_id___width__webp_get: {
+    parameters: {
+      query?: {
+        until?: number;
+        sig?: string;
+      };
       header?: never;
       path: {
         media_id: string;

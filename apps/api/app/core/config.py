@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # Escrow (docs/state-machines.md, owner decisions 2026-12-06). Demo values, not business claims.
     platform_commission_bps: int = 500
     return_window_days: int = 7
+    # A return (ADR 0042): days for the shop to answer, then to get the item back and refund it.
+    return_answer_days: int = 3
+    return_collect_days: int = 7
     # Sending an order (ADR 0041): the fewest days a seller gets, the days to try again after a
     # failed delivery, and how often the job looks for reminders and orders that are too late.
     ship_min_days: int = 2

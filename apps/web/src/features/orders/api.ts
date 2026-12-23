@@ -186,7 +186,7 @@ export type IssueReason = "damaged" | "wrong_item" | "not_as_described" | "missi
 export function useOpenIssue(orderId: string, kind: IssueKind) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { reason: IssueReason; details: string }) => {
+    mutationFn: (body: { reason: IssueReason; details: string; photo_ids: string[] }) => {
       // A fresh key per attempt; the server treats a repeat of one key as the same request.
       const key = crypto.randomUUID();
       const path =

@@ -67,6 +67,7 @@ from app.modules.escrow.service import Actor, ActorRole, Facts, Order, OrderStat
 from app.modules.festival import service as festival_service
 from app.modules.festival.schemas import ShopLook
 from app.modules.media import service as media_service
+from app.modules.orders import after_delivery, issues
 from app.modules.orders import service as orders_service
 from app.modules.pickup import service as pickup_service
 from app.modules.pickup.schemas import PickupPointIn, PickupPointOut, PickupPointUpdate
@@ -326,15 +327,15 @@ def list_orders(session: Session, *, q: str = "", offset: int = 0) -> CasePage:
 def list_returns(session: Session, *, offset: int = 0) -> ReturnPage:
     """Return requests every seller still has to decide, longest waiting first (ADR 0022)."""
     orders, total = escrow_service.return_requests(session, limit=PAGE_SIZE, offset=offset)
-    issues = orders_service.issues_for(session, [o.id for o in orders])
+    said = issues.of_orders(session, [o.id for o in orders])
     items = []
     for case, order, _event in _cases(session, orders):
-        returns = [i for i in issues.get(order.id, []) if i.kind.value == "return"]
+        returns = [i for i in said.get(order.id, []) if i.kind.value == "return"]
         bal = escrow_service.balances(session, order.id)
         items.append(
             ReturnCase(
                 **case.model_dump(),
-                issue=orders_service.issue_response(returns[0]) if returns else None,
+                issue=issues.response(returns[0], order.status) if returns else None,
                 refund_to_buyer_paisa=bal[escrow_service.LedgerAccount.SELLER]
                 + bal[escrow_service.LedgerAccount.PLATFORM]
                 + bal[escrow_service.LedgerAccount.ESCROW],
@@ -358,7 +359,7 @@ def decide_return(
     done = _decided(session, key)
     if done is not None:
         return done
-    order = orders_service.decide_return(
+    order = after_delivery.decide_return(
         session,
         order_id,
         outcome,
@@ -389,7 +390,7 @@ def decide_return(
 
 def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:
     orders, total = escrow_service.disputed_orders(session, limit=PAGE_SIZE, offset=offset)
-    issues = orders_service.issues_for(session, [o.id for o in orders])
+    said = issues.of_orders(session, [o.id for o in orders])
     items = []
     for case, order, event in _cases(session, orders):
         if case.held_paisa > 0:
@@ -400,13 +401,13 @@ def list_disputes(session: Session, *, offset: int = 0) -> DisputePage:
                 bal[escrow_service.LedgerAccount.SELLER]
                 + bal[escrow_service.LedgerAccount.PLATFORM]
             )
-        said = issues.get(order.id, [])
+        about = said.get(order.id, [])
         released = case.held_paisa + case.cash_at_door_paisa
         commission = escrow_service.commission_paisa(released)
         items.append(
             DisputeCase(
                 **case.model_dump(),
-                issue=orders_service.issue_response(said[-1]) if said else None,
+                issue=issues.response(about[-1], order.status) if about else None,
                 origin=ORIGINS.get(event.transition if event else None, "other"),
                 refund_to_buyer_paisa=refund,
                 release_to_seller_paisa=released - commission,
