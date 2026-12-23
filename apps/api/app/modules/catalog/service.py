@@ -162,6 +162,7 @@ def list_products(
     min_rating: int | None = None,
     brands: Sequence[str] = (),
     sizes: Sequence[str] = (),
+    min_discount: int | None = None,
     seller_id: uuid.UUID | None = None,
     seller: str | None = None,
     sort: ProductSort = ProductSort.RELEVANCE,
@@ -194,6 +195,7 @@ def list_products(
             min_rating=min_rating,
             brands=tuple(b.strip() for b in brands if b.strip()),
             sizes=tuple(s.strip() for s in sizes if s.strip()),
+            min_discount=min_discount,
             seller_id=seller_id,
         )
 
@@ -578,11 +580,11 @@ def _day_start(day: date) -> datetime:
 
 
 def daily_lowest_prices(
-    history: Iterable[PriceHistory], *, today: date, days: int = PRICE_HISTORY_DAYS
+    history: Iterable[repository.PastPrice], *, today: date, days: int = PRICE_HISTORY_DAYS
 ) -> list[PricePoint]:
     """One point per Kathmandu calendar day: the lowest offer price in force at the end of
     that day. Days before any offer had a price are left out."""
-    by_offer: dict[uuid.UUID, list[PriceHistory]] = defaultdict(list)
+    by_offer: dict[uuid.UUID, list[repository.PastPrice]] = defaultdict(list)
     for row in sorted(history, key=lambda r: r.recorded_at):
         by_offer[row.offer_id].append(row)
 
@@ -1353,6 +1355,10 @@ def hide_seller_offers(session: Session, seller_id: uuid.UUID) -> int:
 DEAL_WINDOW_DAYS = 30
 DEAL_MIN_HISTORY_DAYS = 7
 DEAL_MIN_DROP_PERCENT = 10
+SMALL_DROP_MIN_PERCENT = 5
+
+# "deal": 10% or more below the usual price. "small": 5 to 9%, too little to call a deal.
+DropSize = Literal["deal", "small"]
 
 
 @dataclass(frozen=True)
@@ -1388,11 +1394,18 @@ def usual_price(points: Sequence[tuple[datetime, int]], now: datetime) -> int | 
     return samples[(len(samples) - 1) // 2]  # the lower median: a price that really was charged
 
 
-def _all_deals(
+def _is_drop(price: int, before: int) -> bool:
+    return price * 100 <= before * (100 - SMALL_DROP_MIN_PERCENT)
+
+
+def _price_drops(
     session: Session, now: datetime, category_ids: list[uuid.UUID] | None = None
 ) -> list[_Deal]:
-    candidates = repository.deal_candidates(session, category_ids)
+    """Every product's biggest real price drop, of 5% or more."""
     since = now - timedelta(days=DEAL_WINDOW_DAYS)
+    candidates = repository.deal_candidates(
+        session, since=since, at=now, least_drop=SMALL_DROP_MIN_PERCENT, category_ids=category_ids
+    )
     history: dict[uuid.UUID, list[tuple[datetime, int]]] = defaultdict(list)
     for row in repository.price_history_since(session, [c[0] for c in candidates], since):
         history[row.offer_id].append((row.recorded_at, row.price_paisa))
@@ -1400,8 +1413,11 @@ def _all_deals(
     best: dict[uuid.UUID, _Deal] = {}
     for offer_id, product_id, seller_id, regular in candidates:
         price = sales[offer_id].price_paisa if offer_id in sales else regular
-        usual = usual_price(history.get(offer_id, []), now)
-        if usual is None or price * 100 > usual * (100 - DEAL_MIN_DROP_PERCENT):
+        points = history[offer_id]
+        if not _is_drop(price, max((paid for _, paid in points), default=0)):
+            continue  # most offers: no need for their median
+        usual = usual_price(points, now)
+        if usual is None or not _is_drop(price, usual):
             continue
         deal = _Deal(offer_id, product_id, seller_id, price, usual)
         current = best.get(product_id)
@@ -1416,18 +1432,24 @@ DealSort = Literal["discount", "price_asc", "price_desc"]
 def list_deals(
     session: Session,
     *,
+    drop: DropSize = "deal",
     sort: DealSort = "discount",
     limit: int = 24,
     cursor: str | None = None,
     category: str | None = None,
     now: datetime | None = None,
 ) -> DealPage:
-    """Offers at least 10% below their own 30-day median price, the most rupees saved first."""
+    """Offers at least 10% below their own 30-day median price, the most rupees saved first. A
+    smaller drop is listed apart, and only for a product without a deal."""
     now = now or datetime.now(UTC)
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
     category_ids = _category_ids(session, category) if category is not None else None
-    found = _all_deals(session, now, category_ids)
+    found = [
+        deal
+        for deal in _price_drops(session, now, category_ids)
+        if (deal.drop_percent >= DEAL_MIN_DROP_PERCENT) == (drop == "deal")
+    ]
     if sort != "discount":
         found.sort(key=lambda deal: deal.price_paisa, reverse=sort == "price_desc")
     page = found[offset : offset + limit]

@@ -5855,7 +5855,15 @@ export interface components {
      * ProductSort
      * @enum {string}
      */
-    ProductSort: "relevance" | "newest" | "varied" | "price_asc" | "price_desc" | "name" | "rating";
+    ProductSort:
+      | "relevance"
+      | "newest"
+      | "varied"
+      | "price_asc"
+      | "price_desc"
+      | "name"
+      | "rating"
+      | "discount";
     /** ProductStats */
     ProductStats: {
       /** Product Slug */
@@ -8482,6 +8490,8 @@ export interface operations {
         brand?: string[] | null;
         /** @description In stock in any of these sizes, "EU 42" (repeat) */
         size?: string[] | null;
+        /** @description In stock, this many percent or more below the MRP */
+        min_discount?: number | null;
         /** @description A shop slug: only its products */
         seller?: string | null;
         sort?: components["schemas"]["ProductSort"];
@@ -8548,6 +8558,8 @@ export interface operations {
   list_deals_api_v1_deals_get: {
     parameters: {
       query?: {
+        /** @description deal: 10% or more below the usual price; small: 5 to 9% */
+        drop?: "deal" | "small";
         sort?: "discount" | "price_asc" | "price_desc";
         cursor?: string | null;
         limit?: number;

@@ -50,6 +50,10 @@ def list_products(
         list[str] | None,
         Query(max_length=20, description='In stock in any of these sizes, "EU 42" (repeat)'),
     ] = None,
+    min_discount: Annotated[
+        int | None,
+        Query(ge=1, le=99, description="In stock, this many percent or more below the MRP"),
+    ] = None,
     seller: Annotated[
         str | None, Query(max_length=90, description="A shop slug: only its products")
     ] = None,
@@ -66,12 +70,14 @@ def list_products(
         min_rating=min_rating,
         brands=[b[:80] for b in brand or []],
         sizes=[s[:MAX_SIZE_LENGTH] for s in size or []],
+        min_discount=min_discount,
         seller=seller,
         sort=sort,
         cursor=cursor,
         limit=limit,
     )
-    unfiltered = not (category or min_price or max_price or min_rating or brand or size or seller)
+    filters = (category, min_price, max_price, min_rating, brand, size, min_discount, seller)
+    unfiltered = not any(filters)
     if q and (not page.items or page.match == "similar") and cursor is None and unfiltered:
         search_service.record_miss(session, q)  # N3: what shoppers look for and cannot find
     return page
@@ -91,9 +97,15 @@ def get_product(slug: str, session: DbSession) -> ProductDetail:
 )
 def list_deals(
     session: DbSession,
+    drop: Annotated[
+        service.DropSize,
+        Query(description="deal: 10% or more below the usual price; small: 5 to 9%"),
+    ] = "deal",
     sort: service.DealSort = "discount",
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=service.MAX_PAGE_SIZE)] = 24,
     category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
 ) -> DealPage:
-    return service.list_deals(session, limit=limit, cursor=cursor, category=category, sort=sort)
+    return service.list_deals(
+        session, drop=drop, limit=limit, cursor=cursor, category=category, sort=sort
+    )

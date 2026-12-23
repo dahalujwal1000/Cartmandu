@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { json, mockApi } from "./mockApi";
@@ -64,6 +64,72 @@ describe("deals page", () => {
         "No real deals right now. Prices are checked against their own history every day.",
       ),
     ).toBeVisible();
+  });
+});
+
+/** A shop with these deals, these smaller drops and these products below their printed price. */
+function shopWith(deals: number[], small: number[], printed: number[]) {
+  const { requests } = mockApi({
+    "GET /api/v1/deals": (req) =>
+      json({
+        items: new URL(req.url).searchParams.has("drop")
+          ? small.map((n) => deal(n, 7))
+          : deals.map((n) => deal(n, 20)),
+        next_cursor: null,
+      }),
+    "GET /api/v1/products": () => json({ items: printed.map(product), next_cursor: null }),
+  });
+  renderApp("/deals");
+  const asked = (path: string) =>
+    requests
+      .map((r) => new URL(r.url))
+      .filter((url) => url.pathname === path)
+      .map((url) => Object.fromEntries(url.searchParams));
+  return { asked };
+}
+const cardsIn = (region: HTMLElement) =>
+  within(region)
+    .getAllByRole("heading", { level: 3 })
+    .map((h) => h.textContent);
+
+describe("the deals page on a day with few deals", () => {
+  it("lists smaller price drops apart, for what they are", async () => {
+    shopWith([1], [2, 3], []);
+
+    const small = await screen.findByRole("region", { name: "Smaller price drops" });
+    expect(cardsIn(small)).toEqual(["Product 2", "Product 3"]);
+    expect(small).toHaveTextContent("5 to 9% below their own usual price over the last 30 days");
+    expect(within(small).getAllByText("7% below usual")).toHaveLength(2);
+  });
+
+  it("goes on with things well below the printed price, and shows none twice", async () => {
+    const { asked } = shopWith([1], [2], [2, 4, 1, 5]);
+
+    const printed = await screen.findByRole("region", { name: "Well below the printed price" });
+    await waitFor(() => expect(cardsIn(printed)).toEqual(["Product 4", "Product 5"]));
+    expect(printed).toHaveTextContent("we don’t call these deals");
+    expect(asked("/api/v1/products")).toEqual([
+      { min_discount: "10", sort: "discount", limit: "24" },
+    ]);
+  });
+
+  it("stops after the deals when there are plenty", async () => {
+    const { asked } = shopWith([1, 2, 3, 4, 5], [6, 7, 8], [9]);
+
+    await screen.findByRole("region", { name: "Smaller price drops" });
+    expect(screen.queryByRole("region", { name: "Well below the printed price" })).toBeNull();
+    expect(asked("/api/v1/products")).toEqual([]);
+  });
+
+  it("keeps the chosen category and order in every list", async () => {
+    const { asked } = shopWith([], [], [4]);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Sort by"), "price_asc");
+
+    await waitFor(() =>
+      expect(asked("/api/v1/products").at(-1)).toMatchObject({ sort: "price_asc" }),
+    );
+    expect(asked("/api/v1/deals").at(-1)).toMatchObject({ sort: "price_asc" });
   });
 });
 

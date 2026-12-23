@@ -64,7 +64,7 @@ export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: 
   const fashion = useCollection("womens-fashion", !pending && has("womens-fashion"));
   const home = useCollection("home-lifestyle", !pending && has("home-lifestyle"));
   const deals =
-    useDeals(HOME_DEALS).data?.pages[0]?.items.filter((item) => item.product.in_stock) ?? [];
+    useDeals({}, HOME_DEALS).data?.pages[0]?.items.filter((item) => item.product.in_stock) ?? [];
   const slides: Slide[] = [];
 
   function collection(key: string, to: string, color: string, items: HeroItem[], describe = true) {

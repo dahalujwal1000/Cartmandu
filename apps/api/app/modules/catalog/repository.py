@@ -5,15 +5,18 @@ import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any, Literal, cast
+from typing import Any, Literal, NamedTuple, cast
 
 from sqlalchemy import (
+    ARRAY,
     ColumnElement,
     Float,
     Select,
     SQLColumnExpression,
     Subquery,
+    Uuid,
     and_,
+    any_,
     case,
     delete,
     exists,
@@ -244,6 +247,7 @@ class ProductFilters:
     brands: Sequence[str] = ()
     sizes: Sequence[str] = ()  # in stock in any of them
     seller_id: uuid.UUID | None = None  # products this seller has on sale (shop page)
+    min_discount: int | None = None  # percent below the printed price (MRP), in stock
 
 
 def _offered(f: ProductFilters) -> ColumnElement[bool]:
@@ -279,6 +283,9 @@ def _filtered(
         query = query.where(
             Product.rating_count > 0, Product.rating_sum >= f.min_rating * Product.rating_count
         )
+    if f.min_discount is not None:
+        most = Product.mrp_paisa * (100 - f.min_discount)
+        query = query.where(stats.c.total_stock > 0, stats.c.best_price * 100 <= most)
     if f.seller_id is not None or f.sizes:
         query = query.where(_offered(f))
     if f.brands:
@@ -329,6 +336,9 @@ def list_products(
         ProductSort.NAME: (Product.name_en.asc(),),
         ProductSort.RELEVANCE: (relevance.desc(), Product.name_en.asc()),
         ProductSort.RATING: (average.desc().nulls_last(), Product.rating_count.desc()),
+        ProductSort.DISCOUNT: (
+            (stats.c.best_price.cast(Float) / Product.mrp_paisa).asc().nulls_last(),
+        ),
     }[sort]
     # Product.id last makes the order total, so offset pages never skip or repeat rows.
     query = query.order_by(*order, Product.id).offset(offset).limit(limit)
@@ -507,21 +517,29 @@ def get_offers_with_products(session: Session, offer_ids: Sequence[uuid.UUID]) -
     )
 
 
+class PastPrice(NamedTuple):
+    offer_id: uuid.UUID
+    recorded_at: datetime
+    price_paisa: int
+
+
 def price_history_since(
     session: Session, offer_ids: list[uuid.UUID], since: datetime
-) -> Sequence[PriceHistory]:
+) -> list[PastPrice]:
     """Every price row recorded after `since`, plus the last row before it for each offer
     (the price that was in force when the window opened)."""
     if not offer_ids:
         return []
+    # One array instead of a parameter for every offer: the deals ask for a thousand and more.
+    asked_for = PriceHistory.offer_id == any_(literal(offer_ids, ARRAY(Uuid)))
     last_before = (
         select(PriceHistory.offer_id, func.max(PriceHistory.recorded_at).label("at"))
-        .where(PriceHistory.offer_id.in_(offer_ids), PriceHistory.recorded_at <= since)
+        .where(asked_for, PriceHistory.recorded_at <= since)
         .group_by(PriceHistory.offer_id)
         .subquery()
     )
     query = (
-        select(PriceHistory)
+        select(PriceHistory.offer_id, PriceHistory.recorded_at, PriceHistory.price_paisa)
         .outerjoin(
             last_before,
             and_(
@@ -530,12 +548,12 @@ def price_history_since(
             ),
         )
         .where(
-            PriceHistory.offer_id.in_(offer_ids),
+            asked_for,
             or_(PriceHistory.recorded_at > since, last_before.c.at.is_not(None)),
         )
         .order_by(PriceHistory.recorded_at)
     )
-    return session.scalars(query).all()
+    return [PastPrice(*row) for row in session.execute(query)]
 
 
 def price_history_of(session: Session, offer_id: uuid.UUID) -> Sequence[PriceHistory]:
@@ -880,15 +898,32 @@ def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
 
 
 def deal_candidates(
-    session: Session, category_ids: Sequence[uuid.UUID] | None = None
+    session: Session,
+    *,
+    since: datetime,
+    at: datetime,
+    least_drop: int,
+    category_ids: Sequence[uuid.UUID] | None = None,
 ) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int]]:
-    """(offer, product, seller, price) of every offer on sale and in stock (N8), optionally in
-    these categories (N10)."""
+    """(offer, product, seller, price) of every offer in stock that can cost `least_drop` percent
+    less than usual (N8): its price changed after `since` and was that much higher once, or it is
+    in a sale at `at`. Optionally in these categories (N10)."""
+    past = PriceHistory.offer_id == Offer.id
+    changed = exists().where(past, PriceHistory.recorded_at > since)
+    dearer_once = exists().where(
+        past, PriceHistory.price_paisa * (100 - least_drop) >= Offer.price_paisa * 100
+    )
+    on_sale = Offer.id.in_(select(_sale_prices(at).c.offer_id))
     query = (
         select(Offer.id, Product.id, Offer.seller_id, Offer.price_paisa)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
-        .where(Offer.is_active.is_(True), Offer.stock > 0, Product.deleted_at.is_(None))
+        .where(
+            Offer.is_active.is_(True),
+            Offer.stock > 0,
+            Product.deleted_at.is_(None),
+            or_(and_(changed, dearer_once), on_sale),
+        )
     )
     if category_ids is not None:
         query = query.where(Product.category_id.in_(category_ids))

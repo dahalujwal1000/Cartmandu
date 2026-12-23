@@ -141,7 +141,7 @@ without the others. In order of what helps buyers and sellers most:
 | R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes. Price and sellers on a card are those of the chosen size, and the product opens in it | **Done** |
 | R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | Half the download: 191 KB of code, and fonts, styles and texts only as needed. First text after 1.7 s instead of 2.6 s on a slow phone (`performance.md`) | **Done** |
 | R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | New arrivals take the newest product of every category in turn. No row repeats a product of a row above it | **Done** |
-| R9 | Buyer | The Deals page is empty on a day without real deals | Products at their lowest price in 30 days below the deals | To do |
+| R9 | Buyer | The Deals page is empty on a day without real deals | Below the deals: smaller price drops (5 to 9%), and on a day with few of both, things well below their printed price, which the page says are not deals | **Done** |
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | A last day to ship, a reminder, then automatic cancel and full refund | To do |
 | R11 | Seller | Payouts don't say what may still come back (2.1) | Money stays on hold until the return window ends, with the date | To do |
 | R12 | Both | A dispute has no photos and no visible steps (2.5) | Evidence photos, and steps with dates | To do |
@@ -155,6 +155,14 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R9, not deployed.** Good to know:
+  - The plan was to show products at their lowest price in 30 days. In the demo shop no price has
+    changed since 8 December, so that list would have been as empty as the deals. Things below
+    their printed price are always there: 249 of 695 products are 10% or more below it.
+  - Real deals in the demo shop go away about two weeks after its prices were loaded. To show some
+    on the demo day, let a seller lower a few prices by 10% or more that morning, or run a sale.
+  - `GET /deals` answers in 33 ms instead of 120 ms: offers that never cost more are left out in the
+    database, before their usual price is worked out.
 - **2026-12-23, R8, not deployed.** Good to know:
   - `GET /products` has a new order, `sort=varied`: the newest product of each category, then the
     second newest of each. "Newest" stays by date, and mixes only what arrived at the same moment.

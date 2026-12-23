@@ -981,6 +981,26 @@
             "description": "In stock in any of these sizes, \"EU 42\" (repeat)"
           },
           {
+            "name": "min_discount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 99,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In stock, this many percent or more below the MRP",
+              "title": "Min Discount"
+            },
+            "description": "In stock, this many percent or more below the MRP"
+          },
+          {
             "name": "seller",
             "in": "query",
             "required": false,
@@ -1111,6 +1131,22 @@
         "summary": "Real deals: at least 10% below the offer's own 30-day median price (N8)",
         "operationId": "list_deals_api_v1_deals_get",
         "parameters": [
+          {
+            "name": "drop",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "deal",
+                "small"
+              ],
+              "type": "string",
+              "description": "deal: 10% or more below the usual price; small: 5 to 9%",
+              "default": "deal",
+              "title": "Drop"
+            },
+            "description": "deal: 10% or more below the usual price; small: 5 to 9%"
+          },
           {
             "name": "sort",
             "in": "query",
@@ -15370,7 +15406,8 @@
           "price_asc",
           "price_desc",
           "name",
-          "rating"
+          "rating",
+          "discount"
         ],
         "title": "ProductSort"
       },

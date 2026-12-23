@@ -130,7 +130,7 @@ const DEAL_COUNT = 4;
 // Reserve enough candidates to fill each section after removing earlier products.
 function CategoryProducts({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const deals = useDeals(DEAL_COUNT, slug);
+  const deals = useDeals({ category: slug }, DEAL_COUNT);
   const rated = useProducts({ category: slug, sort: "rating" }, ROW_SIZE + DEAL_COUNT);
   const newest = useProducts({ category: slug, sort: "varied" }, ROW_SIZE * 2 + DEAL_COUNT);
   const offers = deals.data?.pages[0]?.items ?? [];

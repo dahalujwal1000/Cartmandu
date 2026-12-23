@@ -24,6 +24,7 @@ class ProductSort(StrEnum):
     PRICE_DESC = "price_desc"
     NAME = "name"
     RATING = "rating"  # highest average first, then most reviews
+    DISCOUNT = "discount"  # furthest below the printed price (MRP) first; without one last
 
 
 class CategoryResponse(BaseModel):

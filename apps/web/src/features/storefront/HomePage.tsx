@@ -194,7 +194,7 @@ function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: b
 }
 
 function useRealDeals(taken: Set<string>, waiting: boolean) {
-  const deals = useDeals(HOME_DEALS);
+  const deals = useDeals({}, HOME_DEALS);
   const items = waiting ? [] : (deals.data?.pages[0]?.items ?? []);
   return {
     items: items.filter((d) => !taken.has(d.product.id)).slice(0, DEALS),

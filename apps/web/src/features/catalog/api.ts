@@ -27,6 +27,7 @@ export interface ProductFilters {
   minRating?: number;
   brands?: string[];
   sizes?: string[]; // "EU 42": in stock in any of them
+  minDiscount?: number; // percent below the printed price (MRP), in stock
   seller?: string; // a shop slug
 }
 
@@ -61,6 +62,7 @@ function productsQuery(filters: ProductFilters, limit: number) {
             min_rating: filters.minRating,
             brand: filters.brands?.length ? filters.brands : undefined,
             size: filters.sizes?.length ? filters.sizes : undefined,
+            min_discount: filters.minDiscount,
             seller: filters.seller,
             cursor: (pageParam as string | null) ?? undefined,
             limit,
@@ -128,17 +130,23 @@ export function findCategory(tree: Category[], slug: string | undefined) {
   return null;
 }
 
-/** Real deals (N8): offers at least 10% below their own 30-day median price; optionally only
- * in one category and its subcategories (N10). */
 export type DealSort = "discount" | "price_asc" | "price_desc";
-export function useDeals(limit = PAGE_SIZE, category?: string, sort: DealSort = "discount") {
+
+interface DealFilters {
+  category?: string; // with its subcategories (N10)
+  sort?: DealSort;
+  drop?: "small"; // 5 to 9% below the usual price, instead of the real deals
+}
+
+/** Real deals (N8): offers at least 10% below their own 30-day median price. */
+export function useDeals(filters: DealFilters = {}, limit = PAGE_SIZE) {
   return useInfiniteQuery<DealPage>({
-    queryKey: ["deals", limit, category ?? null, sort],
+    queryKey: ["deals", filters, limit],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const { data, error, response } = await api.GET("/api/v1/deals", {
         params: {
-          query: { cursor: (pageParam as string | null) ?? undefined, limit, category, sort },
+          query: { ...filters, cursor: (pageParam as string | null) ?? undefined, limit },
         },
       });
       if (error || !data) throw toApiError(error, response.status);

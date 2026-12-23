@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from app.modules.catalog.models import PriceHistory
+from app.modules.catalog.repository import PastPrice
 from app.modules.catalog.schemas import PricePoint
 from app.modules.catalog.service import (
     InvalidCursorError,
@@ -20,8 +20,8 @@ TODAY = date(2026, 12, 6)
 A, B = uuid.uuid4(), uuid.uuid4()
 
 
-def row(offer: uuid.UUID, when: datetime, price: int) -> PriceHistory:
-    return PriceHistory(offer_id=offer, recorded_at=when, price_paisa=price)
+def row(offer: uuid.UUID, when: datetime, price: int) -> PastPrice:
+    return PastPrice(offer_id=offer, recorded_at=when, price_paisa=price)
 
 
 def utc(day: date, hour: int = 6) -> datetime:

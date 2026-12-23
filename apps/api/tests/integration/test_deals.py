@@ -183,3 +183,60 @@ def test_deals_filter_by_category_and_its_subcategories(
     assert named(category="kitchen") == ["Kettle Deal"]
     assert named(category="mens-fashion-footwear") == ["Shoe Deal"]
     assert client.get(f"{API}/deals", params={"category": "nope"}).status_code == 404
+
+
+def test_a_drop_of_five_to_nine_percent_is_listed_apart(
+    client: TestClient, db_session: Session
+) -> None:
+    prices = {"Ten Off": 90_000, "Nine Off": 91_000, "Five Off": 95_000, "Four Off": 96_000}
+    shop(
+        db_session,
+        *(
+            product(
+                name.replace(" ", ""),
+                name=name,
+                offers=[offer("SA", price, history=[(40, 100_000), (2, price)])],
+            )
+            for name, price in prices.items()
+        ),
+    )
+
+    small = deals(client, drop="small")
+
+    assert [(d["product"]["name_en"], d["drop_percent"]) for d in small] == [
+        ("Nine Off", 9),
+        ("Five Off", 5),
+    ]
+    assert names(client) == ["Ten Off"]
+
+
+def test_a_product_with_a_deal_is_not_a_smaller_drop_too(
+    client: TestClient, db_session: Session
+) -> None:
+    shop(
+        db_session,
+        product(
+            "P1",
+            name="Two sellers",
+            offers=[
+                offer("SA", 80_000, history=[(40, 100_000), (2, 80_000)]),
+                offer("SB", 94_000, history=[(40, 100_000), (2, 94_000)]),
+            ],
+        ),
+    )
+
+    assert names(client) == ["Two sellers"]
+    assert deals(client, drop="small") == []
+
+
+def test_a_price_that_dropped_more_than_a_month_ago_is_the_usual_price_now(
+    client: TestClient, db_session: Session
+) -> None:
+    shop(
+        db_session,
+        product(
+            "P1", name="Old", offers=[offer("SA", 50_000, history=[(60, 100_000), (31, 50_000)])]
+        ),
+    )
+
+    assert names(client) == []
