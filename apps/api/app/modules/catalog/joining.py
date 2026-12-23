@@ -11,8 +11,14 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, DomainError
 from app.modules.catalog import repository, service
 from app.modules.catalog.models import Product, ProductVariant
+from app.modules.catalog.schemas import ProductSummary
 from app.modules.catalog.service import ListingInfo, OfferChanges, SizeStock
 from app.modules.catalog.sizes import clean_size
+
+# How alike two names are, from 0 to 1. Measured on the catalogue: "Redmi Note 13" is 0.48 like
+# "Xiaomi Redmi Note 13 (8GB/256GB)", "cotton t-shirt" 0.43 like the nearest T-shirt.
+NEARLY_THE_SAME = 0.45
+MOST_SIMILAR = 3
 
 
 class AlreadySellingError(ConflictError):
@@ -54,6 +60,17 @@ def sell_too(
     ]
     session.commit()
     return [service.listing_info(offer) for offer in offers]
+
+
+def similar_products(
+    session: Session, seller_id: uuid.UUID, name: str
+) -> list[tuple[ProductSummary, bool]]:
+    """What the shop may have already of a product that the seller is about to add, the most alike
+    first, and whether they sell it themselves."""
+    ids = repository.products_named_like(session, name, least=NEARLY_THE_SAME, limit=MOST_SIMILAR)
+    cards = service.summaries_by_ids(session, ids)
+    own = repository.products_sold_by(session, seller_id, ids)
+    return [(cards[i], i in own) for i in ids if i in cards]
 
 
 def _stock_of_each(

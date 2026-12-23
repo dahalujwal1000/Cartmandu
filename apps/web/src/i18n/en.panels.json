@@ -88,7 +88,8 @@
       "views": {
         "all": "All",
         "low_stock": "Low stock",
-        "hidden": "Hidden"
+        "hidden": "Hidden",
+        "to_improve": "To improve"
       },
       "empty": "You have no products yet.",
       "noMatches": "No products match this search.",
@@ -627,6 +628,24 @@
     "details": {
       "edit": "Details",
       "nameFixed": "Buyers have reviewed this product under this name, so it stays."
+    },
+    "empty": {
+      "low_stock": "Nothing is running low.",
+      "hidden": "No product is hidden from buyers.",
+      "to_improve": "Nothing is missing."
+    },
+    "check": {
+      "lead": "At least 3 photos, a full description and a Nepali name make it easier for buyers to decide. These products still lack something.",
+      "complete": "Add what is missing",
+      "photos": "Add photos",
+      "description": "Describe it in more detail",
+      "name_ne": "Add a Nepali name"
+    },
+    "similar": {
+      "title": "Is it one of these?",
+      "hint": "Then sell it there: buyers see one page with the offers of all shops.",
+      "no": "No, mine is different",
+      "yours": "You sell this already"
     }
   },
   "admin": {

@@ -12,17 +12,25 @@ import { sellerErrorKey } from "./errors";
 import { ProductFields } from "./ProductFields";
 import { type DetailsForm, detailsSchema } from "./schemas";
 
-type Props = { item: SellerListing; onClose: (saved: boolean) => void };
+type Start = "name_ne" | "description";
+type Props = {
+  item: SellerListing;
+  /** The field to begin with. */
+  start?: Start;
+  onClose: (saved: boolean) => void;
+};
 
 /** Corrects a product that the seller added: its names, brand, description and MRP. */
-export function DetailsEditor({ item, onClose }: Props) {
+export function DetailsEditor({ item, start, onClose }: Props) {
   const { t } = useTranslation();
   const product = useProduct(item.product_slug);
   return (
     <div className="mt-3 border-t border-stone-100 pt-4">
       {product.isPending && <p role="status">{t("common.loading")}</p>}
       {product.isError && <p role="alert">{t(sellerErrorKey(product.error))}</p>}
-      {product.data && <Details product={product.data} offerId={item.offer_id} onClose={onClose} />}
+      {product.data && (
+        <Details product={product.data} offerId={item.offer_id} start={start} onClose={onClose} />
+      )}
     </div>
   );
 }
@@ -30,10 +38,12 @@ export function DetailsEditor({ item, onClose }: Props) {
 function Details({
   product,
   offerId,
+  start,
   onClose,
 }: {
   product: ProductDetail;
   offerId: string;
+  start?: Start;
   onClose: (saved: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -75,6 +85,7 @@ function Details({
     <form noValidate onSubmit={onSubmit} className="max-w-2xl space-y-4">
       <ProductFields
         text={text}
+        start={start}
         nameFixed={(product.rating_count ?? 0) > 0}
         description={form.description}
         onDescription={set("description")}

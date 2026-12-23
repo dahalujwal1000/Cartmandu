@@ -2,7 +2,7 @@
 and export, dashboard and payouts (slice 4, ADR 0010). Sellers only, each scoped to its own data."""
 
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 
@@ -10,6 +10,7 @@ from app.core.deps import DbSession
 from app.core.errors import DomainError
 from app.core.rate_limit import RateLimiter
 from app.modules.auth.dependencies import limit_per_user, require_roles
+from app.modules.catalog.service import ListingView
 from app.modules.media import service as media_service
 from app.modules.media.schemas import KycDocumentOut, MediaOut
 from app.modules.media.uploads import PHOTO_BODY, PhotoUpload
@@ -20,6 +21,7 @@ from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
 from app.modules.sellers import cancelling, cases, csv_import, listing_import, service
 from app.modules.sellers import payouts as payouts_service
 from app.modules.sellers.schemas import (
+    MIN_NAME,
     DisputeAnswer,
     ImportReport,
     ListingPage,
@@ -39,6 +41,7 @@ from app.modules.sellers.schemas import (
     SellerPayouts,
     SellerReturn,
     SellerReturnPage,
+    SimilarProduct,
     SizesRequest,
 )
 from app.modules.users.service import User, UserRole
@@ -215,7 +218,7 @@ def list_products(
     seller: Seller,
     session: DbSession,
     q: Annotated[str | None, Query(max_length=100, description="Name, brand or SKU")] = None,
-    view: Literal["all", "low_stock", "hidden"] = "all",
+    view: ListingView = "all",
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> ListingPage:
     return service.list_listings(session, seller.id, q=q, view=view, offset=offset)
@@ -229,6 +232,19 @@ def list_products(
 )
 def create_product(seller: Seller, session: DbSession, body: NewListingRequest) -> SellerListing:
     return service.create_listing(session, seller.id, body)
+
+
+@router.get(
+    "/products/similar",
+    dependencies=LIMITED,
+    summary="Products the shop may have already, by a name that is nearly the same (at most 3)",
+)
+def similar_products(
+    seller: Seller,
+    session: DbSession,
+    name: Annotated[str, Query(min_length=MIN_NAME, max_length=200)],
+) -> list[SimilarProduct]:
+    return service.similar_products(session, seller.id, name)
 
 
 @router.post(

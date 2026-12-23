@@ -8,7 +8,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
-from app.modules.catalog.schemas import ImageResponse
+from app.modules.catalog.listing_check import ToAdd
+from app.modules.catalog.schemas import ImageResponse, ProductSummary
 from app.modules.catalog.service import (
     MAX_DELIVERY_DAYS,
     MAX_DELIVERY_FEE_PAISA,
@@ -151,12 +152,23 @@ class SellerListing(BaseModel):
     can_add_sizes: bool = Field(
         default=False, description="This seller added the product, so they may give it sizes"
     )
+    to_add: list[ToAdd] = Field(
+        default_factory=list,
+        description="What would help buyers find and trust a product that this seller added",
+    )
 
 
 class ListingCounts(BaseModel):
     all: int
     low_stock: int
     hidden: int
+    to_improve: int = Field(description="Products this seller added that lack something")
+
+
+class SimilarProduct(ProductSummary):
+    """A product with nearly the same name."""
+
+    yours: bool = Field(description="This seller has a listing for it, perhaps a hidden one")
 
 
 class ListingPage(BaseModel):

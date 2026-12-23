@@ -8,9 +8,16 @@ interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /** Labelled input with an accessible error message. */
-export function FormField({ label, error, hint, leadingText, ...input }: FormFieldProps) {
+export function FormField({
+  id: givenId,
+  label,
+  error,
+  hint,
+  leadingText,
+  ...input
+}: FormFieldProps) {
   const generatedId = useId();
-  const id = input.id ?? generatedId;
+  const id = givenId ?? generatedId;
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   const control = (

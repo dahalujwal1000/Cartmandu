@@ -13,8 +13,8 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 1.2 | Size guide per category | To do, after 1.1 |
 | 1.3 | Description for every product | **Done** 2026-12-22: 195 written, all 695 now have one |
 | 1.4 | Correct photos, 3 or more per product | **Partly**: 192 of 195 own products show the right kind of item (the brand can differ), still one photo each. See the log |
-| 1.5 | Listing quality score for sellers | To do |
-| 1.6 | Duplicate product detection | To do |
+| 1.5 | Listing quality score for sellers | **Done** 2026-12-23 as a list of what to add, not a score (R15) |
+| 1.6 | Duplicate product detection | **Done** 2026-12-23 for names that are nearly the same (R15) |
 | 1.7 | Own Nepali name for every product (695 products share 131 names) | To do |
 
 ## 2. Trust rules
@@ -147,7 +147,7 @@ without the others. In order of what helps buyers and sellers most:
 | R12 | Both | A dispute has no photos and no visible steps (2.5). A seller can't say "yes, send it back", nor tell their side | Photos with a return or report, private to that order. The seller accepts and says how the item goes back, with a last day, or tells their side of a dispute. Everyone reads the same record with its dates | **Done** |
 | R13 | Buyer | A shop's record is hard to judge (2.4) | One number beside every price, on the shop page and for the seller: how many orders went well, with the reasons why the others did not | **Done** |
 | R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too" on every product page and in the search under "Add a product": a short form with the price, stock and delivery, and for shoes and clothes the stock of each size | **Done** |
-| R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
+| R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | "To improve" on the products page lists the products the seller added that have fewer than 3 photos, a short description or no Nepali name, each with a button for what to add. While a new product's name is typed, the page asks "Is it one of these?" when the shop has nearly the same name already | **Done** |
 | R16 | Buyer | 695 products share 131 Nepali names (1.7) | An own Nepali name for every product | To do |
 | R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
 | R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
@@ -159,6 +159,13 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R15 and R23, not deployed.** Good to know:
+  - It says what to add and gives no score: a number would not tell a seller what to do.
+  - Products from the shop's own catalogue are never listed there, because no seller can change them.
+    267 of the 695 have fewer than 3 photos.
+  - "Is it one of these?" compares names only and never stops a seller. On the real catalogue "Redmi
+    Note 13" finds the Xiaomi phone, and "cotton t-shirt" finds nothing. A name in Nepali letters is
+    not compared. The CSV import does not ask either.
 - **2026-12-23, R22, not deployed.** On the new product form the wrong name field ended up 908 px above
   what a phone showed. Now it is in the middle of the screen with the focus in it. One listener does
   this for all forms (`useShowFirstError`); a field that is in view already does not move.

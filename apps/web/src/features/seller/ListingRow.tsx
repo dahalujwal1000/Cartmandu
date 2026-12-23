@@ -8,9 +8,8 @@ import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
 import { ProductImage, mismatched } from "../catalog/ProductImage";
 import { AddSizes } from "./AddSizes";
-import { DetailsEditor } from "./DetailsEditor";
 import { ListingEditor } from "./ListingEditor";
-import { PhotosEditor } from "./PhotosEditor";
+import { OwnProductActions, OwnProductEditor, type ProductEdit, ToImprove } from "./OwnProduct";
 import { StockNote } from "./StockNote";
 
 // A row action: text until hovered, still a 44px target.
@@ -20,10 +19,10 @@ export const ROW_ACTION =
 /** The table's columns: photo, name, stock, price, actions. Every row and size shares them. */
 export const COLUMNS = "@min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem]";
 
-type Editor = "offer" | "details" | "photos" | "sizes";
+type Editor = "offer" | "sizes" | ProductEdit;
 
 /** One listing: up to 49rem picture and name on top, actions and price under them, then one line. */
-export function ListingRow({ item }: { item: SellerListing }) {
+export function ListingRow({ item, improving }: { item: SellerListing; improving: boolean }) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState<Editor | null>(null);
   const [saved, setSaved] = useState(false);
@@ -63,40 +62,35 @@ export function ListingRow({ item }: { item: SellerListing }) {
       <p className="money col-start-3 row-start-2 text-right font-bold text-stone-900 @min-[49rem]:col-start-4 @min-[49rem]:row-start-1">
         {formatNpr(item.price_paisa, i18n.language)}
       </p>
+      {improving && editing === null && (
+        <div className="col-span-full row-start-3 @min-[49rem]:col-start-2 @min-[49rem]:row-start-2">
+          <ToImprove item={item} onEdit={edit} />
+        </div>
+      )}
       {editing === null ? (
-        <div className="col-span-full row-start-3 -ml-3 flex flex-wrap items-center @min-[49rem]:col-span-1 @min-[49rem]:col-start-5 @min-[49rem]:row-start-1 @min-[49rem]:ml-0 @min-[49rem]:justify-end">
+        <div className="col-span-full row-start-4 -ml-3 flex flex-wrap items-center @min-[49rem]:col-span-1 @min-[49rem]:col-start-5 @min-[49rem]:row-start-1 @min-[49rem]:ml-0 @min-[49rem]:justify-end">
           <button type="button" onClick={() => edit("offer")} className={ROW_ACTION}>
             {t("seller.products.edit")}
             <WhichListing item={item} />
           </button>
-          {item.can_edit_photos && (
-            <>
-              <button type="button" onClick={() => edit("details")} className={ROW_ACTION}>
-                {t("seller.details.edit")}
-                <WhichListing item={item} />
-              </button>
-              <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
-                {t("seller.products.photos")}
-                <WhichListing item={item} />
-              </button>
-            </>
-          )}
+          <OwnProductActions item={item} onEdit={edit} />
           <Link to={`/products/${item.product_slug}`} className={ROW_ACTION}>
             {t("seller.products.viewInShop")}
           </Link>
         </div>
       ) : (
         <div className="col-span-full row-start-3 @min-[49rem]:row-start-2">
-          {editing === "offer" && (
+          {editing === "offer" ? (
             <ListingEditor
               item={item}
               onClose={close}
               onDivide={item.can_add_sizes && !sized ? () => edit("sizes") : undefined}
             />
+          ) : editing === "sizes" ? (
+            <AddSizes items={[item]} onClose={close} />
+          ) : (
+            <OwnProductEditor what={editing} item={item} onClose={close} />
           )}
-          {editing === "sizes" && <AddSizes items={[item]} onClose={close} />}
-          {editing === "details" && <DetailsEditor item={item} onClose={close} />}
-          {editing === "photos" && <PhotosEditor item={item} onClose={close} />}
         </div>
       )}
     </li>

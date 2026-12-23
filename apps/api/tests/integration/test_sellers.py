@@ -138,7 +138,7 @@ class TestListings:
         page = listings(sa)
 
         assert [i["name_en"] for i in page["items"]] == ["Kettle", "Tiffin box"]
-        assert page["counts"] == {"all": 2, "low_stock": 1, "hidden": 0}
+        assert page["counts"] == {"all": 2, "low_stock": 1, "hidden": 0, "to_improve": 0}
         kettle = page["items"][0]
         assert kettle["sku"] == "SKU-K1" and kettle["price_paisa"] == 200_000
         assert kettle["delivery_fee_paisa"] == 10_000 and kettle["low_stock"] is False
@@ -196,7 +196,12 @@ class TestEditing:
         assert r.status_code == 200, r.text
         assert (r.json()["stock"], r.json()["is_active"]) == (0, False)
         assert history_rows(db_session, kettle) == before  # no price change, no history point
-        assert listings(sa)["counts"] == {"all": 2, "low_stock": 1, "hidden": 1}
+        assert listings(sa)["counts"] == {
+            "all": 2,
+            "low_stock": 1,
+            "hidden": 1,
+            "to_improve": 0,
+        }
         assert [i["name_en"] for i in listings(sa, view="hidden")["items"]] == ["Kettle"]
         assert buyer_prices(sa, "product-k1") == []
 
@@ -626,7 +631,7 @@ class TestDashboard:
             {"product_slug": "product-k1", "name_en": "Kettle", "units": 1, "gross_paisa": 200_000}
         ]
         assert [i["name_en"] for i in d["low_stock"]] == ["Tiffin box"]
-        assert d["listings"] == {"all": 2, "low_stock": 1, "hidden": 0}
+        assert d["listings"] == {"all": 2, "low_stock": 1, "hidden": 0, "to_improve": 0}
 
     def test_another_seller_sees_none_of_it(self, sb: TestClient) -> None:
         d = sb.get(f"{API}/seller/dashboard").json()

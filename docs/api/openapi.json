@@ -4445,7 +4445,8 @@
               "enum": [
                 "all",
                 "low_stock",
-                "hidden"
+                "hidden",
+                "to_improve"
               ],
               "type": "string",
               "default": "all",
@@ -4511,6 +4512,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/products/similar": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Products the shop may have already, by a name that is nearly the same (at most 3)",
+        "operationId": "similar_products_api_v1_seller_products_similar_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarProduct"
+                  },
+                  "title": "Response Similar Products Api V1 Seller Products Similar Get"
                 }
               }
             }
@@ -13099,13 +13148,19 @@
           "hidden": {
             "type": "integer",
             "title": "Hidden"
+          },
+          "to_improve": {
+            "type": "integer",
+            "title": "To Improve",
+            "description": "Products this seller added that lack something"
           }
         },
         "type": "object",
         "required": [
           "all",
           "low_stock",
-          "hidden"
+          "hidden",
+          "to_improve"
         ],
         "title": "ListingCounts"
       },
@@ -19002,6 +19057,19 @@
             "title": "Can Add Sizes",
             "description": "This seller added the product, so they may give it sizes",
             "default": false
+          },
+          "to_add": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "photos",
+                "description",
+                "name_ne"
+              ]
+            },
+            "type": "array",
+            "title": "To Add",
+            "description": "What would help buyers find and trust a product that this seller added"
           }
         },
         "type": "object",
@@ -20030,6 +20098,133 @@
           "record_from"
         ],
         "title": "ShopResponse"
+      },
+      "SimilarProduct": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "best_price_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Price Paisa",
+            "description": "What one unit costs today with delivery: the lowest across sellers in stock, a running sale price included"
+          },
+          "mrp_paisa": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mrp Paisa"
+          },
+          "offer_count": {
+            "type": "integer",
+            "title": "Offer Count"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "title": "In Stock"
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Average",
+            "description": "Published reviews, one decimal; null without reviews"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count",
+            "default": 0
+          },
+          "yours": {
+            "type": "boolean",
+            "title": "Yours",
+            "description": "This seller has a listing for it, perhaps a hidden one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_ne",
+          "brand",
+          "category",
+          "best_price_paisa",
+          "mrp_paisa",
+          "offer_count",
+          "in_stock",
+          "cod_available",
+          "image",
+          "yours"
+        ],
+        "title": "SimilarProduct",
+        "description": "A product with nearly the same name."
       },
       "SizeGroup": {
         "properties": {

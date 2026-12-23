@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   api,
@@ -153,6 +159,23 @@ export function useSellToo(slug: string) {
         api.POST("/api/v1/seller/products/{slug}/offers", { params: { path: { slug } }, body }),
       ),
     onSuccess: refresh,
+  });
+}
+
+const SHORTEST_NAME = 3; // below that everything is alike
+const LONGEST_NAME = 200;
+
+/** Products that the shop has already under nearly this name. */
+export function useSimilar(name: string) {
+  const asks = name.length >= SHORTEST_NAME && name.length <= LONGEST_NAME;
+  return useQuery({
+    queryKey: [...sellerKey, "similar", name],
+    queryFn: () =>
+      withSession(() =>
+        api.GET("/api/v1/seller/products/similar", { params: { query: { name } } }),
+      ),
+    enabled: asks,
+    placeholderData: asks ? keepPreviousData : undefined,
   });
 }
 

@@ -37,6 +37,11 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
    `POST /seller/products/{slug}/offers`: a price, delivery terms and a stock, or a stock for each of
    the product's sizes that the seller has. It adds the seller's offers and changes nothing else. A
    product or size the seller offers already, hidden or not, answers 409 `already_selling`.
+   Before a product is added, `GET /seller/products/similar?name=` names up to three live products
+   whose English names are at least 0.45 alike (trigrams, `pg_trgm`). The page asks if it is one of
+   them. It never refuses: two shops can really have two different products with nearly one name.
+   `SellerListing.to_add` says what a product the seller added still lacks (`photos`, `description`,
+   `name_ne`), and `view=to_improve` lists those products.
 4. **Only verified sellers change what buyers see.** Creating, editing and applying a CSV return
    403 `seller_not_verified` for a pending or rejected seller. Viewing, export and a CSV dry run
    stay open so a new seller can prepare. This keeps the promise the account page already made

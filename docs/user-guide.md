@@ -129,6 +129,10 @@ or **Hidden** in the summary to open that inventory view.
    If the shop has your product already, you don't need photos or a description: tap **Sell this
    too** on its page, or find it under **Add a product**, **Find an existing product**. Then set
    your price, stock and delivery. Leave a size empty if you don't have it.
+   While you type the name of a new product, the page asks **Is it one of these?** if the shop has
+   something with nearly the same name. Tap **No, mine is different** to go on.
+   **To improve** lists the products you added that have fewer than 3 photos, a short description or
+   no Nepali name. Tap what is missing to add it.
    **Details** corrects a product you added: its names, brand, description and MRP. Once buyers
    have reviewed it, its English name stays as it is.
    In the CSV a product that comes in sizes has one line per size, with the size in its own column.

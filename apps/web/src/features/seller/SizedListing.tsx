@@ -7,7 +7,6 @@ import { OptionText } from "../../components/OptionText";
 import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
 import { AddSizes } from "./AddSizes";
-import { DetailsEditor } from "./DetailsEditor";
 import { ListingEditor } from "./ListingEditor";
 import {
   COLUMNS,
@@ -18,15 +17,23 @@ import {
   Saved,
   WhichListing,
 } from "./ListingRow";
-import { PhotosEditor } from "./PhotosEditor";
+import { OwnProductActions, OwnProductEditor, type ProductEdit, ToImprove } from "./OwnProduct";
 import { SizesEditor } from "./SizesEditor";
 import { StockNote } from "./StockNote";
 
-type Editor = "sizes" | "more" | "details" | "photos";
+type Editor = "sizes" | "more" | ProductEdit;
 
 /** A product that comes in sizes: its name once, then a line per size with its own stock.
  * In a filtered list some of its sizes may be missing, so the button says how many it edits. */
-export function SizedListing({ items, filtered }: { items: SellerListing[]; filtered: boolean }) {
+export function SizedListing({
+  items,
+  filtered,
+  improving,
+}: {
+  items: SellerListing[];
+  filtered: boolean;
+  improving: boolean;
+}) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<Editor | null>(null);
   const [saved, setSaved] = useState(false);
@@ -70,33 +77,22 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
                 <span className="sr-only"> {t("seller.sizes.toProduct", { name })}</span>
               </button>
             )}
-            {product.can_edit_photos && (
-              <>
-                <button type="button" onClick={() => edit("details")} className={ROW_ACTION}>
-                  {t("seller.details.edit")}
-                  <span lang="en" className="sr-only">
-                    {" "}
-                    {name}
-                  </span>
-                </button>
-                <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
-                  {t("seller.products.photos")}
-                  <span lang="en" className="sr-only">
-                    {" "}
-                    {name}
-                  </span>
-                </button>
-              </>
-            )}
+            <OwnProductActions item={product} onEdit={edit} />
             <Link to={`/products/${product.product_slug}`} className={ROW_ACTION}>
               {t("seller.products.viewInShop")}
             </Link>
           </div>
         )}
       </div>
-      {editing === "details" && <DetailsEditor item={product} onClose={close} />}
-      {editing === "photos" && <PhotosEditor item={product} onClose={close} />}
+      {improving && editing === null && (
+        <div className="mt-2">
+          <ToImprove item={product} onEdit={edit} />
+        </div>
+      )}
       {editing === "more" && <AddSizes items={items} onClose={close} />}
+      {editing !== null && editing !== "more" && editing !== "sizes" && (
+        <OwnProductEditor what={editing} item={product} onClose={close} />
+      )}
       {editing === "sizes" ? (
         <SizesEditor items={items} onClose={close} />
       ) : (

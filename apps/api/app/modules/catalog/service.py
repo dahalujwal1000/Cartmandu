@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
 from app.modules.catalog import repository
+from app.modules.catalog.listing_check import ToAdd, to_add
 from app.modules.catalog.models import (
     Category,
     Offer,
@@ -676,7 +677,7 @@ MAX_STOCK = 100_000
 MAX_DELIVERY_DAYS = 30
 LISTING_PAGE_SIZE = 25
 SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$")
-ListingView = Literal["all", "low_stock", "hidden"]
+ListingView = Literal["all", "low_stock", "hidden", "to_improve"]
 
 
 class ShopNotFoundError(NotFoundError):
@@ -748,6 +749,7 @@ class ListingInfo:
     photos: tuple[ImageResponse, ...] = ()
     own_product: bool = False  # added by this seller, so they may change its photos
     variant_attributes: dict[str, str] = field(default_factory=dict)  # the size (ADR 0040)
+    to_add: tuple[ToAdd, ...] = ()  # what would make the seller's own product better
 
     @property
     def low_stock(self) -> bool:
@@ -852,6 +854,7 @@ ListingChange = NewListing | AddSize | AddOffer | UpdateOffer
 def listing_info(offer: Offer) -> ListingInfo:
     variant = offer.variant
     product = variant.product
+    own = product.created_by_seller_id == offer.seller_id
     return ListingInfo(
         offer_id=offer.id,
         product_slug=product.slug,
@@ -871,8 +874,9 @@ def listing_info(offer: Offer) -> ListingInfo:
         is_active=offer.is_active,
         updated_at=offer.updated_at,
         photos=tuple(ImageResponse(**img) for img in product.images),
-        own_product=product.created_by_seller_id == offer.seller_id,
+        own_product=own,
         variant_attributes=_options(variant),
+        to_add=tuple(to_add(product)) if own else (),
     )
 
 
@@ -925,8 +929,8 @@ def _end_of_product(offers: Sequence[Offer], end: int) -> int:
 
 
 def listing_counts(session: Session, seller_id: uuid.UUID) -> dict[ListingView, int]:
-    every, low, hidden = repository.seller_offer_counts(session, seller_id, LOW_STOCK)
-    return {"all": every, "low_stock": low, "hidden": hidden}
+    every, low, hidden, bare = repository.seller_offer_counts(session, seller_id, LOW_STOCK)
+    return {"all": every, "low_stock": low, "hidden": hidden, "to_improve": bare}
 
 
 def _check_price(price_paisa: int, mrp_paisa: int | None) -> None:

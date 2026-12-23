@@ -44,6 +44,7 @@ from app.modules.sellers.schemas import (
     SellerListing,
     SellerOrder,
     SellerOrderList,
+    SimilarProduct,
     SizesRequest,
     TopProduct,
 )
@@ -166,6 +167,7 @@ def listing_view(item: ListingInfo) -> SellerListing:
         updated_at=item.updated_at,
         photos=list(item.photos),
         can_edit_photos=item.own_product,
+        to_add=list(item.to_add),
         can_add_sizes=item.own_product,
     )
 
@@ -246,6 +248,11 @@ def sell_too(
     terms = OfferChanges(**body.model_dump(exclude={"sizes"}))
     added = joining.sell_too(session, seller_id, slug, terms, _size_stocks(body.sizes))
     return [listing_view(i) for i in added]
+
+
+def similar_products(session: Session, seller_id: uuid.UUID, name: str) -> list[SimilarProduct]:
+    found = joining.similar_products(session, seller_id, name)
+    return [SimilarProduct(**card.model_dump(), yours=yours) for card, yours in found]
 
 
 def _size_stocks(sizes: Sequence[NewSize]) -> tuple[SizeStock, ...]:

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -17,6 +17,8 @@ import { OfferFields } from "./OfferFields";
 import { EMPTY, readDraft, writeDraft, type NewListingDraft } from "./newListingDraft";
 import { ProductFields } from "./ProductFields";
 import { newListingSchema, sizedListingSchema, type NewListingForm } from "./schemas";
+import type { Added } from "./SellerProductsPage";
+import { SimilarProducts } from "./SimilarProducts";
 import { readSizes, SizesField } from "./SizesField";
 import { comesInSizes } from "./usualSizes";
 
@@ -39,6 +41,7 @@ export function NewListingPage() {
   const [errors, setErrors] = useState<FieldErrors<NewListingForm>>({});
   const [asked, setAsked] = useState(false);
   const photoOnItsWay = usePhotoOnItsWay();
+  const nameId = useId();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const sized = form.sized ?? comesInSizes(form.category);
   const verified = user?.seller_profile?.verification_status === "verified";
@@ -60,7 +63,8 @@ export function NewListingPage() {
       {
         onSuccess: (item) => {
           writeDraft(draftKey, EMPTY);
-          navigate("/seller/products", { state: { created: item.name_en } });
+          const added: Added = { created: item.name_en, lacking: !!item.to_add?.length };
+          navigate("/seller/products", { state: added });
         },
         // Point at the field the server refused, not only at the bottom of a long form.
         onError: (error) => {
@@ -140,6 +144,8 @@ export function NewListingPage() {
           <legend className="panel-title mb-3">{t("seller.newProduct.productDetails")}</legend>
           <ProductFields
             text={text}
+            nameId={nameId}
+            similar={<SimilarProducts name={form.name_en} nameField={nameId} />}
             description={form.description}
             onDescription={(value) => set("description", value)}
           >

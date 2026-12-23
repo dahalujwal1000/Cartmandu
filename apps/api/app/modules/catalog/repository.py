@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.core.db import for_update
+from app.modules.catalog.listing_check import lacks_something
 from app.modules.catalog.models import (
     Category,
     Offer,
@@ -630,6 +631,8 @@ def _seller_offers(seller_id: uuid.UUID, q: str | None, view: str, low_stock: in
         query = query.where(Offer.is_active.is_(True), Offer.stock <= low_stock)
     elif view == "hidden":
         query = query.where(Offer.is_active.is_(False))
+    elif view == "to_improve":
+        query = query.where(Product.created_by_seller_id == seller_id, lacks_something())
     return query
 
 
@@ -674,20 +677,50 @@ def list_seller_offers(
 
 def seller_offer_counts(
     session: Session, seller_id: uuid.UUID, low_stock: int
-) -> tuple[int, int, int]:
-    """(all, low stock, hidden) for a seller's offers on products that are not deleted."""
+) -> tuple[int, int, int, int]:
+    """(all, low stock, hidden) for a seller's offers on products that are not deleted, and how
+    many of the products they added could be better."""
     row = session.execute(
         select(
             func.count(),
             func.count().filter(Offer.is_active.is_(True), Offer.stock <= low_stock),
             func.count().filter(Offer.is_active.is_(False)),
+            func.count(func.distinct(Product.id)).filter(
+                Product.created_by_seller_id == seller_id, lacks_something()
+            ),
         )
         .select_from(Offer)
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
         .where(Offer.seller_id == seller_id, _in_the_shop())
     ).one()
-    return int(row[0]), int(row[1]), int(row[2])
+    return int(row[0]), int(row[1]), int(row[2]), int(row[3])
+
+
+def products_named_like(
+    session: Session, name: str, *, least: float, limit: int
+) -> Sequence[uuid.UUID]:
+    """The products whose English names are most like this one (pg_trgm, 1.0 is the same)."""
+    alike = func.similarity(Product.name_en, name)
+    return session.scalars(
+        select(Product.id)
+        .where(Product.deleted_at.is_(None), Product.name_en.bool_op("%")(name), alike >= least)
+        .order_by(alike.desc(), Product.name_en)
+        .limit(limit)
+    ).all()
+
+
+def products_sold_by(
+    session: Session, seller_id: uuid.UUID, product_ids: Sequence[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those among them that the seller has a listing for, hidden or not."""
+    return set(
+        session.scalars(
+            select(ProductVariant.product_id)
+            .join(Offer, Offer.variant_id == ProductVariant.id)
+            .where(Offer.seller_id == seller_id, ProductVariant.product_id.in_(product_ids))
+        )
+    )
 
 
 def lock_seller_offer(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID) -> Offer | None:

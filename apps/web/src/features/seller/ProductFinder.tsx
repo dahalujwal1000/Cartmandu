@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SellerListing } from "../../api/client";
+import { useDebounced } from "../../hooks/useDebounced";
 import { formatNpr } from "../../lib/money";
 import { ProductImage } from "../catalog/ProductImage";
 import { useListings } from "./api";
@@ -26,12 +27,7 @@ export function ProductFinder({
   const { t } = useTranslation();
   const id = useId();
   const [draft, setDraft] = useState("");
-  const [q, setQ] = useState("");
-  // Search on the server, a moment after typing stops.
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(draft.trim()), TYPING_PAUSE_MS);
-    return () => clearTimeout(timer);
-  }, [draft]);
+  const q = useDebounced(draft.trim(), TYPING_PAUSE_MS);
   const listings = useListings(q, "all");
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
   const products = byProduct(items.filter(usable));

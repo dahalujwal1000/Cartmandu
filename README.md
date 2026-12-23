@@ -32,7 +32,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Features
 
-All 70 tracked requirements are implemented and linked to tests in the
+All 71 tracked requirements are implemented and linked to tests in the
 [requirements traceability matrix](docs/requirements-traceability.md).
 
 ### For shoppers

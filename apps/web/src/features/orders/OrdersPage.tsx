@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import { formatDateTime, formatTime } from "../../lib/dates";
 import { BuyAgainButton } from "./BuyAgainButton";
 import { formatNpr } from "../../lib/money";
 import { productName } from "../../lib/productName";
+import { useDebounced } from "../../hooks/useDebounced";
 import { useCurrentUser } from "../auth/api";
 import { SignInLink } from "../auth/login/LoginDialog";
 import { cartErrorKey } from "../cart/errors";
@@ -16,17 +17,15 @@ import { orderPriority, useOrders } from "./api";
 import { ORDER_STATUSES, OrderStatusBadge } from "./OrderStatusBadge";
 import { PayButton } from "./PayNow";
 
+const TYPING_PAUSE_MS = 250;
+
 export function OrdersPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const user = useCurrentUser();
   const [search, setSearch] = useState("");
-  const [term, setTerm] = useState("");
   const [status, setStatus] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setTerm(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const term = useDebounced(search.trim(), TYPING_PAUSE_MS);
   const orders = useOrders(
     true,
     term,

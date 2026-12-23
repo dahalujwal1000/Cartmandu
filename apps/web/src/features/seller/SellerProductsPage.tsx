@@ -11,7 +11,10 @@ import { sellerErrorKey } from "./errors";
 import { COLUMNS, ListingRow } from "./ListingRow";
 import { SizedListing } from "./SizedListing";
 
-const VIEWS: ListingView[] = ["all", "low_stock", "hidden"];
+const VIEWS: ListingView[] = ["all", "low_stock", "hidden", "to_improve"];
+
+/** What the page for a new product says once it is on sale. */
+export type Added = { created: string; lacking: boolean };
 
 /** The seller's listings: search, a low-stock and a hidden view, and inline editing. */
 export function SellerProductsPage() {
@@ -25,15 +28,17 @@ export function SellerProductsPage() {
     ? (params.get("view") as ListingView)
     : "all";
   const [draft, setDraft] = useState(q);
-  const created = (location.state as { created?: string } | null)?.created;
-  const [notice] = useState(created ? t("seller.products.created", { name: created }) : null);
+  const announced = location.state as Added | null;
+  const [added] = useState(announced);
   // Drop the one-time "on sale now" state, so a reload or Back does not announce it again.
   useEffect(() => {
-    if (created) void navigate(".", { replace: true, state: null, preventScrollReset: true });
-  }, [created, navigate]);
+    if (announced) void navigate(".", { replace: true, state: null, preventScrollReset: true });
+  }, [announced, navigate]);
   const listings = useListings(q, view);
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
   const counts = listings.data?.pages[0]?.counts;
+  const improving = view === "to_improve";
+  const views = VIEWS.filter((v) => v !== "to_improve" || improving || !!counts?.to_improve);
 
   function show(next: { q?: string; view?: ListingView }) {
     const updated = new URLSearchParams(params);
@@ -70,10 +75,22 @@ export function SellerProductsPage() {
           </>
         }
       />
-      {notice && (
-        <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
-          {notice}
-        </p>
+      {added && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
+          <p role="status">{t("seller.products.created", { name: added.created })}</p>
+          {added.lacking && !improving && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(added.created);
+                show({ q: added.created, view: "to_improve" });
+              }}
+              className="-my-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            >
+              {t("seller.check.complete")}
+            </button>
+          )}
+        </div>
       )}
       {/* One toolbar: the views on the left, search on the right; they stack on phones. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -82,7 +99,7 @@ export function SellerProductsPage() {
           aria-label={t("seller.products.viewsLabel")}
           className="flex flex-wrap gap-2"
         >
-          {VIEWS.map((v) => (
+          {views.map((v) => (
             <button
               key={v}
               type="button"
@@ -122,6 +139,9 @@ export function SellerProductsPage() {
           </button>
         </form>
       </div>
+      {improving && items.length > 0 && (
+        <p className="max-w-prose text-stone-700">{t("seller.check.lead")}</p>
+      )}
       {listings.isPending ? (
         <SkeletonRows label={t("common.loading")} rows={5} />
       ) : listings.isError ? (
@@ -130,7 +150,7 @@ export function SellerProductsPage() {
         </p>
       ) : items.length === 0 ? (
         q || view !== "all" ? (
-          <EmptyState title={t("seller.products.noMatches")} />
+          <EmptyState title={t(q ? "seller.products.noMatches" : `seller.empty.${view}`)} />
         ) : (
           <EmptyState
             title={t("seller.products.empty")}
@@ -156,12 +176,13 @@ export function SellerProductsPage() {
           <ul className="divide-y divide-stone-100">
             {byProduct(items).map((listings) =>
               listings.length === 1 ? (
-                <ListingRow key={listings[0]!.offer_id} item={listings[0]!} />
+                <ListingRow key={listings[0]!.offer_id} item={listings[0]!} improving={improving} />
               ) : (
                 <SizedListing
                   key={listings[0]!.offer_id}
                   items={listings}
-                  filtered={q !== "" || view !== "all"}
+                  filtered={q !== "" || view === "low_stock" || view === "hidden"}
+                  improving={improving}
                 />
               ),
             )}

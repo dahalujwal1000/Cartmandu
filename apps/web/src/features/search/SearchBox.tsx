@@ -19,6 +19,7 @@ import {
   type SuggestResponse,
   toApiError,
 } from "../../api/client";
+import { useDebounced } from "../../hooks/useDebounced";
 import { formatNpr } from "../../lib/money";
 import { rememberSearch } from "./recentSearches";
 import { SearchStart } from "./SearchStart";
@@ -38,15 +39,6 @@ type Option =
       detail: string;
       image: Image | null;
     };
-
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
 
 /** One combobox for desktop and the full-screen mobile search dialog. */
 export function SearchBox({ onBack }: { onBack?: () => void }) {

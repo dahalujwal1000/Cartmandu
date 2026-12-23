@@ -230,6 +230,7 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 - **Style:** white pill with a cream-rule stroke, 44px tall, 16px padding; categories scroll in one row on phones and wrap on wider screens.
 - **State:** selected is navy-deep with white text.
 - **Filters:** list filters (a seller's products, the admin's sellers, the audit log) are the same chip with `aria-pressed`, the count after the label in a smaller weight, sharing a row with the search field from 640px.
+- **To add:** what a seller's product still lacks ("Add photos") is a white pill with a dashed stone-400 stroke, 44px tall. A dashed stroke always means something that is not there yet.
 
 ### Status chips
 Small pills (0.8125rem, 600, 2px by 10px, a hairline ring in their own hue) that always carry words: navy for waiting or in progress (Waiting, the admin role), juniper for running, verified or done, red for rejected or deactivated, stone for plain facts (a role, Paused, Hidden, No certificate yet). Gold never marks a status; it stays with money. Order statuses keep their own badge.
@@ -277,7 +278,7 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 ### Inputs / Fields
 - **Style:** white, 1px cream-rule stroke, 8px radius, 44px tall, 1rem text, ink-quiet placeholder.
 - **Focus:** the stroke turns Navy Action with a 2px navy ring at 20% opacity.
-- **Error / Disabled:** an invalid field takes a red-600 stroke and a red-700 message below. In the address form a failed submit moves focus to the first invalid field, and optional fields say so in their label.
+- **Error / Disabled:** an invalid field takes a red-600 stroke and a red-700 message below. In every form a failed submit moves focus to the first invalid field and brings it into view, and optional fields say so in their label.
 - **Header search** uses a 44px white field with a 10px radius. Desktop keeps a labelled Search button. On phones the whole field opens a full-screen search dialog with categories, recent queries and product suggestions with photos and prices. The list fits above the keyboard. Escape, Back and the arrow return to the previous screen. Selecting a result replaces the dialog in browser history.
 - **Recent searches** are the five latest distinct queries submitted in the mobile dialog on this browser. Clear removes them, as does sign-out or a change of account. Suggestion taps and abandoned drafts are excluded.
 

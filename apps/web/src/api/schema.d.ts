@@ -1540,6 +1540,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/products/similar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Products the shop may have already, by a name that is nearly the same (at most 3) */
+    get: operations["similar_products_api_v1_seller_products_similar_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/products/{slug}/offers": {
     parameters: {
       query?: never;
@@ -4833,6 +4850,11 @@ export interface components {
       low_stock: number;
       /** Hidden */
       hidden: number;
+      /**
+       * To Improve
+       * @description Products this seller added that lack something
+       */
+      to_improve: number;
     };
     /** ListingPage */
     ListingPage: {
@@ -7383,6 +7405,11 @@ export interface components {
        * @default false
        */
       can_add_sizes: boolean;
+      /**
+       * To Add
+       * @description What would help buyers find and trust a product that this seller added
+       */
+      to_add?: ("photos" | "description" | "name_ne")[];
     };
     /** SellerOrder */
     SellerOrder: {
@@ -7833,6 +7860,55 @@ export interface components {
       record: components["schemas"]["ShopRecord"] | null;
       /** Record From */
       record_from: number;
+    };
+    /**
+     * SimilarProduct
+     * @description A product with nearly the same name.
+     */
+    SimilarProduct: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      /** Brand */
+      brand: string | null;
+      category: components["schemas"]["CategoryRef"];
+      /**
+       * Best Price Paisa
+       * @description What one unit costs today with delivery: the lowest across sellers in stock, a running sale price included
+       */
+      best_price_paisa: number | null;
+      /** Mrp Paisa */
+      mrp_paisa: number | null;
+      /** Offer Count */
+      offer_count: number;
+      /** In Stock */
+      in_stock: boolean;
+      /** Cod Available */
+      cod_available: boolean;
+      image: components["schemas"]["ImageResponse"] | null;
+      /**
+       * Rating Average
+       * @description Published reviews, one decimal; null without reviews
+       */
+      rating_average?: number | null;
+      /**
+       * Rating Count
+       * @default 0
+       */
+      rating_count: number;
+      /**
+       * Yours
+       * @description This seller has a listing for it, perhaps a hidden one
+       */
+      yours: boolean;
     };
     /** SizeGroup */
     SizeGroup: {
@@ -11181,7 +11257,7 @@ export interface operations {
       query?: {
         /** @description Name, brand or SKU */
         q?: string | null;
-        view?: "all" | "low_stock" | "hidden";
+        view?: "all" | "low_stock" | "hidden" | "to_improve";
         offset?: number;
       };
       header?: never;
@@ -11230,6 +11306,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  similar_products_api_v1_seller_products_similar_get: {
+    parameters: {
+      query: {
+        name: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SimilarProduct"][];
         };
       };
       /** @description Validation Error */
