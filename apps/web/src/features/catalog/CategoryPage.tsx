@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError, type DealItem, type ProductSummary } from "../../api/client";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
 import { DealCard } from "./DealCard";
@@ -18,6 +19,7 @@ export function CategoryPage() {
   const lang = i18n.language;
   const { slug = "" } = useParams();
   const page = useCategory(slug);
+  usePageTitle(page.data && categoryName(page.data.category, lang));
 
   if (page.isPending) {
     return (

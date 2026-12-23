@@ -6,7 +6,7 @@ import { formatNumber } from "../../lib/money";
 import { ProductImage } from "../catalog/ProductImage";
 
 /** What to pack: photo, name, option (size, colour) and how many. More than one is in bold.
- * Many products share one Nepali name ("जुत्ता"), so the exact English name stays beside it. */
+ * The English name stays beside the Nepali one: it is what the box says. */
 export function OrderItems({ items }: { items: SellerOrder["items"] }) {
   const { i18n } = useTranslation();
   const lang = i18n.language;

@@ -71,7 +71,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     brand: Mapped[str | None] = mapped_column(String(80))
     name_en: Mapped[str] = mapped_column(String(200))
     name_ne: Mapped[str | None] = mapped_column(String(200))
-    # Space-separated Romanized search terms ("juta jutta shoes"); trigram index in Phase 2 search.
+    # Search words that say what it is, Romanized and in Nepali ("juta jutta shoes जुत्ता").
     name_romanized: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     mrp_paisa: Mapped[int | None] = mapped_column(BigInteger)

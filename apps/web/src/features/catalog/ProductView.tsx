@@ -87,6 +87,11 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
   const total = best ? price(best) : null;
   const low = product.lowest_in_30_days && total === product.best_price_paisa;
   const name = productName(product, lang);
+  const model = name.includes(product.name_en) ? null : (
+    <p lang="en" className="text-sm text-stone-500 wrap-anywhere">
+      {product.name_en}
+    </p>
+  );
 
   function handleChoose(variantId: string) {
     setParams(
@@ -111,7 +116,12 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
     <article className="space-y-3 md:space-y-8 max-sm:pb-24">
       <Breadcrumb product={product} />
 
-      {phone && <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{name}</h1>}
+      {phone && (
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{name}</h1>
+          {model}
+        </div>
+      )}
       <div
         className={`grid gap-4 md:grid-cols-2 md:gap-x-10 md:gap-y-6 lg:grid-cols-[1.1fr_1fr] ${aboutBeside ? "md:grid-rows-[auto_1fr]" : ""}`}
       >
@@ -133,6 +143,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
                 <SaveButton slug={product.slug} name={name} />
               </div>
             </div>
+            {!phone && model}
             <RatingLine product={product} />
             <Facts local={product.is_local_product} low={low} />
           </div>

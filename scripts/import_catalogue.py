@@ -21,6 +21,8 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
   (Unsplash or Wikimedia Commons), and products without one get none.
 - ABO products also carry a description (feature bullets, one per line), colour and material.
   The other products take theirs from descriptions.json (own text, one point per line).
+- names_ne.json: a Nepali name of its own for each product, written for this shop. The `name_ne`
+  of the product files is only the kind of product ("जुत्ता"), and helps the search.
 - Sizes: sizes.json lists which shoes and clothes come in which sizes. The sizes are SYNTHETIC,
   and so is the split of a listing's stock over them (some sizes are sold out). Every other
   product has one variant without options.
@@ -38,9 +40,9 @@ Conversions and synthetic rules (documented here and in data/data_sources.md):
 Usage (from the repo root, with `make up` running):
     make seed
 
-With `--details` it only brings photos, descriptions, colour, material and sizes of products that
-are already there up to date, and leaves prices, total stock and accounts alone. A deploy does
-that (infra/railway/start.py).
+With `--details` it only brings the Nepali names, photos, descriptions, colour, material and
+sizes of products that are already there up to date, and leaves prices, total stock and accounts
+alone. A deploy does that (infra/railway/start.py).
 """
 
 from __future__ import annotations
@@ -179,6 +181,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
     descriptions = json.loads(
         (CATALOGUE / "descriptions.json").read_text(encoding="utf-8")
     )
+    names_ne = json.loads((CATALOGUE / "names_ne.json").read_text(encoding="utf-8"))
     size_groups = json.loads((CATALOGUE / "sizes.json").read_text(encoding="utf-8"))
     sizes = {ref: tuple(g["sizes"]) for g in size_groups for ref in g["products"]}
 
@@ -224,8 +227,9 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 sku=p["sku"],
                 slug=p["slug"],
                 name_en=p["title"],
-                name_ne=p.get("name_ne"),
-                name_romanized=" ".join(p.get("search_tags", [])),
+                name_ne=names_ne[p["product_id"]],
+                # What it is, in both scripts: found by "mobail" and by "मोबाइल".
+                name_romanized=" ".join([*p["search_tags"], p["name_ne"]]),
                 brand=p.get("brand"),
                 category_slug=cat_slug,
                 category_name_en=p["category"],

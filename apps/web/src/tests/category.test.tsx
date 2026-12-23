@@ -79,6 +79,7 @@ describe("category page", () => {
     renderApp("/c/mens-fashion");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Men's Fashion" })).toBeVisible();
+    expect(document.title).toBe("Men's Fashion · Cartmandu");
     expect(screen.getByRole("link", { name: "Footwear" })).toHaveAttribute(
       "href",
       "/c/mens-fashion-footwear",

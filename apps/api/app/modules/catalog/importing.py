@@ -148,6 +148,8 @@ def _divide(session: Session, listing: Offer, sizes: Sequence[ProductVariant], k
 
 def _set_details(product: Product, item: ProductRecord) -> None:
     """The photos and texts of a catalogue product. A detail the files no longer have goes."""
+    product.name_ne = item.name_ne
+    product.name_romanized = item.name_romanized
     attributes: dict[str, Any] = {
         "is_local_product": item.is_local_product,
         "type": item.product_type,
@@ -162,9 +164,9 @@ def _set_details(product: Product, item: ProductRecord) -> None:
 
 
 def refresh_details(session: Session, products: Sequence[ProductRecord]) -> int:
-    """Bring the photos, texts and sizes of a running shop's catalogue products up to date with
-    the catalogue files. Unlike an import it adds no products or sellers, and leaves names, prices
-    and a listing's total stock as they are. Returns how many products changed."""
+    """Bring the Nepali names, photos, texts and sizes of a running shop's catalogue products up to
+    date with the catalogue files. Unlike an import it adds no products or sellers, and leaves the
+    English names, prices and a listing's total stock as they are. Returns how many changed."""
     updated = 0
     for item in products:
         product = repository.get_product_by_ref(session, item.ref)
@@ -267,8 +269,6 @@ def _import_product(
     product.category_id = category.id
     product.slug = item.slug
     product.name_en = item.name_en
-    product.name_ne = item.name_ne
-    product.name_romanized = item.name_romanized
     product.brand = item.brand
     product.mrp_paisa = item.mrp_paisa
     _set_details(product, item)

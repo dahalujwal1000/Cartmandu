@@ -2,7 +2,9 @@
 
 import importlib.util
 import json
+import re
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -29,9 +31,44 @@ def importer() -> Any:
 
 
 @pytest.fixture(scope="module")
-def own(importer: Any) -> list[Any]:
+def catalogue(importer: Any) -> list[Any]:
     _, products = importer.build_records(datetime(2026, 12, 22, tzinfo=UTC))
-    return [p for p in products if p.ref.startswith("P")]
+    return list(products)
+
+
+@pytest.fixture(scope="module")
+def own(catalogue: list[Any]) -> list[Any]:
+    return [p for p in catalogue if p.ref.startswith("P")]
+
+
+def test_every_product_has_a_nepali_name_of_its_own(catalogue: list[Any]) -> None:
+    names = {p.ref: p.name_ne or "" for p in catalogue}
+
+    assert len(names) == 695
+    shared = [name for name, times in Counter(names.values()).items() if times > 1]
+    assert shared == []
+    for ref, name in names.items():
+        # The shop adds the English name to a shorter one, which is only a kind of product.
+        assert len(name.split()) >= 3, (ref, name)
+        assert re.search(r"[\u0900-\u097f]", name), (ref, name)
+        assert len(name) <= 90, (ref, name)
+        assert name == " ".join(name.split()), (ref, name)
+
+
+def test_a_nepali_name_keeps_the_model(catalogue: list[Any]) -> None:
+    """ "Galaxy A15" and "Galaxy A35" must stay apart in Nepali too."""
+    by_model = ("phone", "phone_case", "screen_guard", "laptop", "tablet")
+    model_number = re.compile(r"\b(?:[A-Z]{1,2}\d+\w*|\d{1,2}[A-Z]\w?|RTX \d+)\b")
+    for product in (p for p in catalogue if p.product_type in by_model):
+        for model in model_number.findall(product.name_en):
+            assert model in product.name_ne, (product.ref, model, product.name_ne)
+
+
+def test_the_nepali_word_for_the_kind_still_finds_it(catalogue: list[Any]) -> None:
+    phone = next(p for p in catalogue if p.ref == "P0001")
+
+    assert "मोबाइल" in phone.name_romanized.split()
+    assert "mobail" in phone.name_romanized or "mobile" in phone.name_romanized
 
 
 def test_every_own_product_has_a_description(own: list[Any]) -> None:
@@ -91,5 +128,5 @@ def test_commons_photos_are_served_by_the_shop_and_on_disk_once_fetched() -> Non
 def test_deploy_package_carries_every_catalogue_file() -> None:
     script = (ROOT / "infra" / "railway" / "package.sh").read_text(encoding="utf-8")
 
-    for name in ("descriptions", "images", "products", "products_abo", "sellers"):
+    for name in ("descriptions", "images", "names_ne", "products", "products_abo", "sellers"):
         assert name in script

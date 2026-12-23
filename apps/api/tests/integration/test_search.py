@@ -88,6 +88,15 @@ class TestSearch:
     def test_product_type_outranks_a_word_in_the_title(self, client: TestClient) -> None:
         assert names(search(client, "mobile")) == ["Samsung Galaxy A15", "Bike Phone Holder"]
 
+    def test_the_kind_of_product_outranks_a_word_in_the_nepali_name(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        holder = item("Q5", "Bike Phone Holder", "बाइकको मोबाइल होल्डर", "bike baik")
+        phone = item("Q4", "Samsung Galaxy A15", "सामसुङ ग्यालेक्सी A15", "phone मोबाइल")
+        import_catalogue(db_session, [seller("S1")], [holder, phone], demo_password="x" * 12)
+
+        assert names(search(client, "मोबाइल")) == ["Samsung Galaxy A15", "Bike Phone Holder"]
+
     def test_all_words_must_match(self, client: TestClient) -> None:
         body = search(client, "goldstar juta")
 

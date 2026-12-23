@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { readFileSync } from "node:fs";
 
+import categories from "../i18n/categoryNames.ne.json";
 import en from "../i18n/en.json";
 import enPanels from "../i18n/en.panels.json";
 import ne from "../i18n/ne.json";
@@ -19,6 +20,17 @@ describe("translations", () => {
   it("Nepali has exactly the same keys as English", () => {
     expect(flattenKeys(ne).sort()).toEqual(flattenKeys(en).sort());
     expect(flattenKeys(nePanels).sort()).toEqual(flattenKeys(enPanels).sort());
+  });
+
+  it("has a Nepali name for every category of the catalogue", () => {
+    const sold = ["products", "products_abo"].flatMap(
+      (file) =>
+        JSON.parse(readFileSync(`../../data/catalogue/${file}.json`, "utf-8")) as {
+          subcategory: string;
+        }[],
+    );
+    const missing = new Set(sold.map((p) => p.subcategory).filter((name) => !(name in categories)));
+    expect([...missing]).toEqual([]);
   });
 
   it("has each text in one file: the shop's, or the panels'", () => {

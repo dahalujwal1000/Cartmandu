@@ -186,19 +186,13 @@ TYPE_MATCH_BONUS = 0.5
 
 def _token_score(terms: Sequence[str]) -> ColumnElement[float]:
     """Best word similarity of any term against any column (1.0 for a whole-word hit), plus a
-    bonus when the term names the product's type (Nepali name or Romanized tags), so phones
-    outrank phone holders for "mobile"."""
+    bonus when the term names the kind of product, so phones outrank phone holders for "mobile".
+    The search words say what kind it is; a seller's own product has only its Nepali name."""
     similarity = func.greatest(
         *[func.word_similarity(term, col) for col in _search_columns() for term in terms]
     )
-    type_columns = (func.coalesce(Product.name_ne, ""), func.coalesce(Product.name_romanized, ""))
-    names_type = or_(
-        *[
-            col.ilike(f"%{like_escape(term)}%", escape="\\")
-            for col in type_columns
-            for term in terms
-        ]
-    )
+    kind = func.coalesce(Product.name_romanized, Product.name_ne, "")
+    names_type = or_(*[kind.ilike(f"%{like_escape(term)}%", escape="\\") for term in terms])
     return similarity + case((names_type, TYPE_MATCH_BONUS), else_=0.0)
 
 

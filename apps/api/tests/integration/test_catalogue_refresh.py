@@ -48,6 +48,19 @@ def test_refresh_changes_photos_and_texts_only(
     assert [(o.price_paisa, o.stock) for o in offers] == [(1450, 3), (2000, 5)]
 
 
+def test_refresh_brings_the_nepali_names_and_search_words(
+    client: TestClient, db_session: Session, running_shop: list[ProductRecord]
+) -> None:
+    first, second = running_shop
+    named = replace(first, name_ne="गोल्डस्टार खेल जुत्ता", name_romanized="juta जुत्ता")
+
+    assert refresh_details(db_session, [named, second]) == 1
+
+    assert client.get(f"{API}/products/product-w1").json()["name_ne"] == "गोल्डस्टार खेल जुत्ता"
+    found = client.get(f"{API}/products", params={"q": "गोल्डस्टार"}).json()["items"]
+    assert [i["slug"] for i in found] == ["product-w1"]
+
+
 def test_refresh_does_nothing_without_news(
     db_session: Session, running_shop: list[ProductRecord]
 ) -> None:

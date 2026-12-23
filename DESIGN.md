@@ -200,7 +200,7 @@ A marked parcel icon opens the priority delivery. Product recommendations, deals
 
 Use a single particle layer on decorated pages. The hero and banners keep their still illustrations while the page animation runs. On larger screens the house promotion fills an empty leaderboard slot. New arrivals precede split banners and sponsored shops.
 
-Use control-border for fields and secondary buttons, brass-700 for ratings on light surfaces and stone-500 for unticked prices. Keep product models alongside Nepali labels so similar items remain distinguishable.
+Use control-border for fields and secondary buttons, brass-700 for ratings on light surfaces and stone-500 for unticked prices. In Nepali a product shows its full Nepali name, model number included; a name of one or two words gets the English name beside it, and the product page shows the English name under the heading, so similar items remain distinguishable.
 
 ## Elevation & Depth
 
