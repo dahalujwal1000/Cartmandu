@@ -128,8 +128,8 @@ never ended this way.
 3. A transition and its ledger entries commit in one database transaction, or neither does.
 4. Each transition call carries an idempotency key. Repeating the same key returns the first result
    and writes nothing new.
-5. Concurrency: the order row is locked (`SELECT ... FOR UPDATE`) during a transition, so two riders
-   or two callbacks cannot both move it.
+5. Concurrency: the order row is locked (`SELECT ... FOR UPDATE`) during a transition and read again
+   once the lock is held, so two riders or two callbacks cannot both move it.
 6. The COD risk score only selects T1 or T2. It never changes the delivery steps.
 
 ## 6. Delivery OTP sub-machine

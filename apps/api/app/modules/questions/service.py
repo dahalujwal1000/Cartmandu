@@ -135,7 +135,9 @@ def ask(session: Session, asker: User, slug: str, body: str) -> QuestionOut:
 
 
 def answer(session: Session, author: User, question_id: uuid.UUID, body: str) -> QuestionOut:
-    question = session.get(ProductQuestion, question_id, with_for_update=True)
+    question = session.get(
+        ProductQuestion, question_id, with_for_update=True, populate_existing=True
+    )
     if question is None or question.status is not PostStatus.PUBLISHED:
         raise QuestionNotFoundError()
     slug, name = catalog_service.product_names(session, [question.product_id]).get(
@@ -207,7 +209,9 @@ def for_seller(session: Session, seller_id: uuid.UUID, *, offset: int) -> Seller
 
 def hide_question(session: Session, question_id: uuid.UUID) -> tuple[str, str]:
     """Hide a question (admin; the caller audits and commits). Returns (body, product slug)."""
-    question = session.get(ProductQuestion, question_id, with_for_update=True)
+    question = session.get(
+        ProductQuestion, question_id, with_for_update=True, populate_existing=True
+    )
     if question is None:
         raise QuestionNotFoundError()
     question.status = PostStatus.HIDDEN
@@ -218,7 +222,7 @@ def hide_question(session: Session, question_id: uuid.UUID) -> tuple[str, str]:
 
 
 def hide_answer(session: Session, answer_id: uuid.UUID) -> tuple[str, str]:
-    found = session.get(ProductAnswer, answer_id, with_for_update=True)
+    found = session.get(ProductAnswer, answer_id, with_for_update=True, populate_existing=True)
     if found is None:
         raise AnswerNotFoundError()
     found.status = PostStatus.HIDDEN

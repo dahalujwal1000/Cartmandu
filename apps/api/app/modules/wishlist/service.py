@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.db import for_update
 from app.core.errors import ConflictError
 from app.modules.catalog import service as catalog_service
 from app.modules.notifications import service as notifications_service
@@ -129,7 +130,7 @@ class AlertRun:
 
 def check_alerts(session: Session, *, now: datetime) -> AlertRun:
     run = AlertRun()
-    items = list(session.scalars(select(WishlistItem).with_for_update(skip_locked=True)))
+    items = list(session.scalars(for_update(select(WishlistItem), skip_locked=True)))
     watches = catalog_service.price_watch(session, list({i.product_id for i in items}), now=now)
     factor = 1 - get_settings().wishlist_drop_percent / 100
     for item in items:

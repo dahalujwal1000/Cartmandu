@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.cart.models import Cart, CartItem
 
 
@@ -18,9 +19,7 @@ def lock_owned_by(
         if guest_token_hash is not None
         else Cart.user_id == user_id
     )
-    return session.scalar(
-        select(Cart).where(owner).with_for_update().execution_options(populate_existing=True)
-    )
+    return session.scalar(for_update(select(Cart).where(owner)))
 
 
 def get_by_user(session: Session, user_id: uuid.UUID) -> Cart | None:

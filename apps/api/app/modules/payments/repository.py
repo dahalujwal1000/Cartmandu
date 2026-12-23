@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import String, cast, exists, select
 from sqlalchemy.orm import Session, aliased
 
+from app.core.db import for_update
 from app.modules.payments.models import Payment, PaymentPurpose, PaymentStatus
 
 COLLECTING = (PaymentPurpose.PREPAID, PaymentPurpose.DEPOSIT)
@@ -16,10 +17,7 @@ SWEEP_BATCH = 50
 def lock(session: Session, payment_id: uuid.UUID, *, skip_locked: bool = False) -> Payment | None:
     """Lock one payment row. With `skip_locked`, a row another worker holds returns None."""
     return session.scalars(
-        select(Payment)
-        .where(Payment.id == payment_id)
-        .with_for_update(skip_locked=skip_locked)
-        .execution_options(populate_existing=True)
+        for_update(select(Payment).where(Payment.id == payment_id), skip_locked=skip_locked)
     ).first()
 
 

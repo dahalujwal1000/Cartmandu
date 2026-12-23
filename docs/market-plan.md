@@ -155,6 +155,17 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, a mistake in the order rules, found while working on R12. The live site has it too.**
+  - When two people decided about one order at the same moment, both could succeed. In a test with
+    real requests, a shop and an admin refunded the same return at once: 7 of 8 were recorded as
+    refunded twice. No money was paid twice, because the amounts come from the ledger. But a refund
+    and a refusal, or a cancellation and a shipment, could also both have gone through.
+  - The second one waited for its turn, as intended, but then decided on what it had read before the
+    wait. Now it reads the order again: 0 of 12.
+  - The locks for stock, coupons, delivery codes, sign-in codes and reviews were written the same
+    way. For stock it did no harm: when two guests ordered the last item at once, only one got it,
+    4 times out of 4. The others were not tried. All of them go through one function now
+    (`for_update` in `core/db.py`), and a test finds a lock that does not.
 - **2026-12-23, R11, not deployed.** Good to know:
   - "On hold" is worked out from the books each time the page opens. Nothing about how money moves has
     changed: a delivery still pays the seller and a refund still takes it back.

@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.delivery.models import (
     ACTIVE,
     CashHandover,
@@ -18,23 +19,24 @@ from app.modules.delivery.models import (
 
 def lock_task(session: Session, task_id: uuid.UUID) -> DeliveryTask | None:
     return session.scalars(
-        select(DeliveryTask).where(DeliveryTask.id == task_id).with_for_update()
+        for_update(select(DeliveryTask).where(DeliveryTask.id == task_id))
     ).first()
 
 
 def lock_latest_task(session: Session, order_id: uuid.UUID) -> DeliveryTask | None:
     return session.scalars(
-        select(DeliveryTask)
-        .where(DeliveryTask.order_id == order_id)
-        .order_by(DeliveryTask.attempt_no.desc())
-        .limit(1)
-        .with_for_update()
+        for_update(
+            select(DeliveryTask)
+            .where(DeliveryTask.order_id == order_id)
+            .order_by(DeliveryTask.attempt_no.desc())
+            .limit(1)
+        )
     ).first()
 
 
 def lock_otp(session: Session, task_id: uuid.UUID) -> DeliveryOtp | None:
     return session.scalars(
-        select(DeliveryOtp).where(DeliveryOtp.delivery_task_id == task_id).with_for_update()
+        for_update(select(DeliveryOtp).where(DeliveryOtp.delivery_task_id == task_id))
     ).first()
 
 

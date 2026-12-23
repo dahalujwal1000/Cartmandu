@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, CursorResult, delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.reviews.models import Review, ReviewStatus, ReviewVote
 
 
@@ -51,7 +52,7 @@ def by_buyer(session: Session, product_id: uuid.UUID, buyer_id: uuid.UUID) -> Re
 
 def get(session: Session, review_id: uuid.UUID, *, lock: bool = False) -> Review | None:
     query = select(Review).where(Review.id == review_id)
-    return session.scalar(query.with_for_update() if lock else query)
+    return session.scalar(for_update(query) if lock else query)
 
 
 def voted_ids(session: Session, user_id: uuid.UUID, product_id: uuid.UUID) -> list[uuid.UUID]:
@@ -102,11 +103,13 @@ def unchecked(session: Session, limit: int) -> Sequence[Review]:
     """Reviews waiting for the fake-review detector, oldest first. SKIP LOCKED lets two API
     workers check at the same time without taking the same review."""
     return session.scalars(
-        select(Review)
-        .where(Review.fraud_checked_at.is_(None), Review.status != ReviewStatus.HIDDEN)
-        .order_by(Review.created_at, Review.id)
-        .limit(limit)
-        .with_for_update(skip_locked=True)
+        for_update(
+            select(Review)
+            .where(Review.fraud_checked_at.is_(None), Review.status != ReviewStatus.HIDDEN)
+            .order_by(Review.created_at, Review.id)
+            .limit(limit),
+            skip_locked=True,
+        )
     ).all()
 
 

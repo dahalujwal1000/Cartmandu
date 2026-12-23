@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.users.models import SellerProfile, SellerVerificationStatus, User, UserRole
 
 
@@ -84,11 +85,12 @@ def seller_status_counts(session: Session) -> dict[SellerVerificationStatus, int
 
 def lock_seller(session: Session, user_id: uuid.UUID) -> tuple[User, SellerProfile] | None:
     row = session.execute(
-        select(User, SellerProfile)
-        .join(SellerProfile, SellerProfile.user_id == User.id)
-        .where(User.id == user_id, User.deleted_at.is_(None))
-        .with_for_update(of=SellerProfile)
-        .execution_options(populate_existing=True)
+        for_update(
+            select(User, SellerProfile)
+            .join(SellerProfile, SellerProfile.user_id == User.id)
+            .where(User.id == user_id, User.deleted_at.is_(None)),
+            of=SellerProfile,
+        )
     ).first()
     return (row[0], row[1]) if row else None
 

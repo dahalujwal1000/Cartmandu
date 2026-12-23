@@ -31,6 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
+from app.core.db import for_update
 from app.modules.catalog.models import (
     Category,
     Offer,
@@ -601,7 +602,7 @@ def lock_offers(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Of
     if not offer_ids:
         return []
     return session.scalars(
-        select(Offer).where(Offer.id.in_(offer_ids)).order_by(Offer.id).with_for_update()
+        for_update(select(Offer).where(Offer.id.in_(offer_ids)).order_by(Offer.id))
     ).all()
 
 
@@ -693,13 +694,14 @@ def lock_seller_offer(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUI
     """The seller's own offer, locked for update (checkout takes the same lock to reserve stock).
     None for one that the seller's lists leave out, such as one that sizes replaced."""
     return session.scalar(
-        select(Offer)
-        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
-        .join(Product, Product.id == ProductVariant.product_id)
-        .where(Offer.id == offer_id, Offer.seller_id == seller_id, _in_the_shop())
-        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
-        .with_for_update(of=Offer)
-        .execution_options(populate_existing=True)
+        for_update(
+            select(Offer)
+            .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(Offer.id == offer_id, Offer.seller_id == seller_id, _in_the_shop())
+            .options(joinedload(Offer.variant).joinedload(ProductVariant.product)),
+            of=Offer,
+        )
     )
 
 
@@ -712,24 +714,25 @@ def lock_all_sizes(session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID) 
         .where(Offer.id == offer_id, Offer.seller_id == seller_id)
     )
     offers = session.scalars(
-        select(Offer)
-        .join(ProductVariant, ProductVariant.id == Offer.variant_id)
-        .join(Product, Product.id == ProductVariant.product_id)
-        .where(
-            Offer.seller_id == seller_id,
-            Product.id == product.scalar_subquery(),
-            _in_the_shop(),
+        for_update(
+            select(Offer)
+            .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(
+                Offer.seller_id == seller_id,
+                Product.id == product.scalar_subquery(),
+                _in_the_shop(),
+            )
+            .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
+            .order_by(Offer.id),
+            of=Offer,
         )
-        .options(joinedload(Offer.variant).joinedload(ProductVariant.product))
-        .order_by(Offer.id)
-        .with_for_update(of=Offer)
-        .execution_options(populate_existing=True)
     ).all()
     return sorted(offers, key=lambda o: o.variant.position)
 
 
 def lock_product(session: Session, product_id: uuid.UUID) -> None:
-    session.execute(select(Product.id).where(Product.id == product_id).with_for_update())
+    session.execute(for_update(select(Product.id).where(Product.id == product_id)))
 
 
 def variants_by_skus(session: Session, skus: Sequence[str]) -> Sequence[ProductVariant]:
@@ -755,7 +758,7 @@ def seller_offers_for_variants(
         .order_by(Offer.id)
     )
     if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
+        query = for_update(query)
     return session.scalars(query).all()
 
 
@@ -960,7 +963,7 @@ def running_sale_offers(
         .order_by(SaleOffer.id)
     )
     if lock:
-        query = query.with_for_update(of=SaleOffer).execution_options(populate_existing=True)
+        query = for_update(query, of=SaleOffer)
     return [(so, ev) for so, ev in session.execute(query).all()]
 
 

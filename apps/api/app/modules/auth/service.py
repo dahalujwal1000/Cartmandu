@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.db import for_update
 from app.core.email import send_email
 from app.core.errors import DomainError, NotAuthenticatedError, TooManyRequestsError
 from app.core.security import (
@@ -419,11 +420,12 @@ def verify_login_code(
     created)."""
     now = _now()
     login_code = session.scalar(
-        select(LoginCode)
-        .where(LoginCode.phone == phone, LoginCode.used_at.is_(None))
-        .order_by(LoginCode.created_at.desc())
-        .limit(1)
-        .with_for_update()
+        for_update(
+            select(LoginCode)
+            .where(LoginCode.phone == phone, LoginCode.used_at.is_(None))
+            .order_by(LoginCode.created_at.desc())
+            .limit(1)
+        )
     )
     if login_code is None or login_code.expires_at <= now:
         raise CodeInvalidError()
@@ -509,9 +511,7 @@ def reset_password(session: Session, token: str, password: str) -> None:
     """Set a new password with a reset link's token. Every existing session ends."""
     now = _now()
     reset = session.scalar(
-        select(PasswordReset)
-        .where(PasswordReset.token_hash == _token_hash(token))
-        .with_for_update()
+        for_update(select(PasswordReset).where(PasswordReset.token_hash == _token_hash(token)))
     )
     if reset is None or reset.used_at is not None or reset.expires_at <= now:
         raise ResetLinkInvalidError()
@@ -623,7 +623,7 @@ class TwoFactorSetup:
 
 def _two_factor(session: Session, user_id: uuid.UUID, *, lock: bool = False) -> TwoFactor | None:
     query = select(TwoFactor).where(TwoFactor.user_id == user_id)
-    return session.scalar(query.with_for_update() if lock else query)
+    return session.scalar(for_update(query) if lock else query)
 
 
 def two_factor_enabled(session: Session, user_id: uuid.UUID) -> bool:

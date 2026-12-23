@@ -1635,7 +1635,7 @@ def create_sale(
 
 def edit_sale(session: Session, event_id: uuid.UUID, body: SaleEventIn) -> SaleEvent:
     """Preserve shared URLs and seller enrollments. Only future events can move."""
-    event = session.get(SaleEvent, event_id, with_for_update=True)
+    event = session.get(SaleEvent, event_id, with_for_update=True, populate_existing=True)
     if event is None:
         raise SaleNotFoundError()
     now = datetime.now(UTC)
@@ -1656,7 +1656,7 @@ def set_sale_theme(
 ) -> tuple[SaleEvent, str]:
     """The artwork and the names, also while a sale runs: they never alter its terms (dates,
     prices, units) or its link. Returns the sale and the English name it had before."""
-    event = session.get(SaleEvent, event_id, with_for_update=True)
+    event = session.get(SaleEvent, event_id, with_for_update=True, populate_existing=True)
     if event is None:
         raise SaleNotFoundError()
     if _sale_status(event, datetime.now(UTC)) == "ended":

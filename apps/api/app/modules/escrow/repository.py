@@ -7,6 +7,7 @@ from datetime import date, datetime
 from sqlalchemy import ColumnElement, Date, String, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.escrow.models import (
     Checkout,
     Direction,
@@ -22,10 +23,9 @@ from app.modules.users.service import matching_seller_ids
 
 
 def lock_order(session: Session, order_id: uuid.UUID) -> Order | None:
-    """SELECT ... FOR UPDATE, so two transitions on one order run one after the other."""
-    return session.scalars(
-        select(Order).where(Order.id == order_id).with_for_update(of=Order)
-    ).first()
+    """SELECT ... FOR UPDATE: two transitions on one order run one after the other, and the
+    second one sees what the first one changed."""
+    return session.scalars(for_update(select(Order).where(Order.id == order_id), of=Order)).first()
 
 
 def get_order(session: Session, order_id: uuid.UUID) -> Order | None:

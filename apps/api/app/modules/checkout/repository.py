@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.db import for_update
 from app.modules.checkout.models import Address, Coupon
 
 
@@ -37,7 +38,7 @@ def coupon_by_code(session: Session, code: str, *, lock: bool = False) -> Coupon
     query = select(Coupon).where(Coupon.code == code)
     if lock:
         # Placing an order holds the coupon row, so two checkouts cannot both take its last use.
-        query = query.with_for_update()
+        query = for_update(query)
     return session.scalar(query)
 
 

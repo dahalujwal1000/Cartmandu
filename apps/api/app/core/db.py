@@ -5,10 +5,10 @@ import uuid
 from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
-from sqlalchemy import DateTime, MetaData, Uuid, create_engine, func, text
+from sqlalchemy import DateTime, MetaData, Select, Uuid, create_engine, func, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -88,6 +88,18 @@ def get_db(_turn: Annotated[None, Depends(request_turn)]) -> Iterator[Session]:
     """FastAPI dependency yielding one session per request."""
     with get_sessionmaker()() as session:
         yield session
+
+
+def for_update[*Ts](
+    query: Select[*Ts], *, of: Any = None, skip_locked: bool = False
+) -> Select[*Ts]:
+    """Lock the rows of a query until the transaction ends, and read them as they are by then.
+
+    While a request waits for the lock, someone else may change a row that it has already loaded.
+    Without `populate_existing` it would decide on the old values.
+    """
+    locked = query.with_for_update(of=of, skip_locked=skip_locked)
+    return locked.execution_options(populate_existing=True)
 
 
 def check_database() -> bool:
