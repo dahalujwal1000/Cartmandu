@@ -5,12 +5,13 @@ import { useParams } from "react-router-dom";
 import { api, toApiError, type ApiError } from "../../api/client";
 import { Box, Loading } from "../../components/Skeletons";
 import { formatDay } from "../../lib/dates";
-import { formatNumber, numberLocale } from "../../lib/money";
+import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { ProductGrid } from "../catalog/ProductGrid";
 import { SkeletonCards } from "../catalog/SkeletonCards";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { ChatButton } from "../chat/ChatButton";
+import { HowItCounts, RecordLine, RecordReasons } from "./ShopRecord";
 
 function useShop(slug: string) {
   return useQuery({
@@ -24,13 +25,6 @@ function useShop(slug: string) {
     },
     retry: (count, error) => (error as ApiError).problem?.status !== 404 && count < 2,
   });
-}
-
-function percent(value: number, lang: string): string {
-  return new Intl.NumberFormat(numberLocale(lang), {
-    style: "percent",
-    maximumFractionDigits: 0,
-  }).format(value);
 }
 
 /** A seller's public page: who they are, how they have done, and what they sell (M5). */
@@ -58,7 +52,7 @@ export function ShopPage() {
     );
   }
   const s = shop.data;
-  const facts: { label: string; value: string }[] = [
+  const facts = [
     {
       label: t("shops.rating"),
       value:
@@ -70,24 +64,6 @@ export function ShopPage() {
           : t("shops.noRatings"),
     },
     { label: t("shops.completed"), value: formatNumber(s.orders_completed, lang) },
-    {
-      label: t("shops.onTime"),
-      value: s.on_time_rate
-        ? t("shops.rateValue", {
-            rate: percent(s.on_time_rate.value, lang),
-            count: s.on_time_rate.out_of,
-          })
-        : t("shops.tooFew"),
-    },
-    {
-      label: t("shops.cancelled"),
-      value: s.cancellation_rate
-        ? t("shops.rateValue", {
-            rate: percent(s.cancellation_rate.value, lang),
-            count: s.cancellation_rate.out_of,
-          })
-        : t("shops.tooFew"),
-    },
   ];
 
   return (
@@ -116,20 +92,32 @@ export function ShopPage() {
             )}
           </p>
         </div>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {(s.on_time_rate || s.cancellation_rate ? facts : facts.slice(0, 2)).map((f) => (
+        <dl className="grid grid-cols-2 gap-4 sm:max-w-md">
+          {facts.map((f) => (
             <div key={f.label}>
-              <dt className="text-sm text-stone-500">{f.label}</dt>
+              <dt className="text-sm text-stone-600">{f.label}</dt>
               <dd className="font-medium">{f.value}</dd>
             </div>
           ))}
         </dl>
-        <details className="text-sm text-stone-600">
-          <summary className="cursor-pointer py-2 font-medium text-brand-700">
-            {t("shopUI.rates")}
-          </summary>
-          {t("shops.ratesNote")}
-        </details>
+        <section aria-labelledby="shop-record" className="border-t border-stone-200 pt-4">
+          <h2 id="shop-record" className="font-sans text-base font-semibold tracking-normal">
+            {t("shops.record.title")}
+          </h2>
+          {s.record ? (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-lg">
+                <RecordLine record={s.record} className="font-semibold" />
+              </p>
+              <RecordReasons record={s.record} />
+            </div>
+          ) : (
+            <p className="pt-1 text-stone-700">
+              {t("shops.record.none", { count: s.record_from })}
+            </p>
+          )}
+          <HowItCounts />
+        </section>
       </section>
       <section aria-labelledby="shop-products" className="space-y-3">
         <h2 id="shop-products" className="font-sans text-lg font-semibold tracking-normal">

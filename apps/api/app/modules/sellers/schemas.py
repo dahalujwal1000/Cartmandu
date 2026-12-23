@@ -18,6 +18,7 @@ from app.modules.catalog.service import (
 from app.modules.catalog.sizes import MAX_SIZE_LENGTH, MAX_SIZES
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ProofIds, ReturnOutcome
+from app.modules.shops.schemas import ShopRecord
 
 
 class SellerOrder(BaseModel):
@@ -374,6 +375,8 @@ class SellerDashboard(BaseModel):
     )
     returns_waiting: int = Field(default=0, description="Return requests I still have to decide")
     unanswered_questions: int = 0
+    record: ShopRecord = Field(description="How my orders of the last 90 days went (ADR 0043)")
+    record_from: int = Field(description="Buyers see the record from this many orders")
 
 
 class PayoutEntry(BaseModel):

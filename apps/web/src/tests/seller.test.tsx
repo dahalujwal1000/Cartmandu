@@ -85,6 +85,8 @@ const DASHBOARD = {
   listings: COUNTS,
   low_stock: [TIFFIN],
   restock_alerts: 0,
+  record: { orders: 0, good: 0, late: 0, cancelled: 0, returned: 0, poorly_rated: 0 },
+  record_from: 10,
 };
 const CATEGORIES = [
   {

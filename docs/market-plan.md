@@ -24,7 +24,7 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 2.1 | Pay sellers after the return window | **Done** 2026-12-23, not live yet: R11 below. Escrow itself did not change |
 | 2.2 | Shipping deadline, then automatic cancel and refund | **Done** 2026-12-23, not live yet: R10 below |
 | 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, not live yet. See I1 below |
-| 2.4 | Seller score | To do |
+| 2.4 | Seller score | **Done** 2026-12-23, not live yet: R13 below |
 | 2.5 | Dispute steps with dates and evidence | **Done** 2026-12-23, not live yet: R12 below |
 
 ## 3 to 8. Later phases
@@ -145,7 +145,7 @@ without the others. In order of what helps buyers and sellers most:
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | Every order names the last day on which the seller can send it. The seller is reminded the day before. After that day it is cancelled by itself and the buyer gets everything back. A seller who can't send an order can now say so, with the reason | **Done** |
 | R11 | Seller | Payouts don't say what may still come back (2.1) | The page leads with what is ready to pay out. What a buyer can still return is on hold, listed by the day it becomes ready, and every order says why its money waits | **Done** |
 | R12 | Both | A dispute has no photos and no visible steps (2.5). A seller can't say "yes, send it back", nor tell their side | Photos with a return or report, private to that order. The seller accepts and says how the item goes back, with a last day, or tells their side of a dispute. Everyone reads the same record with its dates | **Done** |
-| R13 | Buyer | A shop's record is hard to judge (2.4) | One score from delivery, cancellations, returns and ratings, with the reasons | To do |
+| R13 | Buyer | A shop's record is hard to judge (2.4) | One number beside every price, on the shop page and for the seller: how many orders went well, with the reasons why the others did not | **Done** |
 | R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
 | R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
 | R16 | Buyer | 695 products share 131 Nepali names (1.7) | An own Nepali name for every product | To do |
@@ -156,6 +156,13 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R13, not deployed.** Good to know:
+  - A shop shows its record from 10 ended orders (ADR 0043). The demo shops have fewer, so their pages
+    say "Too few orders to tell yet" and product pages say nothing.
+  - An order that the buyer refused at the door, or that failed because nobody was there, no longer
+    counts against the shop. Before, it did.
+  - The cheapest offer still stands first, also when its shop has a weak record. Buyers see the record
+    in amber beside it.
 - **2026-12-23, R12, not deployed.** Good to know:
   - The order states and how money moves are as before. New is a last day for the seller: 3 days to
     answer a return, then 7 days to get the item back and refund it (`RETURN_ANSWER_DAYS`,

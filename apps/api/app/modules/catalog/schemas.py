@@ -137,12 +137,22 @@ class OfferSale(BaseModel):
     units_left: int = Field(description="Units left at the sale price")
 
 
+class SellerRecord(BaseModel):
+    """How the seller's orders of the last 90 days went (ADR 0043)."""
+
+    orders: int = Field(description="Orders that have ended, without those the buyer ended")
+    good: int = Field(description="Came in time, stayed with the buyer, and not rated 1 or 2 stars")
+
+
 class OfferResponse(BaseModel):
     id: uuid.UUID
     seller_id: uuid.UUID
     seller_slug: str = Field(default="", description="The seller's shop page, /shops/{slug}")
     seller_name: str
     seller_verified: bool
+    seller_record: SellerRecord | None = Field(
+        default=None, description="Null while the seller has too few orders to tell"
+    )
     price_paisa: int
     delivery_fee_paisa: int
     landed_price_paisa: int

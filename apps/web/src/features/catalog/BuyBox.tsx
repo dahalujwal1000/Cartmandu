@@ -10,6 +10,7 @@ import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { DistrictSelect } from "../checkout/DistrictSelect";
 import { saleName } from "../sales/api";
+import { RecordLine } from "../shops/ShopRecord";
 import { delivered, fitsSale } from "./offers";
 import { EstimateText, ShopLink } from "./OfferParts";
 
@@ -99,6 +100,9 @@ export function BuyBox({
         <ShopLink offer={offer} className="font-semibold text-stone-900" />
         {offer.seller_verified && (
           <span className="text-stone-500"> · {t("catalog.verifiedSeller")}</span>
+        )}
+        {offer.seller_record && (
+          <RecordLine record={offer.seller_record} className="block pt-0.5" />
         )}
       </p>
       <SaleNote offer={offer} quantity={quantity} />

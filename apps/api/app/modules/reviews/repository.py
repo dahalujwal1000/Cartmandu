@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, CursorResult, delete, func, select, update
@@ -180,6 +180,20 @@ def seller_totals(session: Session, seller_id: uuid.UUID) -> tuple[int, int]:
         )
     ).one()
     return int(count), int(total)
+
+
+def low_ratings(
+    session: Session, seller_ids: Collection[uuid.UUID], *, stars: int, since: datetime
+) -> list[tuple[uuid.UUID, datetime]]:
+    rows = session.execute(
+        select(Review.buyer_id, Review.delivered_at).where(
+            Review.seller_id.in_(seller_ids),
+            Review.status == ReviewStatus.PUBLISHED,
+            Review.rating <= stars,
+            Review.delivered_at >= since,
+        )
+    )
+    return [(buyer_id, delivered_at) for buyer_id, delivered_at in rows if delivered_at]
 
 
 def for_seller(

@@ -5207,6 +5207,8 @@ export interface components {
       seller_name: string;
       /** Seller Verified */
       seller_verified: boolean;
+      /** @description Null while the seller has too few orders to tell */
+      seller_record?: components["schemas"]["SellerRecord"] | null;
       /** Price Paisa */
       price_paisa: number;
       /** Delivery Fee Paisa */
@@ -7185,6 +7187,13 @@ export interface components {
        * @default 0
        */
       unanswered_questions: number;
+      /** @description How my orders of the last 90 days went (ADR 0043) */
+      record: components["schemas"]["ShopRecord"];
+      /**
+       * Record From
+       * @description Buyers see the record from this many orders
+       */
+      record_from: number;
     };
     /** SellerDecision */
     SellerDecision: {
@@ -7392,6 +7401,11 @@ export interface components {
       /** Business Name */
       business_name: string;
       verification_status: components["schemas"]["SellerVerificationStatus"];
+      /**
+       * Slug
+       * @description The seller's own shop page, /shops/{slug}
+       */
+      slug: string;
     };
     /** SellerQuestionOut */
     SellerQuestionOut: {
@@ -7429,6 +7443,22 @@ export interface components {
       total: number;
       /** Next Offset */
       next_offset: number | null;
+    };
+    /**
+     * SellerRecord
+     * @description How the seller's orders of the last 90 days went (ADR 0043).
+     */
+    SellerRecord: {
+      /**
+       * Orders
+       * @description Orders that have ended, without those the buyer ended
+       */
+      orders: number;
+      /**
+       * Good
+       * @description Came in time, stayed with the buyer, and not rated 1 or 2 stars
+       */
+      good: number;
     };
     /** SellerReplyOut */
     SellerReplyOut: {
@@ -7648,18 +7678,41 @@ export interface components {
        */
       at: string;
     };
-    /** ShopRate */
-    ShopRate: {
+    /**
+     * ShopRecord
+     * @description Why some orders did not go well. Each order counts once, so the numbers add up.
+     */
+    ShopRecord: {
       /**
-       * Value
-       * @description 0 to 1
+       * Orders
+       * @description Orders that have ended, without those the buyer ended
        */
-      value: number;
+      orders: number;
       /**
-       * Out Of
-       * @description Orders it is computed from
+       * Good
+       * @description Came in time, stayed with the buyer, and not rated 1 or 2 stars
        */
-      out_of: number;
+      good: number;
+      /**
+       * Late
+       * @description Delivered after the promised last day
+       */
+      late: number;
+      /**
+       * Cancelled
+       * @description Ended by the shop, or not sent by its last day
+       */
+      cancelled: number;
+      /**
+       * Returned
+       * @description Paid back after a return or a problem
+       */
+      returned: number;
+      /**
+       * Poorly Rated
+       * @description Rated 1 or 2 stars
+       */
+      poorly_rated: number;
     };
     /** ShopResponse */
     ShopResponse: {
@@ -7685,10 +7738,10 @@ export interface components {
       rating_count: number;
       /** Orders Completed */
       orders_completed: number;
-      /** @description Last 90 days, cancelled by the seller or after failed deliveries; null under 10 orders, so small numbers are not shown as rates */
-      cancellation_rate: components["schemas"]["ShopRate"] | null;
-      /** @description Last 90 days, delivered by the promised date; null under 10 deliveries */
-      on_time_rate: components["schemas"]["ShopRate"] | null;
+      /** @description Orders of the last 90 days that have ended; null under `record_from` orders, so a few orders never look like a pattern (ADR 0043) */
+      record: components["schemas"]["ShopRecord"] | null;
+      /** Record From */
+      record_from: number;
     };
     /** SizeGroup */
     SizeGroup: {

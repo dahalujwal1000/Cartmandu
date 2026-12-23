@@ -76,6 +76,8 @@ const DASHBOARD = {
   listings: { all: 2, low_stock: 0, hidden: 0 },
   low_stock: [],
   restock_alerts: 0,
+  record: { orders: 0, good: 0, late: 0, cancelled: 0, returned: 0, poorly_rated: 0 },
+  record_from: 10,
 };
 
 function open(path: string, payouts: object) {

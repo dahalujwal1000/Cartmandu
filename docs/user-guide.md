@@ -118,7 +118,7 @@ or **Hidden** in the summary to open that inventory view.
    Each order says until which day you can send it. You get a reminder the day before. An order that
    has not left by the end of that day is cancelled and the buyer refunded. If you can't send one,
    tap **I can't send this** and choose why: the buyer gets everything back at once, and what is
-   sold out gets a stock of 0. Both count in the cancellation rate on your shop page. Closing for a
+   sold out gets a stock of 0. Both count in the record that buyers see. Closing for a
    holiday? Raise your delivery days or hide your products first.
 2. **Products and stock.** Edit prices and stock. A product that comes in sizes has a line per
    size: **Edit** changes one, **Edit all sizes** changes the stock of each and the price and
@@ -144,7 +144,9 @@ or **Hidden** in the summary to open that inventory view.
    held until delivery. This demo makes no bank transfers. Restock shows what to order now, from the demand forecast, and what is
    out of stock. One button shows the other listings.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
-   track record. Rates show once you have 10 orders.
+   record: how many orders of the last 90 days went well, and why the others did not. It shows once
+   10 orders have ended, also beside your prices. **How your orders went** on the overview has your
+   own numbers from the first order, and a link to your shop page.
 7. **Sales.** Under a festival sale, press **Add a product**, find it by name or SKU and set your
    sale price, at least 5% below today's, and how many units you sell at it. A product that comes in
    sizes joins in all of them, or in one that you pick. Each sale lists your products with what they

@@ -2,7 +2,7 @@
 completed order may review it, once; anyone may read published reviews."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -34,6 +34,7 @@ from app.modules.reviews.schemas import (
 from app.modules.users import service as users_service
 
 MAX_PAGE = 20
+POOR_STARS = 2  # the buyer was not happy with what came
 
 
 class NotPurchasedError(DomainError):
@@ -355,6 +356,14 @@ def seller_rating(session: Session, seller_id: uuid.UUID) -> tuple[int, float | 
     """Published reviews of purchases from this seller: count and average to one decimal."""
     count, total = repository.seller_totals(session, seller_id)
     return count, (round(total / count, 1) if count else None)
+
+
+def poorly_rated(
+    session: Session, seller_ids: Collection[uuid.UUID], *, since: datetime
+) -> list[tuple[uuid.UUID, datetime]]:
+    """Published reviews with 1 or 2 stars of what these sellers sold and delivered since then:
+    whose order it was, and when it was delivered."""
+    return repository.low_ratings(session, seller_ids, stars=POOR_STARS, since=since)
 
 
 def seller_reviews(

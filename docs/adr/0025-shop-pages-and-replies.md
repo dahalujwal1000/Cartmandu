@@ -18,7 +18,7 @@ settings and code only.
   verified badge, member since, ships-from district, rating and orders delivered.
   Listings come from the existing `GET /products?seller={slug}`, so search, sorting and
   paging are reused.
-- **Rates need 10 orders.** Cancellation rate and on-time rate cover the last 90 days and
+- **Rates need 10 orders.** (Replaced by one record, ADR 0043.) Cancellation rate and on-time rate cover the last 90 days and
   are null under 10 orders, so two orders never show as "50% cancelled". Cancellations
   by the buyer and payment timeouts (T6) do not count against the seller. "On time"
   means completed on or before the order's promised `latest_date`, in Kathmandu time.

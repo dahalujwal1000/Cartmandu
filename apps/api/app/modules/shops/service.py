@@ -1,16 +1,20 @@
 """Public shop pages (M5): who the seller is and how they have done, without contact details."""
 
-from datetime import UTC, datetime
+import uuid
+from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
-from app.modules.escrow import service as escrow_service
+from app.modules.catalog.schemas import SellerRecord
+from app.modules.escrow import outcomes
 from app.modules.reviews import service as reviews_service
-from app.modules.shops.schemas import ShopRate, ShopResponse
+from app.modules.shops.schemas import ShopRecord, ShopResponse
 from app.modules.users import service as users_service
 
-MIN_ORDERS_FOR_RATES = 10
+RECORD_DAYS = 90
+ORDERS_FOR_RECORD = 10  # fewer would make one bad day look like a pattern
 
 
 class ShopNotFoundError(NotFoundError):
@@ -18,19 +22,39 @@ class ShopNotFoundError(NotFoundError):
     title = "Shop not found"
 
 
-def _rate(part: int, whole: int) -> ShopRate | None:
-    if whole < MIN_ORDERS_FOR_RATES:
-        return None
-    return ShopRate(value=round(part / whole, 3), out_of=whole)
+def records(session: Session, seller_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ShopRecord]:
+    """How the orders of these shops went, however few there are."""
+    since = datetime.now(UTC) - timedelta(days=RECORD_DAYS)
+    ended = outcomes.by_seller(
+        session,
+        seller_ids,
+        since=since,
+        poorly_rated=reviews_service.poorly_rated(session, seller_ids, since=since),
+    )
+    return {
+        seller_id: ShopRecord(
+            orders=sum(count.values()), **{o.value: count[o] for o in outcomes.Outcome}
+        )
+        for seller_id, count in ended.items()
+    }
 
 
-def shop(session: Session, slug: str, *, now: datetime | None = None) -> ShopResponse:
+def public_records(
+    session: Session, seller_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, SellerRecord]:
+    """The short form that stands beside an offer, for shops with enough orders."""
+    return {
+        seller_id: SellerRecord(orders=r.orders, good=r.good)
+        for seller_id, r in records(session, seller_ids).items()
+        if r.orders >= ORDERS_FOR_RECORD
+    }
+
+
+def shop(session: Session, slug: str) -> ShopResponse:
     seller = users_service.seller_by_slug(session, slug)
     if seller is None:
         raise ShopNotFoundError()
-    record = escrow_service.seller_track_record(
-        session, seller.user_id, now=now or datetime.now(UTC)
-    )
+    record = records(session, [seller.user_id])[seller.user_id]
     count, average = reviews_service.seller_rating(session, seller.user_id)
     return ShopResponse(
         seller_id=seller.user_id,
@@ -41,7 +65,7 @@ def shop(session: Session, slug: str, *, now: datetime | None = None) -> ShopRes
         ships_from_district=seller.ships_from_district,
         rating_average=average,
         rating_count=count,
-        orders_completed=record.completed_total,
-        cancellation_rate=_rate(record.seller_cancelled_90d, record.orders_90d),
-        on_time_rate=_rate(record.on_time_90d, record.completed_90d),
+        orders_completed=outcomes.delivered_total(session, seller.user_id),
+        record=record if record.orders >= ORDERS_FOR_RECORD else None,
+        record_from=ORDERS_FOR_RECORD,
     )

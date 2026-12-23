@@ -68,6 +68,12 @@
       "restockAlerts_one": "{{count, number}} listing to restock, from the demand forecast",
       "restockAlerts_other": "{{count, number}} listings to restock, from the demand forecast"
     },
+    "record": {
+      "title": "How your orders went",
+      "shown": "Buyers see this beside your prices and on your shop page.",
+      "notYet": "Buyers see this once {{count, number}} orders have ended. So far: {{done, number}}.",
+      "open": "See your shop page"
+    },
     "products": {
       "title": "Products",
       "add": "Add a product",
@@ -593,7 +599,7 @@
       "which": "Which item is sold out?",
       "stockNote": "Its stock becomes 0, so nobody else can order it.",
       "note": "What should the buyer know?",
-      "effect": "The buyer gets everything back and sees your reason. It counts in the cancellation rate on your shop page.",
+      "effect": "The buyer gets everything back and sees your reason. It counts in the record that buyers see.",
       "confirm": "Cancel the order",
       "keep": "Keep the order",
       "done": "Order {{number}} is cancelled. The buyer has been told.",

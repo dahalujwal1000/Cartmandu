@@ -11,6 +11,7 @@ import { useCurrentUser } from "../auth/api";
 import { usePayouts, useSellerDashboard } from "./api";
 import { sellerErrorKey } from "./errors";
 import { LowStock } from "./LowStock";
+import { MyRecord } from "./MyRecord";
 import { SalesChart } from "./SalesChart";
 
 const SECTION = "surface space-y-3 p-4 sm:p-5";
@@ -129,6 +130,9 @@ export function SellerDashboardPage() {
                 <BestSellers items={dashboard.data.top_products} />
               </div>
             )}
+            <div className="max-lg:order-5">
+              <MyRecord dashboard={dashboard.data} slug={user?.seller_profile?.slug} />
+            </div>
           </div>
         </div>
       )}

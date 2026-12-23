@@ -16,6 +16,7 @@ from app.modules.catalog.schemas import (
 )
 from app.modules.catalog.sizes import MAX_SIZE_LENGTH
 from app.modules.search import service as search_service
+from app.modules.shops import service as shops_service
 
 router = APIRouter(tags=["catalogue"])
 
@@ -88,7 +89,7 @@ def list_products(
     summary="Product page: variants, offers by landed price, 30-day price history",
 )
 def get_product(slug: str, session: DbSession) -> ProductDetail:
-    return service.get_product(session, slug)
+    return service.get_product(session, slug, seller_records=shops_service.public_records)
 
 
 @router.get(

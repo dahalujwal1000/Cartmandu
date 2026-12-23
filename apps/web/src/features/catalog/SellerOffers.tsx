@@ -7,6 +7,7 @@ import { formatNpr } from "../../lib/money";
 import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { ChatButton } from "../chat/ChatButton";
+import { RecordLine } from "../shops/ShopRecord";
 import { delivered } from "./offers";
 import { EstimateText, ShopLink } from "./OfferParts";
 
@@ -22,6 +23,7 @@ type Props = {
 /** Every seller of the product, the cheapest at the buyer's door first. */
 export function SellerOffers({ offers, cheapest, estimates, productSlug, onNeedChoice }: Props) {
   const { t } = useTranslation();
+  const anyRecord = offers.some((o) => o.seller_record);
   return (
     <section aria-labelledby="offers-heading" className="space-y-3">
       <h2 id="offers-heading" className="scroll-mt-36 text-2xl font-semibold">
@@ -40,6 +42,7 @@ export function SellerOffers({ offers, cheapest, estimates, productSlug, onNeedC
                 estimate={estimates?.get(offer.id)}
                 productSlug={productSlug}
                 onNeedChoice={onNeedChoice}
+                comparesRecords={anyRecord}
               />
             ))}
           </ul>
@@ -58,9 +61,11 @@ type RowProps = {
   estimate: DeliveryEstimate | undefined;
   productSlug: string;
   onNeedChoice: (() => void) | undefined;
+  /** Another seller here has a record, so a missing one needs a word. */
+  comparesRecords: boolean;
 };
 
-function OfferRow({ offer, best, estimate, productSlug, onNeedChoice }: RowProps) {
+function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRecords }: RowProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const add = useAddToCart();
@@ -84,6 +89,15 @@ function OfferRow({ offer, best, estimate, productSlug, onNeedChoice }: RowProps
             </span>
           )}
         </p>
+        {comparesRecords && (
+          <p className="text-sm text-stone-700">
+            {offer.seller_record ? (
+              <RecordLine record={offer.seller_record} />
+            ) : (
+              t("shops.record.tooFew")
+            )}
+          </p>
+        )}
         <p className="text-xs text-stone-600">
           {formatNpr(unit, lang)}
           {!estimate && (

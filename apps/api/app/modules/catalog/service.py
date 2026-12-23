@@ -10,7 +10,7 @@ import re
 import secrets
 import uuid
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, cast
@@ -57,6 +57,7 @@ from app.modules.catalog.schemas import (
     SaleStatus,
     SaleTheme,
     SaleThemeIn,
+    SellerRecord,
     SellerSaleOffer,
     SellerSaleOut,
     SizeGroup,
@@ -407,14 +408,26 @@ def _choices(product: Product) -> list[ProductVariant]:
     return [v for v in product.variants if v.attributes] or list(product.variants)
 
 
-def get_product(session: Session, slug: str, *, now: datetime | None = None) -> ProductDetail:
+# Who knows how a seller's orders went sits above the catalogue, so the caller hands it in.
+SellerRecords = Callable[[Session, list[uuid.UUID]], Mapping[uuid.UUID, SellerRecord]]
+
+
+def get_product(
+    session: Session,
+    slug: str,
+    *,
+    now: datetime | None = None,
+    seller_records: SellerRecords | None = None,
+) -> ProductDetail:
     product = repository.get_product_by_slug(session, slug)
     if product is None:
         raise ProductNotFoundError()
     now = now or datetime.now(UTC)
 
     active = [o for v in product.variants for o in v.offers if o.is_active]
-    sellers = users_service.get_seller_summaries(session, list({o.seller_id for o in active}))
+    seller_ids = list({o.seller_id for o in active})
+    sellers = users_service.get_seller_summaries(session, seller_ids)
+    records = seller_records(session, seller_ids) if seller_records else {}
     sales = _sale_prices(session, {o.id: o.price_paisa for o in active}, now)
 
     def item_price(offer: Offer) -> int:
@@ -432,6 +445,7 @@ def get_product(session: Session, slug: str, *, now: datetime | None = None) -> 
             seller_name=seller.business_name if seller else "Unknown seller",
             seller_verified=seller.verified if seller else False,
             seller_slug=seller.slug if seller else "",
+            seller_record=records.get(offer.seller_id),
             price_paisa=offer.price_paisa,
             delivery_fee_paisa=offer.delivery_fee_paisa,
             landed_price_paisa=offer.landed_price_paisa,

@@ -248,6 +248,8 @@ describe("what the seller sees", () => {
           listings: { all: 1, low_stock: 0, hidden: 0 },
           low_stock: [],
           restock_alerts: 0,
+          record: { orders: 0, good: 0, late: 0, cancelled: 0, returned: 0, poorly_rated: 0 },
+          record_from: 10,
         }),
     });
     renderApp("/seller");
@@ -278,7 +280,7 @@ describe("a seller who cannot send an order", () => {
 
     const form = screen.getByRole("group", { name: "Why can't you send it?" }).closest("form")!;
     expect(form).toHaveTextContent("The buyer gets everything back and sees your reason.");
-    expect(form).toHaveTextContent("counts in the cancellation rate on your shop page");
+    expect(form).toHaveTextContent("It counts in the record that buyers see.");
     await user.click(within(form).getByRole("radio", { name: "Damaged" }));
     await user.click(within(form).getByRole("button", { name: "Cancel the order" }));
 

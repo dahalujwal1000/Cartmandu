@@ -14,8 +14,8 @@ const SHOP = {
   rating_average: 4.5,
   rating_count: 12,
   orders_completed: 40,
-  cancellation_rate: { value: 0.05, out_of: 40 },
-  on_time_rate: null,
+  record: null,
+  record_from: 10,
 };
 
 const PRODUCT = {
@@ -84,7 +84,7 @@ afterEach(() => {
 });
 
 describe("shop page", () => {
-  it("shows the track record and only the rates with enough orders", async () => {
+  it("shows who the shop is, its rating and its products", async () => {
     const { requests } = mockApi({
       "GET /api/v1/shops/patan-mart": () => json(SHOP),
       "GET /api/v1/products": () => json({ items: [PRODUCT], next_cursor: null }),
@@ -93,8 +93,7 @@ describe("shop page", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Patan Mart" })).toBeVisible();
     expect(screen.getByText("4.5 out of 5 (12 reviews)")).toBeVisible();
-    expect(screen.getByText("5% of 40")).toBeVisible();
-    expect(screen.getByText("Too few orders to tell")).toBeVisible();
+    expect(screen.getByText("40")).toBeVisible();
     expect(screen.getByText("Ships from Lalitpur")).toBeVisible();
     expect(await screen.findByText("Electric Kettle")).toBeVisible();
     const list = requests.find((r) => new URL(r.url).pathname === "/api/v1/products");

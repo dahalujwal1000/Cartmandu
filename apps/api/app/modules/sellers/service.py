@@ -44,6 +44,7 @@ from app.modules.sellers.schemas import (
     SizesRequest,
     TopProduct,
 )
+from app.modules.shops import service as shops_service
 from app.modules.users import service as users_service
 
 S = OrderStatus
@@ -330,6 +331,8 @@ def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
         listings=_counts(session, seller_id),
         low_stock=[listing_view(i) for i in low],
         restock_alerts=forecasts_service.alert_count(session, seller_id, now=datetime.now(UTC)),
+        record=shops_service.records(session, [seller_id])[seller_id],
+        record_from=shops_service.ORDERS_FOR_RECORD,
     )
 
 

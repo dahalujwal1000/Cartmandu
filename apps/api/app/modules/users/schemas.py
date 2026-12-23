@@ -10,6 +10,7 @@ class SellerProfileResponse(BaseModel):
 
     business_name: str
     verification_status: SellerVerificationStatus
+    slug: str = Field(description="The seller's own shop page, /shops/{slug}")
 
 
 class UserResponse(BaseModel):

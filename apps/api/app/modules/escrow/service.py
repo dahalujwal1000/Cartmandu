@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -887,65 +887,6 @@ def scrub_buyer_addresses(session: Session, buyer_id: uuid.UUID, name: str) -> i
             **{k: old[k] for k in ("province", "district", "municipality") if k in old},
         }
     return len(checkouts)
-
-
-# --- Shop pages (M5) -------------------------------------------------------------------------
-
-# Money sent back before the buyer had the parcel (docs/state-machines.md).
-REFUNDED_UNDELIVERED = ("T8", "T10b", "T17")
-
-
-@dataclass(frozen=True)
-class TrackRecord:
-    completed_total: int  # all time
-    orders_90d: int  # placed in the window, not ended by the buyer or an unpaid payment
-    # Ended by the shop before the buyer had the parcel, or after failed deliveries. A paid order
-    # ends as REFUNDED, one without held money as CANCELLED.
-    seller_cancelled_90d: int
-    completed_90d: int
-    on_time_90d: int  # delivered by the promised latest date (Kathmandu time)
-
-
-def seller_track_record(session: Session, seller_id: uuid.UUID, *, now: datetime) -> TrackRecord:
-    since = now - timedelta(days=90)
-    mine = Order.seller_id == seller_id
-    completed_total = session.scalar(
-        select(func.count()).select_from(Order).where(mine, Order.status == OrderStatus.COMPLETED)
-    )
-    ended = OrderEvent.to_status.in_((OrderStatus.CANCELLED, OrderStatus.REFUNDED))
-    buyer_or_unpaid = (
-        select(OrderEvent.order_id)
-        .where(ended, or_(OrderEvent.actor_role == ActorRole.BUYER, OrderEvent.transition == "T6"))
-        .scalar_subquery()
-    )
-    refunded_undelivered = (
-        select(OrderEvent.order_id)
-        .where(OrderEvent.transition.in_(REFUNDED_UNDELIVERED))
-        .scalar_subquery()
-    )
-    window = and_(mine, Order.created_at >= since, Order.id.not_in(buyer_or_unpaid))
-    orders_90d = session.scalar(select(func.count()).select_from(Order).where(window))
-    cancelled = session.scalar(
-        select(func.count())
-        .select_from(Order)
-        .where(
-            window,
-            or_(Order.status == OrderStatus.CANCELLED, Order.id.in_(refunded_undelivered)),
-        )
-    )
-    done = and_(window, Order.completed_at.is_not(None))
-    completed_90d = session.scalar(select(func.count()).select_from(Order).where(done))
-    local_day = func.date(func.timezone("Asia/Kathmandu", Order.completed_at))
-    on_time = session.scalar(
-        select(func.count()).select_from(Order).where(done, local_day <= Order.latest_date)
-    )
-    return TrackRecord(
-        completed_total=int(completed_total or 0),
-        orders_90d=int(orders_90d or 0),
-        seller_cancelled_90d=int(cancelled or 0),
-        completed_90d=int(completed_90d or 0),
-        on_time_90d=int(on_time or 0),
-    )
 
 
 # --- Seller analytics (Nepal roadmap N16) -------------------------------------------------------

@@ -16,7 +16,7 @@ A seller could leave a paid order lying for ever. Nothing told them it was waiti
 
 **A seller can say they cannot send it.** `POST /seller/orders/{id}/cancel` takes a reason: sold out, damaged, cannot deliver there, or their own words. The buyer gets everything back at once. What is sold out gets a stock of 0 instead of going back on sale. It works after a failed delivery too, so the seller joined T17 and T18.
 
-**Both sides read why.** The order page names the last day and what the buyer gets back, and later the reason. The buyer's message says that the seller could not send it, not only "refunded". Both ways count in the shop's cancellation rate (ADR 0025 says when a rate is shown).
+**Both sides read why.** The order page names the last day and what the buyer gets back, and later the reason. The buyer's message says that the seller could not send it, not only "refunded". Both ways count in the shop's record (ADR 0043), except when the parcel had already been to the buyer's door.
 
 **Older orders are left alone.** They have no last day and are never ended by the job.
 

@@ -58,6 +58,7 @@ def test_register_seller_creates_pending_profile(client: TestClient) -> None:
     assert body["seller_profile"] == {
         "business_name": "Hamro Juta Pasal",
         "verification_status": "pending",
+        "slug": "hamro-juta-pasal",
     }
 
 

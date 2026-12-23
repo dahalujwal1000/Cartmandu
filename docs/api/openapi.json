@@ -13966,6 +13966,17 @@
             "type": "boolean",
             "title": "Seller Verified"
           },
+          "seller_record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SellerRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the seller has too few orders to tell"
+          },
           "price_paisa": {
             "type": "integer",
             "title": "Price Paisa"
@@ -18537,6 +18548,15 @@
             "type": "integer",
             "title": "Unanswered Questions",
             "default": 0
+          },
+          "record": {
+            "$ref": "#/components/schemas/ShopRecord",
+            "description": "How my orders of the last 90 days went (ADR 0043)"
+          },
+          "record_from": {
+            "type": "integer",
+            "title": "Record From",
+            "description": "Buyers see the record from this many orders"
           }
         },
         "type": "object",
@@ -18548,7 +18568,9 @@
           "sales_gross_paisa",
           "top_products",
           "listings",
-          "low_stock"
+          "low_stock",
+          "record",
+          "record_from"
         ],
         "title": "SellerDashboard"
       },
@@ -19011,12 +19033,18 @@
           },
           "verification_status": {
             "$ref": "#/components/schemas/SellerVerificationStatus"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "The seller's own shop page, /shops/{slug}"
           }
         },
         "type": "object",
         "required": [
           "business_name",
-          "verification_status"
+          "verification_status",
+          "slug"
         ],
         "title": "SellerProfileResponse"
       },
@@ -19106,6 +19134,27 @@
           "next_offset"
         ],
         "title": "SellerQuestionPage"
+      },
+      "SellerRecord": {
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Orders that have ended, without those the buyer ended"
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good",
+            "description": "Came in time, stayed with the buyer, and not rated 1 or 2 stars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orders",
+          "good"
+        ],
+        "title": "SellerRecord",
+        "description": "How the seller's orders of the last 90 days went (ADR 0043)."
       },
       "SellerReplyOut": {
         "properties": {
@@ -19600,25 +19649,50 @@
         "title": "ShopAnswer",
         "description": "The shop's side of a dispute, told once (ADR 0042)."
       },
-      "ShopRate": {
+      "ShopRecord": {
         "properties": {
-          "value": {
-            "type": "number",
-            "title": "Value",
-            "description": "0 to 1"
-          },
-          "out_of": {
+          "orders": {
             "type": "integer",
-            "title": "Out Of",
-            "description": "Orders it is computed from"
+            "title": "Orders",
+            "description": "Orders that have ended, without those the buyer ended"
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good",
+            "description": "Came in time, stayed with the buyer, and not rated 1 or 2 stars"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late",
+            "description": "Delivered after the promised last day"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "description": "Ended by the shop, or not sent by its last day"
+          },
+          "returned": {
+            "type": "integer",
+            "title": "Returned",
+            "description": "Paid back after a return or a problem"
+          },
+          "poorly_rated": {
+            "type": "integer",
+            "title": "Poorly Rated",
+            "description": "Rated 1 or 2 stars"
           }
         },
         "type": "object",
         "required": [
-          "value",
-          "out_of"
+          "orders",
+          "good",
+          "late",
+          "cancelled",
+          "returned",
+          "poorly_rated"
         ],
-        "title": "ShopRate"
+        "title": "ShopRecord",
+        "description": "Why some orders did not go well. Each order counts once, so the numbers add up."
       },
       "ShopResponse": {
         "properties": {
@@ -19682,27 +19756,20 @@
             "type": "integer",
             "title": "Orders Completed"
           },
-          "cancellation_rate": {
+          "record": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ShopRate"
+                "$ref": "#/components/schemas/ShopRecord"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Last 90 days, cancelled by the seller or after failed deliveries; null under 10 orders, so small numbers are not shown as rates"
+            "description": "Orders of the last 90 days that have ended; null under `record_from` orders, so a few orders never look like a pattern (ADR 0043)"
           },
-          "on_time_rate": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShopRate"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Last 90 days, delivered by the promised date; null under 10 deliveries"
+          "record_from": {
+            "type": "integer",
+            "title": "Record From"
           }
         },
         "type": "object",
@@ -19716,8 +19783,8 @@
           "rating_average",
           "rating_count",
           "orders_completed",
-          "cancellation_rate",
-          "on_time_rate"
+          "record",
+          "record_from"
         ],
         "title": "ShopResponse"
       },
