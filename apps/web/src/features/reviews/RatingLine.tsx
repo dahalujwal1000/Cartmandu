@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ProductDetail } from "../../api/client";
 import { numberLocale } from "../../lib/money";
 import { useReviews } from "./api";
-import { Stars } from "./ReviewsSection";
+import { Stars } from "./Stars";
 
 /** Average rating under the product name, linking to the reviews. Nothing until there are any.
  * It starts with the numbers that came with the product, so it has its place from the start. */

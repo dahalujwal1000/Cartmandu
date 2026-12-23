@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/Panel";
 import { formatDateTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
-import { Stars } from "../reviews/ReviewsSection";
+import { Stars } from "../reviews/Stars";
 import { useReply, useSellerReviews } from "./api";
 
 type SellerReview = NonNullable<ReturnType<typeof useSellerReviews>["data"]>["items"][number];

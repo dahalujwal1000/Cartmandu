@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/Panel";
 import type { HeldReview } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
-import { Stars } from "../reviews/ReviewsSection";
+import { Stars } from "../reviews/Stars";
 import { useDecideReview, useHeldReviews } from "./api";
 import { adminErrorKey } from "./errors";
 import { REASON_MIN, ReasonField } from "./ReasonField";
