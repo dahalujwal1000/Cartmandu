@@ -173,7 +173,8 @@
     "loadFailed": {
       "title": "This page did not load",
       "hint": "Check your connection and try again."
-    }
+    },
+    "offline": "No internet. We continue when it is back."
   },
   "auth": {
     "menu": {

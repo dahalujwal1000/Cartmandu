@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-rou
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Icon } from "../components/icons";
 import { Logo } from "../components/Logo";
+import { OfflineStrip } from "../components/OfflineStrip";
 import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
 import { LoginDialogProvider } from "../features/auth/login/LoginDialog";
@@ -105,8 +106,11 @@ export function Layout() {
   const tall = working ? "" : "min-h-svh print:min-h-0";
   // Phones fix purchase actions to the bottom of these pages.
   const purchaseBar = pathname === "/cart" || product;
-  const stripe = skin && (
-    <span aria-hidden="true" className="festival-stripe" data-festival={festival} />
+  const headerEnd = (
+    <>
+      {skin && <span aria-hidden="true" className="festival-stripe" data-festival={festival} />}
+      <OfflineStrip />
+    </>
   );
   useRouteTitle();
 
@@ -118,7 +122,7 @@ export function Layout() {
             className={`flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
             {mobileShop ? (
-              <MobileShopHeader product={product}>{stripe}</MobileShopHeader>
+              <MobileShopHeader product={product}>{headerEnd}</MobileShopHeader>
             ) : (
               <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
                 <div
@@ -167,7 +171,7 @@ export function Layout() {
                     )}
                   </div>
                 </div>
-                {stripe}
+                {headerEnd}
               </header>
             )}
             {!working && !compact && !authPage && !(phone && home) && (

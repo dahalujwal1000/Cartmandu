@@ -153,7 +153,7 @@ without the others. In order of what helps buyers and sellers most:
 | R18 | Admin | Nobody checks every day that the money adds up (5) | A daily check of the ledger, with a page that shows it | To do |
 | R19 | Buyer | Reviews don't say if a size fits | "Small, true to size, large" in reviews, summed up beside the sizes | To do |
 | R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data | The browser makes a photo smaller before it is sent | To do |
-| R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | To do |
+| R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
 
 ## Log
 

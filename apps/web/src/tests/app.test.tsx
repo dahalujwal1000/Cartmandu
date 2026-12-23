@@ -127,8 +127,9 @@ describe("home page", () => {
     // The visible code comes first, then the action in the target language.
     await user.click(screen.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" }));
 
+    // The Nepali texts are fetched when they are needed.
     expect(
-      within(screen.getByRole("banner")).getByRole("link", { name: "कार्टमाण्डु" }),
+      await within(screen.getByRole("banner")).findByRole("link", { name: "कार्टमाण्डु" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "सामान तपाईंकहाँ नपुगेसम्म पैसा सुरक्षित।",

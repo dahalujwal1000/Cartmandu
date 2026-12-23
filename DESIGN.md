@@ -248,6 +248,9 @@ Adding to the cart answers right by the button: a juniper-50 strip with a check,
 
 A heart fills at the tap, before the server has answered; if saving fails it goes back, and the same navy bar says why. A product taken off the wishlist keeps its place until the shopper leaves the page, its photo faded and "Undo" where "Add to cart" was, so nothing moves under the finger.
 
+### Connection strip
+Without a connection every request waits and goes on by itself when it is back. One amber line under the header says so ("No internet. We continue when it is back."), on every page and in every panel. It lies over the page, so nothing moves, and it comes after 0.8 seconds, because a phone that changes from Wi-Fi to mobile data has no connection for a moment. Pages must not add a message of their own for this.
+
 ### Day lists
 Notifications and the audit log sit under Kathmandu day headings (Today, Yesterday, then the date). Each line has an icon tile in the tone of the matching order badge, and only the time, because the heading has the day.
 

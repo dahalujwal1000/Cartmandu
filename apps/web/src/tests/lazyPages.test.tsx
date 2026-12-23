@@ -2,9 +2,10 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoadFailed, lazyPages } from "../app/lazyPages";
+import { network } from "./network";
 
 function open(load: Parameters<typeof lazyPages>[0]) {
   const page = lazyPages(load);
@@ -25,36 +26,49 @@ describe("pages that load when opened", () => {
     expect(await screen.findByRole("heading", { name: "Today's tasks" })).toBeVisible();
   });
 
-  it("offers a retry without a connection", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined); // React reports the failure
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    open(() => Promise.reject(new Error("offline")));
-    expect(await screen.findByRole("alert")).toHaveTextContent("This page did not load");
-    expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
-  });
-
-  it("loads afresh when a new release has replaced the code, but only once", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const reload = vi.fn();
+  describe("when the code does not arrive", () => {
+    const missing = () =>
+      Promise.reject(new TypeError("Failed to fetch dynamically imported module"));
     const original = window.location;
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...original, reload },
-    });
-    const gone = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module"));
+    const reload = vi.fn();
 
-    try {
-      open(gone);
+    beforeEach(() => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined); // React reports the failure
+      reload.mockReset();
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...original, reload },
+      });
+    });
+    afterEach(() => {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+    });
+
+    it("waits without a connection, and goes on when it is back", async () => {
+      vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
+      network(false);
+      open(missing);
+      expect(await screen.findByText("Loading…")).toBeInTheDocument();
+      await act(() => new Promise((done) => setTimeout(done, 50)));
+      expect(screen.queryByRole("alert")).toBeNull(); // the strip under the header says why
+      expect(reload).not.toHaveBeenCalled();
+
+      network(true);
+
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    });
+
+    it("loads afresh for the code of a new release, but only once", async () => {
+      open(missing);
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
       expect(screen.queryByRole("alert")).toBeNull();
       cleanup();
 
-      open(gone); // the page after the reload, whose code is still not there
+      open(missing); // the page after the reload, whose code is still not there
       expect(await screen.findByRole("alert")).toHaveTextContent("This page did not load");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
       expect(reload).toHaveBeenCalledTimes(1);
-    } finally {
-      Object.defineProperty(window, "location", { configurable: true, value: original });
-    }
+    });
   });
 
   it("does not load afresh when a page has a fault of its own", async () => {

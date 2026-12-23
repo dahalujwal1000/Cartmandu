@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useRouteError } from "react-router-dom";
 
 import { PageLoading } from "../components/Skeletons";
+import { useOnline } from "../hooks/useOnline";
 import { loadAfresh } from "../lib/loadAfresh";
 
 /** A page's code did not arrive: no connection, or a new release replaced it. */
@@ -37,14 +38,16 @@ export function lazyPages<Name extends string>(load: () => Promise<Record<Name, 
   return Object.assign((name: Name) => <Page key={name} name={name} />, { fetch });
 }
 
-/** Stands in for a page that cannot be shown. Missing code is first asked for with a fresh page. */
+/** Stands in for a page that cannot be shown. Missing code is first asked for with a fresh page,
+ * as soon as there is a connection. */
 export function LoadFailed() {
   const { t } = useTranslation();
   const error = useRouteError();
+  const online = useOnline();
   const [starting, setStarting] = useState(error instanceof MissingCode);
   useEffect(() => {
-    if (starting && !loadAfresh()) setStarting(false);
-  }, [starting]);
+    if (starting && online && !loadAfresh()) setStarting(false);
+  }, [starting, online]);
 
   if (starting) return <PageLoading />;
   return (
