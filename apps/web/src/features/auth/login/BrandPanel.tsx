@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { DhakaBand } from "../../../components/DhakaBand";
+
 /**
  * The welcome side of the /login page (docs/design/login), in the site's indigo. Hidden on
  * narrow screens, where the form comes first.
@@ -74,27 +76,7 @@ export function BrandPanel({ registering }: { registering: boolean }) {
           </span>
         ))}
       </div>
-      {/* Dhaka-topi-inspired band. */}
-      <svg aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[88px] w-full">
-        <defs>
-          <pattern id="cm-dhaka" width="44" height="44" patternUnits="userSpaceOnUse">
-            <path
-              d="M22 3L41 22 22 41 3 22z"
-              fill="none"
-              stroke="#fff"
-              strokeOpacity="0.18"
-              strokeWidth="1.5"
-            />
-            <path d="M22 13l9 9-9 9-9-9z" fill="#fff" fillOpacity="0.09" />
-            <circle cx="22" cy="22" r="2.2" fill="#fff" fillOpacity="0.4" />
-            <circle cx="0" cy="0" r="2.2" fill="#fff" fillOpacity="0.25" />
-            <circle cx="44" cy="0" r="2.2" fill="#fff" fillOpacity="0.25" />
-            <circle cx="0" cy="44" r="2.2" fill="#fff" fillOpacity="0.25" />
-            <circle cx="44" cy="44" r="2.2" fill="#fff" fillOpacity="0.25" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#cm-dhaka)" />
-      </svg>
+      <DhakaBand quiet size={44} className="absolute inset-x-0 bottom-0 h-22" />
     </aside>
   );
 }

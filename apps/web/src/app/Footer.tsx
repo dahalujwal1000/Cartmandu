@@ -1,3 +1,4 @@
+import { DhakaBand } from "../components/DhakaBand";
 import { BuyerProtection } from "../components/BuyerProtection";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Icon } from "../components/icons";
@@ -51,7 +52,8 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
   });
 
   return (
-    <footer className="border-t border-stone-200 bg-cream-200 text-stone-700 print:hidden">
+    <footer className="bg-cream-200 text-stone-700 print:hidden">
+      <DhakaBand className="h-6 text-brand-900" />
       <div className="mx-auto max-w-[1180px] px-4 py-5 sm:px-6 sm:py-9">
         {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
             Shop and Your account start on the third and fourth. Below that the link columns are

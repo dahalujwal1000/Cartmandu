@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { DhakaBand } from "../../components/DhakaBand";
 import { Loading, TitleBox } from "../../components/Skeletons";
 import { useCurrentUser } from "../auth/api";
 import { SkeletonCards } from "../catalog/SkeletonCards";
@@ -16,6 +17,7 @@ export function EmptyCart({ suggest }: { suggest: boolean }) {
   return (
     <>
       <div className="mx-auto max-w-md space-y-4 pt-8 pb-4 text-center sm:pt-12">
+        <DhakaBand className="mx-auto h-6 max-w-48 text-brand-900" />
         <h1 id={CART_TITLE_ID} tabIndex={-1} className="text-3xl font-semibold">
           {t("cart.title")}
         </h1>
