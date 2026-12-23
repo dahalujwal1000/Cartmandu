@@ -87,9 +87,10 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
         </span>
       </h1>
       <BuyAgainNotice />
+      {/* On phones the bar at the bottom always shows the total. */}
       {data.can_checkout && lines.length > 1 && (
         <a
-          className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 lg:hidden"
+          className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 max-sm:hidden lg:hidden"
           href="#summary-heading"
         >
           {t("cart.summary")} <span>{formatNpr(data.total_paisa, lang)} ↓</span>
@@ -238,14 +239,17 @@ function CartLine({ item, onRemoved }: { item: CartItem; onRemoved: OnRemoved })
       className="grid grid-cols-[auto_3.5rem_minmax(0,1fr)] gap-2 p-3 sm:flex sm:gap-4 sm:p-5"
       aria-busy={busy || undefined}
     >
-      <input
-        type="checkbox"
-        checked={ticked}
-        disabled={busy}
-        onChange={() => update.mutate({ itemId: item.id, selected: !ticked })}
-        aria-label={t("cart.include", { name: productName(item, lang) })}
-        className="mt-4 sm:mt-7 h-5 w-5 shrink-0 accent-brand-700"
-      />
+      {/* The whole label is the target: 44 px around a small box. */}
+      <label className="mt-1.5 -mr-2 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center sm:mt-4.5 sm:-mr-3">
+        <input
+          type="checkbox"
+          checked={ticked}
+          disabled={busy}
+          onChange={() => update.mutate({ itemId: item.id, selected: !ticked })}
+          aria-label={t("cart.include", { name: productName(item, lang) })}
+          className="size-5 accent-brand-700"
+        />
+      </label>
       <Link to={`/products/${item.product_slug}`} className="shrink-0">
         <ProductImage image={item.image} size="thumb" className="size-14 sm:size-20 rounded-lg" />
       </Link>

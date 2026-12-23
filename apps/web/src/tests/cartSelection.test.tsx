@@ -80,6 +80,7 @@ describe("choosing cart items", () => {
     renderApp("/cart");
 
     const box = await screen.findByRole("checkbox", { name: "Include Pashmina Shawl in checkout" });
+    expect(box.closest("label")).toHaveClass("size-11"); // a finger's target, not the box's 20 px
     expect(box).toBeChecked();
     await user.click(box);
 
