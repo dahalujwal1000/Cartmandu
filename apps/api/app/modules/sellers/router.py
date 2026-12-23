@@ -368,6 +368,21 @@ def payouts(
     return payouts_service.page(session, seller.id, offset=offset)
 
 
+@router.get(
+    "/payouts/statement",
+    dependencies=LIMITED,
+    summary="My whole payout history as CSV",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
+def payout_statement(seller: Seller, session: DbSession) -> Response:
+    return Response(
+        content=payouts_service.statement(session, seller.id),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="cartmandu-payouts.csv"'},
+    )
+
+
 @router.get("/reviews", dependencies=LIMITED, summary="Reviews of what I sold, newest first")
 def list_reviews(
     seller: Seller, session: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0

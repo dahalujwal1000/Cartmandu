@@ -243,20 +243,34 @@ export function useImportCsv() {
 
 export const EXPORT_FILENAME = "cartmandu-listings.csv";
 
-/** Fetch the CSV (refreshing the session if needed) and hand it to the browser as a download. */
+/** Hand a file that was fetched with the session to the browser as a download. */
+function save(file: Blob, name: string) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function useDownloadListings() {
   return useMutation({
-    mutationFn: async () => {
-      const blob = await withSession(() =>
-        api.GET("/api/v1/seller/products/export", { parseAs: "blob" }),
-      );
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = EXPORT_FILENAME;
-      link.click();
-      URL.revokeObjectURL(url);
-    },
+    mutationFn: async () =>
+      save(
+        await withSession(() => api.GET("/api/v1/seller/products/export", { parseAs: "blob" })),
+        EXPORT_FILENAME,
+      ),
+  });
+}
+
+/** The whole payout history, for the shop's own books. */
+export function useDownloadStatement() {
+  return useMutation({
+    mutationFn: async () =>
+      save(
+        await withSession(() => api.GET("/api/v1/seller/payouts/statement", { parseAs: "blob" })),
+        "cartmandu-payouts.csv",
+      ),
   });
 }
 

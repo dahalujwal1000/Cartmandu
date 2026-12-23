@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
@@ -80,7 +81,9 @@ const DASHBOARD = {
   record_from: 10,
 };
 
-function open(path: string, payouts: object) {
+type Routes = Parameters<typeof mockApi>[0];
+
+function open(path: string, payouts: object, more: Routes = {}) {
   document.cookie = "tcn_csrf=csrf-token-123; path=/";
   mockApi({
     "GET /api/v1/auth/me": () =>
@@ -94,6 +97,7 @@ function open(path: string, payouts: object) {
       }),
     "GET /api/v1/seller/dashboard": () => json(DASHBOARD),
     "GET /api/v1/seller/payouts": () => json(payouts),
+    ...more,
   });
   renderApp(path);
 }
@@ -165,5 +169,44 @@ describe("what a seller can be paid", () => {
     const ready = await screen.findByText("Ready to pay out");
     expect(ready.nextSibling).toHaveTextContent("Rs. 2,000");
     expect(screen.getByText("Rs. 8,400 on hold")).toBeVisible();
+  });
+});
+
+describe("the payout history as a file", () => {
+  const openWith = (file: () => Response) =>
+    open("/seller/payouts", NOTHING_ON_HOLD, { "GET /api/v1/seller/payouts/statement": file });
+
+  it("downloads every line for the shop's own books", async () => {
+    openWith(
+      () =>
+        new Response("date,order\r\n2026-12-19,CM-001001-1\r\n", {
+          headers: { "Content-Type": "text/csv; charset=utf-8" },
+        }),
+    );
+    const created = vi.fn<(blob: Blob) => string>(() => "blob:payouts");
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await userEvent.click(await screen.findByRole("button", { name: "Download as a file (CSV)" }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(click.mock.contexts[0]).toHaveProperty("download", "cartmandu-payouts.csv");
+    expect(await created.mock.calls[0]![0].text()).toContain("2026-12-19,CM-001001-1");
+  });
+
+  it("says so when the file could not be made", async () => {
+    openWith(() => json({ code: "internal_error", title: "Error" }, 500));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Download as a file (CSV)" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download as a file (CSV)" })).toBeEnabled();
+  });
+
+  it("offers no file while there is no history", async () => {
+    open("/seller/payouts", { ...NOTHING_ON_HOLD, entries: [], total: 0 });
+
+    expect(await screen.findByText(/Nothing released yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
   });
 });

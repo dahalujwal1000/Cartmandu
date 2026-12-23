@@ -1739,6 +1739,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/payouts/statement": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My whole payout history as CSV */
+    get: operations["payout_statement_api_v1_seller_payouts_statement_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/reviews": {
     parameters: {
       query?: never;
@@ -11847,6 +11864,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  payout_statement_api_v1_seller_payouts_statement_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
         };
       };
     };

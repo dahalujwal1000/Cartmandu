@@ -160,6 +160,7 @@ without the others. In order of what helps buyers and sellers most:
 | R25 | Buyer | Nepali words are often spelled in more than one way, and the shop knew one: "जुता", "टोपि", "शर्ट" and "चीनी" found nothing | Words that sound alike count as the same: long and short vowels, श, ष and स, ब and व, nasals, doubled letters | **Done** |
 | R26 | Everyone | A demo shop has no past, so sales graphs, shop records, best sellers, payouts and analytics are empty, and nobody sees how they look with real amounts | `make demo-history YES=1` gives the shops twelve weeks of synthetic, finished orders, through the escrow's own rules. No reviews. Only on request, because orders cannot be deleted | **Done** |
 | R27 | Seller | With real amounts the overview breaks numbers in two ("10,08,929. / 45"), and long product names are cut after two words, so every line reads "Amazon Basics…" | "Ready to pay out" has a row of its own below desktop width; names may use two lines | **Done** |
+| R28 | Seller | The payout history can only be read on the page, 50 lines at a time, and a shop has to copy it for its books | "Download as a file (CSV)" gives every line; the last column adds up to the balance | **Done** |
 
 ## Log
 

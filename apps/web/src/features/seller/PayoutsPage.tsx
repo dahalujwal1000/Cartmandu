@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/Panel";
 import type { PayoutEntry, SellerPayouts } from "../../api/client";
 import { formatDateTime, formatDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
-import { usePayouts } from "./api";
+import { useDownloadStatement, usePayouts } from "./api";
 import { sellerErrorKey } from "./errors";
 import { PayoutHolds } from "./PayoutHolds";
 
@@ -30,8 +30,8 @@ export function PayoutsPage() {
         </p>
       ) : (
         <>
-          <div className="grid items-start gap-4 md:grid-cols-[3fr_2fr]">
-            <div className="space-y-4 max-md:contents">
+          <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+            <div className="space-y-4 max-lg:contents">
               <div className="surface space-y-4 p-4 sm:p-5">
                 <dl className="space-y-1">
                   <dt className="text-stone-600">{t("seller.payouts.ready")}</dt>
@@ -42,16 +42,19 @@ export function PayoutsPage() {
                 </dl>
                 <Sum payouts={summary!} />
               </div>
-              <p className="max-w-[65ch] text-sm text-pretty text-stone-600 max-md:order-last">
+              <p className="max-w-[65ch] text-sm text-pretty text-stone-600 max-lg:order-last">
                 {t("seller.payouts.note")}
               </p>
             </div>
             <PayoutHolds payouts={summary!} />
           </div>
           <section aria-labelledby="payout-history" className="space-y-3">
-            <h2 id="payout-history" className="panel-title">
-              {t("seller.payouts.history")}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="payout-history" className="panel-title">
+                {t("seller.payouts.history")}
+              </h2>
+              {entries.length > 0 && <Download />}
+            </div>
             {entries.length === 0 ? (
               <EmptyState title={t("seller.payouts.empty")} />
             ) : (
@@ -118,6 +121,30 @@ function Row({ label, paisa }: { label: string; paisa: number }) {
       <dt className="text-stone-700">{label}</dt>
       <dd className="money font-medium text-stone-900">{signed(paisa, i18n.language)}</dd>
     </div>
+  );
+}
+
+/** Every line of the history, also those behind "Show more", as a file for the shop's books. */
+function Download() {
+  const { t } = useTranslation();
+  const download = useDownloadStatement();
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={download.isPending}
+        onClick={() => download.mutate()}
+        className="btn-secondary"
+      >
+        {t(download.isPending ? "seller.payouts.downloading" : "seller.payouts.download")}
+      </button>
+      {download.isError && (
+        <p role="alert" className="basis-full text-red-700">
+          {t(sellerErrorKey(download.error))}
+        </p>
+      )}
+    </>
   );
 }
 

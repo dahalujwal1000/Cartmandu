@@ -332,7 +332,9 @@
         "other": "समायोजन"
       },
       "breakdown": "अर्डर {{gross}} · कमिसन {{commission}}",
-      "showMore": "थप देखाउनुहोस्"
+      "showMore": "थप देखाउनुहोस्",
+      "download": "फाइलमा डाउनलोड गर्नुहोस् (CSV)",
+      "downloading": "फाइल तयार हुँदैछ…"
     },
     "restock": {
       "title": "स्टक थप्ने",

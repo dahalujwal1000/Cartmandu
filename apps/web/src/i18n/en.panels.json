@@ -332,7 +332,9 @@
         "other": "Adjustment"
       },
       "breakdown": "Order {{gross}} · commission {{commission}}",
-      "showMore": "Show more"
+      "showMore": "Show more",
+      "download": "Download as a file (CSV)",
+      "downloading": "Preparing the file…"
     },
     "restock": {
       "title": "Restock",

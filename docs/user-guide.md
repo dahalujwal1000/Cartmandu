@@ -148,6 +148,8 @@ or **Hidden** in the summary to open that inventory view.
    Cartmandu. Orders Cartmandu is deciding are listed below: **Tell your side**, once, with photos.
    **Show more** opens the rest of a long list.
 5. **Payouts and restock.** Payouts starts with what is ready to be paid out, less the commission.
+   **Download as a file (CSV)** gives you the whole history for your own books: date, order, commission
+   and what came to you.
    Money of an order that the buyer can still return, or that has an open return or dispute, is on
    hold: the list shows on which day how much becomes ready. Money of orders not yet delivered is
    held until delivery. This demo makes no bank transfers. Restock shows what to order now, from the demand forecast, and what is

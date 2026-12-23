@@ -1,18 +1,23 @@
 """The payouts page (ADR 0010, point 8): what a seller has earned, what is ready to be paid out,
 and what a buyer can still get back, with the day on which that ends."""
 
+import csv
+import io
 import uuid
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.modules.escrow import payouts
+from app.modules.escrow import deadlines, payouts
 from app.modules.sellers.schemas import PayoutEntry, PayoutHold, SellerPayouts
 
 PAGE_SIZE = 50
+STATEMENT_STEP = 1_000
+STATEMENT_COLUMNS = ("date", "order", "what", "order_npr", "commission_npr", "to_you_npr")
 Kind = Literal["released", "refunded_after_completion", "other"]
 KINDS: dict[str, Kind] = {
     "escrow_released": "released",
@@ -40,6 +45,36 @@ def page(session: Session, seller_id: uuid.UUID, *, offset: int) -> SellerPayout
         total=count,
         next_offset=offset + PAGE_SIZE if offset + PAGE_SIZE < count else None,
     )
+
+
+def statement(session: Session, seller_id: uuid.UUID) -> str:
+    """The whole history as CSV, newest first, for the seller's own books. The last column adds up
+    to the balance. Dates are Kathmandu days."""
+    lines: list[payouts.SellerPosting] = []
+    while True:
+        more, count = payouts.postings(session, seller_id, limit=STATEMENT_STEP, offset=len(lines))
+        lines += more
+        if not more or len(lines) >= count:
+            break
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(STATEMENT_COLUMNS)
+    writer.writerows(
+        (
+            deadlines.day_of(line.at).isoformat(),
+            line.order_number,
+            KINDS.get(line.reason, "other"),
+            _rupees(line.gross_paisa),
+            _rupees(line.commission_paisa),
+            _rupees(line.net_paisa),
+        )
+        for line in lines
+    )
+    return "\ufeff" + out.getvalue()  # the mark tells Excel that it is UTF-8
+
+
+def _rupees(paisa: int) -> str:
+    return f"{Decimal(paisa) / 100:.2f}"
 
 
 def _entry(posting: payouts.SellerPosting, hold: payouts.Hold | None) -> PayoutEntry:

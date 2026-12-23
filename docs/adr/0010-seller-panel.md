@@ -95,6 +95,8 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
      is open, that money counts as on hold, with the day on which it becomes ready
      (`escrow/payouts.py`). It is worked out from the ledger and the order's state on every read, so
      nothing is stored and escrow has not changed.
+   - `GET /seller/payouts/statement` gives the same postings as CSV, all of them, with Kathmandu
+     days; its last column adds up to the balance. Added 2026-12-23.
 9. **Web.** The seller's header link is "My shop" and goes to `/seller`, a panel with four tabs:
    Overview, Orders, Products and Payouts. Products are edited in place in their row (no
    dialog). Adding a product and the CSV page live under Products. The product page now shows

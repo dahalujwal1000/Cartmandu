@@ -5038,6 +5038,27 @@
         }
       }
     },
+    "/api/v1/seller/payouts/statement": {
+      "get": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "My whole payout history as CSV",
+        "operationId": "payout_statement_api_v1_seller_payouts_statement_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/reviews": {
       "get": {
         "tags": [
