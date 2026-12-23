@@ -33,7 +33,7 @@ const creative = (id: string, brand: string) => ({
   href: "/shops/everest",
   image_url: null,
   image_alt: null,
-  bg: "#0e3b3a",
+  bg: "#1f3557",
   fg: "#ffffff",
   audience: "Sports and outdoor",
   token: `token-${id}`,

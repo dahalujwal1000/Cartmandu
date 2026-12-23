@@ -20,6 +20,11 @@ import { HeroCarousel, type Slide } from "./HeroCarousel";
 import { HeroShowcase, SaleShowcase, type HeroItem } from "./HeroShowcase";
 import "./showcase.css";
 
+/** The grounds of the collections: navy and its two quiet neighbours, never two alike in a row. */
+const NAVY = "var(--color-brand-800)";
+const NIGHT_BLUE = "var(--color-night-blue)";
+const NIGHT_PLUM = "var(--color-night-plum)";
+
 const CRAFTS = "nepali-handicrafts";
 const FEATURED = [
   "local-artisan-lokta-paper-notebook-handmade",
@@ -108,32 +113,32 @@ export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: 
   collection(
     "crafts",
     "/c/" + CRAFTS,
-    "#22234e",
+    NAVY,
     ordered(stock, FEATURED),
     FEATURED.every((slug) => stock.some((p) => p.slug === slug)),
   );
   collection(
     "devices",
     "/c/electronic-devices",
-    "#163451",
+    NIGHT_BLUE,
     ordered(devices, ["apple-macbook-air-m2-8gb-256gb", "xiaomi-redmi-13c-6gb-128gb"]),
   );
   collection(
     "fashion",
     "/c/womens-fashion",
-    "#672d40",
+    NIGHT_PLUM,
     ordered(fashion, ["eden-ivy-womens-backpack", "flavia-womens-grey-fashion-sandals"]),
   );
   collection(
     "home",
     "/c/home-lifestyle",
-    "#21483e",
+    NAVY,
     ordered(home, [
       "rivet-geometric-ceramic-table-lamp-with-bulb",
       "stone-beam-contemporary-floral-medallion-wool-area-rug",
     ]),
   );
-  if (!pending) collection("deals", "/deals", "#80431d", deals);
+  if (!pending) collection("deals", "/deals", NIGHT_BLUE, deals);
 
   return (
     <section

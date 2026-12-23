@@ -124,6 +124,9 @@
   --color-brand-900: #1f1f4e;
   --color-brand-950: #17173b;
   --color-navy-line: #4a4b80;
+  /* Two quiet neighbours of navy for the grounds of large panels and adverts. */
+  --color-night-blue: #1f3557;
+  --color-night-plum: #3a2950;
 
   /* Gold: the accent (400 is gold-500 in the reference), promotions and protected money. */
   --color-brass-50: #fdf6e9;
