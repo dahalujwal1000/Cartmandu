@@ -77,6 +77,7 @@ __all__ = [
     "ledger_entries",
     "list_orders",
     "lock_order",
+    "refunded_between",
     "seller_money",
     "seller_postings",
     "seller_sales",
@@ -578,6 +579,11 @@ def list_orders(
         limit=limit,
         offset=offset,
     )
+
+
+def refunded_between(session: Session, since: datetime, until: datetime) -> Sequence[Order]:
+    """Refunded orders that last changed in this time, for checking that the money left."""
+    return repository.refunded_between(session, since, until)
 
 
 def balances(session: Session, order_id: uuid.UUID) -> dict[LedgerAccount, int]:

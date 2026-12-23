@@ -441,7 +441,7 @@ def _expire_one(session: Session, payment: Payment, now: datetime, report: Sweep
 
 
 def refund_order(session: Session, order: Order) -> Payment | None:
-    """Send back through the gateway what escrow just returned to the buyer (T8, T10b). Commits.
+    """Send back through the gateway what escrow just returned to the buyer. Commits.
 
     Called after escrow moved the order to REFUNDED. Prepaid orders get their total back; COD
     orders get their deposit. Nothing happens if the order was never paid online, or if a

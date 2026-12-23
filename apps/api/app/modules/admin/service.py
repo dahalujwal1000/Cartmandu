@@ -470,6 +470,7 @@ def resolve_dispute(
         details["cash_collected_paisa"] = cash
     _record(session, admin_id, action, "order", order.id, details, request_id=request_id, key=key)
     session.commit()
+    orders_service.send_refund(session, order)
     return DecisionResult(
         order_id=order.id, number=order.number, status=order.status.value, action=action
     )
@@ -551,6 +552,7 @@ def close_failed_delivery(
         key=key,
     )
     session.commit()
+    orders_service.send_refund(session, order)
     return DecisionResult(
         order_id=order.id, number=order.number, status=order.status.value, action=action
     )

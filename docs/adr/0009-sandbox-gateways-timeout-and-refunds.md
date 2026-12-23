@@ -74,6 +74,9 @@ disagreed, the server's behaviour is recorded below and pinned in tests.
    - A gateway that cannot be reached leaves the refund `refund_retry`, and the sweep tries it
      again. A refund the gateway refuses is `failed` and needs a person.
    The order page shows the refund's state in words: sent, being sent, made by hand, or failed.
+   - Since 2026-12-23 an admin's refund (T17, T24) is sent this way too; until then only the ledger
+     changed. The sweep also looks at orders refunded in the last 7 days and sends the refund when
+     none was ever recorded, for example because the server stopped in between.
 7. **Gateway down at checkout.** If the payment cannot be started, `POST /checkout` answers 503
    `payment_gateway_unavailable` and rolls back: no order, no held stock, the cart is kept.
    `POST /payments/{id}/confirm` answers the same 503 and changes nothing.

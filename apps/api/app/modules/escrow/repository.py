@@ -123,6 +123,13 @@ def panel_orders(
     return rows, total
 
 
+def refunded_between(session: Session, since: datetime, until: datetime) -> Sequence[Order]:
+    query = select(Order).where(
+        Order.status == OrderStatus.REFUNDED, Order.updated_at.between(since, until)
+    )
+    return session.scalars(query.order_by(Order.updated_at)).all()
+
+
 def list_orders(
     session: Session,
     *,

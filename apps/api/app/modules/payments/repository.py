@@ -121,6 +121,15 @@ def refund_for_order(session: Session, order_id: uuid.UUID) -> Payment | None:
     ).first()
 
 
+def orders_with_refund(session: Session, order_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    found = session.scalars(
+        select(Payment.order_id).where(
+            Payment.order_id.in_(order_ids), Payment.purpose == PaymentPurpose.REFUND
+        )
+    )
+    return {order_id for order_id in found if order_id is not None}
+
+
 def refunds_for_checkout(session: Session, checkout_id: uuid.UUID) -> Sequence[Payment]:
     return session.scalars(
         select(Payment)
