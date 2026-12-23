@@ -28,6 +28,8 @@ env.update(
     CORS_ORIGINS=origin,
 )
 env.setdefault("RUN_JOBS", "false")
+# The service sleeps while nobody is there, so a visit runs the jobs that are due.
+env.setdefault("JOBS_ON_VISIT", "true")
 env.setdefault("ML_SERVICE_URL", "")
 # The demo sends no SMS: buyers open their delivery code on the order page (ADR 0039).
 env.setdefault("OTP_SENDER", "order_page")

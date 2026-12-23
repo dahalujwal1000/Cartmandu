@@ -12,7 +12,7 @@ from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuard, register_middleware
-from app.jobs import worker
+from app.jobs import visits, worker
 from app.modules.account.router import router as account_router
 from app.modules.admin.router import router as admin_router
 from app.modules.ads.router import router as ads_router
@@ -133,6 +133,12 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "Idempotency-Key", "X-Request-ID", "X-CSRF-Token"],
     )
     register_middleware(app)
+    if settings.jobs_on_visit and not settings.run_jobs:
+        app.add_middleware(
+            visits.JobsAfterVisits,
+            jobs=worker.jobs(settings),
+            settle_seconds=visits.SETTLE_SECONDS,
+        )
     register_error_handlers(app)
 
     for router in API_ROUTERS:

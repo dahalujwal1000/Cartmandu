@@ -103,6 +103,10 @@ turns a job off.
 
 `make worker` runs the worker in the foreground against the development database.
 
+On a server that sleeps while nobody is there, set `RUN_JOBS=false` and `JOBS_ON_VISIT=true`: a
+request then starts the jobs that are due (ADR 0031). `infra/railway/start.py` does that for the
+hosted demo.
+
 ## 4. Logs
 
 The API and worker write one line per event to stderr; read them with `make logs` or

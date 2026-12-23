@@ -112,8 +112,8 @@ How it works:
 ## Seven reported problems
 
 Reported and checked on 2026-12-23, in the order of the report. The owner approved I1 to I4 for the
-code; they are built and tested, and reach the live site with the next deploy. I5 to I7 change the
-hosting account, so they wait for the owner.
+code; they are built and tested, and reach the live site with the next deploy. I5 and I7 change the
+hosting account, so they wait for the owner. I6 turned out not to need that.
 
 | # | Reported | True? | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ hosting account, so they wait for the owner.
 | I3 | After a failed payment the page says the items are back in the cart when they are not | Only if a seller withdraws an item meanwhile, or the buyer has put fewer of it in the cart again | The page names what did not come back | **Done**, not live yet |
 | I4 | A seller sees at most 50 returns and 50 disputes | Yes | 25 at a time, longest waiting first, with "Show more" to the last one | **Done**, not live yet |
 | I5 | Uploaded photos are lost with the next deploy on Railway | Yes. Catalogue photos are part of the app and safe | A disk on Railway for the uploads folder | Needs a decision |
-| I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | Railway's scheduled runs | Needs a decision |
+| I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | A visit starts the jobs that are due. Without visitors nothing runs, so the site still sleeps, and nothing has to change at Railway. ADR 0031 | **Done**, not live yet |
 | I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has no backup | A first backup of the live database, a copy on another computer, and the uploads in the backup | Needs a decision |
 
 ## Improvement round, from 2026-12-23
@@ -171,6 +171,8 @@ without the others. In order of what helps buyers and sellers most:
     - The jobs could not end an order when they ran on their own, as in the production set-up. Unpaid
       orders would have stayed open there for ever.
     - The cancellation rate on a shop's page left out paid orders that the shop had cancelled.
+  - On the live site nothing would have kept the last day, because no job runs there (I6). Now a visit
+    starts the jobs that are due, 15 seconds later. The site can still sleep between visits.
 - **2026-12-23, R9, not deployed.** Good to know:
   - The plan was to show products at their lowest price in 30 days. In the demo shop no price has
     changed since 8 December, so that list would have been as empty as the deals. Things below

@@ -19,6 +19,14 @@ Each round first takes `pg_try_advisory_lock` on a key derived from the job's na
 another process holds the lock, the round is skipped. The lock is released in a `finally`
 block, so a failed round never leaves it held. No queue and no new dependency.
 
+Since 2026-12-23 there is a third way, for the hosted demo. That server goes to sleep 5 to 10
+minutes after it last sent anything, and jobs that run every minute would keep it awake for good.
+With `RUN_JOBS=false` and `JOBS_ON_VISIT=true` a request starts the jobs that are due, 15 seconds
+later and one after another (`app/jobs/visits.py`). Every job is due at the first request after a
+start, then again after its own interval. Without visitors nothing runs, which is late but never
+wrong: each job looks for what is due by now, not for what became due since its last round.
+Railway's own scheduled runs would need one more service there.
+
 **Email (D7).** `app/core/email.py` sends with `smtplib` when `EMAIL_SENDER=smtp`. With the
 default `log`, it only logs. Order notifications and password reset links use it. Both compose
 files point it at Mailpit, which keeps every message in a web inbox and delivers none. A failed

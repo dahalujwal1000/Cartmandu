@@ -54,6 +54,7 @@ headers, missing assets and all four models. It removes its own pod on exit.
 | PUBLIC_ORIGIN | Exact HTTPS site origin without a trailing slash, or use the automatic RAILWAY_PUBLIC_DOMAIN |
 | ML_SERVICE_URL | http://ml.railway.internal:8001 if the private service is named ml |
 | RUN_JOBS | false for idle sleep |
+| JOBS_ON_VISIT | Leave unset (true): a visit runs the jobs that are due. false turns every job off |
 | SEED_DEMO_PASSWORD | Private random value of at least 20 characters for initial demo seeding only |
 | GOOGLE_SITE_VERIFICATION | Optional: the `content` value of Google Search Console's HTML-tag verification; added to every page's head |
 | SEO_INDEX_CATALOGUE | Leave unset (false): search engines see only `/` and `/about`. Set true only when the catalogue is real |
@@ -89,8 +90,10 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
 - Uploaded photos and seller documents use local disk and disappear on redeployment.
   Arrange durable private storage before accepting important uploads. The catalogue
   images bundled at build time are unaffected.
-- With jobs off, review checks, forecasts, payment expiry, the last day to send an order
-  (ADR 0041), media cleanup and wishlist notifications do not run automatically. Enabling polling can consume the allowance.
+- Review checks, forecasts, payment expiry, the last day to send an order (ADR 0041), media
+  cleanup and wishlist notifications run only after a visit, so the service can still sleep. On
+  a day without visitors they wait. `RUN_JOBS=true` runs them all the time and can consume the
+  allowance.
 - Email and SMS remain simulated. Buyers and guests open their delivery code on the order page
   while the rider is at the door: `start.py` sets `OTP_SENDER=order_page` (ADR 0039). Phone
   sign-in codes and password reset links still reach nobody, so visitors need an email and a

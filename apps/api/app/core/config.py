@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     # Background jobs (M13, ADR 0031): the API runs them in threads unless this is false; then
     # the worker container (`python -m app.jobs.worker`) runs them instead.
     run_jobs: bool = True
+    # With RUN_JOBS=false and no worker container, a visit runs the jobs that are due. For a server
+    # that sleeps while nobody is there (app/jobs/visits.py, docs/railway.md).
+    jobs_on_visit: bool = False
     # "json" writes one JSON object per log line (production); "text" is easier to read locally.
     log_format: Literal["text", "json"] = "text"
     # Email (M13): "log" only logs that a message would go out; "smtp" sends it to SMTP_HOST,
