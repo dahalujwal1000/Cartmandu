@@ -36,7 +36,7 @@ function signedIn(user: object, isNew = false) {
 async function openPopup(user: ReturnType<typeof userEvent.setup>) {
   const nav = await screen.findByRole("navigation", { name: "Account" });
   await user.click(within(nav).getByRole("link", { name: "Sign in" }));
-  return screen.getByRole("dialog", { name: "Sign in to Cartmandu" });
+  return screen.findByRole("dialog", { name: "Sign in to Cartmandu" });
 }
 
 function codeBoxes() {
@@ -314,8 +314,8 @@ describe("reset password page", () => {
     const user = userEvent.setup();
 
     renderApp("/reset-password");
-    expect(window.location.hash).toBe("");
     await user.type(await screen.findByLabelText("New password"), "a-brand-new-secret");
+    expect(window.location.hash).toBe("");
     await user.click(screen.getByRole("button", { name: "Save password" }));
 
     expect(await screen.findByRole("heading", { name: "Password changed" })).toBeVisible();

@@ -1,0 +1,94 @@
+"""The live site's file server, infra/railway/serve.py. It runs in a process of its own, because
+importing it puts the storefront on the API."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+REPO = Path(__file__).parents[4]
+A_MONTH = "public, max-age=2592000"
+A_YEAR = "public, max-age=31536000, immutable"
+
+ASK = """
+import json, sys
+from starlette.testclient import TestClient
+from serve import app
+
+answers = []
+with TestClient(app) as client:
+    for path, encodings in json.load(sys.stdin):
+        with client.stream("GET", path, headers={"accept-encoding": encodings}) as r:
+            body = b"".join(r.iter_raw()).decode()
+            answers.append({"status": r.status_code, "body": body, **r.headers})
+print("ANSWERS" + json.dumps(answers))
+"""
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Path:
+    """A built shop as the package script lays it out, with one script that has a packed copy."""
+    shutil.copy(REPO / "infra/railway/serve.py", tmp_path)
+    shutil.copy(REPO / "apps/web/nginx/security-headers.conf", tmp_path)
+    for name, text in {
+        "index.html": "<html><head></head></html>",
+        "assets/app-1.js": "script",
+        "assets/app-1.js.br": "packed",
+        "assets/plain-1.css": "style",
+        "catalogue/own/p1.webp": "photo",
+    }.items():
+        path = tmp_path / "public" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return tmp_path
+
+
+def ask(site: Path, *requests: tuple[str, str]) -> list[dict[str, Any]]:
+    run = subprocess.run(  # noqa: S603 - this file's own script
+        [sys.executable, "-c", ASK],
+        input=json.dumps(requests),
+        cwd=site,
+        env={**os.environ, "PYTHONPATH": f"{site}:{REPO / 'apps/api'}"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    answers: list[dict[str, Any]] = json.loads(run.stdout.split("ANSWERS")[1])
+    return answers
+
+
+def test_scripts_go_out_packed_to_browsers_that_take_it(site: Path) -> None:
+    packed, plain, only_plain = ask(
+        site,
+        ("/assets/app-1.js", "gzip, deflate, br, zstd"),
+        ("/assets/app-1.js", "gzip"),
+        ("/assets/plain-1.css", "br"),
+    )
+
+    assert packed["body"] == "packed"
+    assert packed["content-encoding"] == "br"
+    assert packed["content-type"].startswith("text/javascript")
+    assert packed["cache-control"] == A_YEAR
+    assert plain["body"] == "script"
+    assert "content-encoding" not in plain
+    # A cache in between must not hand the packed copy to a browser that cannot read it.
+    assert "Accept-Encoding" in packed["vary"]
+    assert "Accept-Encoding" in plain["vary"]
+    assert (only_plain["body"], only_plain["status"]) == ("style", 200)
+
+
+def test_photos_stay_in_the_browser_for_a_month_and_pages_are_checked_each_time(site: Path) -> None:
+    photo, page, missing = ask(
+        site, ("/catalogue/own/p1.webp", "br"), ("/products/x", "br"), ("/assets/gone-1.js", "br")
+    )
+
+    assert photo["cache-control"] == A_MONTH
+    assert page["cache-control"] == "no-cache"
+    assert page["content-type"].startswith("text/html")
+    assert "content-security-policy" in page
+    assert missing["status"] == 404

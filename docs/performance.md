@@ -70,6 +70,35 @@ In ten days of logs normal use never had.
   the fix, and takes a quarter of a second now. The nine browsers were repeated on a throwaway
   copy: no error, and the health check always answered within 1.2 seconds.
 
+## The first visit (2026-12-23)
+
+A phone on slow 4G (1.6 Mbit/s, 150 ms, processor slowed four times), nothing in its cache, a
+production build; the middle of three visits.
+
+| Page | First text | Largest photo or text | Code, styles and fonts |
+|---|---|---|---|
+| Home, English | 2.6 → 1.7 s | 4.0 → 2.9 s | 557 → 287 KB |
+| Product, English | 2.5 → 1.6 s | 4.0 → 2.7 s | 541 → 258 KB |
+| Home, Nepali | 2.7 → 2.0 s | 5.7 → 3.9 s | 841 → 454 KB |
+| Product, Nepali | 2.6 → 1.9 s | 5.1 → 3.4 s | 770 → 399 KB |
+
+- **Pages.** The first download has the pages a shopper lands on: home, lists, product, shop, sale
+  and cart. Sign-in, orders and checkout are fetched five seconds later, when the photos are there,
+  so they still open at once (not for people who save data). Help and policies, documents and the
+  panels come when they are opened (`src/app/laterPages.ts`).
+- **Texts.** English comes with the app. Nepali is fetched by readers who choose it, and the panels'
+  texts with the first panel (`src/i18n/*.panels.json`).
+- **Fonts.** Headings use a cut of Merriweather with our letters, and Hind has lost its hints for old
+  Windows screens (`src/assets/fonts/README.md`). Small fonts are no longer packed into the
+  stylesheet.
+- **Packing.** The build makes a Brotli copy of every script and stylesheet, which the live site's
+  server sends (`infra/railway/serve.py`). nginx packs with gzip level 6; its default is 1.
+- **After a release** the files of the old one are gone. A tab that was open meanwhile loads itself
+  afresh, once, when it needs one of them.
+
+`firstDownload.test.ts` fails when a page or text that can wait gets into the first download, and
+`fonts.test.ts` when the fonts grow.
+
 ## Limits of this check
 
 - One machine; no network between client, API and database.

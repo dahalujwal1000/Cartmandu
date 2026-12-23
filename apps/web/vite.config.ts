@@ -1,5 +1,10 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { brotliCompressSync } from "node:zlib";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 // Sent with every page by the dev server and `vite preview` (ADR 0021). nginx sends the same
@@ -15,8 +20,26 @@ const BASE_HEADERS = {
 // (nginx/security-headers.conf, M13). The dev server cannot use one: hot reload injects inline
 // scripts.
 
+/** A Brotli copy next to every script and stylesheet of the build: about 15% smaller than gzip.
+ * The live site's server sends it (infra/railway/serve.py); nginx packs with gzip itself. */
+const brotliCopies: Plugin = {
+  name: "brotli-copies",
+  apply: "build",
+  writeBundle({ dir }, files) {
+    for (const name of Object.keys(files).filter((file) => /\.(js|css)$/.test(file))) {
+      const file = join(dir!, name);
+      writeFileSync(`${file}.br`, brotliCompressSync(readFileSync(file)));
+    }
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), brotliCopies],
+  build: {
+    // A small font inside the stylesheet is downloaded by everyone, also when no letter of it is
+    // on the page. As a file it comes when it is needed (src/styles/fonts.css).
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+  },
   server: {
     // This machine only. The container passes --host 0.0.0.0 itself, and compose publishes
     // the port on 127.0.0.1 unless WEB_BIND says otherwise (docker-compose.yml).

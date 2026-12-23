@@ -100,10 +100,11 @@ interface Names {
 /** Shorter than this is no name (the API's own limit). */
 const SHORTEST_NAME = 2;
 
-/** "Holi Sale" in both languages. Classic is no festival, so it suggests nothing. */
+/** "Holi Sale" in both languages. Classic is no festival, so it suggests nothing; neither does a
+ * language whose words did not arrive (app/laterPages.ts fetches them with this page). */
 function festivalNames(theme: Theme): Names {
   const name = (language: string) => {
-    if (theme === "classic") return "";
+    if (theme === "classic" || !i18n.hasResourceBundle(language, "translation")) return "";
     const t = i18n.getFixedT(language);
     return t("admin.sales.suggestedName", { festival: t(`festival.names.${theme}`) });
   };

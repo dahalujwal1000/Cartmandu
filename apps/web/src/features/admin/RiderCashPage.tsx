@@ -3,13 +3,19 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "../../components/Panel";
-import { api, type RiderCashRow } from "../../api/client";
+import { api, ApiError, type RiderCashRow } from "../../api/client";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, parseNpr } from "../../lib/money";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 
 const riderCashKey = ["admin", "rider-cash"] as const;
+
+/** At checkout the same code is about an order, so this page has its own answer to it. */
+function handoverErrorKey(error: unknown): string {
+  const reused = error instanceof ApiError && error.problem.code === "idempotency_key_reused";
+  return reused ? "admin.riderCash.errors.reused" : cartErrorKey(error);
+}
 
 /** The cash riders carry, and handovers to the hub (Nepal roadmap N6). An operational record:
  * cash-on-delivery money is already settled in the ledger at delivery (ADR 0002). */
@@ -214,7 +220,7 @@ function Row({ row, onDone }: { row: RiderCashRow; onDone: (message: string) => 
             ) : (
               handover.isError && (
                 <span role="alert" className="basis-full text-sm text-red-700">
-                  {t(cartErrorKey(handover.error))}
+                  {t(handoverErrorKey(handover.error))}
                 </span>
               )
             )}

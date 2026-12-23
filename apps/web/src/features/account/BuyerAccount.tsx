@@ -8,7 +8,7 @@ import { Box, Loading } from "../../components/Skeletons";
 import { Icon } from "../../components/icons";
 import { useSectionInView } from "../../components/WorkLayout";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { SUPPORTED_LANGUAGES } from "../../i18n";
+import { type Language, SUPPORTED_LANGUAGES, switchLanguage } from "../../i18n";
 import { formatNumber, formatNpr } from "../../lib/money";
 import { useLogout } from "../auth/api";
 import { useThreads } from "../chat/api";
@@ -192,11 +192,11 @@ function LanguageRow() {
       <select
         className="ml-auto min-h-11 bg-transparent px-1 text-stone-600"
         value={i18n.resolvedLanguage}
-        onChange={(e) => void i18n.changeLanguage(e.target.value)}
+        onChange={(e) => void switchLanguage(e.target.value as Language)}
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
           <option key={lang} value={lang} lang={lang}>
-            {i18n.t("language." + lang, { lng: lang })}
+            {t("language." + lang)}
           </option>
         ))}
       </select>

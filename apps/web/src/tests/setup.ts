@@ -2,10 +2,13 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
-import "../i18n";
+import { loadPanelWords } from "../i18n";
 
-// The first seller, admin or rider screen of a file also waits for its code (app/lazyPages.tsx).
+// The first screen of a file also waits for its code (app/laterPages.ts).
 configure({ asyncUtilTimeout: 3000 });
+
+// Most panel tests render one part of a panel, without the route that fetches its texts.
+await loadPanelWords();
 
 // Without a remembered look the shop opens in the calendar's, which would make every test depend
 // on today's date (features/sales/shopLook.ts).

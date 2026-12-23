@@ -30,7 +30,7 @@ const KNOWN_CODES: Record<string, string> = {
   no_rider_available: "seller.errors.noRider",
   handover_exceeds_cash: "admin.riderCash.errors.exceeds",
   rider_not_found: "admin.riderCash.errors.notFound",
-  idempotency_key_reused: "admin.riderCash.errors.reused",
+  idempotency_key_reused: "checkout.errors.alreadySent",
   synonym_exists: "admin.searches.exists",
   sale_not_found: "sale.notFound",
   category_not_found: "categoryPage.notFound",

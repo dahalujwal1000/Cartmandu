@@ -30,7 +30,7 @@ afterEach(() => {
 async function openPopup(user: ReturnType<typeof userEvent.setup>) {
   const nav = await screen.findByRole("navigation", { name: "Account" });
   await user.click(within(nav).getByRole("link", { name: "Sign in" }));
-  return screen.getByRole("dialog", { name: "Sign in to Cartmandu" });
+  return screen.findByRole("dialog", { name: "Sign in to Cartmandu" });
 }
 
 describe("admin sign-in with two-step codes", () => {

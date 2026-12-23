@@ -79,7 +79,7 @@ export function Drawer({
           <button
             type="button"
             disabled={busy}
-            aria-label={t("admin.ui.close")}
+            aria-label={t("common.close")}
             onClick={close}
             className="btn-ghost size-11 p-0"
           >

@@ -139,7 +139,7 @@ without the others. In order of what helps buyers and sellers most:
 | R4 | Buyer | No help in choosing a size (1.2) | Size guide for shoes, clothes and jeans: type your foot, chest or waist in cm or inches and it names the size | **Done** |
 | R5 | Seller | Sizes can't be added or managed | The size in every seller list, with one product's sizes together. Sizes in the new product form, "Add sizes" for a product that is on sale, a `size` column in the CSV file. A whole product joins a sale at once, found by searching all products instead of the first 25 | **Done** |
 | R6 | Buyer | Can't show only products in their size | Size filter for shoes and clothes. Price and sellers on a card are those of the chosen size, and the product opens in it | **Done** |
-| R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | One language per download, checkout and account pages when needed (phase 3) | To do |
+| R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | Half the download: 191 KB of code, and fonts, styles and texts only as needed. First text after 1.7 s instead of 2.6 s on a slow phone (`performance.md`) | **Done** |
 | R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | A mix of categories, nothing twice | To do |
 | R9 | Buyer | The Deals page is empty on a day without real deals | Products at their lowest price in 30 days below the deals | To do |
 | R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | A last day to ship, a reminder, then automatic cancel and full refund | To do |
@@ -155,6 +155,14 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R7, not deployed.** Good to know:
+  - The numbers and what was done: `performance.md`, "The first visit". Not measured on the live
+    site: check there after the next deploy that `/assets/index-….js` arrives with
+    `content-encoding: br`.
+  - Texts of the seller, admin and rider panels are now in `i18n/en.panels.json` and
+    `ne.panels.json`. A test says so when a page of the shop uses one of them.
+  - A shopper who sent an order twice with different details read a text about a rider's cash. It now
+    says that the order was already sent.
 - **2026-12-23, R1 to R6, not deployed.** Good to know:
   - Shoes, clothes and jeans (72 products) ask for a size. The sizes and their stock are demo data
     (`data/catalogue/sizes.json`), as prices are. Decision record: ADR 0040.

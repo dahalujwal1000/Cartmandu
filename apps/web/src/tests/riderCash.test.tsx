@@ -178,6 +178,24 @@ describe("admin rider cash", () => {
     expect(await posts[1]!.json()).toEqual({ amount_paisa: 1001, note: null });
   });
 
+  it("explains a handover that was already recorded with another amount", async () => {
+    admin({
+      "POST /api/v1/admin/rider-cash/r1/handovers": () => problem(409, "idempotency_key_reused"),
+    });
+    const user = userEvent.setup();
+    renderApp("/admin/rider-cash");
+    const table = await screen.findByRole("table", { name: "Cash each rider carries" });
+    const ram = within(table).getAllByRole("row")[2]!;
+
+    await user.type(within(ram).getByRole("spinbutton"), "2000");
+    await user.click(within(ram).getByRole("button", { name: "Record handover" }));
+    await user.click(within(ram).getByRole("button", { name: "Confirm handover" }));
+
+    expect(await within(ram).findByRole("alert")).toHaveTextContent(
+      "This handover was already recorded with a different amount.",
+    );
+  });
+
   it("explains a handover larger than the cash in hand", async () => {
     admin({
       "POST /api/v1/admin/rider-cash/r1/handovers": () => problem(409, "handover_exceeds_cash"),

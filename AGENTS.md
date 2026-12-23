@@ -152,7 +152,7 @@ trusted-commerce-nepal/
 │           ├── components/       # shared UI only
 │           ├── api/              # client generated from OpenAPI (do not edit by hand)
 │           ├── hooks/
-│           ├── i18n/             # en.json, ne.json
+│           ├── i18n/             # en.json, ne.json (the shop), en.panels.json, ne.panels.json
 │           ├── styles/
 │           └── tests/
 ├── services/
@@ -390,7 +390,7 @@ Rules:
 - Store timestamps in UTC, display in `Asia/Kathmandu` (UTC+05:45)
 - Addresses: province, district, municipality, ward, Tole/Chowk, nearest landmark, optional map pin. An address quality check flags missing landmark or ward
 - Search must match Devanagari and Romanized forms of the same word (for example `juta` and `जुत्ता`). Keep a small transliteration table in `modules/search/` and test it with a fixed word list
-- UI strings live in `i18n/en.json` and `i18n/ne.json`; no hard-coded text in components. Bikram Sambat dates are Nice, not Core
+- UI strings live in `i18n/en.json` and `i18n/ne.json`, those of the seller, admin and rider panels in `i18n/en.panels.json` and `i18n/ne.panels.json`, which shoppers never download; no hard-coded text in components. Bikram Sambat dates are Nice, not Core
 - Seller registration data follows the E-Commerce Act 2024 direction: capture business name and PAN or VAT number for verification (synthetic values only)
 
 ---

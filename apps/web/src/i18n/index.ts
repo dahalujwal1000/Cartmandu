@@ -1,9 +1,9 @@
-import i18n, { type FormatterModule } from "i18next";
+import i18n, { type BackendModule, type FormatterModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import { loadAfresh } from "../lib/loadAfresh";
 import { formatNumber } from "../lib/money";
 import en from "./en.json";
-import ne from "./ne.json";
 
 export const SUPPORTED_LANGUAGES = ["en", "ne"] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
@@ -35,13 +35,40 @@ const digits: FormatterModule = {
     typeof value === "number" ? formatNumber(value, lng) : (value as string),
 };
 
-void i18n
+/** The texts of the seller, admin and rider panels, in files of their own (`*.panels.json`). */
+const PANELS = "panels";
+
+/** Everything but the shop's English, which comes with the app and stands in for a missing text. */
+const FILES: Record<string, () => Promise<{ default: object }>> = {
+  "ne/translation": () => import("./ne.json"),
+  "en/panels": () => import("./en.panels.json"),
+  "ne/panels": () => import("./ne.panels.json"),
+};
+
+/** Fetches a file when it is needed. `changeLanguage` waits for it, so the page changes in one go. */
+const files: BackendModule = {
+  type: "backend",
+  init: () => undefined,
+  read: (language, part, done) => {
+    FILES[`${language}/${part}`]!().then(
+      (words) => done(null, words.default),
+      (error: Error) => done(error, false), // no retry: English stays readable
+    );
+  },
+};
+
+/** The words for the first page are here. Never fails: without Nepali there is English. */
+export const wordsReady: Promise<unknown> = i18n
   .use(initReactI18next)
   .use(digits)
+  .use(files)
   .init({
-    resources: { en: { translation: en }, ne: { translation: ne } },
+    resources: { en: { translation: en } },
+    partialBundledLanguages: true,
     lng: language,
     fallbackLng: "en",
+    fallbackNS: PANELS,
+    react: { useSuspense: false },
     interpolation: {
       escapeValue: false, // React already escapes output
       alwaysFormat: true, // numbers go through `digits` without `{{count, number}}`
@@ -56,5 +83,19 @@ i18n.on("languageChanged", (lng) => {
     // Ignore: the choice just won't persist.
   }
 });
+
+/** Changes the language of the site. Without its texts the site stays English in full, because
+ *  prices and dates follow the language too. */
+export async function switchLanguage(next: Language): Promise<void> {
+  await i18n.changeLanguage(next);
+  if (i18n.hasResourceBundle(next, "translation") || loadAfresh()) return;
+  await i18n.changeLanguage("en");
+}
+
+/** Adds the panels' texts, in the reader's language and in English. Panels wait for them. */
+export async function loadPanelWords(): Promise<void> {
+  await i18n.loadNamespaces(PANELS);
+  if (!i18n.hasResourceBundle("en", PANELS)) throw new Error("The panels' words did not arrive");
+}
 
 export default i18n;

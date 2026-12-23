@@ -23,8 +23,8 @@ podman exec "$db" psql -qU postgres -c "update products set description = 'old' 
 podman run --rm "${web[@]}" "$image" python start.py migrate | tee /dev/stderr | grep -qx "Photos and texts updated: 1"
 api=$(podman run -d "${web[@]}" "$image")
 podman exec -i "$api" python - <<'PY'
-import json, time
-from urllib.request import urlopen
+import json, re, time
+from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 base = "http://127.0.0.1:8091"
 for attempt in range(40):
@@ -41,7 +41,12 @@ for path in ["/", "/products/demo", "/robots.txt", "/sitemap.xml", "/sw.js"]:
         print(path, r.status)
         if path == "/":
             assert r.headers.get("Content-Security-Policy")
-            assert b"<!doctype html" in r.read().lower()
+            shop = r.read()
+            assert b"<!doctype html" in shop.lower()
+script = re.search(rb"/assets/index-[^\"]+\.js", shop).group().decode()
+with urlopen(Request(base + script, headers={"Accept-Encoding": "br"}), timeout=10) as r:
+    assert r.headers["Content-Encoding"] == "br"
+    print(script, len(r.read()) // 1000, "KB packed")
 for path in ["/api/docs", "/api/missing", "/assets/missing.js"]:
     try:
         urlopen(base + path)

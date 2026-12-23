@@ -81,7 +81,8 @@
     "Nepali Digits", "Hind", "Hind Fallback", "Noto Sans Devanagari", ui-sans-serif, system-ui,
     sans-serif;
   --font-display:
-    "Merriweather", "Merriweather Fallback", "Nepali Digits", "Hind", ui-serif, Georgia, serif;
+    "Cartmandu Serif", "Merriweather", "Merriweather Fallback", "Nepali Digits", "Hind", ui-serif,
+    Georgia, serif;
 
   /* Cream paper and ink (DESIGN.md 1.1). 500 and up pass 4.5:1 on cream-50. */
   --color-stone-50: #f6f3ec;

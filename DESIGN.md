@@ -155,10 +155,10 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 
 ## Typography
 
-**Display Font:** Merriweather (700 and 900, then Hind, then Georgia)
+**Display Font:** Merriweather (700 and 900, then Hind, then Georgia). The files hold these two weights with the letters we use, under the name "Cartmandu Serif" (`src/assets/fonts/README.md`)
 **Body Font:** Hind (400 to 700, with Noto Sans Devanagari, then the system sans)
 **Nepali digits:** ०–९ come from Mukta, in both stacks before Hind, because Hind draws them as 0–9.
-**Loading:** the files are ours (`src/assets/fonts`). Text shows at once in a device font sized to the same widths and heights (`styles/fonts.css`), so the swap moves nothing. Don't preload them: that delays the first text on a slow phone.
+**Loading:** the files are ours (`src/assets/fonts`). Text shows at once in a device font sized to the same widths and heights (`styles/fonts.css`), so the swap moves nothing. Don't preload them: that delays the first text on a slow phone. A new weight or letter costs every visitor time (`fonts.test.ts` has the limits).
 
 **Character:** Merriweather is a sturdy, high-x-height serif that reads at headline size on cheap phone screens. Hind is a plain humanist sans designed for Devanagari and Latin together, so English and Nepali set at the same size and weight.
 

@@ -15,9 +15,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, type LinkProps } from "react-router-dom";
 
 import type { User } from "../../../api/client";
+import { PageLoading } from "../../../components/Skeletons";
 import { useLeaving } from "../../../hooks/useLeaving";
-import { AuthFlow } from "../AuthFlow";
-import { type PanelView, type SignInReason } from "./LoginPanel";
+import type { AuthFlow } from "../AuthFlow";
+import type { PanelView, SignInReason } from "./LoginPanel";
 import { ROLE_HOME, safeNext } from "./safeNext";
 
 interface OpenOptions {
@@ -30,12 +31,15 @@ interface OpenOptions {
   onSignedIn?: () => void;
 }
 
+type SignInForm = typeof AuthFlow;
+
 const LoginDialogContext = createContext<((options?: OpenOptions) => void) | null>(null);
 
 /** Lets any page open the sign-in popup. Mounted once, inside the router. */
 export function LoginDialogProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<OpenOptions>({});
   const [open, setOpen] = useState(false);
+  const [Form, setForm] = useState<SignInForm>();
   const box = useRef<HTMLDivElement>(null);
   const shown = useLeaving(open, box);
   const { pathname } = useLocation();
@@ -46,15 +50,32 @@ export function LoginDialogProvider({ children }: { children: ReactNode }) {
   const show = useCallback((next: OpenOptions = {}) => {
     setOptions(next);
     setOpen(true);
+    // The form is not in the first download. It is usually here by now (app/laterPages.ts).
+    import("../AuthFlow").then(
+      (file) => setForm(() => file.AuthFlow),
+      () => window.location.assign(fullPage(next)),
+    );
   }, []);
   return (
     <LoginDialogContext.Provider value={show}>
       {children}
       {shown && (
-        <LoginDialog open={open} box={box} options={options} onClose={() => setOpen(false)} />
+        <LoginDialog
+          open={open}
+          box={box}
+          options={options}
+          Form={Form}
+          onClose={() => setOpen(false)}
+        />
       )}
     </LoginDialogContext.Provider>
   );
+}
+
+/** The sign-in page, for when the form cannot be fetched into the popup. It leads back here. */
+function fullPage({ from, view }: OpenOptions): string {
+  const back = from ?? window.location.pathname + window.location.search;
+  return `${view === "register" ? "/register" : "/login"}?next=${encodeURIComponent(back)}`;
 }
 
 export function useLoginDialog() {
@@ -110,12 +131,15 @@ function LoginDialog({
   open,
   box,
   options,
+  Form,
   onClose,
 }: {
   /** False while it is on its way out. */
   open: boolean;
   box: RefObject<HTMLDivElement>;
   options: OpenOptions;
+  /** Undefined while it is being fetched. */
+  Form: SignInForm | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -215,13 +239,17 @@ function LoginDialog({
           </svg>
         </button>
         <div className="pt-6 sm:pt-0">
-          <AuthFlow
-            dialog
-            headingId={headingId}
-            initialView={options.view}
-            reason={options.reason}
-            onSignedIn={onSignedIn}
-          />
+          {Form ? (
+            <Form
+              dialog
+              headingId={headingId}
+              initialView={options.view}
+              reason={options.reason}
+              onSignedIn={onSignedIn}
+            />
+          ) : (
+            <PageLoading />
+          )}
         </div>
       </div>
     </div>,

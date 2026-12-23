@@ -1,10 +1,9 @@
-import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Icon } from "../components/icons";
-import { PageLoading } from "../components/Skeletons";
 import { Logo } from "../components/Logo";
 import { useCurrentUser } from "../features/auth/api";
 import { AccountMenu } from "../features/auth/AccountMenu";
@@ -190,9 +189,7 @@ export function Layout() {
                     : `mx-auto w-full max-w-[1180px] flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
               }
             >
-              <Suspense fallback={<PageLoading />}>
-                <Outlet />
-              </Suspense>
+              <Outlet />
             </main>
             {!chat && <Footer working={working} />}
             {purchaseBar && (

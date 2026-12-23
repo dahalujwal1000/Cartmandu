@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 
 from app.main import app as api
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.responses import HTMLResponse, Response
 from starlette.staticfiles import StaticFiles
@@ -43,12 +44,35 @@ def page(path: str) -> Response:
     return response
 
 
+# How long a browser keeps a file without asking again, as in nginx/default.conf. A script or
+# stylesheet has a new name in every release; a photo hardly ever changes.
+KEEP = {
+    "assets/": "public, max-age=31536000, immutable",
+    "catalogue/": "public, max-age=2592000",
+}
+
+
 class Storefront(StaticFiles):
+    async def get_file(self, path: str, scope: Scope) -> Response:
+        """The file, or its Brotli copy (apps/web/vite.config.ts) if the browser takes it: about
+        15% smaller than the gzip the host makes of it."""
+        packed = path + ".br"
+        if not path.startswith("assets/") or not self.lookup_path(packed)[1]:
+            return await super().get_response(path, scope)
+        accepted = Headers(scope=scope).get("accept-encoding", "")
+        if "br" in re.split(r"[\s,;]+", accepted):
+            response = await super().get_response(packed, scope)
+            response.headers["Content-Encoding"] = "br"
+        else:
+            response = await super().get_response(path, scope)
+        response.headers["Vary"] = "Accept-Encoding"
+        return response
+
     async def get_response(self, path, scope):
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)
         try:
-            response = await super().get_response(path, scope)
+            response = await self.get_file(path, scope)
         except HTTPException as exc:
             if (
                 exc.status_code != 404
@@ -62,10 +86,8 @@ class Storefront(StaticFiles):
                 response = page(".")
         for name, value in headers:
             response.headers[name] = value
-        response.headers["Cache-Control"] = (
-            "public, max-age=31536000, immutable"
-            if path.startswith("assets/")
-            else "no-cache"
+        response.headers["Cache-Control"] = next(
+            (keep for folder, keep in KEEP.items() if path.startswith(folder)), "no-cache"
         )
         return response
 

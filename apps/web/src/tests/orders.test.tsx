@@ -236,6 +236,18 @@ describe("placing an order", () => {
       ).findAllByText("Rs. 2,050"),
     ).not.toHaveLength(0);
   });
+
+  it("says so when the order was already sent with other details", async () => {
+    signedIn({
+      "POST /api/v1/checkout/quote": () => json(quote(200000)),
+      "POST /api/v1/checkout": () => problem(409, "idempotency_key_reused"),
+    });
+
+    const { user, review } = await reachReview();
+    await user.click(within(review).getByRole("button", { name: "Place order" }));
+
+    expect(await within(review).findByText(/You already sent this order/)).toBeInTheDocument();
+  });
 });
 
 describe("orders", () => {
