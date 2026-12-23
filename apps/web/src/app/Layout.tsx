@@ -30,6 +30,7 @@ import { FestivalSky } from "../features/sales/FestivalSky";
 import { useShopFestival } from "../features/sales/shopLook";
 import { Footer } from "./Footer";
 import { useRouteTitle } from "../hooks/usePageTitle";
+import { useShowFirstError } from "../hooks/useShowFirstError";
 
 /** The staff wordmark and panel title share a single destination. */
 const panels: Partial<Record<string, { to: string; label: string }>> = {
@@ -113,6 +114,7 @@ export function Layout() {
     </>
   );
   useRouteTitle();
+  useShowFirstError();
 
   return (
     <LoginDialogProvider>

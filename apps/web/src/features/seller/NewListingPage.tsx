@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { FormField } from "../../components/FormField";
+import { showFirstError } from "../../lib/showFirstError";
 import { useCurrentUser } from "../auth/api";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { type Photo, usePhotoOnItsWay } from "../media/api";
@@ -45,8 +46,9 @@ export function NewListingPage() {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setAsked(true);
     const parsed = (sized ? sizedListingSchema : newListingSchema).safeParse(form);
     const sizes = sized ? readSizes(form.sizes) : [];
@@ -74,6 +76,7 @@ export function NewListingPage() {
           if (code === "sku_taken") setErrors({ sku: "seller.errors.skuTaken" });
           if (code === "category_not_found") setErrors({ category: "seller.errors.categoryGone" });
           if (code === "price_above_mrp") setErrors({ price_paisa: "seller.errors.priceAboveMrp" });
+          showFirstError(formElement);
         },
       },
     );
