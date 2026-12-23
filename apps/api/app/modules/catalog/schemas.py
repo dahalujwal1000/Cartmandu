@@ -112,6 +112,11 @@ class ProductPage(BaseModel):
         description="First page only: the sizes these results have in stock (before the size "
         "filter)",
     )
+    categories: list[str] = Field(
+        default_factory=list,
+        description="First page only: slugs of the categories and subcategories that have "
+        "products in these results (before the category filter)",
+    )
     match: Literal["all", "any", "similar", "none"] = Field(
         default="none",
         description="With a search query: 'all' words matched, or 'any' when no product matched "

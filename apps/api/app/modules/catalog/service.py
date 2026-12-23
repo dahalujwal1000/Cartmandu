@@ -240,6 +240,7 @@ def list_products(
             SizeGroup(kind=kind, sizes=found)
             for kind, found in by_kind(repository.sizes_in_stock(session, filters(match), at=now))
         ]
+        page.categories = repository.categories_with_results(session, filters(match), at=now)
     return page
 
 

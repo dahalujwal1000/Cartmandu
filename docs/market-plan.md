@@ -184,10 +184,12 @@ and the price graph were good and stay.
 | D8 | Eight dark grounds on the home page | Navy and two quiet shades of the same family | **Done** |
 | D9 | The home page repeats one grid three times and shows little of Nepal; gold is almost gone after the first panel | A wide story about Nepali handicrafts, local and seasonal products first, the promise about the money in gold, the Dhaka pattern in the footer and on empty pages | **Done** |
 | D10 | Uneven gaps on the product page; the total three times in the phone's cart | A line and the same room before every section; on phones the bar shows the total and the summary its parts | **Done** |
-| D11 | Category pages hide the filters, search shows them; a search lists every category | The same filters at the side on both; only categories that have results | To do |
+| D11 | Category pages hide the filters, search shows them; a search lists every category | The same filters at the side on both; only categories that have results | **Done** |
 
 ## Log
 
+- **2026-12-23, D11, not deployed.** The first page of `/products` names the categories with something
+  among the results (`categories`). Searching "laptop" leaves three categories to choose, not 14.
 - **2026-12-23, D8 and D9, not deployed.** The home page no longer jumps while it loads: layout shift
   0.40 to 0.006 on a phone and 0.17 to 0.004 on a computer, with the API 350 ms slower. It keeps no
   room for a festival shelf that can't come any more, and room for as many cards as will come.

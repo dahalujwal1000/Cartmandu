@@ -381,6 +381,27 @@ def brand_counts(
     return [(str(row[0]), int(row[1])) for row in rows]
 
 
+def categories_with_results(
+    session: Session, filters: ProductFilters, *, at: datetime
+) -> list[str]:
+    """Slugs of the categories, and of their parents, that have products matching every filter but
+    the category one."""
+    parent = aliased(Category)
+    stats = _offer_stats(at, filters.sizes).subquery()
+    query = cast(
+        Select[Any],
+        select(Category.slug, parent.slug)
+        .distinct()
+        .select_from(Product)
+        .join(Category, Category.id == Product.category_id)
+        .outerjoin(parent, parent.id == Category.parent_id)
+        .outerjoin(stats, stats.c.product_id == Product.id)
+        .where(Product.deleted_at.is_(None)),
+    )
+    query, _ = _filtered(query, stats, replace(filters, category_ids=None))
+    return sorted({slug for row in session.execute(query).all() for slug in row if slug})
+
+
 def sizes_in_stock(
     session: Session, filters: ProductFilters, *, at: datetime
 ) -> list[tuple[str, str]]:

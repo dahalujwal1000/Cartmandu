@@ -6357,6 +6357,11 @@ export interface components {
        */
       sizes?: components["schemas"]["SizeGroup"][];
       /**
+       * Categories
+       * @description First page only: slugs of the categories and subcategories that have products in these results (before the category filter)
+       */
+      categories?: string[];
+      /**
        * Match
        * @description With a search query: 'all' words matched, or 'any' when no product matched every word and the results fall back to products matching some of them, or 'similar' when nothing matched and these only look alike (a bigger misspelling)
        * @default none

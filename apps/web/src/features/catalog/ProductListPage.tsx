@@ -1,44 +1,23 @@
-import { type FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
-import type { ProductSort } from "../../api/client";
-import { categoryName, findCategory, type ProductFilters, useCategories } from "./api";
+import { categoryName, findCategory, useCategories } from "./api";
 import { formatNumber } from "../../lib/money";
 import { Drawer } from "../../components/Drawer";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { BROWSE_SORTS, wantsFilters } from "./browse";
+import { readFilters, toggled, wantsFilters, withParams } from "./browse";
+import { CategoryNav, FilterColumn, FilterFields } from "./FilterColumn";
 import { ProductGrid } from "./ProductGrid";
-import { Refine } from "./Refine";
 import { usePageTitle } from "../../hooks/usePageTitle";
-
-/** URL prices are whole rupees (readable, shareable); the API takes paisa. */
-function rupeesParam(value: string | null): number | undefined {
-  if (!value) return undefined;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
-}
 
 export function ProductListPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const categories = useCategories();
 
-  const q = params.get("q")?.trim() || undefined;
-  // "Best match" only means something with a search; otherwise newest is the default.
-  const sorts: ProductSort[] = q ? ["relevance", ...BROWSE_SORTS] : BROWSE_SORTS;
-  const defaultSort: ProductSort = q ? "relevance" : "newest";
-  const sortParam = params.get("sort") as ProductSort | null;
-  const filters: ProductFilters = {
-    q,
-    category: params.get("category") ?? undefined,
-    sort: sortParam && sorts.includes(sortParam) ? sortParam : defaultSort,
-    minPrice: rupeesParam(params.get("min")),
-    maxPrice: rupeesParam(params.get("max")),
-    minRating: params.get("rating") === "4" ? 4 : undefined,
-    brands: params.getAll("brand").filter(Boolean),
-    sizes: params.getAll("size").filter(Boolean),
-  };
+  const { filters, sorts, defaultSort } = readFilters(params);
+  const q = filters.q;
   const hasPrice = Boolean(params.get("min") || params.get("max"));
   const phone = useMediaQuery("(width < 64rem)", false);
   const asked = wantsFilters(useLocation().state);
@@ -48,39 +27,12 @@ export function ProductListPage() {
     [categories.data, filters.category],
   );
 
-  function update(changes: Record<string, string | undefined>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    setParams(next);
-  }
-
-  /** Several brands or sizes can be on at once. */
-  function toggle(key: "brand" | "size", value: string) {
-    const next = new URLSearchParams(params);
-    const before = next.getAll(key);
-    const after = before.includes(value) ? before.filter((v) => v !== value) : [...before, value];
-    next.delete(key);
-    for (const v of after) next.append(key, v);
-    setParams(next);
-  }
-
-  function categoryHref(slug?: string) {
-    const next = new URLSearchParams(params);
-    if (slug) next.set("category", slug);
-    else next.delete("category");
-    const query = next.toString();
+  const update = (changes: Record<string, string | undefined>) =>
+    setParams(withParams(params, changes));
+  const categoryHref = (slug?: string) => {
+    const query = withParams(params, { category: slug }).toString();
     return query ? `/products?${query}` : "/products";
-  }
-
-  function applyPrice(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setFilterOpen(false);
-    update({ min: String(form.get("min") ?? ""), max: String(form.get("max") ?? "") });
-  }
+  };
 
   function closeFilters() {
     setFilterOpen(false);
@@ -92,108 +44,7 @@ export function ProductListPage() {
     : t("catalog.allProducts");
   const title = q ? t("search.resultsFor", { q }) : categoryTitle;
   usePageTitle(q || selected ? title : undefined);
-  const chip = (active: boolean) =>
-    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm lg:w-full lg:rounded-lg lg:min-h-9 lg:whitespace-normal lg:px-2 lg:py-1 ${
-      active
-        ? "border-brand-800 bg-brand-800 font-medium text-white"
-        : "border-stone-300 bg-white lg:border-transparent lg:bg-transparent text-stone-800 hover:border-brand-600 hover:text-brand-800"
-    }`;
-
-  const categoriesNav = (
-    <nav aria-label={t("catalog.categories")} className="space-y-2">
-      <ul className="flex flex-wrap gap-2 pb-1 [scrollbar-width:none] lg:grid lg:gap-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        <li>
-          <Link
-            to={categoryHref()}
-            className={chip(!selected)}
-            aria-current={!selected ? "page" : undefined}
-          >
-            {t("catalog.all")}
-          </Link>
-        </li>
-        {(categories.data ?? []).map((cat) => (
-          <li key={cat.slug}>
-            <Link
-              to={categoryHref(cat.slug)}
-              className={chip(selected?.top.slug === cat.slug)}
-              aria-current={selected?.current.slug === cat.slug ? "page" : undefined}
-            >
-              {categoryName(cat, i18n.language)}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {selected && (selected.top.children?.length ?? 0) > 0 && (
-        <ul
-          className="flex flex-wrap gap-2 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-          aria-label={t("catalog.subcategories")}
-        >
-          {selected.top.children?.map((sub) => (
-            <li key={sub.slug}>
-              <Link
-                to={categoryHref(sub.slug)}
-                className={`${chip(selected.current.slug === sub.slug)} min-h-10 text-sm`}
-                aria-current={selected.current.slug === sub.slug ? "page" : undefined}
-              >
-                {categoryName(sub, i18n.language)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </nav>
-  );
-  const priceForm = (
-    <form
-      id="price-filter"
-      key={`${params.get("min")}-${params.get("max")}`}
-      onSubmit={applyPrice}
-      className="flex flex-wrap items-end gap-2"
-    >
-      <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-1">
-        <span className="text-stone-600">{t("catalog.minPrice")}</span>
-        <input
-          name="min"
-          type="number"
-          min={0}
-          inputMode="numeric"
-          defaultValue={params.get("min") ?? ""}
-          className="field mt-1 sm:w-32 lg:w-full"
-        />
-      </label>
-      <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-1">
-        <span className="text-stone-600">{t("catalog.maxPrice")}</span>
-        <input
-          name="max"
-          type="number"
-          min={0}
-          inputMode="numeric"
-          defaultValue={params.get("max") ?? ""}
-          className="field mt-1 sm:w-32 lg:w-full"
-        />
-      </label>
-      <button type="submit" className="btn-primary max-lg:hidden lg:w-full">
-        {t("catalog.apply")}
-      </button>
-      {hasPrice && (
-        <button
-          type="button"
-          onClick={() => update({ min: undefined, max: undefined })}
-          className="btn px-2 font-medium text-stone-600 underline"
-        >
-          {t("catalog.clear")}
-        </button>
-      )}
-    </form>
-  );
-  const refine = (
-    <Refine
-      filters={filters}
-      onRating={(on) => update({ rating: on ? "4" : undefined })}
-      onBrand={(brand) => toggle("brand", brand)}
-      onSize={(size) => toggle("size", size)}
-    />
-  );
+  const categoriesNav = <CategoryNav filters={filters} hrefOf={categoryHref} />;
   const applied = [
     ...(selected ? [{ label: categoryTitle, remove: () => update({ category: undefined }) }] : []),
     ...(hasPrice
@@ -214,11 +65,11 @@ export function ProductListPage() {
       : []),
     ...(filters.sizes ?? []).map((size) => ({
       label: t("catalog.sizeIs", { size }),
-      remove: () => toggle("size", size),
+      remove: () => setParams(toggled(params, "size", size)),
     })),
     ...(filters.brands ?? []).map((brand) => ({
       label: brand,
-      remove: () => toggle("brand", brand),
+      remove: () => setParams(toggled(params, "brand", brand)),
     })),
   ];
   return (
@@ -227,12 +78,9 @@ export function ProductListPage() {
 
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
         {!phone && (
-          <aside className="space-y-4 lg:row-span-2 lg:border-r lg:border-stone-200 lg:pr-4">
-            <h2 className="hidden font-sans font-semibold lg:block">{t("catalog.filters")}</h2>
-            {priceForm}
-            {refine}
+          <FilterColumn params={params} onChange={setParams}>
             {categoriesNav}
-          </aside>
+          </FilterColumn>
         )}
         <div className="min-w-0 space-y-4">
           <div className="browse-controls flex flex-wrap items-end gap-3 sm:justify-end max-sm:sticky max-sm:top-[var(--browse-header-height)] max-sm:z-20 max-sm:bg-stone-50 max-sm:py-2">
@@ -297,8 +145,11 @@ export function ProductListPage() {
                     if ((event.target as HTMLElement).closest("a")) setFilterOpen(false);
                   }}
                 >
-                  {priceForm}
-                  {refine}
+                  <FilterFields
+                    params={params}
+                    onChange={setParams}
+                    onPrice={() => setFilterOpen(false)}
+                  />
                   <details className="group border-t border-stone-200 pt-2">
                     <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium after:content-['＋'] group-open:after:content-['−']">
                       {t("catalog.categories")}

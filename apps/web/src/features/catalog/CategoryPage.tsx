@@ -4,11 +4,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError, type DealItem, type ProductSummary } from "../../api/client";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
 import { DealCard } from "./DealCard";
-import { BROWSE_SORTS, OPEN_FILTERS } from "./browse";
+import { BROWSE_SORTS, OPEN_FILTERS, readFilters } from "./browse";
+import { CategoryNav, FilterColumn } from "./FilterColumn";
 import { ProductCard } from "./ProductCard";
 import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
 
@@ -33,7 +35,9 @@ export function CategoryPage() {
           </div>
           <Box className="h-11 w-full rounded sm:w-96" />
         </div>
-        <SectionBoxes />
+        <Beside column={<Box className="h-96 rounded-xl" />}>
+          <SectionBoxes />
+        </Beside>
       </Loading>
     );
   }
@@ -84,8 +88,36 @@ export function CategoryPage() {
         )}
         <ListControls slug={category.slug} name={name} />
       </div>
-      <CategoryProducts slug={category.slug} />
+      <Beside column={<CategoryFilters slug={category.slug} neighbours={!!parent} />}>
+        <CategoryProducts slug={category.slug} />
+      </Beside>
     </div>
+  );
+}
+
+/** From 1024px the filters stand to the left of the products, as on the full list. */
+function Beside({ column, children }: { column: ReactNode; children: ReactNode }) {
+  const narrow = useMediaQuery("(width < 64rem)", false);
+  return (
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
+      {!narrow && column}
+      <div className="min-w-0 space-y-5 sm:space-y-10">{children}</div>
+    </div>
+  );
+}
+
+/** Any filter leads to the full list of this category, with that filter on. */
+function CategoryFilters({ slug, neighbours }: { slug: string; neighbours: boolean }) {
+  const navigate = useNavigate();
+  const params = new URLSearchParams({ category: slug });
+  return (
+    <FilterColumn params={params} onChange={(next) => void navigate(`/products?${next}`)}>
+      <CategoryNav
+        filters={readFilters(params).filters}
+        hrefOf={(other) => (other ? `/c/${other}` : "/products")}
+        neighbours={neighbours}
+      />
+    </FilterColumn>
   );
 }
 
@@ -118,7 +150,7 @@ function ListControls({ slug, name }: { slug: string; name: string }) {
             </option>
           ))}
         </select>
-        <Link to={list} state={OPEN_FILTERS} className="btn-secondary shrink-0">
+        <Link to={list} state={OPEN_FILTERS} className="btn-secondary shrink-0 lg:hidden">
           {t("catalog.filters")}
         </Link>
       </div>

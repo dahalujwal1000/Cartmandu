@@ -16584,6 +16584,14 @@
             "title": "Sizes",
             "description": "First page only: the sizes these results have in stock (before the size filter)"
           },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "First page only: slugs of the categories and subcategories that have products in these results (before the category filter)"
+          },
           "match": {
             "type": "string",
             "enum": [
