@@ -52,6 +52,7 @@ const ITEM = {
   seller_name: "Patan Mart",
   sale_price_paisa: 180_000,
   regular_price_paisa: 200_000,
+  delivery_fee_paisa: 20_000,
   units_left: 2,
 };
 
@@ -239,14 +240,15 @@ describe("sale page", () => {
     const card = (await screen.findAllByRole("listitem")).find((li) =>
       li.textContent?.includes("Electric Kettle"),
     )!;
-    expect(card.querySelector("strong")).toHaveTextContent("Rs. 1,800");
-    expect(card.querySelector("s")).toHaveTextContent("Rs. 2,000");
+    expect(card.querySelector("strong")).toHaveTextContent("Rs. 2,000");
+    expect(card.querySelector("s")).toHaveTextContent("Rs. 2,200");
+    expect(card).toHaveTextContent("with delivery");
     expect(card).toHaveTextContent("Patan Mart");
     expect(within(card).getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
       "href",
       "/products/kettle?offer=of1",
     );
-    expect(card).toHaveTextContent("10% off");
+    expect(card).toHaveTextContent("9% off");
     expect(card).toHaveTextContent("2 left at this price");
   });
 
@@ -302,6 +304,7 @@ describe("sale page", () => {
               offer_id: "second",
               sale_price_paisa: 95000,
               regular_price_paisa: 100000,
+              delivery_fee_paisa: 0,
             },
           ],
         }),

@@ -251,6 +251,7 @@ def test_the_public_sale_page_lists_its_offers(
         200_000,
         2,
     )
+    assert item["product"]["best_price_paisa"] == 180_000 + item["delivery_fee_paisa"]
     assert client.get(f"{API}/sales/no-such-sale").status_code == 404
 
 

@@ -165,8 +165,31 @@ without the others. In order of what helps buyers and sellers most:
 | R30 | Buyer | Lines that were put in the cart together ("Buy again", signing in) change places when the quantity of one changes | Every line keeps its place | **Done** |
 | R31 | Buyer | A search shows the wrong things first: "tv" wall mounts, "laptop" bags, "mobile" covers among the phones, "टोपी" (cap) belts | What is only that comes before what is made for it, and a word in the product's own name counts more | **Done** |
 
+## Design round, from 2026-12-23
+
+The owner asked for a rating of the whole design (7.5 of 10, 70 page views as guest, buyer, seller,
+admin and rider) and then for all of its suggestions, on this computer only. Each row is its own
+commit. The navy header, the cream ground, the wording, the checkout steps, the seller comparison
+and the price graph were good and stay.
+
+| # | What is weak now | Improvement | Status |
+| --- | --- | --- | --- |
+| D1 | Some "Real deals" are not the cheapest: 17 of 41 with fresh demo data cost more than another seller's price, delivery included | A drop is only a deal while no other seller has the same thing for less | **Done** |
+| D2 | A price means two things: normal cards include delivery, deal and sale cards do not | Every card shows the price with delivery and says so | **Done** |
+| D3 | Red on nearly every discount; deal cards lack the category; a short name leaves a hole above the price | The red label from 10%, plain words below that. Every card has the same lines in the same order | **Done** |
+| D4 | Snow and other festival particles fall over words, even in the menu | They fall behind the words and cards | To do |
+| D5 | One order status has two colours; there are four styles of tabs; "My shop" touches the logo on phones | One badge, one style of tabs, some room | To do |
+| D6 | The last column of the seller's analytics is cut off on a laptop. Cart tick boxes are 20 px and ad dots 28 px | The table fits; 44 px targets | To do |
+| D7 | 28 text sizes, many almost the same, and 80% of the text is 15 px or smaller | About eight sizes, larger names, prices and buttons | To do |
+| D8 | Eight dark grounds on the home page | Navy and two quiet shades of the same family | To do |
+| D9 | The home page repeats one grid three times and shows little of Nepal; gold is almost gone after the first panel | A wide story about Nepali handicrafts, local and seasonal products first, the promise about the money in gold, the Dhaka pattern in the footer and on empty pages | To do |
+| D10 | Uneven gaps on the product page; the total three times in the phone's cart | Even gaps; the total once above and once in the bar | To do |
+| D11 | Category pages hide the filters, search shows them; a search lists every category | The same filters at the side on both; only categories that have results | To do |
+
 ## Log
 
+- **2026-12-23, D1 to D3, not deployed.** The API sends the delivery fee with every deal and sale
+  offer (`delivery_fee_paisa`), and deals sort by the price with delivery.
 - **2026-12-23, R31, not deployed.** On 24 common searches, 80% of the first products (up to eight)
   are what was asked for; 59% before. "tv" went from none to all, "laptop" from 20% to all, "mobile"
   from 62% to all. A search takes 59 ms instead of 56 on average. Which products are found has not

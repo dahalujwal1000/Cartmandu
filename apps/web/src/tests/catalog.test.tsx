@@ -202,12 +202,25 @@ describe("product list", () => {
     expect(card).not.toBeNull();
     const scope = within(card as HTMLElement);
     expect(scope.getByText("Rs. 12,50,000")).toBeInTheDocument();
-    expect(scope.getByText("16% off")).toBeInTheDocument();
+    expect(scope.getByText("with delivery")).toBeInTheDocument();
+    expect(scope.getByText("16% off")).toHaveClass("text-madder-700");
     expect(scope.getByText(/2 sellers · Cash on delivery/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Running Shoe 1" })).toHaveAttribute(
       "href",
       "/products/shoe-1",
     );
+  });
+
+  it("keeps the red label for discounts of 10% or more", async () => {
+    const small = { ...summary(1), best_price_paisa: 95_000, mrp_paisa: 100_000 };
+    mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ items: [small], next_cursor: null }),
+    });
+
+    renderApp("/products");
+
+    expect(await screen.findByText("5% off")).not.toHaveClass("text-madder-700");
   });
 
   it("sends category, sort and price filters (rupees in the URL, paisa to the API)", async () => {

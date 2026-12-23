@@ -28,6 +28,7 @@ const deal = (n: number, drop: number) => ({
   offer_id: `o${n}`,
   seller_name: "Patan Mart",
   price_paisa: 100_000 - drop * 1_000,
+  delivery_fee_paisa: 5_000,
   usual_price_paisa: 100_000,
   drop_percent: drop,
 });
@@ -48,8 +49,11 @@ describe("deals page", () => {
     expect(cards[0]).toHaveTextContent("30% below usual");
     // The visible chip gives the saving in rupees, next to the price it explains.
     expect(cards[0]).toHaveTextContent("Save Rs. 300");
-    expect(cards[0]?.querySelector("strong")).toHaveTextContent("Rs. 700");
-    expect(cards[0]?.querySelector("s")).toHaveTextContent("Rs. 1,000");
+    // Like every other card: what the buyer pays, delivery included, and it says so.
+    expect(cards[0]?.querySelector("strong")).toHaveTextContent("Rs. 750");
+    expect(cards[0]?.querySelector("s")).toHaveTextContent("Rs. 1,050");
+    expect(cards[0]).toHaveTextContent("with delivery");
+    expect(cards[0]).toHaveTextContent("Kitchen");
     expect(cards[0]).toHaveTextContent("Patan Mart");
     expect(cards[0]).not.toHaveTextContent("Rs. 900");
     expect(cards[1]).toHaveTextContent("10% below usual");

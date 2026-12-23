@@ -11401,6 +11401,11 @@
             "type": "integer",
             "title": "Price Paisa"
           },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa",
+            "description": "Not in the prices here; estimated"
+          },
           "usual_price_paisa": {
             "type": "integer",
             "title": "Usual Price Paisa",
@@ -11418,6 +11423,7 @@
           "offer_id",
           "seller_name",
           "price_paisa",
+          "delivery_fee_paisa",
           "usual_price_paisa",
           "drop_percent"
         ],
@@ -18529,6 +18535,11 @@
             "type": "integer",
             "title": "Regular Price Paisa"
           },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa",
+            "description": "Not in the prices here; estimated"
+          },
           "units_left": {
             "type": "integer",
             "title": "Units Left"
@@ -18541,6 +18552,7 @@
           "seller_name",
           "sale_price_paisa",
           "regular_price_paisa",
+          "delivery_fee_paisa",
           "units_left"
         ],
         "title": "SaleItem"

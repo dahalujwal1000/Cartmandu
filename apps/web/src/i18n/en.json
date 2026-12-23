@@ -530,6 +530,7 @@
     "bestPrice": "Best price",
     "categoryNotFound": "This category does not exist.",
     "mrp": "MRP",
+    "withDelivery": "with delivery",
     "verifiedNote": "Verified means the seller's business details, such as their PAN/VAT number, are on record and approved.",
     "bestOfferFrom": "Best offer from",
     "priceFilter": "Price",
@@ -1671,7 +1672,6 @@
     "lowFirst": "Lowest price",
     "highFirst": "Highest price",
     "cancelled": "This sale was cancelled.",
-    "delivery": "Deal and sale prices exclude delivery.",
     "dayClock": "{{d}}d {{clock}}",
     "tooMany": "{{n}} is more than the sale has left, so each one costs {{price}}."
   },

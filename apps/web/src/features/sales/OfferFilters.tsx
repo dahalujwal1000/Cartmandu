@@ -56,7 +56,6 @@ export function OfferFilters({
   const { t, i18n } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-stone-300 pb-3">
-      <p className="w-full text-sm text-stone-600 lg:order-1 lg:w-auto">{t("sale.delivery")}</p>
       <select
         aria-label={t("nav.allCategories")}
         className="field min-h-11 min-w-0 flex-1 truncate sm:max-w-64"
@@ -70,7 +69,7 @@ export function OfferFilters({
           </option>
         ))}
       </select>
-      <label className="flex min-w-0 flex-1 items-center justify-end gap-2 text-sm lg:order-2 lg:max-w-72">
+      <label className="flex min-w-0 flex-1 items-center justify-end gap-2 text-sm lg:max-w-72">
         <span className="whitespace-nowrap text-stone-600 max-sm:sr-only">
           {t("catalog.sortBy")}
         </span>

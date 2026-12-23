@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
-import { formatNpr } from "../../lib/money";
+import { CardPrice } from "../catalog/CardPrice";
 import { ProductImage } from "../catalog/ProductImage";
 import { AdChip, WhyThisAd } from "./AdParts";
 import { sendAdEvent, useAdImpression, type HomeAds } from "./api";
@@ -151,11 +151,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
                 {productName(p, i18n.language)}
               </Link>
             </p>
-            {p.best_price_paisa != null && (
-              <p className="money mt-1 text-[1.05rem] font-semibold">
-                {formatNpr(p.best_price_paisa, i18n.language)}
-              </p>
-            )}
+            {p.best_price_paisa != null && <CardPrice paisa={p.best_price_paisa} />}
             <p className="text-[0.8125rem] text-stone-600">
               {ad.brand}
               {p.cod_available && ` · ${t("catalog.cod")}`}

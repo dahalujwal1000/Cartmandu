@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, NamedTuple, cast
@@ -662,6 +662,15 @@ def sitemap_products(session: Session) -> list[tuple[str, datetime]]:
     return [(slug, updated) for slug, updated in rows]
 
 
+class DealCandidate(NamedTuple):
+    offer_id: uuid.UUID
+    variant_id: uuid.UUID
+    product_id: uuid.UUID
+    seller_id: uuid.UUID
+    price_paisa: int
+    delivery_fee_paisa: int
+
+
 def deal_candidates(
     session: Session,
     *,
@@ -669,10 +678,10 @@ def deal_candidates(
     at: datetime,
     least_drop: int,
     category_ids: Sequence[uuid.UUID] | None = None,
-) -> list[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int]]:
-    """(offer, product, seller, price) of every offer in stock that can cost `least_drop` percent
-    less than usual (N8): its price changed after `since` and was that much higher once, or it is
-    in a sale at `at`. Optionally in these categories (N10)."""
+) -> list[DealCandidate]:
+    """Every offer in stock that can cost `least_drop` percent less than usual (N8): its price
+    changed after `since` and was that much higher once, or it is in a sale at `at`. Optionally
+    in these categories (N10)."""
     past = PriceHistory.offer_id == Offer.id
     changed = exists().where(past, PriceHistory.recorded_at > since)
     dearer_once = exists().where(
@@ -680,7 +689,14 @@ def deal_candidates(
     )
     on_sale = Offer.id.in_(select(_sale_prices(at).c.offer_id))
     query = (
-        select(Offer.id, Product.id, Offer.seller_id, Offer.price_paisa)
+        select(
+            Offer.id,
+            Offer.variant_id,
+            Product.id,
+            Offer.seller_id,
+            Offer.price_paisa,
+            Offer.delivery_fee_paisa,
+        )
         .join(ProductVariant, ProductVariant.id == Offer.variant_id)
         .join(Product, Product.id == ProductVariant.product_id)
         .where(
@@ -692,8 +708,21 @@ def deal_candidates(
     )
     if category_ids is not None:
         query = query.where(Product.category_id.in_(category_ids))
-    rows = session.execute(query).all()
-    return [(o, p, s, int(price)) for o, p, s, price in rows]
+    return [DealCandidate(*row) for row in session.execute(query).all()]
+
+
+def cheapest_landed(
+    session: Session, variant_ids: Collection[uuid.UUID], at: datetime
+) -> dict[uuid.UUID, int]:
+    """What a buyer pays at least for one unit of each variant at `at`, delivery included."""
+    sale = _sale_prices(at)
+    rows = session.execute(
+        select(Offer.variant_id, func.min(_landed_price(sale)))
+        .outerjoin(sale, sale.c.offer_id == Offer.id)
+        .where(Offer.variant_id.in_(variant_ids), Offer.is_active.is_(True), Offer.stock > 0)
+        .group_by(Offer.variant_id)
+    ).all()
+    return {variant_id: int(paisa) for variant_id, paisa in rows}
 
 
 # --- Festival sales (N9, ADR 0034) -------------------------------------------------------------

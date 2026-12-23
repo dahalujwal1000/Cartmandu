@@ -140,7 +140,7 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 - **Gold Ink on Gold Wash** (gold-ink on gold-wash): the "Sponsored" chip, and protected-money surfaces such as held payments and deposits.
 
 ### Tertiary
-- **Madder** (madder): discount percentages only, and only at 5% or more off MRP.
+- **Madder** (madder): discounts only, and only from 10%. A discount of 5 to 9% stands in plain words beside the old price; less is not mentioned.
 - **Juniper** (juniper on juniper-wash): delivered, done, best price, and the "Money held by Cartmandu" strip.
 
 ### Neutral
@@ -168,7 +168,7 @@ Navy and cream, with gold, madder and juniper each owning one meaning.
 - **Work title** (700, 1.5rem on phones to 1.75rem, -0.015em): the h1 of the account page and of every seller and admin page, so the work, not the heading, fills the first screen. Under it at most one **Lead** paragraph (400, 0.9375rem, ink-soft, up to 78ch).
 - **Title** (700, 1.5rem): section headings (h2) such as Picked for you and New arrivals.
 - **Panel title** (700, 1.0625rem to 1.125rem, -0.01em): h2s inside account, seller and admin surfaces (Profile, Needs you, Waiting for a decision).
-- **Price** (700, Hind, tabular figures): 1.0625rem on cards, larger on the product page.
+- **Price** (700, Hind, tabular figures): 1.125rem on cards, larger on the product page.
 - **Body** (400, 1rem, 1.5): descriptions, addresses, notes; keep running text near 65ch.
 - **Label** (600, 0.95rem): buttons, chips, navigation.
 - **Caption** (400, 0.8125rem, ink-soft): card metadata, "Promoted by", photo credits.
@@ -298,7 +298,7 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 ### Product card
 On phones, align the square photos, reserve two lines for names and keep the price immediately below each name. Sponsored cards keep the sponsor name, disclosure and explanation link. A card asks the same price as the product page: delivery included, and a running sale price counts. The product page shows the selected item price and delivery fee underneath the total. The price chart uses the lowest daily item price before delivery, with today's sale price as its last point.
 
-Square photo with 12px corners, wishlist heart top right (madder once saved, tap again to remove; on phones a 32px circle in a 44px tap area), then category (caption), name (two lines), price, MRP and discount, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason. On the sale and deals pages a card shows the offer's price, the struck usual price and the saving as a madder chip on that same line, then the seller.
+Square photo with 12px corners, wishlist heart top right (madder once saved, tap again to remove; on phones a 32px circle in a 44px tap area), then on every kind of card the same lines in the same order: category (caption, from 640px), name (two lines), the price followed by "with delivery", under it the old price and the saving if there is one, and "N sellers · Cash on delivery". A sponsored card adds a gold "Sponsored" chip on the photo and "Promoted by {shop} · Why this ad?" under the meta line, and drops the recommendation reason. On the sale and deals pages both prices are the offer's own, delivery included, and the last line names the seller.
 
 The deals page never runs dry and never stretches the word deal. Real deals come first, or one line saying that there are none. "Smaller price drops" (5 to 9% below the usual price) follow. With fewer than eight cards above, "Well below the printed price" closes the page: products 10% or more below their MRP, with the sentence why that is not a deal.
 

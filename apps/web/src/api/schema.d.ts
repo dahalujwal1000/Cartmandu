@@ -4158,6 +4158,11 @@ export interface components {
       /** Price Paisa */
       price_paisa: number;
       /**
+       * Delivery Fee Paisa
+       * @description Not in the prices here; estimated
+       */
+      delivery_fee_paisa: number;
+      /**
        * Usual Price Paisa
        * @description Median of the daily price over the last 30 days
        */
@@ -7171,6 +7176,11 @@ export interface components {
       sale_price_paisa: number;
       /** Regular Price Paisa */
       regular_price_paisa: number;
+      /**
+       * Delivery Fee Paisa
+       * @description Not in the prices here; estimated
+       */
+      delivery_fee_paisa: number;
       /** Units Left */
       units_left: number;
     };

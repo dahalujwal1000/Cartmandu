@@ -224,6 +224,7 @@ class DealItem(BaseModel):
     offer_id: uuid.UUID
     seller_name: str
     price_paisa: int
+    delivery_fee_paisa: int = Field(description="Not in the prices here; estimated")
     usual_price_paisa: int = Field(description="Median of the daily price over the last 30 days")
     drop_percent: int = Field(description="Whole percent below the usual price, at least 10")
 
@@ -320,6 +321,7 @@ class SaleItem(BaseModel):
     seller_name: str
     sale_price_paisa: int
     regular_price_paisa: int
+    delivery_fee_paisa: int = Field(description="Not in the prices here; estimated")
     units_left: int
 
 

@@ -132,6 +132,8 @@ export function SalePage() {
   );
 }
 
+const withDelivery = (item: SaleItem) => item.sale_price_paisa + item.delivery_fee_paisa;
+
 function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState("");
@@ -142,9 +144,7 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
   const current = categories.some((c) => c.slug === category) ? category : "";
   const visible = items.filter((i) => !current || i.product.category.slug === current);
   if (sort !== "discount")
-    visible.sort(
-      (a, b) => (a.sale_price_paisa - b.sale_price_paisa) * (sort === "price_asc" ? 1 : -1),
-    );
+    visible.sort((a, b) => (withDelivery(a) - withDelivery(b)) * (sort === "price_asc" ? 1 : -1));
   return (
     <>
       <OfferFilters
@@ -156,9 +156,8 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
       />
       <ul className={CARD_GRID}>
         {visible.map((item) => {
-          const percent = Math.floor(
-            ((item.regular_price_paisa - item.sale_price_paisa) * 100) / item.regular_price_paisa,
-          );
+          const usual = item.regular_price_paisa + item.delivery_fee_paisa;
+          const percent = Math.floor(((usual - withDelivery(item)) * 100) / usual);
           return (
             <ProductCard
               key={item.offer_id}
@@ -166,8 +165,9 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
               promotion={{
                 offerId: item.offer_id,
                 preview: !live,
-                price: item.sale_price_paisa,
-                usual: item.regular_price_paisa,
+                price: withDelivery(item),
+                usual,
+                percent,
                 seller: item.seller_name,
                 badge: t("sale.off", { percent: formatNumber(percent, i18n.language) }),
                 remaining:

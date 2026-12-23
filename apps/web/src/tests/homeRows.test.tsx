@@ -29,6 +29,7 @@ const deal = (id: string) => ({
   offer_id: "offer-" + id,
   seller_name: "Patan Mart",
   price_paisa: 80_000,
+  delivery_fee_paisa: 0,
   usual_price_paisa: 100_000,
   drop_percent: 20,
 });

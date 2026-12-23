@@ -10,8 +10,9 @@ export function DealCard({ deal }: { deal: DealItem }) {
       product={deal.product}
       promotion={{
         offerId: deal.offer_id,
-        price: deal.price_paisa,
-        usual: deal.usual_price_paisa,
+        price: deal.price_paisa + deal.delivery_fee_paisa,
+        usual: deal.usual_price_paisa + deal.delivery_fee_paisa,
+        percent: deal.drop_percent,
         badge: (
           <>
             {/* The saving in rupees: every deal is at least 10% off, so a percentage alone

@@ -240,3 +240,66 @@ def test_a_price_that_dropped_more_than_a_month_ago_is_the_usual_price_now(
     )
 
     assert names(client) == []
+
+
+DROPPED = [(40, 100_000), (2, 90_000)]  # Rs. 1,000 until two days ago, now Rs. 900
+
+
+def test_a_drop_is_no_deal_while_another_seller_is_cheaper(
+    client: TestClient, db_session: Session
+) -> None:
+    dearer = offer("SA", 90_000, history=DROPPED)
+    shop(
+        db_session,
+        product("P1", name="Cheaper next door", offers=[dearer, offer("SB", 89_000)]),
+        product("P2", name="Same price", offers=[dearer, offer("SB", 90_000)]),
+        product("P3", name="Sold out next door", offers=[dearer, offer("SB", 80_000, stock=0)]),
+    )
+
+    assert sorted(names(client)) == ["Same price", "Sold out next door"]
+
+
+def test_what_the_buyer_pays_with_delivery_decides_who_is_cheaper(
+    client: TestClient, db_session: Session
+) -> None:
+    dropped = offer("SA", 90_000, fee=5_000, history=DROPPED)
+    shop(
+        db_session,
+        product(
+            "P1", name="Dear delivery there", offers=[dropped, offer("SB", 80_000, fee=16_000)]
+        ),
+        product("P2", name="Free delivery there", offers=[dropped, offer("SB", 94_000)]),
+    )
+
+    [deal] = deals(client)
+
+    assert deal["product"]["name_en"] == "Dear delivery there"
+    assert (deal["price_paisa"], deal["delivery_fee_paisa"]) == (90_000, 5_000)
+    assert deal["product"]["best_price_paisa"] == 95_000
+
+
+def test_a_smaller_drop_of_the_cheapest_seller_replaces_the_dearer_bigger_one(
+    client: TestClient, db_session: Session
+) -> None:
+    big = offer("SA", 140_000, history=[(40, 200_000), (2, 140_000)])  # 30% off, still dearer
+    shop(
+        db_session, product("P1", name="Kettle", offers=[big, offer("SB", 90_000, history=DROPPED)])
+    )
+
+    [deal] = deals(client)
+
+    assert (deal["seller_name"], deal["drop_percent"]) == ("Test Pasal SB", 10)
+
+
+def test_deals_sort_by_the_price_with_delivery(client: TestClient, db_session: Session) -> None:
+    near = offer("SA", 90_000, fee=1_000, history=DROPPED)
+    far = offer("SA", 88_000, fee=9_000, history=[(40, 100_000), (2, 88_000)])
+    shop(
+        db_session,
+        product("P1", name="Near", offers=[near]),
+        product("P2", name="Far", offers=[far]),
+    )
+
+    found = [d["product"]["name_en"] for d in deals(client, sort="price_asc")]
+
+    assert found == ["Near", "Far"]

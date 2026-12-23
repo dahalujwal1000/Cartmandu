@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
-import { discountPercent, formatNpr, formatNumber } from "../../lib/money";
+import { discountPercent, formatNumber } from "../../lib/money";
 import { categoryName } from "./api";
 import { AdChip, WhyThisAd } from "../ads/AdParts";
 import { sendAdEvent, useAdImpression } from "../ads/api";
 import { SaveButton } from "../wishlist/SaveButton";
+import { CardPrice } from "./CardPrice";
 import { ProductImage } from "./ProductImage";
 
 /** A paid placement (ADR 0032): labelled "Sponsored", with who paid and "Why this ad?". */
@@ -37,8 +38,10 @@ export function ProductCard({
   sponsored?: Sponsorship;
   promotion?: {
     offerId: string;
+    /** Both with delivery, like the price on every other card. */
     price: number;
     usual: number;
+    percent: number;
     badge: ReactNode;
     seller: string;
     preview?: boolean;
@@ -79,9 +82,7 @@ export function ProductCard({
       )}
       <SaveButton slug={product.slug} name={name} onPhoto />
       <div className="flex flex-1 flex-col pt-2 sm:pt-3">
-        {!promotion && (
-          <p className="hidden sm:block text-[0.8125rem] text-stone-600">{category}</p>
-        )}
+        <p className="hidden sm:block text-[0.8125rem] text-stone-600">{category}</p>
         <h3 className="mt-0.5 wrap-anywhere min-h-[2.65rem] text-[0.95rem] leading-snug font-semibold text-stone-900">
           {/* The whole card is clickable through this link's ::after overlay. */}
           <Link
@@ -114,25 +115,24 @@ export function ProductCard({
             </span>
           </p>
         )}
-        <div className="pt-1 sm:mt-auto sm:pt-2">
+        <div className="pt-1">
           {promotion ? (
             <>
               {promotion.preview && (
                 <p className="text-xs font-semibold text-brand-800">{t("sale.previewPrice")}</p>
               )}
-              <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
-                <strong className="money text-[1.0625rem] sm:text-lg">
-                  {formatNpr(promotion.price, i18n.language)}
-                </strong>
-                <s className="money text-sm text-stone-600">
-                  {formatNpr(promotion.usual, i18n.language)}
-                </s>
-                {/* Madder means discount (DESIGN.md), and it sits with the price it explains. */}
-                <span className="rounded bg-madder-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold text-madder-700">
-                  {promotion.badge}
-                </span>
-              </p>
-              <p className="truncate text-sm text-stone-700" title={promotion.seller}>
+              <CardPrice
+                paisa={promotion.price}
+                before={{
+                  paisa: promotion.usual,
+                  percent: promotion.percent,
+                  saving: promotion.badge,
+                }}
+              />
+              <p
+                className="mt-1 truncate text-[0.8125rem] font-medium text-stone-700"
+                title={promotion.seller}
+              >
                 {promotion.seller}
               </p>
               {promotion.remaining && (
@@ -142,21 +142,19 @@ export function ProductCard({
           ) : (
             <>
               {price != null ? (
-                <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
-                  <span className="money max-sm:w-full text-[1.0625rem] font-semibold text-stone-900">
-                    {formatNpr(price, i18n.language)}
-                  </span>
-                  {off != null && product.mrp_paisa != null && (
-                    <>
-                      <span className="text-[0.8125rem] text-stone-600">
-                        {t("catalog.mrp")} <s>{formatNpr(product.mrp_paisa, i18n.language)}</s>
-                      </span>
-                      <span className="rounded bg-madder-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold text-madder-700">
-                        {t("catalog.percentOff", { percent: off })}
-                      </span>
-                    </>
-                  )}
-                </p>
+                <CardPrice
+                  paisa={price}
+                  before={
+                    off != null && product.mrp_paisa != null
+                      ? {
+                          paisa: product.mrp_paisa,
+                          label: t("catalog.mrp"),
+                          percent: off,
+                          saving: t("catalog.percentOff", { percent: off }),
+                        }
+                      : undefined
+                  }
+                />
               ) : (
                 <p className="text-sm text-stone-500">{t("catalog.unavailable")}</p>
               )}

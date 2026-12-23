@@ -1396,6 +1396,11 @@ class _Deal:
     seller_id: uuid.UUID
     price_paisa: int
     usual_paisa: int
+    delivery_fee_paisa: int
+
+    @property
+    def landed_paisa(self) -> int:
+        return self.price_paisa + self.delivery_fee_paisa
 
     @property
     def drop_percent(self) -> int:
@@ -1429,28 +1434,35 @@ def _is_drop(price: int, before: int) -> bool:
 def _price_drops(
     session: Session, now: datetime, category_ids: list[uuid.UUID] | None = None
 ) -> list[_Deal]:
-    """Every product's biggest real price drop, of 5% or more."""
+    """Every product's biggest real price drop, of 5% or more. A drop does not count while another
+    seller has the same thing for less, delivery included."""
     since = now - timedelta(days=DEAL_WINDOW_DAYS)
     candidates = repository.deal_candidates(
         session, since=since, at=now, least_drop=SMALL_DROP_MIN_PERCENT, category_ids=category_ids
     )
     history: dict[uuid.UUID, list[tuple[datetime, int]]] = defaultdict(list)
-    for row in repository.price_history_since(session, [c[0] for c in candidates], since):
+    for row in repository.price_history_since(session, [c.offer_id for c in candidates], since):
         history[row.offer_id].append((row.recorded_at, row.price_paisa))
-    sales = _sale_prices(session, {c[0]: c[3] for c in candidates}, now)
-    best: dict[uuid.UUID, _Deal] = {}
-    for offer_id, product_id, seller_id, regular in candidates:
-        price = sales[offer_id].price_paisa if offer_id in sales else regular
-        points = history[offer_id]
+    sales = _sale_prices(session, {c.offer_id: c.price_paisa for c in candidates}, now)
+    drops: list[tuple[uuid.UUID, _Deal]] = []
+    for c in candidates:
+        price = sales[c.offer_id].price_paisa if c.offer_id in sales else c.price_paisa
+        points = history[c.offer_id]
         if not _is_drop(price, max((paid for _, paid in points), default=0)):
             continue  # most offers: no need for their median
         usual = usual_price(points, now)
         if usual is None or not _is_drop(price, usual):
             continue
-        deal = _Deal(offer_id, product_id, seller_id, price, usual)
-        current = best.get(product_id)
+        deal = _Deal(c.offer_id, c.product_id, c.seller_id, price, usual, c.delivery_fee_paisa)
+        drops.append((c.variant_id, deal))
+    cheapest = repository.cheapest_landed(session, {variant_id for variant_id, _ in drops}, now)
+    best: dict[uuid.UUID, _Deal] = {}
+    for variant_id, deal in drops:
+        if deal.landed_paisa > cheapest.get(variant_id, deal.landed_paisa):
+            continue
+        current = best.get(deal.product_id)
         if current is None or deal.drop_percent > current.drop_percent:
-            best[product_id] = deal  # one card per product: its biggest real drop
+            best[deal.product_id] = deal  # one card per product: its biggest real drop
     return sorted(best.values(), key=lambda d: (-d.saving_paisa, d.price_paisa, str(d.offer_id)))
 
 
@@ -1479,7 +1491,7 @@ def list_deals(
         if (deal.drop_percent >= DEAL_MIN_DROP_PERCENT) == (drop == "deal")
     ]
     if sort != "discount":
-        found.sort(key=lambda deal: deal.price_paisa, reverse=sort == "price_desc")
+        found.sort(key=lambda deal: deal.landed_paisa, reverse=sort == "price_desc")
     page = found[offset : offset + limit]
     rows = {
         r.product.id: r
@@ -1492,6 +1504,7 @@ def list_deals(
             offer_id=d.offer_id,
             seller_name=shop.business_name if (shop := shops.get(d.seller_id)) else "",
             price_paisa=d.price_paisa,
+            delivery_fee_paisa=d.delivery_fee_paisa,
             usual_price_paisa=d.usual_paisa,
             drop_percent=d.drop_percent,
         )
@@ -1774,6 +1787,7 @@ def sale_page(session: Session, slug: str) -> SalePageOut:
             seller_name=shop.business_name if (shop := shops.get(seller_id)) else "",
             sale_price_paisa=so.sale_price_paisa,
             regular_price_paisa=o.price_paisa,
+            delivery_fee_paisa=o.delivery_fee_paisa,
             units_left=units_left,
         )
         for (product_id, seller_id), (so, o, units_left) in _one_per_product(rows).items()

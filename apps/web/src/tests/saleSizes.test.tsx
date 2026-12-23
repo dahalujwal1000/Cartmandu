@@ -69,6 +69,7 @@ const inSale = (size: string, sold: number, price = 300_000) => ({
   variant_attributes: { size: `EU ${size}` },
   sale_price_paisa: price,
   regular_price_paisa: 350_000,
+  delivery_fee_paisa: 0,
   unit_cap: 5,
   units_sold: sold,
 });
