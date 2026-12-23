@@ -9,6 +9,7 @@ from typing import Literal
 from sqlalchemy.orm import Session
 
 from app.core.errors import PermissionDeniedError
+from app.modules.catalog import joining
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.service import (
     ListingInfo,
@@ -33,6 +34,7 @@ from app.modules.sellers.schemas import (
     NewListingRequest,
     NewSize,
     OffersUpdate,
+    OfferTerms,
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
@@ -234,6 +236,15 @@ def create_listing(
         ),
     )
     return listing_view(item)
+
+
+def sell_too(
+    session: Session, seller_id: uuid.UUID, slug: str, body: OfferTerms
+) -> list[SellerListing]:
+    require_verified(session, seller_id)
+    terms = OfferChanges(**body.model_dump(exclude={"sizes"}))
+    added = joining.sell_too(session, seller_id, slug, terms, _size_stocks(body.sizes))
+    return [listing_view(i) for i in added]
 
 
 def _size_stocks(sizes: Sequence[NewSize]) -> tuple[SizeStock, ...]:

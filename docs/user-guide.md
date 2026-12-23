@@ -125,8 +125,10 @@ or **Hidden** in the summary to open that inventory view.
    delivery of all of them in one go. A new product that comes in sizes takes a stock for each: tap
    the sizes you have, or type your own ("500 ml"). **Add sizes** gives a product you added more of
    them later; **Edit**, then **Divide it into sizes**, does it for one that had none. Upload product
-   photos (checked, resized and stripped of location data), or import and export a CSV in bulk. Use **Find an existing product**
-   before creating a new listing. For a match, use its SKU in the CSV with your price and stock.
+   photos (checked, resized and stripped of location data), or import and export a CSV in bulk.
+   If the shop has your product already, you don't need photos or a description: tap **Sell this
+   too** on its page, or find it under **Add a product**, **Find an existing product**. Then set
+   your price, stock and delivery. Leave a size empty if you don't have it.
    In the CSV a product that comes in sizes has one line per size, with the size in its own column.
    A product you have not finished stays in this browser tab, without its photos, until you add it
    or tap **Start again**.

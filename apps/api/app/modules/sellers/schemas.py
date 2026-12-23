@@ -203,7 +203,27 @@ class SizesRequest(BaseModel):
     sizes: list[NewSize] = Field(min_length=1, max_length=MAX_SIZES)
 
 
-class NewListingRequest(BaseModel):
+class OfferTerms(BaseModel):
+    """The seller's offer for a product: its price, how many there are and how it is delivered."""
+
+    price_paisa: int = Field(ge=1, le=MAX_PRICE_PAISA)
+    stock: int | None = Field(default=None, ge=0, le=MAX_STOCK, description="Unless it has sizes")
+    sizes: list[NewSize] = Field(default_factory=list, max_length=MAX_SIZES)
+    delivery_fee_paisa: int = Field(default=0, ge=0, le=MAX_DELIVERY_FEE_PAISA)
+    cod_available: bool = True
+    delivery_days_min: int = Field(default=2, ge=0, le=MAX_DELIVERY_DAYS)
+    delivery_days_max: int = Field(default=4, ge=0, le=MAX_DELIVERY_DAYS)
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        if self.delivery_days_min > self.delivery_days_max:
+            raise ValueError("delivery_days_min cannot be more than delivery_days_max")
+        if (self.stock is None) == (not self.sizes):
+            raise ValueError("send a stock, or sizes with a stock each")
+        return self
+
+
+class NewListingRequest(OfferTerms):
     """A product the catalogue does not have yet, and the seller's offer for it."""
 
     name_en: str = Field(min_length=2, max_length=200)
@@ -217,13 +237,6 @@ class NewListingRequest(BaseModel):
         description="Leave out to have one made. With sizes each one ends with its size: BOOT-EU41",
     )
     mrp_paisa: int | None = Field(default=None, ge=1, le=MAX_PRICE_PAISA)
-    price_paisa: int = Field(ge=1, le=MAX_PRICE_PAISA)
-    stock: int | None = Field(default=None, ge=0, le=MAX_STOCK, description="Unless it has sizes")
-    sizes: list[NewSize] = Field(default_factory=list, max_length=MAX_SIZES)
-    delivery_fee_paisa: int = Field(default=0, ge=0, le=MAX_DELIVERY_FEE_PAISA)
-    cod_available: bool = True
-    delivery_days_min: int = Field(default=2, ge=0, le=MAX_DELIVERY_DAYS)
-    delivery_days_max: int = Field(default=4, ge=0, le=MAX_DELIVERY_DAYS)
     photo_ids: list[uuid.UUID] = Field(
         default_factory=list,
         max_length=MAX_PRODUCT_PHOTOS,
@@ -244,12 +257,8 @@ class NewListingRequest(BaseModel):
     def _consistent(self) -> Self:
         if self.name_en is None or len(self.name_en) < 2:
             raise ValueError("name_en needs at least 2 characters")
-        if self.delivery_days_min > self.delivery_days_max:
-            raise ValueError("delivery_days_min cannot be more than delivery_days_max")
         if self.mrp_paisa is not None and self.price_paisa > self.mrp_paisa:
             raise ValueError("price_paisa cannot be more than mrp_paisa")
-        if (self.stock is None) == (not self.sizes):
-            raise ValueError("send a stock, or sizes with a stock each")
         if self.sizes and self.sku is not None and len(self.sku) > MAX_BASE_SKU:
             raise ValueError(f"with sizes, sku can be at most {MAX_BASE_SKU} characters")
         return self

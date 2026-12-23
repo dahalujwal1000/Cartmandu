@@ -70,6 +70,11 @@ export const offerEditSchema = z
   .object({ ...offerFields, is_active: z.boolean() })
   .superRefine(daysInOrder);
 
+const offer = z.object(offerFields);
+/** An offer for a product that the shop has. The form knows its MRP and checks it after parsing. */
+export const offerSchema = offer.superRefine(daysInOrder);
+export const sizedOfferSchema = offer.omit({ stock: true }).superRefine(daysInOrder);
+
 const newListing = z.object({
   name_en: z.string().trim().min(2, `${V}.name`).max(200, `${V}.name`),
   name_ne: z.string().trim().max(200, `${V}.name`),
@@ -102,5 +107,6 @@ export const sizedListingSchema = newListing
   .superRefine(pricesInOrder)
   .refine(({ sku }) => sku.length <= MAX_BASE_SKU, { path: ["sku"], message: `${V}.skuSized` });
 
+export type OfferForm = z.input<typeof offerSchema>;
 export type OfferEditForm = z.input<typeof offerEditSchema>;
 export type NewListingForm = z.input<typeof newListingSchema>;

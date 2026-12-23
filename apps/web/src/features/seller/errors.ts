@@ -4,6 +4,8 @@ import { cartErrorKey } from "../cart/errors";
 const SELLER_CODES: Record<string, string> = {
   seller_not_verified: "seller.errors.notVerified",
   offer_not_found: "seller.errors.offerGone",
+  product_not_found: "catalog.productNotFound",
+  already_selling: "seller.errors.alreadySelling",
   price_above_mrp: "seller.errors.priceAboveMrp",
   delivery_days_invalid: "seller.errors.deliveryDays",
   sku_taken: "seller.errors.skuTaken",

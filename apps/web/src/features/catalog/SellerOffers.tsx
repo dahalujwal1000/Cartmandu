@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { DeliveryEstimate, Offer } from "../../api/client";
 import { formatNpr } from "../../lib/money";
-import { useAddToCart } from "../cart/api";
+import { useAddToCart, useCanBuy } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { ChatButton } from "../chat/ChatButton";
 import { RecordLine } from "../shops/ShopRecord";
@@ -69,6 +69,7 @@ function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRe
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const add = useAddToCart();
+  const canBuy = useCanBuy();
   const [added, setAdded] = useState(false);
   const inStock = offer.stock > 0;
   const unit = offer.sale_price_paisa ?? offer.price_paisa; // a running festival sale (N9)
@@ -129,14 +130,16 @@ function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRe
             <p className="text-xs font-semibold text-juniper-700">{t("catalog.bestPrice")}</p>
           )}
         </div>
-        <button
-          type="button"
-          disabled={!inStock || add.isPending}
-          onClick={handleAdd}
-          className="btn-secondary"
-        >
-          {add.isPending ? t("cart.adding") : t("cart.add")}
-        </button>
+        {canBuy && (
+          <button
+            type="button"
+            disabled={!inStock || add.isPending}
+            onClick={handleAdd}
+            className="btn-secondary"
+          >
+            {add.isPending ? t("cart.adding") : t("cart.add")}
+          </button>
+        )}
         <ChatButton
           body={{ seller_id: offer.seller_id, product_slug: productSlug }}
           seller={offer.seller_name}

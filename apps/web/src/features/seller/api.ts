@@ -5,12 +5,14 @@ import {
   type ListingView,
   type NewListingRequest,
   type NewSize,
+  type OfferTerms,
   type OfferChange,
   type OfferUpdate,
   type SellerCancel,
   type SellerListing,
 } from "../../api/client";
 import { withSession } from "../cart/api";
+import { productQuery } from "../catalog/api";
 
 export const sellerKey = ["seller"] as const;
 const listingsKey = [...sellerKey, "listings"] as const;
@@ -136,6 +138,22 @@ export function useCreateListing() {
   return useMutation<SellerListing, Error, NewListingRequest>({
     mutationFn: (body) => withSession(() => api.POST("/api/v1/seller/products", { body })),
     onSuccess: refresh,
+  });
+}
+
+/** The seller's own offer for a product that another shop added. */
+export function useSellToo(slug: string) {
+  const refresh = useRefreshListings();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OfferTerms) =>
+      withSession(() =>
+        api.POST("/api/v1/seller/products/{slug}/offers", { params: { path: { slug } }, body }),
+      ),
+    onSuccess: () => {
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: productQuery(slug).queryKey });
+    },
   });
 }
 

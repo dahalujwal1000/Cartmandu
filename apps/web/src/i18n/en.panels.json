@@ -26,7 +26,8 @@
       "sizesNotYours": "Only the seller who added this product can give it sizes.",
       "sizeTaken": "That size is already there. If you don't see it, look under Hidden.",
       "tooManySizes": "A product can have at most 30 sizes.",
-      "productShared": "Another shop sells this product too, so it can't be divided into sizes. Add a new product with sizes instead."
+      "productShared": "Another shop sells this product too, so it can't be divided into sizes. Add a new product with sizes instead.",
+      "alreadySelling": "You already sell this product. It may be hidden."
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -152,7 +153,6 @@
     },
     "newProduct": {
       "title": "Add a product",
-      "intro": "For a product Cartmandu does not list yet. If it is already in the shop, upload a CSV with its SKU instead; the SKU is on the product page.",
       "productDetails": "The product",
       "offerDetails": "Your price and delivery",
       "chooseCategory": "Choose a category",
@@ -570,7 +570,7 @@
       "metrics": "How these figures are calculated",
       "create": "Create a product",
       "find": "Find an existing product",
-      "existing": "Open a match to check its SKU. Use that SKU in your CSV to add your price and stock.",
+      "existing": "Choose the product you have too. You only set your price, stock and delivery.",
       "none": "No matches. Try another name or create a product."
     },
     "views": {
@@ -611,7 +611,15 @@
     "allShipped": "Nothing to ship right now",
     "toShipCount": "to ship",
     "toDecideCount": "to decide",
-    "toAnswerCount": "to answer"
+    "toAnswerCount": "to answer",
+    "sellToo": {
+      "lead": "Its name, photos and description stay as they are. You set your own price, stock and delivery.",
+      "from": "From {{price}} with delivery",
+      "cheapest": "Cheapest now: {{price}}",
+      "noOther": "No other shop has it in stock now.",
+      "emptySize": "Leave a size empty if you don't have it.",
+      "noStock": "Fill in the stock of at least one size."
+    }
   },
   "admin": {
     "waiting": "waiting",

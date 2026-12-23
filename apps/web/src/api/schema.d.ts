@@ -1540,6 +1540,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/products/{slug}/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sell a product that the shop already has
+     * @description With sizes there is a listing for each size sent. The product itself stays as it is: only the seller who added it can change its photos and sizes.
+     */
+    post: operations["sell_too_api_v1_seller_products__slug__offers_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/seller/offers/{offer_id}": {
     parameters: {
       query?: never;
@@ -4987,26 +5007,6 @@ export interface components {
      * @description A product the catalogue does not have yet, and the seller's offer for it.
      */
     NewListingRequest: {
-      /** Name En */
-      name_en: string;
-      /** Name Ne */
-      name_ne?: string | null;
-      /** Brand */
-      brand?: string | null;
-      /** Description */
-      description?: string | null;
-      /**
-       * Category
-       * @description Category slug
-       */
-      category: string;
-      /**
-       * Sku
-       * @description Leave out to have one made. With sizes each one ends with its size: BOOT-EU41
-       */
-      sku?: string | null;
-      /** Mrp Paisa */
-      mrp_paisa?: number | null;
       /** Price Paisa */
       price_paisa: number;
       /**
@@ -5036,6 +5036,26 @@ export interface components {
        * @default 4
        */
       delivery_days_max: number;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne?: string | null;
+      /** Brand */
+      brand?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Category
+       * @description Category slug
+       */
+      category: string;
+      /**
+       * Sku
+       * @description Leave out to have one made. With sizes each one ends with its size: BOOT-EU41
+       */
+      sku?: string | null;
+      /** Mrp Paisa */
+      mrp_paisa?: number | null;
       /**
        * Photo Ids
        * @description Uploaded with POST /media?purpose=product; the first is the main photo
@@ -5248,6 +5268,41 @@ export interface components {
        * @description Units left at the sale price
        */
       units_left: number;
+    };
+    /**
+     * OfferTerms
+     * @description The seller's offer for a product: its price, how many there are and how it is delivered.
+     */
+    OfferTerms: {
+      /** Price Paisa */
+      price_paisa: number;
+      /**
+       * Stock
+       * @description Unless it has sizes
+       */
+      stock?: number | null;
+      /** Sizes */
+      sizes?: components["schemas"]["NewSize"][];
+      /**
+       * Delivery Fee Paisa
+       * @default 0
+       */
+      delivery_fee_paisa: number;
+      /**
+       * Cod Available
+       * @default true
+       */
+      cod_available: boolean;
+      /**
+       * Delivery Days Min
+       * @default 2
+       */
+      delivery_days_min: number;
+      /**
+       * Delivery Days Max
+       * @default 4
+       */
+      delivery_days_max: number;
     };
     /**
      * OfferUpdate
@@ -11139,6 +11194,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sell_too_api_v1_seller_products__slug__offers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfferTerms"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"][];
         };
       };
       /** @description Validation Error */

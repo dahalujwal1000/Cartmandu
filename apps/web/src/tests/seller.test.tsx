@@ -156,7 +156,7 @@ describe("seller overview", () => {
     await user.type(screen.getByRole("searchbox"), "Tea{Enter}");
     expect(await screen.findByRole("link", { name: /Tea/ })).toHaveAttribute(
       "href",
-      "/products/tea",
+      "/seller/products/sell/tea",
     );
     await user.click(screen.getByRole("button", { name: "Create a product" }));
     expect(screen.getByLabelText("Name in English")).toHaveValue("Tea");

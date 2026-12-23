@@ -16,6 +16,15 @@ export function inSize(variants: Variant[], size: string | null): Variant | unde
   return variants.find((v) => v.attributes.size === size && v.offers.some((o) => o.stock > 0));
 }
 
+/** What a shop sells of a product, and which of its sizes it does not. */
+export function soldBy(variants: Variant[], sellerId: string) {
+  const own = variants.filter((v) => v.offers.some((offer) => offer.seller_id === sellerId));
+  return { own, others: variants.filter((v) => !own.includes(v)) };
+}
+
+/** A seller's own listings with this name, the hidden ones too. */
+export const listingLink = (nameEn: string) => `/seller/products?q=${encodeURIComponent(nameEn)}`;
+
 /** One offer per seller, the best of their sizes: what can be compared before one is chosen. */
 export function onePerSeller(offers: Offer[]): Offer[] {
   const best = new Map<string, Offer>();

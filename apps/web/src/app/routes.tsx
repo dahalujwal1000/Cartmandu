@@ -91,6 +91,7 @@ export const routes: RouteObject[] = [
               { path: "orders/:orderId/slip", element: papers("PackingSlipPage") },
               { path: "products", element: seller("SellerProductsPage") },
               { path: "products/new", element: seller("NewListingPage") },
+              { path: "products/sell/:slug", element: seller("SellTooPage") },
               { path: "products/import", element: seller("ImportPage") },
               { path: "restock", element: seller("RestockPage") },
               { path: "payouts", element: seller("PayoutsPage") },

@@ -146,7 +146,7 @@ without the others. In order of what helps buyers and sellers most:
 | R11 | Seller | Payouts don't say what may still come back (2.1) | The page leads with what is ready to pay out. What a buyer can still return is on hold, listed by the day it becomes ready, and every order says why its money waits | **Done** |
 | R12 | Both | A dispute has no photos and no visible steps (2.5). A seller can't say "yes, send it back", nor tell their side | Photos with a return or report, private to that order. The seller accepts and says how the item goes back, with a last day, or tells their side of a dispute. Everyone reads the same record with its dates | **Done** |
 | R13 | Buyer | A shop's record is hard to judge (2.4) | One number beside every price, on the shop page and for the seller: how many orders went well, with the reasons why the others did not | **Done** |
-| R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too": a short form | To do |
+| R14 | Seller | Selling a product the shop already has needs a CSV file | "Sell this too" on every product page and in the search under "Add a product": a short form with the price, stock and delivery, and for shoes and clothes the stock of each size | **Done** |
 | R15 | Seller | Nothing says what a listing lacks (1.5), and the same product can be added twice (1.6) | A listing check with what to add, and a warning when it already exists | To do |
 | R16 | Buyer | 695 products share 131 Nepali names (1.7) | An own Nepali name for every product | To do |
 | R17 | Buyer | Hearts wait for the server (6): a tap does nothing while the list is loading, and a failure says nothing. On the wishlist page a wrong tap can't be taken back | The heart fills at once and goes back with a reason if saving fails. On the wishlist page the card stays, with Undo | **Done** |
@@ -157,6 +157,12 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R14, not deployed.** Good to know:
+  - A seller on a product page used to see "Add to cart", which then said that only buyers can shop.
+    "Sell this too" stands there now, or "Change my listing" if they sell it already.
+  - The form shows the cheapest offer there is now, because buyers see the cheapest first.
+  - A second seller can only offer sizes that the product has. New sizes, the name and the photos stay
+    with the seller who added it, as before (ADR 0040).
 - **2026-12-23, R20, not deployed.** Good to know:
   - A test photo of 7.5 MB went out as 0.24 MB. The browser test with a photo taken sideways runs in
     Chromium only. Safari and Firefox were not tried; a browser that cannot do it sends the photo as

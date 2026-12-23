@@ -28,6 +28,10 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
    The slug is the name plus 6 random hex digits. The product is searchable at once (same
    tables). It has no photo: photo upload is not in this slice, and the storefront shows its
    neutral placeholder.
+   Amended 2026-12-23: a product that the shop has already is offered with
+   `POST /seller/products/{slug}/offers`: a price, delivery terms and a stock, or a stock for each of
+   the product's sizes that the seller has. It adds the seller's offers and changes nothing else. A
+   product or size the seller offers already, hidden or not, answers 409 `already_selling`.
 4. **Only verified sellers change what buyers see.** Creating, editing and applying a CSV return
    403 `seller_not_verified` for a pending or rejected seller. Viewing, export and a CSV dry run
    stay open so a new seller can prepare. This keeps the promise the account page already made

@@ -552,7 +552,14 @@
     "filters": "Filters",
     "unfilter": "Remove {{label}}",
     "showResults": "Show results",
-    "clearAll": "Clear all filters"
+    "clearAll": "Clear all filters",
+    "sellToo": "Sell this too",
+    "sellTooHint": "Do you have this product? Set your own price. Buyers see your offer beside the others.",
+    "sellMoreSizes": "Sell more sizes",
+    "myListing": "Change my listing",
+    "youSell": "You sell this product.",
+    "youSellSizes_one": "You sell size {{sizes}}.",
+    "youSellSizes_other": "You sell sizes {{sizes}}."
   },
   "photos": {
     "label": "Product photos",

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { FormField } from "../../components/FormField";
@@ -12,6 +12,7 @@ import { useCreateListing } from "./api";
 import { CategorySelect } from "./CategorySelect";
 import { sellerErrorKey } from "./errors";
 import { FindProduct } from "./FindProduct";
+import { OfferFields } from "./OfferFields";
 import { EMPTY, readDraft, writeDraft, type NewListingDraft } from "./newListingDraft";
 import { newListingSchema, sizedListingSchema, type NewListingForm } from "./schemas";
 import { readSizes, SizesField } from "./SizesField";
@@ -20,7 +21,12 @@ import { comesInSizes } from "./usualSizes";
 /** A product the catalogue does not have yet, with the seller's offer for it. */
 export function NewListingPage() {
   const { t } = useTranslation();
-  const [existing, setExisting] = useState(false);
+  // In the address, so that Back from a product returns to what the seller searched for.
+  const [params, setParams] = useSearchParams();
+  const find = params.get("find");
+  const existing = find !== null;
+  const search = (term: string | null) =>
+    setParams(term === null ? {} : { find: term }, { replace: true, preventScrollReset: true });
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
   const create = useCreateListing();
@@ -94,7 +100,7 @@ export function NewListingPage() {
             type="button"
             className="chip max-sm:whitespace-normal max-sm:py-2 max-sm:leading-tight"
             aria-pressed={!existing}
-            onClick={() => setExisting(false)}
+            onClick={() => search(null)}
           >
             {t("seller.quick.create")}
           </button>
@@ -102,13 +108,13 @@ export function NewListingPage() {
             type="button"
             className="chip max-sm:whitespace-normal max-sm:py-2 max-sm:leading-tight"
             aria-pressed={existing}
-            onClick={() => setExisting(true)}
+            onClick={() => search(find ?? "")}
           >
             {t("seller.quick.find")}
           </button>
         </div>
       </div>
-      {existing && <FindProduct />}
+      {existing && <FindProduct term={find} onSearch={search} />}
       {restored && !existing && (
         <div
           role="status"
@@ -164,42 +170,18 @@ export function NewListingPage() {
         <hr className="border-stone-200" />
         <fieldset className="space-y-4">
           <legend className="panel-title mb-3">{t("seller.newProduct.offerDetails")}</legend>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <FormField
-              label={t("seller.products.fields.price")}
-              inputMode="decimal"
-              {...text("price_paisa")}
-            />
+          <OfferFields
+            text={text}
+            cod={form.cod_available}
+            onCod={(cod) => set("cod_available", cod)}
+          >
             <FormField
               label={t("seller.products.fields.mrpOptional")}
               inputMode="decimal"
               hint={t("seller.newProduct.mrpHint")}
               {...text("mrp_paisa")}
             />
-            <FormField
-              label={t("seller.products.fields.deliveryFee")}
-              inputMode="decimal"
-              {...text("delivery_fee_paisa")}
-            />
-            <FormField
-              label={t("seller.products.fields.daysMin")}
-              inputMode="numeric"
-              {...text("delivery_days_min")}
-            />
-            <FormField
-              label={t("seller.products.fields.daysMax")}
-              inputMode="numeric"
-              {...text("delivery_days_max")}
-            />
-          </div>
-          <label className="flex min-h-11 items-center gap-2.5">
-            <input
-              type="checkbox"
-              checked={form.cod_available}
-              onChange={(event) => set("cod_available", event.target.checked)}
-            />
-            {t("seller.products.fields.cod")}
-          </label>
+          </OfferFields>
         </fieldset>
         <hr className="border-stone-200" />
         <fieldset className="space-y-4">

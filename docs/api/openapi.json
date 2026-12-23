@@ -4528,6 +4528,63 @@
         }
       }
     },
+    "/api/v1/seller/products/{slug}/offers": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Sell a product that the shop already has",
+        "description": "With sizes there is a listing for each size sent. The product itself stays as it is: only the seller who added it can change its photos and sizes.",
+        "operationId": "sell_too_api_v1_seller_products__slug__offers_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferTerms"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerListing"
+                  },
+                  "title": "Response Sell Too Api V1 Seller Products  Slug  Offers Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/offers/{offer_id}": {
       "patch": {
         "tags": [
@@ -13402,6 +13459,60 @@
       },
       "NewListingRequest": {
         "properties": {
+          "price_paisa": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Price Paisa"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock",
+            "description": "Unless it has sizes"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/NewSize"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sizes"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Delivery Fee Paisa",
+            "default": 0
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available",
+            "default": true
+          },
+          "delivery_days_min": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Min",
+            "default": 2
+          },
+          "delivery_days_max": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Max",
+            "default": 4
+          },
           "name_en": {
             "type": "string",
             "maxLength": 200,
@@ -13477,60 +13588,6 @@
             ],
             "title": "Mrp Paisa"
           },
-          "price_paisa": {
-            "type": "integer",
-            "maximum": 100000000.0,
-            "minimum": 1.0,
-            "title": "Price Paisa"
-          },
-          "stock": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 100000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stock",
-            "description": "Unless it has sizes"
-          },
-          "sizes": {
-            "items": {
-              "$ref": "#/components/schemas/NewSize"
-            },
-            "type": "array",
-            "maxItems": 30,
-            "title": "Sizes"
-          },
-          "delivery_fee_paisa": {
-            "type": "integer",
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Delivery Fee Paisa",
-            "default": 0
-          },
-          "cod_available": {
-            "type": "boolean",
-            "title": "Cod Available",
-            "default": true
-          },
-          "delivery_days_min": {
-            "type": "integer",
-            "maximum": 30.0,
-            "minimum": 0.0,
-            "title": "Delivery Days Min",
-            "default": 2
-          },
-          "delivery_days_max": {
-            "type": "integer",
-            "maximum": 30.0,
-            "minimum": 0.0,
-            "title": "Delivery Days Max",
-            "default": 4
-          },
           "photo_ids": {
             "items": {
               "type": "string",
@@ -13544,9 +13601,9 @@
         },
         "type": "object",
         "required": [
+          "price_paisa",
           "name_en",
-          "category",
-          "price_paisa"
+          "category"
         ],
         "title": "NewListingRequest",
         "description": "A product the catalogue does not have yet, and the seller's offer for it."
@@ -14093,6 +14150,70 @@
         ],
         "title": "OfferSale",
         "description": "The festival sale an offer is in right now (N9)."
+      },
+      "OfferTerms": {
+        "properties": {
+          "price_paisa": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Price Paisa"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock",
+            "description": "Unless it has sizes"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/NewSize"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sizes"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Delivery Fee Paisa",
+            "default": 0
+          },
+          "cod_available": {
+            "type": "boolean",
+            "title": "Cod Available",
+            "default": true
+          },
+          "delivery_days_min": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Min",
+            "default": 2
+          },
+          "delivery_days_max": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Delivery Days Max",
+            "default": 4
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_paisa"
+        ],
+        "title": "OfferTerms",
+        "description": "The seller's offer for a product: its price, how many there are and how it is delivered."
       },
       "OfferUpdate": {
         "properties": {

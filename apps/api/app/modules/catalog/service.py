@@ -402,7 +402,7 @@ def _options(variant: ProductVariant) -> dict[str, str]:
     return {str(k): str(v) for k, v in variant.attributes.items()}
 
 
-def _choices(product: Product) -> list[ProductVariant]:
+def choices(product: Product) -> list[ProductVariant]:
     """The variants a buyer can choose from. A product that got its sizes later may still have the
     old variant without one: it stays for the orders and carts that point at it (ADR 0040)."""
     return [v for v in product.variants if v.attributes] or list(product.variants)
@@ -480,7 +480,7 @@ def get_product(
                 )
             ],
         )
-        for v in _choices(product)
+        for v in choices(product)
     ]
 
     window_start = _day_start(_local_day(now) - timedelta(days=PRICE_HISTORY_DAYS - 1))
@@ -849,7 +849,7 @@ class AddSize:
 ListingChange = NewListing | AddSize | AddOffer | UpdateOffer
 
 
-def _listing(offer: Offer) -> ListingInfo:
+def listing_info(offer: Offer) -> ListingInfo:
     variant = offer.variant
     product = variant.product
     return ListingInfo(
@@ -913,7 +913,7 @@ def seller_listings(
     )
     if whole_products:
         offers = offers[: _end_of_product(offers, limit)]
-    return [_listing(o) for o in offers], total
+    return [listing_info(o) for o in offers], total
 
 
 def _end_of_product(offers: Sequence[Offer], end: int) -> int:
@@ -984,7 +984,7 @@ def update_listing(
     if _apply(session, offer, changes, now or datetime.now(UTC)):
         session.flush()
     session.commit()
-    return _listing(offer)
+    return listing_info(offer)
 
 
 def update_listings(
@@ -1010,7 +1010,7 @@ def update_listings(
         session.rollback()
         raise
     session.commit()
-    return [_listing(offers[offer_id]) for offer_id in changes]
+    return [listing_info(offers[offer_id]) for offer_id in changes]
 
 
 class PhotosNotYoursError(PermissionDeniedError):
@@ -1040,7 +1040,7 @@ def set_photos(
         raise OfferNotFoundError()
     offer.variant.product.images = images
     session.commit()
-    return _listing(offer)
+    return listing_info(offer)
 
 
 def slugify(text: str) -> str:
@@ -1105,7 +1105,7 @@ def _create(session: Session, seller_id: uuid.UUID, new: NewListing, now: dateti
         return _add_sizes(session, seller_id, product, new.sizes, terms, sku, now)[0]
     variant = ProductVariant(product_id=product.id, sku=sku, attributes={})
     repository.add(session, variant)
-    return _add_offer(session, seller_id, variant, terms, now)
+    return add_offer(session, seller_id, variant, terms, now)
 
 
 def _add_sizes(
@@ -1139,15 +1139,13 @@ def _add_sizes(
             position=place,
         )
         repository.add(session, variant)
-        offers.append(
-            _add_offer(session, seller_id, variant, replace(terms, stock=item.stock), now)
-        )
+        offers.append(add_offer(session, seller_id, variant, replace(terms, stock=item.stock), now))
     session.expire(product, ["variants"])
     put_in_order(product.variants)
     return offers
 
 
-def _add_offer(
+def add_offer(
     session: Session,
     seller_id: uuid.UUID,
     variant: ProductVariant,
@@ -1191,7 +1189,7 @@ def create_listing(
         session.rollback()
         raise
     session.commit()
-    return _listing(offer)
+    return listing_info(offer)
 
 
 def add_sizes(
@@ -1242,7 +1240,7 @@ def add_sizes(
         session.rollback()
         raise
     session.commit()
-    return [_listing(o) for o in added]
+    return [listing_info(o) for o in added]
 
 
 def category_slugs(session: Session) -> set[str]:
@@ -1264,7 +1262,7 @@ def sku_states(session: Session, seller_id: uuid.UUID, skus: Sequence[str]) -> d
         states[v.sku] = SkuState(
             sku=v.sku,
             size=v.attributes.get("size"),
-            offer=_listing(offer) if offer is not None else None,
+            offer=listing_info(offer) if offer is not None else None,
             product=_facts(v.product),
         )
     return states
@@ -1342,7 +1340,7 @@ def apply_listing_changes(
                 raise ProductNotFoundError()
             offer = locked.get(variant.id)
             if isinstance(change, AddOffer) and offer is None:
-                _add_offer(session, seller_id, variant, change.changes, moment)
+                add_offer(session, seller_id, variant, change.changes, moment)
                 continue
             # An AddOffer whose offer appeared between the check and the apply is an update.
             if offer is None:

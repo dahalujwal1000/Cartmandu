@@ -3,23 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import type { OfferUpdate, SellerListing } from "../../api/client";
 import { FormField } from "../../components/FormField";
-import { formatNpr, nprInput } from "../../lib/money";
+import { formatNpr } from "../../lib/money";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { useUpdateListing } from "./api";
 import { EditorEnd } from "./EditorEnd";
+import { offerForm } from "./offerForm";
 import { offerEditSchema, type OfferEditForm } from "./schemas";
-
-function initialForm(item: SellerListing): OfferEditForm {
-  return {
-    price_paisa: nprInput(item.price_paisa),
-    stock: String(item.stock),
-    delivery_fee_paisa: nprInput(item.delivery_fee_paisa),
-    delivery_days_min: String(item.delivery_days_min),
-    delivery_days_max: String(item.delivery_days_max),
-    cod_available: item.cod_available,
-    is_active: item.is_active,
-  };
-}
 
 /** Edits price, stock, delivery and visibility in place; only changed fields are sent. */
 export function ListingEditor({
@@ -34,7 +23,10 @@ export function ListingEditor({
 }) {
   const { t, i18n } = useTranslation();
   const update = useUpdateListing();
-  const [form, setForm] = useState<OfferEditForm>(() => initialForm(item));
+  const [form, setForm] = useState<OfferEditForm>(() => ({
+    ...offerForm(item),
+    is_active: item.is_active,
+  }));
   const [errors, setErrors] = useState<FieldErrors<OfferEditForm>>({});
   const [unchanged, setUnchanged] = useState(false);
 

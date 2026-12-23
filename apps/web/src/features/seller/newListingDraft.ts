@@ -1,3 +1,4 @@
+import { NEW_OFFER } from "./offerForm";
 import type { NewListingForm } from "./schemas";
 import type { SizeDraft } from "./SizesField";
 
@@ -16,12 +17,7 @@ export const EMPTY: NewListingDraft = {
   category: "",
   sku: "",
   mrp_paisa: "",
-  price_paisa: "",
-  stock: "",
-  delivery_fee_paisa: "0",
-  delivery_days_min: "2",
-  delivery_days_max: "4",
-  cod_available: true,
+  ...NEW_OFFER,
   sized: null,
   sizes: [],
 };

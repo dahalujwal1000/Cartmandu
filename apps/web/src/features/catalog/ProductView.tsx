@@ -6,6 +6,7 @@ import type { DeliveryEstimate, Offer, ProductDetail } from "../../api/client";
 import { discountPercent, formatNpr } from "../../lib/money";
 import { moveTo } from "../../lib/moveTo";
 import { productName } from "../../lib/productName";
+import { useCanBuy } from "../cart/api";
 import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
 import { QuestionsSection } from "../questions/QuestionsSection";
 import { useProductRecommendations } from "../recommendations/api";
@@ -23,6 +24,7 @@ import { OptionPicker } from "./OptionPicker";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ProductGallery } from "./ProductGallery";
 import { SellerOffers } from "./SellerOffers";
+import { SellToo } from "./SellToo";
 import { ShareButton } from "./ShareButton";
 import { SizeGuide } from "./SizeGuide";
 import { isGarment, sizeChart } from "./sizeChart";
@@ -64,6 +66,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
     all.map((offer) => offer.id),
   );
   const recommendations = useProductRecommendations(product.slug);
+  const canBuy = useCanBuy();
 
   const choice = hasChoice(variants);
   const chosen = choice
@@ -168,7 +171,8 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
                 : t("sale.noOffer")}
             </p>
           )}
-          {best && (
+          {!canBuy && <SellToo product={product} />}
+          {best && canBuy && (
             <BuyBox
               key={best.id}
               phone={phone}

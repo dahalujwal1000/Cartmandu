@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Cart, type CartItem, toApiError } from "../../api/client";
-import { clearSession } from "../auth/api";
+import { clearSession, useCurrentUser } from "../auth/api";
 
 export const cartKey = ["cart"] as const;
 
@@ -13,6 +13,12 @@ export const EMPTY_CART: Cart = {
   total_paisa: 0,
   can_checkout: false,
 };
+
+/** Sellers, admins and riders have no cart: the server refuses them. */
+export function useCanBuy(): boolean {
+  const me = useCurrentUser().data;
+  return !me || me.role === "buyer";
+}
 
 interface Result<T> {
   data?: T;

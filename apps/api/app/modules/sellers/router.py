@@ -25,6 +25,7 @@ from app.modules.sellers.schemas import (
     ListingPage,
     NewListingRequest,
     OffersUpdate,
+    OfferTerms,
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
@@ -227,6 +228,20 @@ def list_products(
 )
 def create_product(seller: Seller, session: DbSession, body: NewListingRequest) -> SellerListing:
     return service.create_listing(session, seller.id, body)
+
+
+@router.post(
+    "/products/{slug}/offers",
+    dependencies=LIMITED,
+    status_code=status.HTTP_201_CREATED,
+    summary="Sell a product that the shop already has",
+    description="With sizes there is a listing for each size sent. The product itself stays as it "
+    "is: only the seller who added it can change its photos and sizes.",
+)
+def sell_too(
+    slug: str, seller: Seller, session: DbSession, body: OfferTerms
+) -> list[SellerListing]:
+    return service.sell_too(session, seller.id, slug, body)
 
 
 @router.patch(

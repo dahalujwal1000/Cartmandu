@@ -13,3 +13,4 @@ export { SellerQuestionsPage } from "./SellerQuestionsPage";
 export { SellerReturnsPage } from "./SellerReturnsPage";
 export { SellerReviewsPage } from "./SellerReviewsPage";
 export { SellerSalesPage } from "./SellerSalesPage";
+export { SellTooPage } from "./SellTooPage";
