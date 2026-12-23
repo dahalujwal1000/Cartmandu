@@ -413,12 +413,13 @@
   }
 }
 
-/* The page's moving layer: over the page, under the header (z 40), the bottom bars (z 30) and
-   every dialog. It fades in once the page has settled, and fades out when paused. */
+/* The page's moving layer: on the page's ground, behind every word, photo, card and bar (the page
+   around it is its own stacking context). It fades in once the page has settled, and fades out
+   when paused. */
 .festival-sky {
   position: fixed;
   inset: 0;
-  z-index: 25;
+  z-index: -1;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.8s ease;

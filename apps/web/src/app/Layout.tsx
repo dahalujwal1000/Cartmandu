@@ -121,7 +121,7 @@ export function Layout() {
       <FestivalPage.Provider value={setPageFestival}>
         <PageWidePause.Provider value={festive}>
           <div
-            className={`flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
+            className={`isolate flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
             {mobileShop ? (
               <MobileShopHeader product={product}>{headerEnd}</MobileShopHeader>
