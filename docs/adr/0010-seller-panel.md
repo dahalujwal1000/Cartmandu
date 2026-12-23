@@ -18,6 +18,11 @@ variant (ERD), prices have a `price_history`, and every paisa of an order is in 
    cash on delivery and whether buyers see it. Product facts (name, brand, category,
    description) belong to the shared catalogue and are set once, when a seller creates a
    product. Another seller's offer answers 404, like a missing one, so ids reveal nothing.
+   Amended 2026-12-23: the seller who added a product can correct these facts afterwards
+   (`PATCH /seller/offers/{offer_id}/details`: names, brand, description, MRP). The English name is
+   fixed once buyers have reviewed the product, or good reviews could be moved to another one. The
+   MRP can't go below a price that any shop sells it at. The category stays, because sizes and
+   filters depend on it. The address stays too, and orders keep the name they were placed under.
 2. **Price rules.** A price change writes a `price_history` row, so the product page's 30-day
    chart and "lowest in 30 days" stay true. A price cannot be set above the product's MRP. The
    rule applies when the price changes, not to unrelated edits: some seed offers sit above

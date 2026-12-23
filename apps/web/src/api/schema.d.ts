@@ -1631,6 +1631,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/seller/offers/{offer_id}/details": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Correct a product I added: names, brand, description, MRP
+     * @description The English name stays once buyers have reviewed the product.
+     */
+    patch: operations["change_details_api_v1_seller_offers__offer_id__details_patch"];
+    trace?: never;
+  };
   "/api/v1/seller/products/import": {
     parameters: {
       query?: never;
@@ -6092,6 +6112,22 @@ export interface components {
        * @default 0
        */
       rating_count: number;
+    };
+    /**
+     * ProductDetails
+     * @description Only the fields sent change; null empties one. The English name can't be empty.
+     */
+    ProductDetails: {
+      /** Name En */
+      name_en?: string | null;
+      /** Name Ne */
+      name_ne?: string | null;
+      /** Brand */
+      brand?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Mrp Paisa */
+      mrp_paisa?: number | null;
     };
     /** ProductPage */
     ProductPage: {
@@ -11357,6 +11393,41 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["PhotosRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_details_api_v1_seller_offers__offer_id__details_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProductDetails"];
       };
     };
     responses: {

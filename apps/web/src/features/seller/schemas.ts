@@ -34,6 +34,15 @@ function optionalMoney(message: string, min: number, max: number) {
   });
 }
 
+/** Text that may be left out: null when it is. */
+function optionalText(message: string | undefined, max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((text) => text || null);
+}
+
 function whole(message: string, min: number, max: number) {
   return z.string().transform((text, ctx) => {
     const value = text.trim().replace(/,/g, "");
@@ -77,14 +86,15 @@ export const sizedOfferSchema = offer.omit({ stock: true }).superRefine(daysInOr
 
 const newListing = z.object({
   name_en: z.string().trim().min(2, `${V}.name`).max(200, `${V}.name`),
-  name_ne: z.string().trim().max(200, `${V}.name`),
-  brand: z.string().trim().max(80),
-  description: z.string().trim().max(4000),
+  name_ne: optionalText(`${V}.nameLong`, 200),
+  brand: optionalText(`${V}.brandLong`, 80),
+  description: optionalText(undefined, 4000), // the field itself takes no more
   category: z.string().min(1, `${V}.category`),
   sku: z
     .string()
     .trim()
-    .refine((value) => value === "" || SKU.test(value), `${V}.sku`),
+    .refine((value) => value === "" || SKU.test(value), `${V}.sku`)
+    .transform((value) => value || null),
   mrp_paisa: optionalMoney(`${V}.mrp`, 1, MAX_PRICE_PAISA),
   ...offerFields,
 });
@@ -98,6 +108,15 @@ function pricesInOrder(
   }
 }
 
+/** What a seller may correct afterwards in a product they added. */
+export const detailsSchema = newListing.pick({
+  name_en: true,
+  name_ne: true,
+  brand: true,
+  description: true,
+  mrp_paisa: true,
+});
+
 export const newListingSchema = newListing.superRefine(daysInOrder).superRefine(pricesInOrder);
 
 /** With sizes each one has its own stock, and its own SKU that starts with this one. */
@@ -105,8 +124,12 @@ export const sizedListingSchema = newListing
   .omit({ stock: true })
   .superRefine(daysInOrder)
   .superRefine(pricesInOrder)
-  .refine(({ sku }) => sku.length <= MAX_BASE_SKU, { path: ["sku"], message: `${V}.skuSized` });
+  .refine(({ sku }) => (sku?.length ?? 0) <= MAX_BASE_SKU, {
+    path: ["sku"],
+    message: `${V}.skuSized`,
+  });
 
+export type DetailsForm = z.input<typeof detailsSchema>;
 export type OfferForm = z.input<typeof offerSchema>;
 export type OfferEditForm = z.input<typeof offerEditSchema>;
 export type NewListingForm = z.input<typeof newListingSchema>;

@@ -1,26 +1,23 @@
 """Sizes from the seller's side (ADR 0040): which size a listing is, adding sizes, and sales."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.importing import import_catalogue
 from app.modules.catalog.models import SaleEvent
 from app.modules.users.models import User
 from app.modules.users.service import UserRole, find_by_email
 from tests.factories.catalog import offer, product, seller
-from tests.factories.users import csrf_headers, login, make_user
+from tests.factories.users import DEFAULT_PASSWORD, csrf_headers, make_user
 
 API = "/api/v1"
-PASSWORD = "test-password-123"
 SIZES = ("EU 9", "EU 10", "EU 11")  # as text, 10 would come before 9
 NOW = datetime.now(UTC)
 
@@ -34,32 +31,14 @@ def sellers(db_session: Session) -> dict[str, User]:
     )
     kettle = product("KETTLE", name="Kettle", offers=[offer("SA", 200_000, stock=8)])
     import_catalogue(
-        db_session, records, [replace(shoe, sizes=SIZES), kettle], demo_password=PASSWORD
+        db_session, records, [replace(shoe, sizes=SIZES), kettle], demo_password=DEFAULT_PASSWORD
     )
     found = {r.ref: find_by_email(db_session, r.email) for r in records}
     return {ref: user for ref, user in found.items() if user is not None}
 
 
 @pytest.fixture
-def as_user(app: FastAPI, db_session: Session) -> Iterator[Callable[[User], TestClient]]:
-    app.dependency_overrides[get_db] = lambda: db_session
-    opened: list[TestClient] = []
-
-    def make(user: User) -> TestClient:
-        c = TestClient(app)
-        c.__enter__()
-        opened.append(c)
-        login(c, user, PASSWORD)
-        return c
-
-    yield make
-    for c in opened:
-        c.__exit__(None, None, None)
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def sa(as_user: Callable[[User], TestClient], sellers: dict[str, User]) -> TestClient:
+def sa(as_user: Callable[..., TestClient], sellers: dict[str, User]) -> TestClient:
     return as_user(sellers["SA"])
 
 
@@ -182,7 +161,7 @@ def test_one_change_that_is_refused_keeps_all_sizes_as_they_were(sa: TestClient)
 
 
 def test_another_sellers_size_cannot_be_changed_along(
-    sa: TestClient, as_user: Callable[[User], TestClient], sellers: dict[str, User]
+    sa: TestClient, as_user: Callable[..., TestClient], sellers: dict[str, User]
 ) -> None:
     before = shoes(sa)
     theirs = shoes(as_user(sellers["SB"]))[0]
@@ -378,7 +357,7 @@ def test_only_the_seller_who_added_the_product_gives_it_sizes(sa: TestClient) ->
 
 
 def test_a_product_that_another_shop_sells_too_keeps_its_one_size(
-    sa: TestClient, as_user: Callable[[User], TestClient], sellers: dict[str, User]
+    sa: TestClient, as_user: Callable[..., TestClient], sellers: dict[str, User]
 ) -> None:
     """The shop can't know how many of each size the other one has."""
     boot = create(sa, stock=9).json()
@@ -609,7 +588,7 @@ def test_no_size_joins_when_the_price_is_too_high_for_one_of_them(
 
 def test_a_hidden_size_and_another_shop_stay_out_of_the_sale(
     sa: TestClient,
-    as_user: Callable[[User], TestClient],
+    as_user: Callable[..., TestClient],
     sellers: dict[str, User],
     db_session: Session,
 ) -> None:

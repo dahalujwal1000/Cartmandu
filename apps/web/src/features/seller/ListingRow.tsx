@@ -8,6 +8,7 @@ import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
 import { ProductImage, mismatched } from "../catalog/ProductImage";
 import { AddSizes } from "./AddSizes";
+import { DetailsEditor } from "./DetailsEditor";
 import { ListingEditor } from "./ListingEditor";
 import { PhotosEditor } from "./PhotosEditor";
 import { StockNote } from "./StockNote";
@@ -19,17 +20,19 @@ export const ROW_ACTION =
 /** The table's columns: photo, name, stock, price, actions. Every row and size shares them. */
 export const COLUMNS = "@min-[49rem]:grid-cols-[3rem_minmax(0,1fr)_7rem_7rem_12rem]";
 
+type Editor = "offer" | "details" | "photos" | "sizes";
+
 /** One listing: up to 49rem picture and name on top, actions and price under them, then one line. */
 export function ListingRow({ item }: { item: SellerListing }) {
   const { t, i18n } = useTranslation();
-  const [editing, setEditing] = useState<"offer" | "photos" | "sizes" | null>(null);
+  const [editing, setEditing] = useState<Editor | null>(null);
   const [saved, setSaved] = useState(false);
   const sized = Object.keys(item.variant_attributes).length > 0;
   const close = (didSave: boolean) => {
     setEditing(null);
     setSaved(didSave);
   };
-  const edit = (what: "offer" | "photos" | "sizes") => {
+  const edit = (what: Editor) => {
     setSaved(false);
     setEditing(what);
   };
@@ -67,10 +70,16 @@ export function ListingRow({ item }: { item: SellerListing }) {
             <WhichListing item={item} />
           </button>
           {item.can_edit_photos && (
-            <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
-              {t("seller.products.photos")}
-              <WhichListing item={item} />
-            </button>
+            <>
+              <button type="button" onClick={() => edit("details")} className={ROW_ACTION}>
+                {t("seller.details.edit")}
+                <WhichListing item={item} />
+              </button>
+              <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
+                {t("seller.products.photos")}
+                <WhichListing item={item} />
+              </button>
+            </>
           )}
           <Link to={`/products/${item.product_slug}`} className={ROW_ACTION}>
             {t("seller.products.viewInShop")}
@@ -86,6 +95,7 @@ export function ListingRow({ item }: { item: SellerListing }) {
             />
           )}
           {editing === "sizes" && <AddSizes items={[item]} onClose={close} />}
+          {editing === "details" && <DetailsEditor item={item} onClose={close} />}
           {editing === "photos" && <PhotosEditor item={item} onClose={close} />}
         </div>
       )}

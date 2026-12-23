@@ -7,6 +7,7 @@ import { OptionText } from "../../components/OptionText";
 import { StatusChip } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
 import { AddSizes } from "./AddSizes";
+import { DetailsEditor } from "./DetailsEditor";
 import { ListingEditor } from "./ListingEditor";
 import {
   COLUMNS,
@@ -21,11 +22,13 @@ import { PhotosEditor } from "./PhotosEditor";
 import { SizesEditor } from "./SizesEditor";
 import { StockNote } from "./StockNote";
 
+type Editor = "sizes" | "more" | "details" | "photos";
+
 /** A product that comes in sizes: its name once, then a line per size with its own stock.
  * In a filtered list some of its sizes may be missing, so the button says how many it edits. */
 export function SizedListing({ items, filtered }: { items: SellerListing[]; filtered: boolean }) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState<"sizes" | "more" | "photos" | null>(null);
+  const [editing, setEditing] = useState<Editor | null>(null);
   const [saved, setSaved] = useState(false);
   const product = items[0]!;
   const name = product.name_en;
@@ -33,7 +36,7 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
     setEditing(null);
     setSaved(didSave);
   };
-  const edit = (what: "sizes" | "more" | "photos") => {
+  const edit = (what: Editor) => {
     setSaved(false);
     setEditing(what);
   };
@@ -68,13 +71,22 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
               </button>
             )}
             {product.can_edit_photos && (
-              <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
-                {t("seller.products.photos")}
-                <span lang="en" className="sr-only">
-                  {" "}
-                  {name}
-                </span>
-              </button>
+              <>
+                <button type="button" onClick={() => edit("details")} className={ROW_ACTION}>
+                  {t("seller.details.edit")}
+                  <span lang="en" className="sr-only">
+                    {" "}
+                    {name}
+                  </span>
+                </button>
+                <button type="button" onClick={() => edit("photos")} className={ROW_ACTION}>
+                  {t("seller.products.photos")}
+                  <span lang="en" className="sr-only">
+                    {" "}
+                    {name}
+                  </span>
+                </button>
+              </>
             )}
             <Link to={`/products/${product.product_slug}`} className={ROW_ACTION}>
               {t("seller.products.viewInShop")}
@@ -82,6 +94,7 @@ export function SizedListing({ items, filtered }: { items: SellerListing[]; filt
           </div>
         )}
       </div>
+      {editing === "details" && <DetailsEditor item={product} onClose={close} />}
       {editing === "photos" && <PhotosEditor item={product} onClose={close} />}
       {editing === "more" && <AddSizes items={items} onClose={close} />}
       {editing === "sizes" ? (

@@ -27,7 +27,9 @@
       "sizeTaken": "That size is already there. If you don't see it, look under Hidden.",
       "tooManySizes": "A product can have at most 30 sizes.",
       "productShared": "Another shop sells this product too, so it can't be divided into sizes. Add a new product with sizes instead.",
-      "alreadySelling": "You already sell this product. It may be hidden."
+      "alreadySelling": "You already sell this product. It may be hidden.",
+      "detailsNotYours": "Only the seller who added this product can change its details.",
+      "mrpBelowPrice": "The MRP can't be lower than a price this product is sold at."
     },
     "cardTitle": "Seller panel",
     "verification": {
@@ -145,7 +147,9 @@
         "name": "Enter a name of at least 2 characters.",
         "category": "Choose a category.",
         "sku": "Use 2 to 60 letters, digits, dots, dashes or underscores, starting with a letter or digit.",
-        "skuSized": "With sizes the SKU can be at most 40 characters: each size adds its own ending."
+        "skuSized": "With sizes the SKU can be at most 40 characters: each size adds its own ending.",
+        "nameLong": "Enter at most 200 characters.",
+        "brandLong": "Enter at most 80 characters."
       },
       "photos": "Photos",
       "savePhotos": "Save photos",
@@ -619,6 +623,10 @@
       "noOther": "No other shop has it in stock now.",
       "emptySize": "Leave a size empty if you don't have it.",
       "noStock": "Fill in the stock of at least one size."
+    },
+    "details": {
+      "edit": "Details",
+      "nameFixed": "Buyers have reviewed this product under this name, so it stays."
     }
   },
   "admin": {

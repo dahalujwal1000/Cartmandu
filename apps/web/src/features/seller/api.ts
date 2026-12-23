@@ -6,6 +6,7 @@ import {
   type NewListingRequest,
   type NewSize,
   type OfferTerms,
+  type ProductDetailsUpdate,
   type OfferChange,
   type OfferUpdate,
   type SellerCancel,
@@ -101,9 +102,11 @@ export function useListings(q: string, view: ListingView) {
 }
 
 /** Listings and the dashboard show the same stock and prices, so a change refreshes both. */
-function useRefreshListings() {
+/** After a change: the seller's lists, and the page of the product if it looks different now. */
+function useRefreshListings(slug?: string) {
   const queryClient = useQueryClient();
   return () => {
+    if (slug) void queryClient.invalidateQueries({ queryKey: productQuery(slug).queryKey });
     void queryClient.invalidateQueries({ queryKey: listingsKey });
     void queryClient.invalidateQueries({ queryKey: dashboardKey });
   };
@@ -143,17 +146,28 @@ export function useCreateListing() {
 
 /** The seller's own offer for a product that another shop added. */
 export function useSellToo(slug: string) {
-  const refresh = useRefreshListings();
-  const queryClient = useQueryClient();
+  const refresh = useRefreshListings(slug);
   return useMutation({
     mutationFn: (body: OfferTerms) =>
       withSession(() =>
         api.POST("/api/v1/seller/products/{slug}/offers", { params: { path: { slug } }, body }),
       ),
-    onSuccess: () => {
-      refresh();
-      void queryClient.invalidateQueries({ queryKey: productQuery(slug).queryKey });
-    },
+    onSuccess: refresh,
+  });
+}
+
+/** Correct a product that the seller added. */
+export function useChangeDetails(offerId: string, slug: string) {
+  const refresh = useRefreshListings(slug);
+  return useMutation({
+    mutationFn: (body: ProductDetailsUpdate) =>
+      withSession(() =>
+        api.PATCH("/api/v1/seller/offers/{offer_id}/details", {
+          params: { path: { offer_id: offerId } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
   });
 }
 

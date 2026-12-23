@@ -155,6 +155,7 @@ without the others. In order of what helps buyers and sellers most:
 | R20 | Everyone | Phone photos are often larger than 5 MB and are refused, and sending them costs mobile data. A form can be sent while its photos are still on their way, and then goes without them | The browser makes a photo smaller before it is sent, and the form waits for it | **Done** |
 | R21 | Everyone | Without a connection buttons say "Adding…" and pages stay grey for ever, and nothing says why | A strip under the header says that there is no connection and that everything goes on when it is back | **Done** |
 | R22 | Everyone | A long form that is refused marks its wrong field, but on a phone that can be a whole screen above the button, so the tap seems to do nothing. Only the checkout address was fixed (R2) | Every form goes to its first wrong field by itself, also when the shop refuses one after sending, such as an SKU that is taken | **Done** |
+| R23 | Seller | A mistake in the name, brand, description or MRP of a product could not be corrected after adding it | "Details" on every product the seller added. The English name stays once buyers have reviewed it, so that good reviews can't be moved to another product | **Done** |
 
 ## Log
 

@@ -1,23 +1,20 @@
 """A seller sells a product that the shop already has: an offer beside the others."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
 from app.modules.catalog.importing import import_catalogue
 from app.modules.users.models import User
 from app.modules.users.service import UserRole, find_by_email
 from tests.factories.catalog import offer, product, seller
-from tests.factories.users import csrf_headers, login, make_user
+from tests.factories.users import DEFAULT_PASSWORD, csrf_headers, make_user
 
 API = "/api/v1"
-PASSWORD = "test-password-123"
 KETTLE, SHOE = "product-kettle", "product-shoe"
 TERMS = {"price_paisa": 190_000, "delivery_fee_paisa": 10_000}
 
@@ -32,31 +29,13 @@ def sellers(db_session: Session) -> dict[str, User]:
         replace(kettle, mrp_paisa=250_000),
         replace(shoe, sizes=("EU 9", "EU 10", "EU 11")),
     ]
-    import_catalogue(db_session, records, products, demo_password=PASSWORD)
+    import_catalogue(db_session, records, products, demo_password=DEFAULT_PASSWORD)
     found = {r.ref: find_by_email(db_session, r.email) for r in records}
     return {ref: user for ref, user in found.items() if user is not None}
 
 
 @pytest.fixture
-def as_user(app: FastAPI, db_session: Session) -> Iterator[Callable[[User], TestClient]]:
-    app.dependency_overrides[get_db] = lambda: db_session
-    opened: list[TestClient] = []
-
-    def make(user: User) -> TestClient:
-        c = TestClient(app)
-        c.__enter__()
-        opened.append(c)
-        login(c, user, PASSWORD)
-        return c
-
-    yield make
-    for c in opened:
-        c.__exit__(None, None, None)
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def sb(as_user: Callable[[User], TestClient], sellers: dict[str, User]) -> TestClient:
+def sb(as_user: Callable[..., TestClient], sellers: dict[str, User]) -> TestClient:
     return as_user(sellers["SB"])
 
 
@@ -159,9 +138,9 @@ def test_an_unknown_product_is_not_found(sb: TestClient) -> None:
 
 
 def test_a_shop_has_to_be_verified_first(
-    sellers: dict[str, User], as_user: Callable[[User], TestClient], db_session: Session
+    sellers: dict[str, User], as_user: Callable[..., TestClient], db_session: Session
 ) -> None:
-    new = as_user(make_user(db_session, UserRole.SELLER, password=PASSWORD))
+    new = as_user(make_user(db_session, UserRole.SELLER))
 
     status, problem = sell(new, KETTLE, stock=5)
 

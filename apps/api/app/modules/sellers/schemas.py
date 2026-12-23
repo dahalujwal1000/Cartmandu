@@ -172,7 +172,12 @@ def _trimmed(value: str | None) -> str | None:
     return " ".join(value.split()) or None
 
 
+def _stripped(value: str | None) -> str | None:
+    return (value or "").strip() or None
+
+
 MAX_PRODUCT_PHOTOS = 8
+MIN_NAME = 2  # characters
 MAX_BASE_SKU = 40  # leaves room for the size behind it
 
 
@@ -226,7 +231,7 @@ class OfferTerms(BaseModel):
 class NewListingRequest(OfferTerms):
     """A product the catalogue does not have yet, and the seller's offer for it."""
 
-    name_en: str = Field(min_length=2, max_length=200)
+    name_en: str = Field(min_length=MIN_NAME, max_length=200)
     name_ne: str | None = Field(default=None, max_length=200)
     brand: str | None = Field(default=None, max_length=80)
     description: str | None = Field(default=None, max_length=4000)
@@ -243,24 +248,38 @@ class NewListingRequest(OfferTerms):
         description="Uploaded with POST /media?purpose=product; the first is the main photo",
     )
 
-    @field_validator("name_en", "name_ne", "brand")
-    @classmethod
-    def _one_line(cls, value: str | None) -> str | None:
-        return _trimmed(value)
-
-    @field_validator("description")
-    @classmethod
-    def _strip(cls, value: str | None) -> str | None:
-        return (value or "").strip() or None
+    _one_line = field_validator("name_en", "name_ne", "brand")(_trimmed)
+    _strip = field_validator("description")(_stripped)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if self.name_en is None or len(self.name_en) < 2:
-            raise ValueError("name_en needs at least 2 characters")
+        if self.name_en is None or len(self.name_en) < MIN_NAME:
+            raise ValueError(f"name_en needs at least {MIN_NAME} characters")
         if self.mrp_paisa is not None and self.price_paisa > self.mrp_paisa:
             raise ValueError("price_paisa cannot be more than mrp_paisa")
         if self.sizes and self.sku is not None and len(self.sku) > MAX_BASE_SKU:
             raise ValueError(f"with sizes, sku can be at most {MAX_BASE_SKU} characters")
+        return self
+
+
+class ProductDetails(BaseModel):
+    """Only the fields sent change; null empties one. The English name can't be empty."""
+
+    name_en: str | None = Field(default=None, max_length=200)
+    name_ne: str | None = Field(default=None, max_length=200)
+    brand: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=4000)
+    mrp_paisa: int | None = Field(default=None, ge=1, le=MAX_PRICE_PAISA)
+
+    _one_line = field_validator("name_en", "name_ne", "brand")(_trimmed)
+    _strip = field_validator("description")(_stripped)
+
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("send at least one field")
+        if "name_en" in self.model_fields_set and len(self.name_en or "") < MIN_NAME:
+            raise ValueError(f"name_en needs at least {MIN_NAME} characters")
         return self
 
 

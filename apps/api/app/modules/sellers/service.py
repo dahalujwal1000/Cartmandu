@@ -4,12 +4,12 @@
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, cast
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import PermissionDeniedError
-from app.modules.catalog import joining
+from app.modules.catalog import joining, own_products
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.service import (
     ListingInfo,
@@ -38,6 +38,7 @@ from app.modules.sellers.schemas import (
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
+    ProductDetails,
     SalesPoint,
     SellerDashboard,
     SellerListing,
@@ -270,6 +271,14 @@ def set_photos(
     )
     media_service.release(session, current, images)
     return listing_view(catalog_service.set_photos(session, seller_id, offer_id, images))
+
+
+def change_details(
+    session: Session, seller_id: uuid.UUID, offer_id: uuid.UUID, body: ProductDetails
+) -> SellerListing:
+    require_verified(session, seller_id)
+    details = cast(own_products.Details, body.model_dump(exclude_unset=True))
+    return listing_view(own_products.change_details(session, seller_id, offer_id, details))
 
 
 def update_listing(

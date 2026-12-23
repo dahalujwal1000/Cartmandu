@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -15,6 +15,7 @@ import { sellerErrorKey } from "./errors";
 import { FindProduct } from "./FindProduct";
 import { OfferFields } from "./OfferFields";
 import { EMPTY, readDraft, writeDraft, type NewListingDraft } from "./newListingDraft";
+import { ProductFields } from "./ProductFields";
 import { newListingSchema, sizedListingSchema, type NewListingForm } from "./schemas";
 import { readSizes, SizesField } from "./SizesField";
 import { comesInSizes } from "./usualSizes";
@@ -54,17 +55,8 @@ export function NewListingPage() {
     const sizes = sized ? readSizes(form.sizes) : [];
     setErrors(parsed.success ? {} : fieldErrors(parsed.error));
     if (!parsed.success || !sizes) return;
-    const { name_ne, brand, description, sku, ...rest } = parsed.data;
     create.mutate(
-      {
-        ...rest,
-        ...(sized && { sizes }),
-        name_ne: name_ne || null,
-        brand: brand || null,
-        description: description || null,
-        sku: sku || null,
-        photo_ids: photos.map((p) => p.id),
-      },
+      { ...parsed.data, ...(sized && { sizes }), photo_ids: photos.map((p) => p.id) },
       {
         onSuccess: (item) => {
           writeDraft(draftKey, EMPTY);
@@ -146,22 +138,17 @@ export function NewListingPage() {
       >
         <fieldset className="space-y-4">
           <legend className="panel-title mb-3">{t("seller.newProduct.productDetails")}</legend>
-          <FormField label={t("seller.products.fields.nameEn")} lang="en" {...text("name_en")} />
-          <FormField label={t("seller.products.fields.nameNe")} lang="ne" {...text("name_ne")} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t("seller.products.fields.brand")} {...text("brand")} />
+          <ProductFields
+            text={text}
+            description={form.description}
+            onDescription={(value) => set("description", value)}
+          >
             <CategorySelect
               value={form.category}
               error={errors.category && t(errors.category)}
               onChange={(value) => set("category", value)}
             />
-          </div>
-          <TextArea
-            label={t("seller.products.fields.description")}
-            hint={t("seller.newProduct.descriptionHint")}
-            value={form.description}
-            onChange={(value) => set("description", value)}
-          />
+          </ProductFields>
           <FormField
             label={t("seller.products.fields.sku")}
             hint={t("seller.newProduct.skuHint")}
@@ -235,40 +222,6 @@ export function NewListingPage() {
           {create.isPending ? t("seller.newProduct.submitting") : t("seller.newProduct.submit")}
         </button>
       </form>
-    </div>
-  );
-}
-
-function TextArea({
-  label,
-  hint,
-  value,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      <textarea
-        id={id}
-        lang="en"
-        rows={4}
-        maxLength={4000}
-        value={value}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => onChange(event.target.value)}
-        className="field py-2"
-      />
-      <p id={`${id}-hint`} className="text-xs text-stone-500">
-        {hint}
-      </p>
     </div>
   );
 }

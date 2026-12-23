@@ -29,6 +29,7 @@ from app.modules.sellers.schemas import (
     OfferUpdate,
     PackingSlip,
     PhotosRequest,
+    ProductDetails,
     ReturnDecision,
     SellerCancel,
     SellerDashboard,
@@ -286,6 +287,18 @@ def set_photos(
     offer_id: uuid.UUID, seller: Seller, session: DbSession, body: PhotosRequest
 ) -> SellerListing:
     return service.set_photos(session, seller.id, offer_id, body)
+
+
+@router.patch(
+    "/offers/{offer_id}/details",
+    dependencies=LIMITED,
+    summary="Correct a product I added: names, brand, description, MRP",
+    description="The English name stays once buyers have reviewed the product.",
+)
+def change_details(
+    offer_id: uuid.UUID, seller: Seller, session: DbSession, body: ProductDetails
+) -> SellerListing:
+    return service.change_details(session, seller.id, offer_id, body)
 
 
 @router.post(

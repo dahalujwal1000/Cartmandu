@@ -5,7 +5,7 @@ other's data. Service-level `commit()` calls only release a SAVEPOINT inside tha
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -19,6 +19,8 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.modules.users.models import User
+from tests.factories.users import DEFAULT_PASSWORD, login
 
 API_ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,4 +67,23 @@ def client(app: FastAPI, db_session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db_session
     with TestClient(app) as test_client:
         yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def as_user(app: FastAPI, db_session: Session) -> Iterator[Callable[..., TestClient]]:
+    """A signed-in client for each user, with its own cookies, all on the test's transaction."""
+    app.dependency_overrides[get_db] = lambda: db_session
+    opened: list[TestClient] = []
+
+    def make(user: User, password: str = DEFAULT_PASSWORD) -> TestClient:
+        c = TestClient(app)
+        c.__enter__()
+        opened.append(c)
+        login(c, user, password)
+        return c
+
+    yield make
+    for c in opened:
+        c.__exit__(None, None, None)
     app.dependency_overrides.clear()
