@@ -938,12 +938,17 @@ def scrub_buyer_addresses(session: Session, buyer_id: uuid.UUID, name: str) -> i
 
 # --- Shop pages (M5) -------------------------------------------------------------------------
 
+# Money sent back before the buyer had the parcel (docs/state-machines.md).
+REFUNDED_UNDELIVERED = ("T8", "T10b", "T17")
+
 
 @dataclass(frozen=True)
 class TrackRecord:
     completed_total: int  # all time
-    orders_90d: int  # placed in the window, not cancelled by the buyer or an unpaid payment
-    seller_cancelled_90d: int  # cancelled by the seller, an admin, or after failed deliveries
+    orders_90d: int  # placed in the window, not ended by the buyer or an unpaid payment
+    # Ended by the shop before the buyer had the parcel, or after failed deliveries. A paid order
+    # ends as REFUNDED, one without held money as CANCELLED.
+    seller_cancelled_90d: int
     completed_90d: int
     on_time_90d: int  # delivered by the promised latest date (Kathmandu time)
 
@@ -954,18 +959,26 @@ def seller_track_record(session: Session, seller_id: uuid.UUID, *, now: datetime
     completed_total = session.scalar(
         select(func.count()).select_from(Order).where(mine, Order.status == OrderStatus.COMPLETED)
     )
+    ended = OrderEvent.to_status.in_((OrderStatus.CANCELLED, OrderStatus.REFUNDED))
     buyer_or_unpaid = (
         select(OrderEvent.order_id)
-        .where(
-            OrderEvent.to_status == OrderStatus.CANCELLED,
-            or_(OrderEvent.actor_role == ActorRole.BUYER, OrderEvent.transition == "T6"),
-        )
+        .where(ended, or_(OrderEvent.actor_role == ActorRole.BUYER, OrderEvent.transition == "T6"))
+        .scalar_subquery()
+    )
+    refunded_undelivered = (
+        select(OrderEvent.order_id)
+        .where(OrderEvent.transition.in_(REFUNDED_UNDELIVERED))
         .scalar_subquery()
     )
     window = and_(mine, Order.created_at >= since, Order.id.not_in(buyer_or_unpaid))
     orders_90d = session.scalar(select(func.count()).select_from(Order).where(window))
     cancelled = session.scalar(
-        select(func.count()).select_from(Order).where(window, Order.status == OrderStatus.CANCELLED)
+        select(func.count())
+        .select_from(Order)
+        .where(
+            window,
+            or_(Order.status == OrderStatus.CANCELLED, Order.id.in_(refunded_undelivered)),
+        )
     )
     done = and_(window, Order.completed_at.is_not(None))
     completed_90d = session.scalar(select(func.count()).select_from(Order).where(done))

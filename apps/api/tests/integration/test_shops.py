@@ -9,11 +9,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.modules.escrow.models import Order, OrderStatus
+from app.modules.escrow import service as escrow
+from app.modules.escrow.models import ActorRole, Order, OrderStatus
 from app.modules.users.models import User
 from app.modules.users.service import SellerDetails, UserRole, create_user
 from tests.factories.users import csrf_headers, make_user
 from tests.integration.test_reviews import as_user, buy, named, shop, write  # noqa: F401
+from tests.integration.test_sellers import place
 
 API = "/api/v1"
 
@@ -56,6 +58,29 @@ class TestShopPage:
         assert body["cancellation_rate"] == {"value": 0.091, "out_of": 11}
         assert body["on_time_rate"] == {"value": 0.7, "out_of": 10}
         assert today  # the window is the last 90 days from now
+
+    def test_a_paid_order_counts_as_cancelled_only_when_the_shop_ended_it(
+        self, client: TestClient, db_session: Session, shop: dict[str, Any]
+    ) -> None:
+        buyer = named(db_session, "Maya Gurung")
+        for _ in range(9):
+            buy(db_session, shop, buyer)
+        for actor in (
+            escrow.Actor(ActorRole.SELLER, shop["SA"].id),
+            escrow.Actor(ActorRole.BUYER, buyer.id),
+        ):
+            paid = place(db_session, buyer, shop["SA"].id, shop["kettle"])
+            escrow.transition(
+                db_session,
+                paid.id,
+                OrderStatus.REFUNDED,
+                actor=actor,
+                idempotency_key=f"cancel-{paid.id}",
+            )
+
+        body = client.get(f"{API}/shops/{slug_of(shop)}").json()
+
+        assert body["cancellation_rate"] == {"value": 0.1, "out_of": 10}
 
     def test_the_rating_comes_from_reviews_of_this_sellers_sales(
         self,
