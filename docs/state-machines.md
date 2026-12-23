@@ -88,18 +88,18 @@ Roles: `buyer`, `seller` (owner of the order only), `rider` (assigned rider only
 | T5 | `PAYMENT_PENDING` | `COD_PENDING` | system | deposit verified server-side | buyer -> escrow (deposit) |
 | T6 | `PAYMENT_PENDING` | `CANCELLED` | buyer, system | gateway failure or payment timeout (30 min default) | none |
 | T7 | `PAID_HELD` | `SHIPPED` | seller | stock reserved, rider assigned | none |
-| T8 | `PAID_HELD` | `REFUNDED` | buyer, seller, admin | not yet shipped | escrow -> buyer (full) |
+| T8 | `PAID_HELD` | `REFUNDED` | buyer, seller, admin, system | not yet shipped; system: last day to send is over | escrow -> buyer (full) |
 | T9 | `COD_PENDING` | `SHIPPED` | seller | rider assigned | none |
-| T10 | `COD_PENDING` | `CANCELLED` | buyer, seller, admin | no deposit held | none |
-| T10b | `COD_PENDING` | `REFUNDED` | buyer, seller, admin | deposit held in escrow | escrow -> buyer (deposit) |
+| T10 | `COD_PENDING` | `CANCELLED` | buyer, seller, admin, system | no deposit held; system: last day to send is over | none |
+| T10b | `COD_PENDING` | `REFUNDED` | buyer, seller, admin, system | deposit held in escrow; system: last day to send is over | escrow -> buyer (deposit) |
 | T11 | `SHIPPED` | `DELIVERED_AWAITING_OTP` | rider | rider at address; OTP generated and sent to buyer, or opened by them on the order page (ADR 0039) | none |
 | T12 | `SHIPPED` | `FAILED_DELIVERY` | rider | reason code required | none |
 | T13 | `DELIVERED_AWAITING_OTP` | `COMPLETED` | rider | OTP hash matches, not expired, attempts < 5; COD cash collected flag set for COD | prepaid: escrow -> seller + platform. COD: buyer -> cod_collected, then cod_collected -> seller + platform (deposit from escrow counted toward total) |
 | T14 | `DELIVERED_AWAITING_OTP` | `FAILED_DELIVERY` | rider | reason code required | none |
 | T15 | `DELIVERED_AWAITING_OTP` | `DISPUTED` | system | 5th wrong OTP or expiry after re-issue limit | none |
 | T16 | `FAILED_DELIVERY` | `SHIPPED` | seller, admin | attempts < 3 | none |
-| T17 | `FAILED_DELIVERY` | `REFUNDED` | admin, system | funds held in escrow (prepaid or deposit) | escrow -> buyer (held amount) |
-| T18 | `FAILED_DELIVERY` | `CANCELLED` | admin, system | nothing held in escrow | none |
+| T17 | `FAILED_DELIVERY` | `REFUNDED` | seller, admin, system | funds held in escrow (prepaid or deposit) | escrow -> buyer (held amount) |
+| T18 | `FAILED_DELIVERY` | `CANCELLED` | seller, admin, system | nothing held in escrow | none |
 | T19 | `COMPLETED` | `RETURN_REQUESTED` | buyer | within return window (7 days default) | none |
 | T20 | `COMPLETED` | `DISPUTED` | buyer | within return window | none |
 | T21 | `RETURN_REQUESTED` | `REFUNDED` | seller, admin | item received back | seller -> buyer, platform -> buyer (commission reversed) |
@@ -110,6 +110,15 @@ Roles: `buyer`, `seller` (owner of the order only), `rider` (assigned rider only
 
 `CANCELLED` always means no money was captured; any path that holds money ends in `COMPLETED`
 or `REFUNDED`.
+
+### The last day to send (ADR 0041)
+
+`orders.ship_by` is a Kathmandu date: the longest delivery time the seller promises, at least 2 days
+after the order. A failed delivery (T12, T14) moves it to 3 days later. It matters only in
+`PAID_HELD`, `COD_PENDING` and `FAILED_DELIVERY`, while the parcel is with the seller. Once that day
+is over, the job `app/jobs/ship_deadline.py` ends the order (T8, T10, T10b, T17 or T18) with the
+reason `not_sent_in_time` or `not_sent_again`. Orders from before this rule have no last day and are
+never ended this way.
 
 ## 5. Rules that apply to every transition
 
@@ -155,3 +164,9 @@ code does not reset the count (ADR 0008).
 3. A buyer may cancel at `PAID_HELD` without seller approval until the order is shipped (T8).
 4. Added transitions T5 (`PAYMENT_PENDING -> COD_PENDING`, high-risk COD deposit) and T10b
    (`COD_PENDING -> REFUNDED`, cancel after deposit) are accepted.
+
+### Changed on 2026-12-23, under the owner's general go for improvements
+
+Not looked at one by one by the owner yet. No state and no transition is new, only who may trigger
+them: the system may use T8, T10 and T10b after the last day to send, and the seller may use T17 and
+T18 (ADR 0041).

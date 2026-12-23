@@ -646,6 +646,13 @@ def release_stock(session: Session, quantities: Mapping[uuid.UUID, int]) -> None
     session.flush()
 
 
+def mark_sold_out(session: Session, offer_ids: Collection[uuid.UUID]) -> None:
+    """The seller found that these are gone, so nobody else can order them. Does not commit."""
+    for offer in repository.lock_offers(session, list(offer_ids)):
+        offer.stock = 0
+    session.flush()
+
+
 # --- Seller listings: the seller panel (ADR 0010) --------------------------------------------
 
 LOW_STOCK = 5  # an active offer with this many or fewer left is shown as low on stock

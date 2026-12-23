@@ -1370,7 +1370,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** My orders, newest first; queues to work through start with the longest waiting */
+    /** My orders, newest first; queues to work through start with the soonest last day */
     get: operations["list_orders_api_v1_seller_orders_get"];
     put?: never;
     post?: never;
@@ -1391,6 +1391,23 @@ export interface paths {
     put?: never;
     /** Hand the parcel to a rider (assigned automatically) */
     post: operations["ship_api_v1_seller_orders__order_id__ship_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/seller/orders/{order_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say that I cannot send an order: it is cancelled and the buyer refunded */
+    post: operations["cancel_order_api_v1_seller_orders__order_id__cancel_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3350,6 +3367,11 @@ export interface components {
       unavailable: components["schemas"]["BuyAgainMiss"][];
       cart: components["schemas"]["CartResponse"];
     };
+    /**
+     * CancelReason
+     * @enum {string}
+     */
+    CancelReason: "out_of_stock" | "damaged" | "cannot_deliver" | "other";
     /** CancelRequest */
     CancelRequest: {
       /** Reason */
@@ -3872,6 +3894,11 @@ export interface components {
        * @description Paid, or cash on delivery, and waiting for you to ship
        */
       to_ship: number;
+      /**
+       * Last Day
+       * @description To ship, or to send again, today at the latest: tomorrow they are cancelled
+       */
+      last_day: number;
       /** Failed Delivery */
       failed_delivery: number;
       /**
@@ -4932,6 +4959,11 @@ export interface components {
       /** Price Paisa */
       price_paisa?: number | null;
       /**
+       * Ship By
+       * @description ship_reminder: the last day to send it
+       */
+      ship_by?: string | null;
+      /**
        * Created At
        * Format: date-time
        */
@@ -5187,6 +5219,11 @@ export interface components {
        * Format: date
        */
       latest_date: string;
+      /**
+       * Ship By
+       * @description Last day for the seller to send it (Kathmandu); after it the order is cancelled with a full refund. Null once it is sent, and for orders from before this rule
+       */
+      ship_by?: string | null;
       address: components["schemas"]["AddressSnapshot"];
       /** Events */
       events: components["schemas"]["OrderEventResponse"][];
@@ -6912,6 +6949,24 @@ export interface components {
       /** Ends At */
       ends_at?: string | null;
     };
+    /**
+     * SellerCancel
+     * @description Why a seller cannot send an order. The buyer reads it.
+     */
+    SellerCancel: {
+      reason: components["schemas"]["CancelReason"];
+      /**
+       * Note
+       * @description Required when the reason is other
+       * @default
+       */
+      note: string;
+      /**
+       * Sold Out
+       * @description With out_of_stock: the ids of the order's items that are gone. Their stock becomes 0; the other items go back on sale
+       */
+      sold_out?: string[];
+    };
     /** SellerCounts */
     SellerCounts: {
       /** Pending */
@@ -7085,6 +7140,16 @@ export interface components {
       items: components["schemas"]["OrderItemResponse"][];
       /** Can Ship */
       can_ship: boolean;
+      /**
+       * Ship By
+       * @description Last day to send it (Kathmandu); after it the order is cancelled and refunded. Null when there is nothing to send, and for orders from before this rule
+       */
+      ship_by: string | null;
+      /**
+       * Can Cancel
+       * @description The parcel is with me and I may say I cannot send it
+       */
+      can_cancel: boolean;
       /** Delivery Attempts */
       delivery_attempts: number;
     };
@@ -7218,6 +7283,16 @@ export interface components {
       items: components["schemas"]["OrderItemResponse"][];
       /** Can Ship */
       can_ship: boolean;
+      /**
+       * Ship By
+       * @description Last day to send it (Kathmandu); after it the order is cancelled and refunded. Null when there is nothing to send, and for orders from before this rule
+       */
+      ship_by: string | null;
+      /**
+       * Can Cancel
+       * @description The parcel is with me and I may say I cannot send it
+       */
+      can_cancel: boolean;
       /** Delivery Attempts */
       delivery_attempts: number;
       /**
@@ -10488,6 +10563,43 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerOrder"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_order_api_v1_seller_orders__order_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SellerCancel"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

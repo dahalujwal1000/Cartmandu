@@ -8,7 +8,7 @@ leaves no notification. Other modules use this service, never the repository or 
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import event, select
@@ -73,10 +73,18 @@ SELLER: dict[str, str] = {
 }
 
 
+# The seller said they cannot send an order, or let its last day pass (ADR 0041). The message
+# says so: "cancelled" or "refunded" alone would leave the buyer asking why.
+NOT_SENT = "order_not_sent"
+NOT_SENT_TRANSITIONS = frozenset({"T8", "T10", "T10b"})
+SHIP_REMINDER = "ship_reminder"
+
 # Key order updates that also go by SMS when the user has both an email and a phone (N7):
 # placed, shipped, delivered and refunded. "Rider at the door" is the delivery-code SMS itself,
 # sent by the delivery module; no other message ever carries the code.
-SMS_UPDATES = frozenset({"order_confirmed", "order_shipped", "order_delivered", "order_refunded"})
+SMS_UPDATES = frozenset(
+    {"order_confirmed", "order_shipped", "order_delivered", "order_refunded", NOT_SENT}
+)
 
 
 @dataclass(frozen=True)
@@ -87,6 +95,7 @@ class OrderChange:
     buyer_id: uuid.UUID
     seller_id: uuid.UUID
     actor_id: uuid.UUID | None
+    actor_role: str = ""
 
 
 class NotificationNotFoundError(NotFoundError):
@@ -102,6 +111,8 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
         ("seller", SELLER, change.seller_id),
     ):
         message = table.get(change.transition)
+        if change.transition in NOT_SENT_TRANSITIONS and change.actor_role in ("seller", "system"):
+            message = NOT_SENT
         if message is None or user_id == change.actor_id:
             continue
         user = users_service.get_by_id(session, user_id)
@@ -124,6 +135,31 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
         if message in SMS_UPDATES and user.email and user.phone and users_service.sms_updates(user):
             outbox.append((note.kind, f"order {change.number}", Channel.SMS_STUB, user.phone))
     return made
+
+
+def ship_reminder(
+    session: Session, *, order_id: uuid.UUID, number: str, seller_id: uuid.UUID, ship_by: date
+) -> Notification | None:
+    """Tell a seller once that an order's last day to send it is near (ADR 0041). Does not
+    commit; None if they already know about this day."""
+    kind = f"seller.{SHIP_REMINDER}"
+    user = users_service.get_by_id(session, seller_id)
+    if user is None or repository.reminded_of(session, kind, order_id, ship_by):
+        return None
+    note = Notification(
+        user_id=seller_id,
+        kind=kind,
+        order_id=order_id,
+        payload={"number": number, "audience": "seller", "ship_by": ship_by.isoformat()},
+        channel=Channel.EMAIL_STUB if user.email else Channel.SMS_STUB,
+    )
+    session.add(note)
+    if SHIP_REMINDER not in users_service.muted_kinds(user):
+        contact = user.email or user.phone or ""
+        session.info.setdefault(_OUTBOX, []).append(
+            (kind, f"order {number}", note.channel, contact)
+        )
+    return note
 
 
 def pickup_ready(
@@ -241,6 +277,7 @@ def _out(note: Notification) -> NotificationOut:
         product_slug=note.payload.get("slug"),
         product_name=note.payload.get("name"),
         price_paisa=int(price) if price is not None else None,
+        ship_by=note.payload.get("ship_by"),
         id=note.id,
         kind=note.kind,
         audience="seller" if note.kind.startswith("seller.") else "buyer",
@@ -284,8 +321,8 @@ PRODUCT_KINDS = {
     "buyer": ("price_drop", "back_in_stock", "question_answered"),
     "seller": ("new_question",),
 }
-BUYER_KINDS = sorted(set(BUYER.values()) | set(PRODUCT_KINDS["buyer"]))
-SELLER_KINDS = sorted(set(SELLER.values()) | set(PRODUCT_KINDS["seller"]))
+BUYER_KINDS = sorted({*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT})
+SELLER_KINDS = sorted({*SELLER.values(), *PRODUCT_KINDS["seller"], NOT_SENT, SHIP_REMINDER})
 
 
 def kinds_for(role: str) -> list[str]:

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError, PermissionDeniedError
 from app.modules.catalog import service as catalog_service
-from app.modules.escrow import ledger, machine, repository
+from app.modules.escrow import deadlines, ledger, machine, repository
 from app.modules.escrow.ledger import Leg
 from app.modules.escrow.models import (
     ActorRole,
@@ -83,6 +83,7 @@ __all__ = [
     "seller_sales",
     "seller_status_counts",
     "seller_top_items",
+    "to_send_until",
     "transition",
     "units_ordered",
 ]
@@ -92,6 +93,8 @@ A = LedgerAccount
 
 # Cancelling or refunding before delivery puts the stock back on the shelf.
 RESTOCK_ON = frozenset({"T3", "T6", "T8", "T10", "T10b", "T17", "T18"})
+# The system may end these only once the seller's last day to send the order is over (ADR 0041).
+NOT_SENT_IN_TIME = frozenset({"T8", "T10", "T10b"})
 MAX_DELIVERY_ATTEMPTS = 3
 
 
@@ -165,6 +168,7 @@ class NewOrder:
     earliest_date: date
     latest_date: date
     items: list[NewItem]
+    ship_by: date | None = None  # the seller's last day to send it (ADR 0041)
     risk_level: RiskLevel | None = None
     risk_fallback: bool = False
     risk_score: float | None = None
@@ -244,6 +248,7 @@ def create_checkout(
             ships_from_district=spec.ships_from_district,
             earliest_date=spec.earliest_date,
             latest_date=spec.latest_date,
+            ship_by=spec.ship_by,
             is_gift=new.gift,
             gift_message=new.gift_message if new.gift else None,
             items=[
@@ -318,6 +323,9 @@ def transition(
 
     held = repository.balances(session, order.id)[A.ESCROW]
     _check_guard(order, rule, facts, held, now)
+    too_early = rule.id in NOT_SENT_IN_TIME and not deadlines.is_over(order.ship_by, now)
+    if actor.role is ActorRole.SYSTEM and too_early:
+        raise GuardFailedError("The seller still has time to send this order.")
 
     source = order.status
     for key_suffix, posting_reason, legs in _postings(session, order, rule, held):
@@ -325,6 +333,8 @@ def transition(
     order.status = target
     if target is S.COMPLETED and order.completed_at is None:
         order.completed_at = now
+    if target is S.FAILED_DELIVERY and order.ship_by is not None:
+        order.ship_by = deadlines.after_failed_delivery(now)
     if rule.id in RESTOCK_ON:
         catalog_service.release_stock(session, {i.offer_id: i.quantity for i in order.items})
     _record(session, order, rule.id, source, actor, reason, request_id, idempotency_key)
@@ -337,6 +347,7 @@ def transition(
             buyer_id=order.buyer_id,
             seller_id=order.seller_id,
             actor_id=actor.user_id,
+            actor_role=actor.role.value,
         ),
     )
     session.flush()
@@ -579,6 +590,13 @@ def list_orders(
         limit=limit,
         offset=offset,
     )
+
+
+def to_send_until(
+    session: Session, day: date, *, seller_id: uuid.UUID | None = None
+) -> Sequence[uuid.UUID]:
+    """Orders whose seller still has to send them, by `day` at the latest, soonest first."""
+    return repository.to_send_until(session, deadlines.WITH_SELLER, day, seller_id)
 
 
 def refunded_between(session: Session, since: datetime, until: datetime) -> Sequence[Order]:

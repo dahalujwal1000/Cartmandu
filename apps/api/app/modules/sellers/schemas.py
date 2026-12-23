@@ -3,6 +3,7 @@ dashboard and payouts (slice 4, ADR 0010). Money is integer paisa."""
 
 import uuid
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -31,7 +32,44 @@ class SellerOrder(BaseModel):
     deliver_to_district: str
     items: list[OrderItemResponse]
     can_ship: bool
+    ship_by: date | None = Field(
+        description="Last day to send it (Kathmandu); after it the order is cancelled and "
+        "refunded. Null when there is nothing to send, and for orders from before this rule"
+    )
+    can_cancel: bool = Field(description="The parcel is with me and I may say I cannot send it")
     delivery_attempts: int
+
+
+class CancelReason(StrEnum):
+    OUT_OF_STOCK = "out_of_stock"
+    DAMAGED = "damaged"
+    CANNOT_DELIVER = "cannot_deliver"
+    OTHER = "other"
+
+
+MIN_CANCEL_NOTE = 10
+
+
+class SellerCancel(BaseModel):
+    """Why a seller cannot send an order. The buyer reads it."""
+
+    reason: CancelReason
+    note: str = Field(default="", max_length=300, description="Required when the reason is other")
+    sold_out: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=50,
+        description="With out_of_stock: the ids of the order's items that are gone. Their stock "
+        "becomes 0; the other items go back on sale",
+    )
+
+    @model_validator(mode="after")
+    def _fits_the_reason(self) -> Self:
+        self.note = self.note.strip()
+        if self.reason is CancelReason.OTHER and len(self.note) < MIN_CANCEL_NOTE:
+            raise ValueError("Tell the buyer in a few words why you cannot send it.")
+        if (self.reason is CancelReason.OUT_OF_STOCK) != bool(self.sold_out):
+            raise ValueError("Name what is sold out, and only when that is the reason.")
+        return self
 
 
 class SellerOrderList(BaseModel):
@@ -274,6 +312,9 @@ class ImportReport(BaseModel):
 
 class DashboardOrders(BaseModel):
     to_ship: int = Field(description="Paid, or cash on delivery, and waiting for you to ship")
+    last_day: int = Field(
+        description="To ship, or to send again, today at the latest: tomorrow they are cancelled"
+    )
     failed_delivery: int
     on_the_way: int = Field(description="With a rider, or at the buyer's door")
     awaiting_payment: int

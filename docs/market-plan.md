@@ -142,7 +142,7 @@ without the others. In order of what helps buyers and sellers most:
 | R7 | Everyone | The first visit downloads both languages and pages the visitor doesn't open: 342 KB of code, compressed | Half the download: 191 KB of code, and fonts, styles and texts only as needed. First text after 1.7 s instead of 2.6 s on a slow phone (`performance.md`) | **Done** |
 | R8 | Buyer | Home shows mostly whiteboard markers, some of them twice | New arrivals take the newest product of every category in turn. No row repeats a product of a row above it | **Done** |
 | R9 | Buyer | The Deals page is empty on a day without real deals | Below the deals: smaller price drops (5 to 9%), and on a day with few of both, things well below their printed price, which the page says are not deals | **Done** |
-| R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | A last day to ship, a reminder, then automatic cancel and full refund | To do |
+| R10 | Buyer | A seller can leave a paid order lying for ever (2.2) | Every order names the last day on which the seller can send it. The seller is reminded the day before. After that day it is cancelled by itself and the buyer gets everything back. A seller who can't send an order can now say so, with the reason | **Done** |
 | R11 | Seller | Payouts don't say what may still come back (2.1) | Money stays on hold until the return window ends, with the date | To do |
 | R12 | Both | A dispute has no photos and no visible steps (2.5) | Evidence photos, and steps with dates | To do |
 | R13 | Buyer | A shop's record is hard to judge (2.4) | One score from delivery, cancellations, returns and ratings, with the reasons | To do |
@@ -155,6 +155,22 @@ without the others. In order of what helps buyers and sellers most:
 
 ## Log
 
+- **2026-12-23, R10, not deployed.** Good to know:
+  - It changes who may end an order (ADR 0041): the system after the last day to send, and the seller
+    also after a failed delivery. No state is new. Please look at this one, because the order rules
+    are the owner's.
+  - The last day is the longest delivery time the seller promises, at least 2 days after the order,
+    and 3 days after a failed delivery. Orders from before this have no last day and stay open.
+  - An order placed for a demonstration ends by itself after its last day. `SHIP_DEADLINE_MINUTES=0`
+    turns that off; `make late-orders` runs it at once.
+  - The API has a migration (`b4d6f8a0c2e4`, one column that may be empty).
+  - Three mistakes were found on the way and corrected, each in its own commit:
+    - When an admin gave a buyer their money back, after a dispute or a failed delivery, only our books
+      changed. The refund was never sent to eSewa or Khalti. Now it is, and every minute the site
+      looks for refunds that were never sent. No order in the local database was affected.
+    - The jobs could not end an order when they ran on their own, as in the production set-up. Unpaid
+      orders would have stayed open there for ever.
+    - The cancellation rate on a shop's page left out paid orders that the shop had cancelled.
 - **2026-12-23, R9, not deployed.** Good to know:
   - The plan was to show products at their lowest price in 30 days. In the demo shop no price has
     changed since 8 December, so that list would have been as empty as the deals. Things below

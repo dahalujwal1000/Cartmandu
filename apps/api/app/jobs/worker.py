@@ -18,7 +18,14 @@ from sqlalchemy import text
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_engine
-from app.jobs import forecast_batch, media_sweep, payment_sweep, review_check, wishlist_alerts
+from app.jobs import (
+    forecast_batch,
+    media_sweep,
+    payment_sweep,
+    review_check,
+    ship_deadline,
+    wishlist_alerts,
+)
 
 log = logging.getLogger("app.jobs.worker")  # not __name__: that is "__main__" under -m
 
@@ -35,6 +42,7 @@ def jobs(settings: Settings) -> list[Job]:
     """The jobs that are on (an interval of 0 turns one off)."""
     candidates = [
         Job("payment-sweep", payment_sweep.run_once, settings.payment_sweep_seconds),
+        Job("ship-deadline", ship_deadline.run_once, settings.ship_deadline_minutes * 60),
         # Fake-review checks run after publishing, never in the request (AGENTS.md 9.5).
         Job("review-check", review_check.run_once, settings.review_check_seconds),
         # Forecasts are a batch; the panel shows the last one if a run fails (AGENTS.md 9.5).

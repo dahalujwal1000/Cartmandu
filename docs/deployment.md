@@ -52,7 +52,7 @@ make prod-up     # build and start; the API applies migrations before it starts 
 | --- | --- | --- |
 | web | `infra/docker/web.prod.Dockerfile` | `npm run build`, served by unprivileged nginx on 8080. Proxies `/api`, `/sitemap.xml`, `/robots.txt` to the API. Sends the security headers and the content security policy (`apps/web/nginx/`). |
 | api | `infra/docker/api.Dockerfile` | `APP_ENV=production`: secure cookies, no API explorer, JSON logs, two uvicorn workers. Trusts `X-Forwarded-For` only from nginx's fixed address (172.30.77.10). `RUN_JOBS=false`. |
-| worker | same image | `python -m app.jobs.worker`: payment sweep, review check, forecasts, media sweep, wishlist alerts. |
+| worker | same image | `python -m app.jobs.worker`: payment sweep, last day to send, review check, forecasts, media sweep, wishlist alerts. |
 | ml | `infra/docker/ml.Dockerfile` | Serves the trained artifacts (run `make train` first). |
 | db | `postgres:16-alpine` | Volume `db-data`; not published. |
 | backup | `postgres:16-alpine` | `pg_dump` every night at 02:30 into volume `backups`; keeps the newest 7. |
@@ -94,7 +94,8 @@ turns a job off.
 
 | Job | Setting | Default | Run once by hand |
 | --- | --- | --- | --- |
-| Payment sweep (timeouts, refund retries) | `PAYMENT_SWEEP_SECONDS` | 60 s | `make expire-payments` |
+| Payment sweep (timeouts, refund retries, refunds never sent) | `PAYMENT_SWEEP_SECONDS` | 60 s | `make expire-payments` |
+| Last day to send: reminders, and ending what was not sent (ADR 0041) | `SHIP_DEADLINE_MINUTES` | 15 min | `make late-orders` |
 | Fake-review check | `REVIEW_CHECK_SECONDS` | 30 s | `make check-reviews` |
 | Demand forecasts | `FORECAST_BATCH_HOURS` | 24 h (first run 60 s after start) | `make forecast` |
 | Unused photo sweep | `MEDIA_SWEEP_MINUTES` | 60 min | `python -m app.jobs.media_sweep` |

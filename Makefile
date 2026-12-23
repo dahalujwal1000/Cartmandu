@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its phot
 
 expire-payments: ## Time out unpaid eSewa/Khalti payments now (T6) and retry refunds; the API also does this every minute
 	$(COMPOSE) exec -T api python -m app.jobs.payment_sweep
+
+late-orders: ## Remind sellers of orders to send and end the ones past their last day now; the API also does this every 15 minutes
+	$(COMPOSE) exec -T api python -m app.jobs.ship_deadline
 
 check-reviews: ## Check new and edited reviews with the fake-review detector now; the API also does this every 30 s
 	$(COMPOSE) exec -T api python -m app.jobs.review_check

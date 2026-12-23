@@ -67,6 +67,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.
    Once the last expected day has passed, the page says the order is late.
+   Until the parcel leaves, the page also names the last day the seller can send it. After that day
+   the order is cancelled by itself and you get everything back. If the seller could not send it,
+   the page says why.
    An online order that is not paid yet shows **Pay now** with the time left: after 30 minutes it
    is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart,
    and the page names any that did not. Give the rider your six-digit code only after you have the
@@ -106,11 +109,16 @@ or **Hidden** in the summary to open that inventory view.
 1. **Overview and orders.** The menu counts orders to ship, returns to decide, questions to
    answer and listings to restock. On a phone the order queue comes first; on a computer
    low stock goes ahead of it when the queue is clear. Edit a low quantity right there and tap
-   **Save stock**. Tap an order count to open that group. Orders opens on **To ship**, longest waiting first; the other groups are
+   **Save stock**. Tap an order count to open that group. Orders opens on **To ship**, the one that must leave first at the top; the other groups are
    Send again, On the way, Waiting for payment and All orders. Search every order by number or
    product. Each line shows the photo and the size or colour: pack that one. Print the packing slip (it shows
    the cash to collect for cash-on-delivery orders), then tap **Ship**: a message confirms it.
    An order update in the bell opens that order.
+   Each order says until which day you can send it. You get a reminder the day before. An order that
+   has not left by the end of that day is cancelled and the buyer refunded. If you can't send one,
+   tap **I can't send this** and choose why: the buyer gets everything back at once, and what is
+   sold out gets a stock of 0. Both count in the cancellation rate on your shop page. Closing for a
+   holiday? Raise your delivery days or hide your products first.
 2. **Products and stock.** Edit prices and stock. A product that comes in sizes has a line per
    size: **Edit** changes one, **Edit all sizes** changes the stock of each and the price and
    delivery of all of them in one go. A new product that comes in sizes takes a stock for each: tap

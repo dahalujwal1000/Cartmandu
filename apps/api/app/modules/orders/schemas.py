@@ -105,6 +105,11 @@ class OrderDetail(OrderSummary):
     ships_from_district: str
     earliest_date: date
     latest_date: date
+    ship_by: date | None = Field(
+        default=None,
+        description="Last day for the seller to send it (Kathmandu); after it the order is "
+        "cancelled with a full refund. Null once it is sent, and for orders from before this rule",
+    )
     address: AddressSnapshot
     events: list[OrderEventResponse]
     can_cancel: bool

@@ -165,6 +165,11 @@ function NeedsYou({ orders }: { orders: SellerDashboard["orders"] }) {
         </h2>
         {clear && <p className="text-sm text-stone-600">{t("seller.overview.allClear")}</p>}
       </div>
+      {orders.last_day > 0 && (
+        <p className="mx-4 mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-[0.95rem] font-semibold text-amber-900 sm:mx-5">
+          {t("seller.overview.lastDay", { count: orders.last_day })}
+        </p>
+      )}
       {rows.length > 0 && <QueueList rows={rows} />}
     </section>
   );

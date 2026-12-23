@@ -7,6 +7,7 @@ import {
   type NewSize,
   type OfferChange,
   type OfferUpdate,
+  type SellerCancel,
   type SellerListing,
 } from "../../api/client";
 import { withSession } from "../cart/api";
@@ -46,6 +47,26 @@ export function useShipOrder() {
       void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
       void queryClient.invalidateQueries({ queryKey: dashboardKey });
     },
+  });
+}
+
+export type CancelReason = SellerCancel["reason"];
+
+/** I cannot send this order: it is cancelled and the buyer gets everything back. */
+export function useCannotSend(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SellerCancel) => {
+      const key = crypto.randomUUID();
+      return withSession(() =>
+        api.POST("/api/v1/seller/orders/{order_id}/cancel", {
+          params: { path: { order_id: orderId }, header: { "Idempotency-Key": key } },
+          body,
+        }),
+      );
+    },
+    // The order, the counts, and the stock of what is sold out all changed.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: sellerKey }),
   });
 }
 

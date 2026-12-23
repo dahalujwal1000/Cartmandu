@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -16,6 +16,7 @@ class NotificationOut(BaseModel):
     product_slug: str | None = Field(default=None, description="Wishlist alerts (M6)")
     product_name: str | None = None
     price_paisa: int | None = None
+    ship_by: date | None = Field(default=None, description="ship_reminder: the last day to send it")
     created_at: datetime
     read: bool
 

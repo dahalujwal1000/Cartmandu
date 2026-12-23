@@ -42,6 +42,8 @@
       "onTheWay": "On the way to buyers",
       "awaitingPayment": "Waiting for the buyer's payment",
       "allClear": "No orders need action.",
+      "lastDay_one": "{{count, number}} order must be sent today, or it is cancelled.",
+      "lastDay_other": "{{count, number}} orders must be sent today, or they are cancelled.",
       "viewOrders": "Go to orders",
       "sales": "Sales in the last 30 days",
       "salesSummary_one": "{{amount}} from {{count}} delivered order",
@@ -537,7 +539,33 @@
       "awaiting_payment": "Waiting for payment"
     },
     "orderSearch": "Order number or product",
-    "oldestFirst": "The longest waiting order comes first.",
+    "soonestFirst": "The order that must leave first is at the top.",
+    "sendBy": {
+      "day": "Send by {{date}}",
+      "tomorrow": "Send by tomorrow",
+      "today": "Send it today, or it is cancelled at midnight",
+      "over": "The last day has passed. Send it now, before it is cancelled"
+    },
+    "cannotSend": {
+      "button": "I can't send this",
+      "why": "Why can't you send it?",
+      "reasons": {
+        "out_of_stock": "Sold out",
+        "damaged": "Damaged",
+        "cannot_deliver": "Can't deliver there",
+        "other": "Another reason"
+      },
+      "which": "Which item is sold out?",
+      "stockNote": "Its stock becomes 0, so nobody else can order it.",
+      "note": "What should the buyer know?",
+      "effect": "The buyer gets everything back and sees your reason. It counts in the cancellation rate on your shop page.",
+      "confirm": "Cancel the order",
+      "keep": "Keep the order",
+      "done": "Order {{number}} is cancelled. The buyer has been told.",
+      "reasonNeeded": "Choose a reason.",
+      "whichNeeded": "Choose what is sold out.",
+      "noteNeeded": "Write at least 10 characters."
+    },
     "shipped": "Order {{number}} is handed to a rider. Put the packing slip in the parcel.",
     "allShipped": "Nothing to ship right now",
     "toShipCount": "to ship",

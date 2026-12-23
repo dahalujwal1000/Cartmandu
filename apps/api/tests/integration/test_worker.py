@@ -34,8 +34,8 @@ def test_the_lock_is_released_when_a_round_fails() -> None:
 
 
 def test_zero_interval_turns_a_job_off() -> None:
-    settings = Settings(payment_sweep_seconds=0, wishlist_alert_minutes=0)
+    settings = Settings(payment_sweep_seconds=0, wishlist_alert_minutes=0, ship_deadline_minutes=0)
     names = {job.name for job in worker.jobs(settings)}
-    assert "payment-sweep" not in names and "wishlist-alerts" not in names
+    assert not {"payment-sweep", "wishlist-alerts", "ship-deadline"} & names
     assert {"review-check", "forecast-batch", "media-sweep"} <= names
-    assert len({worker.lock_key(job.name) for job in worker.jobs(Settings())}) == 5
+    assert len({worker.lock_key(job.name) for job in worker.jobs(Settings())}) == 6

@@ -1,7 +1,7 @@
 """Queries for checkouts, orders, events and ledger entries. Used only by escrow.service."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, Date, String, and_, case, cast, exists, func, or_, select
@@ -118,9 +118,24 @@ def panel_orders(
             matches += [Order.seller_id.in_(matching_seller_ids(q)), phone == _mobile(q)]
         query = query.where(or_(*matches))
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    order = Checkout.number if oldest_first else Checkout.number.desc()
-    rows = session.scalars(query.order_by(order, Order.seq).limit(limit).offset(offset)).all()
+    # Work to do starts with the soonest last day to send it (ADR 0041). An order without one is
+    # older than that rule and has waited longest.
+    order = (
+        (Order.ship_by.asc().nulls_first(), Checkout.number)
+        if oldest_first
+        else (Checkout.number.desc(),)
+    )
+    rows = session.scalars(query.order_by(*order, Order.seq).limit(limit).offset(offset)).all()
     return rows, total
+
+
+def to_send_until(
+    session: Session, statuses: Collection[OrderStatus], day: date, seller_id: uuid.UUID | None
+) -> Sequence[uuid.UUID]:
+    query = select(Order.id).where(Order.status.in_(statuses), Order.ship_by <= day)
+    if seller_id is not None:
+        query = query.where(Order.seller_id == seller_id)
+    return session.scalars(query.order_by(Order.ship_by, Order.created_at)).all()
 
 
 def refunded_between(session: Session, since: datetime, until: datetime) -> Sequence[Order]:

@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -47,6 +47,20 @@ def mark_read(
         query = query.where(Notification.id == notification_id)
     result = session.execute(query.values(read_at=at))
     return int(getattr(result, "rowcount", 0) or 0)
+
+
+def reminded_of(session: Session, kind: str, order_id: uuid.UUID, day: date) -> bool:
+    """Whether a message of this kind about this day has already gone out for the order."""
+    found = session.scalar(
+        select(Notification.id)
+        .where(
+            Notification.order_id == order_id,
+            Notification.kind == kind,
+            Notification.payload["ship_by"].astext == day.isoformat(),
+        )
+        .limit(1)
+    )
+    return found is not None
 
 
 def get_for_user(

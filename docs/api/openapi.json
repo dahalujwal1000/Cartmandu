@@ -3876,7 +3876,7 @@
         "tags": [
           "seller"
         ],
-        "summary": "My orders, newest first; queues to work through start with the longest waiting",
+        "summary": "My orders, newest first; queues to work through start with the soonest last day",
         "operationId": "list_orders_api_v1_seller_orders_get",
         "parameters": [
           {
@@ -3981,6 +3981,70 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Say that I cannot send an order: it is cancelled and the buyer refunded",
+        "operationId": "cancel_order_api_v1_seller_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerCancel"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -9493,6 +9557,16 @@
         "title": "BuyAgainResult",
         "description": "Buy again (N2): what went into the cart at today's offer, and what could not."
       },
+      "CancelReason": {
+        "type": "string",
+        "enum": [
+          "out_of_stock",
+          "damaged",
+          "cannot_deliver",
+          "other"
+        ],
+        "title": "CancelReason"
+      },
       "CancelRequest": {
         "properties": {
           "reason": {
@@ -10722,6 +10796,11 @@
             "title": "To Ship",
             "description": "Paid, or cash on delivery, and waiting for you to ship"
           },
+          "last_day": {
+            "type": "integer",
+            "title": "Last Day",
+            "description": "To ship, or to send again, today at the latest: tomorrow they are cancelled"
+          },
           "failed_delivery": {
             "type": "integer",
             "title": "Failed Delivery"
@@ -10751,6 +10830,7 @@
         "type": "object",
         "required": [
           "to_ship",
+          "last_day",
           "failed_delivery",
           "on_the_way",
           "awaiting_payment",
@@ -13220,6 +13300,19 @@
             ],
             "title": "Price Paisa"
           },
+          "ship_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship By",
+            "description": "ship_reminder: the last day to send it"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -13872,6 +13965,19 @@
             "type": "string",
             "format": "date",
             "title": "Latest Date"
+          },
+          "ship_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship By",
+            "description": "Last day for the seller to send it (Kathmandu); after it the order is cancelled with a full refund. Null once it is sent, and for orders from before this rule"
           },
           "address": {
             "$ref": "#/components/schemas/AddressSnapshot"
@@ -17863,6 +17969,36 @@
         "title": "SellerCampaignIn",
         "description": "A seller's campaign. The label (brand) is always the seller's shop name and the link goes\nto their shop or product, so a seller cannot advertise someone else."
       },
+      "SellerCancel": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/CancelReason"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Note",
+            "description": "Required when the reason is other",
+            "default": ""
+          },
+          "sold_out": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sold Out",
+            "description": "With out_of_stock: the ids of the order's items that are gone. Their stock becomes 0; the other items go back on sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "SellerCancel",
+        "description": "Why a seller cannot send an order. The buyer reads it."
+      },
       "SellerCounts": {
         "properties": {
           "pending": {
@@ -18214,6 +18350,24 @@
             "type": "boolean",
             "title": "Can Ship"
           },
+          "ship_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship By",
+            "description": "Last day to send it (Kathmandu); after it the order is cancelled and refunded. Null when there is nothing to send, and for orders from before this rule"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel",
+            "description": "The parcel is with me and I may say I cannot send it"
+          },
           "delivery_attempts": {
             "type": "integer",
             "title": "Delivery Attempts"
@@ -18230,6 +18384,8 @@
           "deliver_to_district",
           "items",
           "can_ship",
+          "ship_by",
+          "can_cancel",
           "delivery_attempts"
         ],
         "title": "SellerOrder"
@@ -18541,6 +18697,24 @@
             "type": "boolean",
             "title": "Can Ship"
           },
+          "ship_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship By",
+            "description": "Last day to send it (Kathmandu); after it the order is cancelled and refunded. Null when there is nothing to send, and for orders from before this rule"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel",
+            "description": "The parcel is with me and I may say I cannot send it"
+          },
           "delivery_attempts": {
             "type": "integer",
             "title": "Delivery Attempts"
@@ -18572,6 +18746,8 @@
           "deliver_to_district",
           "items",
           "can_ship",
+          "ship_by",
+          "can_cancel",
           "delivery_attempts",
           "requested_at",
           "issue"

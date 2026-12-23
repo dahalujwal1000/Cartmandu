@@ -8,6 +8,7 @@ const steps = [
   ["order", "box"],
   ["receive", "scooter"],
   ["confirm", "shield"],
+  ["late", "clock"],
 ] as const;
 
 export function BuyerProtection({

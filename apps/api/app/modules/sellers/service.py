@@ -20,6 +20,7 @@ from app.modules.catalog.service import (
 )
 from app.modules.checkout.schemas import AddressSnapshot
 from app.modules.delivery import service as delivery_service
+from app.modules.escrow import deadlines
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Actor, ActorRole, Order, OrderStatus
 from app.modules.forecasts import service as forecasts_service
@@ -55,13 +56,13 @@ S = OrderStatus
 MAX_ATTEMPTS = 3  # docs/state-machines.md T16
 
 
-def _attempts(session: Session, order: Order) -> int:
-    task = delivery_service.latest_task(session, order.id)
+def _attempts(session: Session, order_id: uuid.UUID) -> int:
+    task = delivery_service.latest_task(session, order_id)
     return task.attempt_no if task else 0
 
 
-def _view(session: Session, order: Order) -> SellerOrder:
-    attempts = _attempts(session, order)
+def order_view(session: Session, order: Order) -> SellerOrder:
+    attempts = _attempts(session, order.id)
     can_ship = order.status in (S.PAID_HELD, S.COD_PENDING) or (
         order.status is S.FAILED_DELIVERY and attempts < MAX_ATTEMPTS
     )
@@ -75,6 +76,8 @@ def _view(session: Session, order: Order) -> SellerOrder:
         deliver_to_district=str(order.checkout.address_snapshot.get("district", "")),
         items=[orders_service.item_response(i) for i in order.items],
         can_ship=can_ship,
+        ship_by=deadlines.still_to_send(order) if can_ship else None,
+        can_cancel=order.status in deadlines.WITH_SELLER,
         delivery_attempts=attempts,
     )
 
@@ -99,7 +102,8 @@ def list_orders(
     q: str = "",
     offset: int = 0,
 ) -> SellerOrderList:
-    """My orders, newest first; a queue I have to work through starts with the longest waiting."""
+    """My orders, newest first; a queue I have to work through starts with the last days to send
+    that come soonest."""
     orders, total = escrow_service.panel_orders(
         session,
         seller_id=seller_id,
@@ -111,7 +115,7 @@ def list_orders(
     )
     end = offset + len(orders)
     return SellerOrderList(
-        items=[_view(session, o) for o in orders],
+        items=[order_view(session, o) for o in orders],
         total=total,
         next_offset=end if orders and end < total else None,
     )
@@ -157,7 +161,7 @@ def _issue_views(
         event = entered.get(order.id)
         views.append(
             SellerReturn(
-                **_view(session, order).model_dump(),
+                **order_view(session, order).model_dump(),
                 requested_at=event.created_at if event else order.updated_at,
                 issue=orders_service.issue_response(said[-1]) if said else None,
             )
@@ -186,7 +190,7 @@ def decide_return(
         idempotency_key=f"seller-return:{order_id}:{idempotency_key}",
         request_id=request_id,
     )
-    return _view(session, order)
+    return order_view(session, order)
 
 
 def ship(
@@ -207,7 +211,7 @@ def ship(
         idempotency_key=f"{seller_id}:{idempotency_key}",
         request_id=request_id,
     )
-    return _view(session, order)
+    return order_view(session, order)
 
 
 # --- Listings ----------------------------------------------------------------------------------
@@ -360,6 +364,12 @@ def update_listings(
 SALES_DAYS = 30
 
 
+def _last_day_count(session: Session, seller_id: uuid.UUID) -> int:
+    today = deadlines.day_of(datetime.now(UTC))
+    ids = escrow_service.to_send_until(session, today, seller_id=seller_id)
+    return sum(_attempts(session, order_id) < MAX_ATTEMPTS for order_id in ids)
+
+
 def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
     counts = escrow_service.seller_status_counts(session, seller_id)
 
@@ -374,6 +384,7 @@ def dashboard(session: Session, seller_id: uuid.UUID) -> SellerDashboard:
         unanswered_questions=questions_service.unanswered_count(session, seller_id),
         orders=DashboardOrders(
             to_ship=total(*VIEW_STATUSES["to_ship"]),
+            last_day=_last_day_count(session, seller_id),
             failed_delivery=total(*VIEW_STATUSES["failed_delivery"]),
             on_the_way=total(*VIEW_STATUSES["on_the_way"]),
             awaiting_payment=total(*VIEW_STATUSES["awaiting_payment"]),

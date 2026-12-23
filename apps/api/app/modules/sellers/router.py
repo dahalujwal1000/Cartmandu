@@ -16,7 +16,7 @@ from app.modules.questions import service as questions_service
 from app.modules.questions.schemas import SellerQuestionPage
 from app.modules.reviews import service as reviews_service
 from app.modules.reviews.schemas import ReplyIn, ReviewOut, SellerReviewPage
-from app.modules.sellers import csv_import, listing_import, service
+from app.modules.sellers import cancelling, csv_import, listing_import, service
 from app.modules.sellers.schemas import (
     ImportReport,
     ListingPage,
@@ -26,6 +26,7 @@ from app.modules.sellers.schemas import (
     PackingSlip,
     PhotosRequest,
     ReturnDecision,
+    SellerCancel,
     SellerDashboard,
     SellerListing,
     SellerOrder,
@@ -75,7 +76,7 @@ async def csv_body(request: Request) -> bytes:
 @router.get(
     "/orders",
     dependencies=LIMITED,
-    summary="My orders, newest first; queues to work through start with the longest waiting",
+    summary="My orders, newest first; queues to work through start with the soonest last day",
 )
 def list_orders(
     seller: Seller,
@@ -103,6 +104,29 @@ def ship(
         session,
         seller.id,
         order_id,
+        idempotency_key=idempotency_key,
+        request_id=request.state.request_id,
+    )
+
+
+@router.post(
+    "/orders/{order_id}/cancel",
+    dependencies=LIMITED,
+    summary="Say that I cannot send an order: it is cancelled and the buyer refunded",
+)
+def cancel_order(
+    order_id: uuid.UUID,
+    body: SellerCancel,
+    seller: Seller,
+    session: DbSession,
+    request: Request,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
+) -> SellerOrder:
+    return cancelling.cancel(
+        session,
+        seller.id,
+        order_id,
+        body,
         idempotency_key=idempotency_key,
         request_id=request.state.request_id,
     )

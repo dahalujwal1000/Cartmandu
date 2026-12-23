@@ -16,6 +16,7 @@ from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot, PaymentRedirect
 from app.modules.delivery import codes as delivery_codes
 from app.modules.delivery import service as delivery_service
+from app.modules.escrow import deadlines
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import (
     ActorRole,
@@ -155,11 +156,17 @@ def cancel(
 
 
 def _cancel_target(session: Session, order: Order) -> OrderStatus:
-    if order.status is S.COD_PENDING:  # T10 when nothing is held, T10b when a deposit is
-        held = escrow_service.balances(session, order.id)
-        return S.REFUNDED if held[LedgerAccount.ESCROW] > 0 else S.CANCELLED
+    if order.status is S.COD_PENDING:
+        return unsent_target(session, order)
     # Anything else (e.g. already shipped) goes to escrow as CANCELLED, which rejects it as illegal.
     return _CANCEL_TARGET.get(order.status, S.CANCELLED)
+
+
+def unsent_target(session: Session, order: Order) -> OrderStatus:
+    """How an order ends that its seller does not send (again): T8, T10b or T17 when money is
+    held for it, T10 or T18 when none is."""
+    held = escrow_service.balances(session, order.id)[LedgerAccount.ESCROW]
+    return S.REFUNDED if held > 0 else S.CANCELLED
 
 
 def can_cancel(order: Order) -> bool:
@@ -388,6 +395,7 @@ def detail(session: Session, order: Order) -> OrderDetail:
         ships_from_district=order.ships_from_district,
         earliest_date=order.earliest_date,
         latest_date=order.latest_date,
+        ship_by=deadlines.still_to_send(order),
         address=AddressSnapshot.model_validate(order.checkout.address_snapshot),
         events=[
             OrderEventResponse(

@@ -397,6 +397,7 @@
         "payment_received": "Payment received",
         "payment_expired": "Payment not completed",
         "order_cancelled": "Order cancelled",
+        "order_not_sent": "Order cancelled because it was not sent",
         "order_shipped": "Order on its way",
         "delivery_failed": "Delivery failed",
         "order_delivered": "Order delivered",
@@ -406,6 +407,7 @@
         "order_refunded": "Order refunded",
         "dispute_released": "Dispute settled for the seller",
         "new_order": "New order",
+        "ship_reminder": "An order must leave soon",
         "return_requested": "Return requested",
         "price_drop": "A saved product gets cheaper",
         "back_in_stock": "A saved product is back in stock",
@@ -926,6 +928,13 @@
     "expectedOn": "Expected {{date}}",
     "late": "This order is late. It was due by {{date}}.",
     "lateCancel": "You can still cancel it.",
+    "shipBy": {
+      "first": "The seller has until {{date}} to send it.",
+      "again": "The seller has until {{date}} to send it again.",
+      "paid": "If they don't, the order is cancelled and you get all your money back.",
+      "deposit": "If they don't, the order is cancelled and you get your deposit back.",
+      "cash": "If they don't, the order is cancelled and you pay nothing."
+    },
     "heldNote": "Your payment is held by Cartmandu and only released to the seller after you confirm delivery.",
     "history": "History",
     "by": {
@@ -970,6 +979,11 @@
     "cashOnArrival": "Pay {{amount}} in cash when it arrives.",
     "placedPaid": "Paid with {{method}}. Cartmandu holds the money until you confirm delivery with your code.",
     "cancelledNote": "This order was cancelled before any money was taken.",
+    "notSent": {
+      "not_sent_in_time": "The seller did not send this order in time.",
+      "not_sent_again": "The seller did not send this order again in time.",
+      "seller": "The seller could not send this order: {{reason}}."
+    },
     "refund": {
       "sent": "{{amount}} was refunded to your {{method}} account.",
       "processing": "Your refund of {{amount}} to {{method}} is being sent.",
@@ -984,7 +998,14 @@
       "cancelled_at_gateway": "cancelled by the payment service",
       "refunded_at_gateway": "refunded by the payment service",
       "not_found_at_gateway": "payment not found",
-      "no_gateway_reference": "payment could not be checked"
+      "no_gateway_reference": "payment could not be checked",
+      "not_sent_in_time": "not sent in time",
+      "not_sent_again": "not sent again in time"
+    },
+    "sellerReasons": {
+      "out_of_stock": "it is sold out",
+      "damaged": "the item is damaged",
+      "cannot_deliver": "it cannot be delivered to this address"
     },
     "couponDiscount": "Coupon discount",
     "after": {
@@ -1237,6 +1258,7 @@
         "payment_received": "We received your payment for order {{number}}. It is held safely until delivery.",
         "payment_expired": "Order {{number}} was cancelled because the payment was not completed.",
         "order_cancelled": "Order {{number}} was cancelled.",
+        "order_not_sent": "The seller could not send order {{number}}, so it is cancelled. You get back all you paid.",
         "order_shipped": "Order {{number}} is on its way. You get your delivery code when the rider arrives.",
         "delivery_failed": "The rider could not deliver order {{number}}. The seller will try again or refund you.",
         "order_delivered": "Order {{number}} was delivered. Thank you for shopping with Cartmandu.",
@@ -1252,6 +1274,8 @@
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",
+        "ship_reminder": "Send order {{number}} by {{date}}. After that day it is cancelled and the buyer refunded.",
+        "order_not_sent": "Order {{number}} was not sent in time, so it is cancelled. Do not send it.",
         "order_cancelled": "Order {{number}} was cancelled. Do not ship it.",
         "delivery_failed": "Delivery of order {{number}} failed. Ship it again or close it.",
         "order_delivered": "Order {{number}} was delivered. The payment is released to you.",
@@ -1346,6 +1370,8 @@
       "cod": "With cash on delivery you pay the rider at your door. You get a delivery code when the rider arrives; give it only when you have the parcel. Some orders need a small deposit first.",
       "paymentTitle": "Paying online",
       "payment": "Choose eSewa or Khalti at checkout and pay within {{minutes}} minutes. After that the order is cancelled and nothing is charged. Cartmandu holds your money and pays the seller only after you have your parcel.",
+      "lateTitle": "If the seller does not send it",
+      "late": "Every order shows the last day on which the seller can send it. If it has not left when that day ends, the order is cancelled by itself and you get back everything you paid. A seller who cannot send an order can also say so earlier; then your money comes back at once.",
       "returnsTitle": "Returns and problems",
       "returns": "You can return a delivered order or report a problem for {{days}} days.",
       "deliveryTitle": "Delivery areas",
@@ -1386,7 +1412,7 @@
       "escrowTitle": "Your payment",
       "escrow": "Cartmandu holds every payment. The seller is paid when the buyer confirms delivery with the delivery code. The buyer gets the money back if the order is cancelled or returned, or if a dispute is decided in their favour.",
       "sellersTitle": "Sellers",
-      "sellers": "Only verified businesses can sell. Cartmandu keeps a commission of {{percent}}% of each delivered order. Sellers must describe products honestly and ship within the days they state.",
+      "sellers": "Only verified businesses can sell. Cartmandu keeps a commission of {{percent}}% of each delivered order. Sellers must describe products honestly and ship within the days they state. An order that is not sent by its last day is cancelled, the buyer gets everything back, and it counts in the cancellation rate on the shop's page.",
       "reviewsTitle": "Reviews",
       "reviews": "Only buyers who received a product can review it. Reviews that look fake are held for an admin to check.",
       "moneyTitle": "Money",
@@ -1634,7 +1660,9 @@
     "receive": "Receive your order",
     "receiveNote": "Wait until you have your parcel. For cash on delivery, pay the amount due when you receive it.",
     "confirm": "Confirm delivery",
-    "confirmNote": "Give the rider your delivery code only when you have your parcel. The code confirms delivery, and then the seller is paid."
+    "confirmNote": "Give the rider your delivery code only when you have your parcel. The code confirms delivery, and then the seller is paid.",
+    "late": "Not sent in time?",
+    "lateNote": "Your order shows the last day the seller can send it. After that day it is cancelled by itself and you get back everything you paid."
   },
   "festival": {
     "label": "Festival theme",

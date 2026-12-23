@@ -133,6 +133,7 @@ export type AdminCategory = components["schemas"]["AdminCategory"];
 export type SavedCartItem = components["schemas"]["SavedItemResponse"];
 export type RiderTask = components["schemas"]["RiderTaskResponse"];
 export type FailureReason = components["schemas"]["FailedRequest"]["reason"];
+export type SellerCancel = components["schemas"]["SellerCancel"];
 export type SellerOrder = components["schemas"]["SellerOrder"];
 export type SellerReturn = components["schemas"]["SellerReturn"];
 export type ReturnCase = components["schemas"]["ReturnCase"];

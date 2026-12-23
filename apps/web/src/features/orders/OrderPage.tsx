@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -18,10 +17,12 @@ import { ChatButton } from "../chat/ChatButton";
 import { AfterDelivery } from "./AfterDelivery";
 import { useOrder } from "./api";
 import { CancelOrder } from "./CancelOrder";
+import { ClosedNote } from "./ClosedNote";
 import { DoorPanel } from "./DoorPanel";
 import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PayPanel } from "./PayNow";
+import { reasonText } from "./reasonText";
 import { usePageTitle } from "../../hooks/usePageTitle";
 
 // Nothing was paid for these, so there is nothing to give a receipt for.
@@ -257,37 +258,5 @@ function OrderView({ order }: { order: OrderDetail }) {
         </aside>
       </div>
     </div>
-  );
-}
-
-/** System reasons are codes; show them in words. A person's own reason is shown as written. */
-function reasonText(reason: string, by: string, t: TFunction): string {
-  if (by === "buyer") return t(`orders.after.reason.${reason}`, { defaultValue: reason });
-  return by === "system" ? t(`orders.reasons.${reason}`, { defaultValue: reason }) : reason;
-}
-
-/** A cancelled or refunded order: what happened to the money, in one or two sentences. */
-function ClosedNote({ order }: { order: OrderDetail }) {
-  const { t, i18n } = useTranslation();
-  const refund = order.refund;
-  let text: string;
-  if (refund) {
-    text = t(`orders.refund.${refund.state}`, {
-      amount: formatNpr(refund.amount_paisa, i18n.language),
-      method: t(`checkout.payment.${refund.method}`, { defaultValue: refund.method }),
-    });
-  } else {
-    text = t(order.status === "REFUNDED" ? "orders.refundNote" : "orders.cancelledNote");
-  }
-  const cash = order.cash_refund_paisa ?? 0;
-  return (
-    <p role="status" className="surface p-4 text-pretty text-stone-800 sm:px-6">
-      {text}
-      {cash > 0 && (
-        <span className="mt-1 block">
-          {t("orders.after.cashBack", { amount: formatNpr(cash, i18n.language) })}
-        </span>
-      )}
-    </p>
   );
 }

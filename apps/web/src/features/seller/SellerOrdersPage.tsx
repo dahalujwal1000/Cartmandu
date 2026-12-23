@@ -2,18 +2,16 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
-import type { OrderStatus, SellerOrder } from "../../api/client";
+import type { SellerOrder } from "../../api/client";
 import { Icon } from "../../components/icons";
 import { EmptyState, PageHeader, SkeletonRows } from "../../components/Panel";
-import { formatDateTime } from "../../lib/dates";
-import { formatNpr, formatNumber } from "../../lib/money";
+import { formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
-import { OrderStatusBadge } from "../orders/OrderStatusBadge";
-import { OrderItems } from "./OrderItems";
-import { useSellerDashboard, useSellerOrders, useShipOrder, type OrderView } from "./api";
+import { OrderRow } from "./OrderRow";
+import { useSellerDashboard, useSellerOrders, type OrderView } from "./api";
 
 const VIEWS: OrderView[] = ["to_ship", "failed_delivery", "on_the_way", "awaiting_payment"];
-/** Queues the seller works through; the server sends the longest waiting order first. */
+/** Queues the seller works through; the server sends the soonest last day first. */
 const WORK: (OrderView | null)[] = ["to_ship", "failed_delivery"];
 
 /** My orders by queue, opening on what must be shipped, with a search by number or product. */
@@ -26,13 +24,13 @@ export function SellerOrdersPage() {
   const q = params.get("q") ?? "";
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]); // the menu and the Back button change the address too
-  const [shipped, setShipped] = useState<SellerOrder | null>(null);
+  const [done, setDone] = useState<{ order: SellerOrder; shipped: boolean } | null>(null);
   const orders = useSellerOrders(view, q);
   const counts = useSellerDashboard().data?.orders;
   const items = orders.data?.pages.flatMap((page) => page.items) ?? [];
 
   function show(next: { view?: OrderView | "all"; q?: string }) {
-    setShipped(null);
+    setDone(null);
     const query = next.q ?? q;
     // A search looks through every order, whatever queue was open.
     const target = next.view ?? (next.q ? "all" : (view ?? "all"));
@@ -43,7 +41,7 @@ export function SellerOrdersPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("seller.ordersTitle")}
-        lead={WORK.includes(view) && items.length > 1 ? t("seller.oldestFirst") : undefined}
+        lead={WORK.includes(view) && items.length > 1 ? t("seller.soonestFirst") : undefined}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={t("seller.ordersTitle")} className="flex flex-wrap gap-2">
@@ -92,25 +90,31 @@ export function SellerOrdersPage() {
           </button>
         </form>
       </div>
-      {shipped && (
+      {done && (
         // Sticky: the order may have been far down the list, and its row is gone now.
         <div
           role="status"
           className="sticky top-20 z-10 flex items-start gap-3 rounded-xl bg-juniper-50 py-1 pr-1 pl-4 text-juniper-800 shadow-md"
         >
           <div className="min-w-0 flex-1 pt-2">
-            <p>{t("seller.shipped", { number: shipped.number })}</p>
-            <Link
-              to={`/seller/orders/${shipped.id}/slip`}
-              className="inline-flex min-h-11 items-center font-semibold underline"
-            >
-              {t("docs.slipLink")}
-            </Link>
+            <p className={done.shipped ? undefined : "pb-3"}>
+              {t(done.shipped ? "seller.shipped" : "seller.cannotSend.done", {
+                number: done.order.number,
+              })}
+            </p>
+            {done.shipped && (
+              <Link
+                to={`/seller/orders/${done.order.id}/slip`}
+                className="inline-flex min-h-11 items-center font-semibold underline"
+              >
+                {t("docs.slipLink")}
+              </Link>
+            )}
           </div>
           <button
             type="button"
             aria-label={t("common.close")}
-            onClick={() => setShipped(null)}
+            onClick={() => setDone(null)}
             className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-juniper-100"
           >
             <Icon name="cross" />
@@ -126,7 +130,12 @@ export function SellerOrdersPage() {
       ) : items.length > 0 ? (
         <ul className="surface divide-y divide-stone-100 overflow-hidden">
           {items.map((order) => (
-            <OrderRow key={order.id} order={order} onShipped={setShipped} />
+            <OrderRow
+              key={order.id}
+              order={order}
+              onShipped={(shipped) => setDone({ order: shipped, shipped: true })}
+              onCancelled={(cancelled) => setDone({ order: cancelled, shipped: false })}
+            />
           ))}
         </ul>
       ) : view === null && !q ? (
@@ -152,75 +161,5 @@ export function SellerOrdersPage() {
         </button>
       )}
     </div>
-  );
-}
-
-function OrderRow({
-  order,
-  onShipped,
-}: {
-  order: SellerOrder;
-  onShipped: (order: SellerOrder) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
-  const ship = useShipOrder();
-
-  return (
-    <li className="space-y-2.5 px-4 py-4 sm:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="font-sans text-base font-semibold tracking-normal text-stone-900">
-              {t("orders.number", { number: order.number })}
-            </h2>
-            <OrderStatusBadge status={order.status as OrderStatus} forStaff />
-          </div>
-          <p className="text-sm text-stone-600">
-            {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang) })} ·{" "}
-            {t("seller.deliverTo", { district: order.deliver_to_district })} ·{" "}
-            {t(`checkout.payment.${order.payment_method}`)}
-            {order.delivery_attempts > 0 && (
-              <> · {t("seller.attempts", { n: formatNumber(order.delivery_attempts, lang) })}</>
-            )}
-          </p>
-        </div>
-        <p className="money text-[1.0625rem] font-bold text-stone-900">
-          {formatNpr(order.total_paisa, lang)}
-        </p>
-      </div>
-      <OrderItems items={order.items} />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {order.can_ship && (
-          <>
-            <button
-              type="button"
-              disabled={ship.isPending}
-              onClick={() =>
-                ship.mutate(
-                  { orderId: order.id, key: crypto.randomUUID() },
-                  { onSuccess: () => onShipped(order) },
-                )
-              }
-              className="btn-primary max-sm:w-full"
-            >
-              {order.status === "FAILED_DELIVERY" ? t("seller.shipAgain") : t("seller.ship")}
-            </button>
-            <span className="text-sm text-pretty text-stone-600">{t("seller.shipNote")}</span>
-          </>
-        )}
-        <Link
-          to={`/seller/orders/${order.id}/slip`}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline sm:ml-auto"
-        >
-          {t("docs.slipLink")}
-        </Link>
-      </div>
-      {ship.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {t(cartErrorKey(ship.error))}
-        </p>
-      )}
-    </li>
   );
 }

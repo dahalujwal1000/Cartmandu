@@ -178,6 +178,8 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ships_from_district: Mapped[str] = mapped_column(String(40))
     earliest_date: Mapped[date] = mapped_column(Date)
     latest_date: Mapped[date] = mapped_column(Date)
+    # The seller's last day to send it (ADR 0041); null for orders from before that rule.
+    ship_by: Mapped[date | None] = mapped_column(Date)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Gift orders (Nepal roadmap N4): the same message on every order of the checkout.
     is_gift: Mapped[bool] = mapped_column(default=False, server_default="false")

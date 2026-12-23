@@ -72,7 +72,7 @@ export function HelpPage() {
   return (
     <Page name="help">
       {(p) => {
-        const topics = ["buying", "cod", "payment", "returns", "delivery"].map((key) => ({
+        const topics = ["buying", "cod", "payment", "late", "returns", "delivery"].map((key) => ({
           key,
           title: t("site.help." + key + "Title"),
           answer: t("site.help." + key, {

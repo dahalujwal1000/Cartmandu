@@ -89,8 +89,8 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
 - Uploaded photos and seller documents use local disk and disappear on redeployment.
   Arrange durable private storage before accepting important uploads. The catalogue
   images bundled at build time are unaffected.
-- With jobs off, review checks, forecasts, payment expiry, media cleanup and wishlist
-  notifications do not run automatically. Enabling polling can consume the allowance.
+- With jobs off, review checks, forecasts, payment expiry, the last day to send an order
+  (ADR 0041), media cleanup and wishlist notifications do not run automatically. Enabling polling can consume the allowance.
 - Email and SMS remain simulated. Buyers and guests open their delivery code on the order page
   while the rider is at the door: `start.py` sets `OTP_SENDER=order_page` (ADR 0039). Phone
   sign-in codes and password reset links still reach nobody, so visitors need an email and a

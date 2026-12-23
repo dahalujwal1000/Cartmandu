@@ -43,6 +43,7 @@ from app.modules.checkout.schemas import (
     SaveAddressRequest,
     ShipmentQuote,
 )
+from app.modules.escrow import deadlines
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import Checkout, OrderStatus, PaymentMethod, RiskLevel
 from app.modules.orders import service as orders_service
@@ -543,6 +544,9 @@ def place_order(
                 delivery_fee_paisa=s.delivery_fee_paisa,
                 earliest_date=s.earliest_date,
                 latest_date=s.latest_date,
+                ship_by=deadlines.last_day(
+                    now or datetime.now(UTC), max(i.delivery_days_max for i in s.items)
+                ),
                 risk_level=assessed.level if assessed else None,
                 risk_fallback=assessed.fallback if assessed else False,
                 risk_score=assessed.score if assessed else None,

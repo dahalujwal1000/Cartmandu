@@ -6,7 +6,7 @@ import { DayGroups } from "../../components/DayGroups";
 import { Icon } from "../../components/icons";
 import { SkeletonRows } from "../../components/Panel";
 import { formatNpr } from "../../lib/money";
-import { formatTime } from "../../lib/dates";
+import { formatDay, formatTime } from "../../lib/dates";
 import { cartErrorKey } from "../cart/errors";
 import { useMarkRead, useNotifications } from "./api";
 import { lookOf } from "./kinds";
@@ -88,6 +88,7 @@ function Item({ item, onOpen }: { item: NotificationOut; onOpen: (id: string) =>
     number: item.order_number ?? "",
     name: item.product_name ?? "",
     price: item.price_paisa != null ? formatNpr(item.price_paisa, i18n.language) : "",
+    date: item.ship_by ? formatDay(item.ship_by, i18n.language) : "",
     defaultValue: t("notifications.fallback", { number: item.order_number ?? "" }),
   });
   const { icon, tone } = lookOf(item.kind);

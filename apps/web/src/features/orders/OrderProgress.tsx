@@ -5,6 +5,7 @@ import type { OrderDetail, OrderStatus } from "../../api/client";
 import { MoneyThread } from "../../components/MoneyThread";
 import { formatNpr } from "../../lib/money";
 import { ArrivalNote } from "./ArrivalNote";
+import { ShipPromise } from "./ShipPromise";
 
 type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
 
@@ -59,6 +60,7 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
         <div className="space-y-1.5 border-t border-stone-100 pt-4 text-sm">
           {onItsWay && <ArrivalNote order={order} />}
           {money && <p className={money.tone}>{money.text}</p>}
+          <ShipPromise order={order} />
           {onItsWay && order.delivery_code_on_page && (
             <p className="text-stone-700">{t("orders.code.comesHere")}</p>
           )}
