@@ -115,6 +115,23 @@ class RateLimiter:
         return check
 
 
+class WrongAnswers:
+    """Closes a key after a few wrong answers, for public lookups by a number that can be guessed
+    and something only its owner should know. Right answers do not count."""
+
+    def __init__(self, name: str, limit: int = 5, window_seconds: float = 900) -> None:
+        self._limiter = RateLimiter(name, limit, window_seconds)
+
+    def check(self, *keys: str) -> None:
+        waits = [wait for key in keys if (wait := self._limiter.retry_after(key)) is not None]
+        if waits:
+            raise TooManyRequestsError(retry_after_seconds=max(1, math.ceil(max(waits))))
+
+    def add(self, *keys: str) -> None:
+        for key in keys:
+            self._limiter.hit(key)
+
+
 def reset_all_limiters() -> None:
     """Used by tests so limits from one test do not leak into the next."""
     for limiter in _registry:

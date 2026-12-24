@@ -2089,6 +2089,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/complaints": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My complaints and their answers, newest first */
+    get: operations["my_complaints_api_v1_complaints_get"];
+    put?: never;
+    /** Complain to Cartmandu, with or without an account (5 an hour) */
+    post: operations["complain_api_v1_complaints_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/complaints/lookup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A complaint made without an account, by its number and contact */
+    post: operations["look_up_api_v1_complaints_lookup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/complaints": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Complaints: those waiting, or those answered */
+    get: operations["complaints_for_admin_api_v1_admin_complaints_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/complaints/{complaint_id}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Answer a complaint, once (audited) */
+    post: operations["answer_complaint_api_v1_admin_complaints__complaint_id__answer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/wishlist": {
     parameters: {
       query?: never;
@@ -3070,6 +3139,13 @@ export interface components {
       chat_messages: {
         [key: string]: unknown;
       }[];
+      /**
+       * Complaints
+       * @default []
+       */
+      complaints: {
+        [key: string]: unknown;
+      }[];
     };
     /** ActivityDay */
     ActivityDay: {
@@ -3363,6 +3439,60 @@ export interface components {
        */
       product_count: number;
     };
+    /** AdminComplaint */
+    AdminComplaint: {
+      /**
+       * Number
+       * @description Shown to people, e.g. C-001001
+       */
+      number: string;
+      topic: components["schemas"]["ComplaintTopic"];
+      /** Order Number */
+      order_number: string | null;
+      /** Message */
+      message: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Answer By
+       * Format: date
+       * @description Last day for the answer (Kathmandu)
+       */
+      answer_by: string;
+      /** Answer */
+      answer: string | null;
+      /** Answered At */
+      answered_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Name
+       * @description Null for somebody without an account
+       */
+      name: string | null;
+      /** Contact */
+      contact: string;
+      /**
+       * Late
+       * @description The last day is over and there is no answer
+       */
+      late: boolean;
+    };
+    /** AdminComplaintPage */
+    AdminComplaintPage: {
+      /** Items */
+      items: components["schemas"]["AdminComplaint"][];
+      /** Total */
+      total: number;
+      /** Next Offset */
+      next_offset: number | null;
+    };
     /** AdminOverview */
     AdminOverview: {
       /** Pending Sellers */
@@ -3386,6 +3516,11 @@ export interface components {
        * @default 0
        */
       chat_reports: number;
+      /**
+       * Complaints
+       * @default 0
+       */
+      complaints: number;
       /**
        * Ledger Problems
        * @description Orders whose money did not add up at the last check
@@ -3981,6 +4116,67 @@ export interface components {
       /** Items */
       items: components["schemas"]["Companion"][];
     };
+    /** ComplaintAnswer */
+    ComplaintAnswer: {
+      /** Answer */
+      answer: string;
+    };
+    /** ComplaintIn */
+    ComplaintIn: {
+      topic: components["schemas"]["ComplaintTopic"];
+      /** Message */
+      message: string;
+      /** Order Number */
+      order_number?: string | null;
+      /**
+       * Contact
+       * @description Mobile number or email. Needed without an account
+       */
+      contact?: string | null;
+    };
+    /** ComplaintLookup */
+    ComplaintLookup: {
+      /** Number */
+      number: string;
+      /**
+       * Contact
+       * @description The mobile number or email given with it
+       */
+      contact: string;
+    };
+    /** ComplaintOut */
+    ComplaintOut: {
+      /**
+       * Number
+       * @description Shown to people, e.g. C-001001
+       */
+      number: string;
+      topic: components["schemas"]["ComplaintTopic"];
+      /** Order Number */
+      order_number: string | null;
+      /** Message */
+      message: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Answer By
+       * Format: date
+       * @description Last day for the answer (Kathmandu)
+       */
+      answer_by: string;
+      /** Answer */
+      answer: string | null;
+      /** Answered At */
+      answered_at: string | null;
+    };
+    /**
+     * ComplaintTopic
+     * @enum {string}
+     */
+    ComplaintTopic: "shop" | "delivery" | "payment" | "account" | "other";
     /** ConfirmRequest */
     ConfirmRequest: {
       /** Params */
@@ -6370,6 +6566,11 @@ export interface components {
        * @description Once accepted, the seller's days to get the item back and refund it
        */
       return_collect_days: number;
+      /**
+       * Complaint Answer Days
+       * @description Days for Cartmandu to answer a complaint
+       */
+      complaint_answer_days: number;
       /** Payment Timeout Minutes */
       payment_timeout_minutes: number;
       /**
@@ -12841,6 +13042,173 @@ export interface operations {
         content: {
           "application/json": unknown;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_complaints_api_v1_complaints_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplaintOut"][];
+        };
+      };
+    };
+  };
+  complain_api_v1_complaints_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ComplaintIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplaintOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  look_up_api_v1_complaints_lookup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ComplaintLookup"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplaintOut"];
+        };
+      };
+      /** @description No such complaint with this contact */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  complaints_for_admin_api_v1_admin_complaints_get: {
+    parameters: {
+      query?: {
+        answered?: boolean;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminComplaintPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  answer_complaint_api_v1_admin_complaints__complaint_id__answer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        complaint_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ComplaintAnswer"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description It already has an answer */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

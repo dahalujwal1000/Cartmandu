@@ -47,6 +47,7 @@ export const routes: RouteObject[] = [
           { path: "/orders", element: mine("OrdersPage") },
           { path: "/orders/:orderId", element: mine("OrderPage") },
           { path: "/track", element: mine("TrackPage") },
+          { path: "/complaints", element: mine("ComplaintsPage") },
           { path: "/orders/:orderId/receipt", element: papers("ReceiptPage") },
           { path: "/orders/:orderId/gift-slip", element: papers("GiftSlipPage") },
           {
@@ -121,6 +122,7 @@ export const routes: RouteObject[] = [
               { path: "ledger", element: admin("LedgerPage") },
               { path: "pickup-points", element: admin("PickupPointsPage") },
               { path: "chat-reports", element: admin("ChatReportsPage") },
+              { path: "complaints", element: admin("ComplaintsPage") },
               { path: "sales", element: admin("SalesPage") },
               { path: "categories", element: admin("CategoriesPage") },
               { path: "audit", element: admin("AuditLogPage") },

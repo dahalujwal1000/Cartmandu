@@ -417,7 +417,9 @@
         "price_drop": "A saved product gets cheaper",
         "back_in_stock": "A saved product is back in stock",
         "question_answered": "Someone answers my question",
-        "new_question": "A shopper asks about my product"
+        "new_question": "A shopper asks about my product",
+        "complaint_answered": "My complaint is answered",
+        "parcel_given_back": "Parcel given back at the door"
       },
       "sms": "Text me order updates",
       "smsHint": "Get texts for orders, shipments, deliveries and refunds. You get your delivery codes even with this off.",
@@ -1167,7 +1169,8 @@
       "pickup": "Pickup points",
       "chat": "Chat reports",
       "orders": "Orders",
-      "ledger": "Money check"
+      "ledger": "Money check",
+      "complaints": "Complaints"
     },
     "sales": {
       "title": "Festival sales"
@@ -1337,7 +1340,8 @@
         "back_in_stock": "{{name}} is back in stock.",
         "question_answered": "Your question about {{name}} has an answer.",
         "pickup_ready": "Order {{number}} is at your pickup point. Bring your delivery code to collect it.",
-        "parcel_given_back": "You gave back the parcel of order {{number}}. The seller sends the right one, or you get back what you paid."
+        "parcel_given_back": "You gave back the parcel of order {{number}}. The seller sends the right one, or you get back what you paid.",
+        "complaint_answered": "Cartmandu answered your complaint {{number}}."
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",
@@ -1449,7 +1453,7 @@
       "vatYes": "Registered, 13% is included in the prices",
       "district": "District",
       "contact": "Contact",
-      "reach": "Send the shop a message here. If it does not help: <a>Contact Cartmandu</a>",
+      "reach": "Send the shop a message here. If it does not help: <a>Complain to Cartmandu</a>",
       "unchecked": "Cartmandu has not checked this business yet."
     }
   },
@@ -1528,8 +1532,9 @@
     },
     "contact": {
       "title": "Contact",
-      "body": "Cartmandu is a student project and has no support team. For a problem with an order, use \"Report a problem\" on the order page: it reaches the admins who settle disputes.",
-      "orders": "Sellers can reach Cartmandu by sending a return to Cartmandu from their Returns tab."
+      "body": "Cartmandu is a student project, not a registered company, and has no support team. For a problem with an order, use \"Report a problem\" on the order page: it reaches the admins who settle disputes.",
+      "orders": "Sellers can reach Cartmandu by sending a return to Cartmandu from their Returns tab.",
+      "complain": "For anything else, or if nobody helped, write a complaint. It gets a number and an answer within {{days}} days."
     },
     "adChoices": {
       "title": "About ads",
@@ -1849,6 +1854,47 @@
     "account": "Were you signed in when you ordered? Then sign in to see it.",
     "code": "The rider is there. The delivery code is not shown here: it is on the order page on the device you ordered with.",
     "onlyLook": "Here you can only look. The delivery code, cancelling and returns are on the device you ordered with.",
-    "link": "Find an order by its number"
+    "link": "Find an order by its number",
+    "lost": "No longer have it?"
+  },
+  "complaints": {
+    "title": "Complaints",
+    "intro_one": "Something went wrong and nobody helped? Write to Cartmandu. You get a number and an answer within {{count}} day.",
+    "intro_other": "Something went wrong and nobody helped? Write to Cartmandu. You get a number and an answer within {{count}} days.",
+    "buyersOnly": "Complaints are for buyers. Sign out, or use a buyer account.",
+    "write": "Write to Cartmandu",
+    "parcel": "Is something wrong with a parcel you received? Report it on the page of the order, with photos:",
+    "topic": "What is it about?",
+    "choose": "Choose…",
+    "topicMissing": "Choose what it is about.",
+    "topics": {
+      "shop": "A shop or a product",
+      "delivery": "The delivery or the rider",
+      "payment": "A payment or a refund",
+      "account": "My account or my data",
+      "other": "Something else"
+    },
+    "order": "Order number (if there is one)",
+    "message": "What happened?",
+    "messageMissing": "Describe it in a few words.",
+    "contact": "Your mobile number or email",
+    "contactHint": "You need it, with the number of the complaint, to read the answer.",
+    "contactMissing": "Enter a mobile number or an email address.",
+    "send": "Send complaint",
+    "sending": "Sending…",
+    "arrived": "Complaint {{number}} has arrived",
+    "arrivedBy": "You get an answer by {{date}}.",
+    "arrivedMine": "It will be on this page, and we tell you in your notifications.",
+    "arrivedGuest": "Write the number down. We do not write to you: come back to this page and read the answer with the number and your contact.",
+    "mine": "Your complaints",
+    "one": "Complaint {{number}}",
+    "answerBy": "Answer by {{date}}",
+    "answered": "Cartmandu's answer, {{date}}",
+    "read": "Read the answer",
+    "number": "Complaint number",
+    "numberHint": "Like C-001001",
+    "numberMissing": "Enter the number of the complaint.",
+    "show": "Show",
+    "notFound": "No complaint has this number and contact. Check both. Made it with your account? Then sign in."
   }
 }

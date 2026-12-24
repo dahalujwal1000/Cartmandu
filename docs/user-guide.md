@@ -90,6 +90,10 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    page. Conversations are under Messages (the speech-bubble icon). Text only: phone numbers,
    emails and links are hidden, so payment stays in checkout. Report a message that asks you to
    pay outside Cartmandu.
+   **Complaints.** If nobody helped, or it is about something else, open **Complaints** at the bottom
+   of any page. No account is needed. You get a number and the last day for the answer. With an
+   account the answer is on the same page and in your notifications; without one, read it there with
+   the number and the mobile number or email you gave.
 7. **Wishlist and alerts.** Saved products are under Wishlist. Add one to the cart from there, or tap
    its heart again to remove it. You get a notification when one drops in price or comes back in
    stock.
@@ -163,7 +167,8 @@ or **Hidden** in the summary to open that inventory view.
 6. **Shop page.** Buyers see your public shop at `/shops/<your-shop>`: your listings, rating and
    record: how many orders of the last 90 days went well, and why the others did not. It shows once
    10 orders have ended, also beside your prices. **How your orders went** on the overview has your
-   own numbers from the first order, and a link to your shop page.
+   own numbers from the first order, and a link to your shop page. Once Cartmandu has verified you, the
+   page also shows your PAN/VAT number and district under **Who is behind this shop**.
 7. **Sales.** Under a festival sale, press **Add a product**, find it by name or SKU and set your
    sale price, at least 5% below today's, and how many units you sell at it. A product that comes in
    sizes joins in all of them, or in one that you pick. Each sale lists your products with what they
@@ -277,6 +282,8 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    clock keeps tracking the scheduled end time either way.
    **Chat reports.** Messages a buyer or seller reported, with the messages before them. Remove
    or keep each one; the reason goes in the audit log.
+   **Complaints.** What buyers and people without an account wrote to Cartmandu. The one whose last
+   day comes first is on top, and late ones are marked. Each gets one answer, which can't be changed.
    **Ads.** Sellers' campaigns waiting for approval are at the top. Check the headline, products
    and link, then approve, or reject with a reason the seller sees. Both are audited. Below,
    every campaign with impressions, clicks and spend (never charged); its switch turns any

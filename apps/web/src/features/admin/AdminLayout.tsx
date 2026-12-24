@@ -47,6 +47,7 @@ export function AdminLayout() {
       items: [
         item("/reviews", "reviews", "star", overview?.held_reviews),
         item("/chat-reports", "chat", "chat", overview?.chat_reports),
+        item("/complaints", "complaints", "megaphone", overview?.complaints),
       ],
     },
     {

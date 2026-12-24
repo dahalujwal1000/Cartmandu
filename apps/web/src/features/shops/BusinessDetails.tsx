@@ -42,7 +42,7 @@ export function BusinessDetails({ shop }: { shop: Shop }) {
           <dd>
             <Trans
               i18nKey="shops.business.reach"
-              components={{ a: <Link to="/contact" className="font-medium underline" /> }}
+              components={{ a: <Link to="/complaints" className="font-medium underline" /> }}
             />
           </dd>
         </div>

@@ -6018,6 +6018,223 @@
         }
       }
     },
+    "/api/v1/complaints": {
+      "get": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "My complaints and their answers, newest first",
+        "operationId": "my_complaints_api_v1_complaints_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ComplaintOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Complaints Api V1 Complaints Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Complain to Cartmandu, with or without an account (5 an hour)",
+        "operationId": "complain_api_v1_complaints_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/complaints/lookup": {
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "A complaint made without an account, by its number and contact",
+        "operationId": "look_up_api_v1_complaints_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintLookup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such complaint with this contact"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaints": {
+      "get": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Complaints: those waiting, or those answered",
+        "operationId": "complaints_for_admin_api_v1_admin_complaints_get",
+        "parameters": [
+          {
+            "name": "answered",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Answered"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminComplaintPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaints/{complaint_id}/answer": {
+      "post": {
+        "tags": [
+          "complaints"
+        ],
+        "summary": "Answer a complaint, once (audited)",
+        "operationId": "answer_complaint_api_v1_admin_complaints__complaint_id__answer_post",
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "It already has an answer"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/wishlist": {
       "get": {
         "tags": [
@@ -8901,6 +9118,15 @@
             "type": "array",
             "title": "Chat Messages",
             "default": []
+          },
+          "complaints": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Complaints",
+            "default": []
           }
         },
         "type": "object",
@@ -9684,6 +9910,142 @@
         ],
         "title": "AdminCategory"
       },
+      "AdminComplaint": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number",
+            "description": "Shown to people, e.g. C-001001"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/ComplaintTopic"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "answer_by": {
+            "type": "string",
+            "format": "date",
+            "title": "Answer By",
+            "description": "Last day for the answer (Kathmandu)"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Null for somebody without an account"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "The last day is over and there is no answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "topic",
+          "order_number",
+          "message",
+          "created_at",
+          "answer_by",
+          "answer",
+          "answered_at",
+          "id",
+          "name",
+          "contact",
+          "late"
+        ],
+        "title": "AdminComplaint"
+      },
+      "AdminComplaintPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminComplaint"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_offset"
+        ],
+        "title": "AdminComplaintPage"
+      },
       "AdminOverview": {
         "properties": {
           "pending_sellers": {
@@ -9711,6 +10073,11 @@
           "chat_reports": {
             "type": "integer",
             "title": "Chat Reports",
+            "default": 0
+          },
+          "complaints": {
+            "type": "integer",
+            "title": "Complaints",
             "default": 0
           },
           "ledger_problems": {
@@ -11123,6 +11490,170 @@
           "items"
         ],
         "title": "CompanionList"
+      },
+      "ComplaintAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "ComplaintAnswer"
+      },
+      "ComplaintIn": {
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/ComplaintTopic"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Message"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact",
+            "description": "Mobile number or email. Needed without an account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "message"
+        ],
+        "title": "ComplaintIn"
+      },
+      "ComplaintLookup": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Number"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Contact",
+            "description": "The mobile number or email given with it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "contact"
+        ],
+        "title": "ComplaintLookup"
+      },
+      "ComplaintOut": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number",
+            "description": "Shown to people, e.g. C-001001"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/ComplaintTopic"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "answer_by": {
+            "type": "string",
+            "format": "date",
+            "title": "Answer By",
+            "description": "Last day for the answer (Kathmandu)"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "topic",
+          "order_number",
+          "message",
+          "created_at",
+          "answer_by",
+          "answer",
+          "answered_at"
+        ],
+        "title": "ComplaintOut"
+      },
+      "ComplaintTopic": {
+        "type": "string",
+        "enum": [
+          "shop",
+          "delivery",
+          "payment",
+          "account",
+          "other"
+        ],
+        "title": "ComplaintTopic"
       },
       "ConfirmRequest": {
         "properties": {
@@ -16621,6 +17152,11 @@
             "title": "Return Collect Days",
             "description": "Once accepted, the seller's days to get the item back and refund it"
           },
+          "complaint_answer_days": {
+            "type": "integer",
+            "title": "Complaint Answer Days",
+            "description": "Days for Cartmandu to answer a complaint"
+          },
           "payment_timeout_minutes": {
             "type": "integer",
             "title": "Payment Timeout Minutes"
@@ -16651,6 +17187,7 @@
           "return_window_days",
           "return_answer_days",
           "return_collect_days",
+          "complaint_answer_days",
           "payment_timeout_minutes",
           "cod_deposit_percent",
           "cod_deposit_min_paisa",

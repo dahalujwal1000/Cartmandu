@@ -1,26 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { api, toApiError } from "../../api/client";
 import { Box, Loading } from "../../components/Skeletons";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { MAX_PROOF_PHOTOS } from "../media/api";
-
-function usePolicies() {
-  return useQuery({
-    queryKey: ["site", "policies"],
-    queryFn: async () => {
-      const { data, response } = await api.GET("/api/v1/site/policies");
-      if (!data) throw toApiError(undefined, response.status);
-      return data;
-    },
-    staleTime: 60 * 60 * 1000,
-  });
-}
-
-type Policies = NonNullable<ReturnType<typeof usePolicies>["data"]>;
+import { type Policies, usePolicies } from "./policies";
 
 /** A plain text page; every number comes from the API's settings (M5). */
 function Page({
@@ -272,11 +257,16 @@ export function PrivacyPage() {
 }
 
 export function ContactPage() {
+  const { t } = useTranslation();
   return (
     <Page name="contact">
-      {() => (
+      {(p) => (
         <>
           <Para k="site.contact.body" />
+          <Para k="site.contact.complain" values={{ days: p.complaint_answer_days }} />
+          <Link to="/complaints" className="btn-primary">
+            {t("complaints.title")}
+          </Link>
           <Para k="site.contact.orders" />
         </>
       )}

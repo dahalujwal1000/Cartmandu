@@ -128,6 +128,7 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
               <FooterLink to="/terms">{t("site.terms.title")}</FooterLink>
               <FooterLink to="/privacy">{t("site.privacy.title")}</FooterLink>
               <FooterLink to="/ad-choices">{t("site.adChoices.title")}</FooterLink>
+              <FooterLink to="/complaints">{t("complaints.title")}</FooterLink>
               <FooterLink to="/contact">{t("site.contact.title")}</FooterLink>
             </LinkColumn>
           </nav>

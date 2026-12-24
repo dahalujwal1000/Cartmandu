@@ -197,7 +197,7 @@ five of its 24 ideas, on this computer only. Each row is its own commit.
 | E2 | "Often bought together" with one button | Up to two things that go with a product, with the total and one button for all. The recommender was no help here: it pairs phones with phones (ADR 0045) | **Done** |
 | E3 | Registered name and tax number of every seller | Business name, PAN or VAT number, place and contact on the shop page | **Done** |
 | E4 | Guests find an order by its number | A page that finds an order by number and phone, on any device (ADR 0046) | **Done** |
-| E5 | A complaint gets a number and an answer date | A complaint page with a number, the last day for the answer and the answer | Open |
+| E5 | A complaint gets a number and an answer date | A complaint page with a number, the last day for the answer and the answer (ADR 0047) | **Done** |
 
 ## Log
 

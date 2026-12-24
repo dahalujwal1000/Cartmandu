@@ -82,6 +82,7 @@ NOT_SENT_TRANSITIONS = frozenset({"T8", "T10", "T10b"})
 GIVEN_BACK = "parcel_given_back"
 SHIP_REMINDER = "ship_reminder"
 RETURN_ACCEPTED = "return_accepted"
+COMPLAINT_ANSWERED = "complaint_answered"
 
 # Key order updates that also go by SMS when the user has both an email and a phone (N7):
 # placed, shipped, delivered and refunded. "Rider at the door" is the delivery-code SMS itself,
@@ -162,16 +163,22 @@ def return_accepted(
     return _tell(session, buyer_id, "buyer", RETURN_ACCEPTED, order_id, number)
 
 
+def complaint_answered(session: Session, user_id: uuid.UUID, *, number: str) -> Notification | None:
+    """Cartmandu answered a complaint (ADR 0047). Does not commit."""
+    return _tell(session, user_id, "buyer", COMPLAINT_ANSWERED, None, number, about="complaint")
+
+
 def _tell(
     session: Session,
     user_id: uuid.UUID,
     audience: str,
     message: str,
-    order_id: uuid.UUID,
+    order_id: uuid.UUID | None,
     number: str,
     extra: dict[str, str] | None = None,
+    about: str = "order",
 ) -> Notification | None:
-    """One message about an order that no transition sends by itself."""
+    """One message that no transition of an order sends by itself."""
     user = users_service.get_by_id(session, user_id)
     if user is None:  # pragma: no cover - orders keep their users (RESTRICT)
         return None
@@ -186,7 +193,7 @@ def _tell(
     if message not in users_service.muted_kinds(user):
         contact = user.email or user.phone or ""
         session.info.setdefault(_OUTBOX, []).append(
-            (note.kind, f"order {number}", note.channel, contact)
+            (note.kind, f"{about} {number}", note.channel, contact)
         )
     return note
 
@@ -351,7 +358,14 @@ PRODUCT_KINDS = {
     "seller": ("new_question",),
 }
 BUYER_KINDS = sorted(
-    {*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT, RETURN_ACCEPTED, GIVEN_BACK}
+    {
+        *BUYER.values(),
+        *PRODUCT_KINDS["buyer"],
+        NOT_SENT,
+        RETURN_ACCEPTED,
+        GIVEN_BACK,
+        COMPLAINT_ANSWERED,
+    }
 )
 SELLER_KINDS = sorted(
     {*SELLER.values(), *PRODUCT_KINDS["seller"], NOT_SENT, SHIP_REMINDER, GIVEN_BACK}

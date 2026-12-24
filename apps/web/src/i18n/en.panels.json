@@ -670,7 +670,8 @@
       "openAudit": "Open the audit log",
       "other": "Review separately",
       "chat": "Reported chat messages",
-      "ledger": "Orders whose money doesn’t add up"
+      "ledger": "Orders whose money doesn’t add up",
+      "complaints": "Complaints waiting for an answer"
     },
     "errors": {
       "reasonRequired": "Give a reason. The seller is told why.",
@@ -869,7 +870,8 @@
         "chat_message_kept": "Kept a reported chat message",
         "chat_message_removed": "Removed a reported chat message",
         "sale_updated": "Updated sale {{label}}",
-        "festival_look_set": "Changed the festival look: {{label}}"
+        "festival_look_set": "Changed the festival look: {{label}}",
+        "complaint_answered": "Answered complaint {{label}}"
       },
       "by": "By {{name}}, {{at}}",
       "reason": "Reason",
@@ -1354,6 +1356,25 @@
         "promotion_wrong": "The discount paid does not match the order.",
         "other": "Something else does not add up."
       }
+    },
+    "complaints": {
+      "title": "Complaints",
+      "intro": "Buyers wrote to Cartmandu and were promised an answer by the day shown. Each complaint gets one answer.",
+      "waiting": "Waiting",
+      "answered": "Answered",
+      "none": {
+        "waiting": "No complaint is waiting.",
+        "answered": "No complaint has been answered yet."
+      },
+      "late": "Late: the last day was {{date}}",
+      "answerBy": "Answer by {{date}}",
+      "guest": "Without an account",
+      "answer": "Answer",
+      "hint": "The buyer is told and reads it on the complaints page. It cannot be changed later.",
+      "guestHint": "Whoever has the number and the contact can read it: write no delivery code, address or price. It cannot be changed later.",
+      "short": "Write a full sentence, so the buyer knows what was done.",
+      "send": "Send answer",
+      "already": "Somebody has already answered this complaint."
     }
   },
   "rider": {

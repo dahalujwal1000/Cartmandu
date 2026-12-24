@@ -11,6 +11,7 @@ const ADMIN_CODES: Record<string, string> = {
   validation_error: "admin.errors.validation",
   review_not_held: "admin.reviews.errors.notHeld",
   review_not_found: "admin.reviews.errors.notFound",
+  complaint_answered: "admin.complaints.already",
   coupon_code_taken: "admin.coupons.errors.taken",
   coupon_window: "admin.coupons.errors.window",
   coupon_not_found: "admin.coupons.errors.notFound",

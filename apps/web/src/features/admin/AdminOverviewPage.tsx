@@ -43,6 +43,11 @@ export function AdminOverviewPage() {
           count: overview.data.pending_sellers,
         },
         {
+          to: "/admin/complaints",
+          label: "admin.overview.complaints",
+          count: overview.data.complaints ?? 0,
+        },
+        {
           to: "/admin/chat-reports",
           label: "admin.overview.chat",
           count: overview.data.chat_reports ?? 0,

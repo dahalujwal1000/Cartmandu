@@ -35,6 +35,7 @@ export const KIND_LOOK: Record<string, Look> = {
   "buyer.price_drop": look("tag", "discount"),
   "buyer.back_in_stock": look("heart", "good"),
   "buyer.question_answered": look("chat", "going"),
+  "buyer.complaint_answered": look("megaphone", "going"),
   "buyer.pickup_ready": look("pin", "going"),
   "seller.new_order": look("box", "going"),
   "seller.ship_reminder": look("clock", "attention"),

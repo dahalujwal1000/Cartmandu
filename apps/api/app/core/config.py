@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     # A return (ADR 0042): days for the shop to answer, then to get the item back and refund it.
     return_answer_days: int = 3
     return_collect_days: int = 7
+    complaint_answer_days: int = 15  # the last day is fixed when the complaint comes in (ADR 0047)
     # Sending an order (ADR 0041): the fewest days a seller gets, the days to try again after a
     # failed delivery, and how often the job looks for reminders and orders that are too late.
     ship_min_days: int = 2

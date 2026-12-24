@@ -46,6 +46,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/media/{media_id}/{width}.webp"),  # photos on public pages (ADR 0023)
     ("GET", "/api/v1/shops/{slug}"),  # public shop pages (M5)
     ("GET", "/api/v1/site/policies"),  # figures quoted by the help and policy pages (M5)
+    ("POST", "/api/v1/complaints/lookup"),  # number and contact, few tries (ADR 0047)
     ("POST", "/api/v1/orders/lookup"),  # number and phone, few tries (ADR 0046)
     ("GET", "/api/v1/products/{slug}/together"),  # what goes with it (ADR 0045)
     ("GET", "/api/v1/products/{slug}/questions"),  # product questions and answers (M7)
@@ -64,6 +65,7 @@ PUBLIC_ROUTES = {
 # Routes a guest may use (cart, checkout quote). They must depend on `get_shopper`, which
 # applies every signed-in check (token, CSRF, buyer role) whenever a session cookie is present.
 GUEST_ROUTES = {
+    ("POST", "/api/v1/complaints"),  # with or without an account (ADR 0047)
     ("GET", "/api/v1/cart"),
     ("POST", "/api/v1/cart/items"),
     ("PATCH", "/api/v1/cart/items/{item_id}"),

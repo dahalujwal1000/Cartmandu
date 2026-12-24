@@ -42,6 +42,7 @@ erDiagram
     reviews ||--o{ review_votes : "helpful votes"
     orders ||--o| cod_risk_scores : "scored"
     users ||--o{ audit_logs : "actor"
+    users |o--o{ complaints : writes
 ```
 
 ## Tables
@@ -79,7 +80,7 @@ erDiagram
 | Table | Key columns | Indexes / constraints |
 | --- | --- | --- |
 | `orders` | checkout_id FK, seq, buyer_id FK, seller_id FK, status (state enum), payment_method, subtotal_paisa, delivery_fee_paisa, discount_paisa, total_paisa, deposit_paisa, risk_level, risk_fallback, risk_score, risk_reasons (JSONB codes), risk_model, ships_from_district, earliest_date, latest_date, ship_by (last day to send, ADR 0041; null for older orders), completed_at | unique(checkout_id, seq), index(buyer_id), index(seller_id, status), index(status); checks: total adds up, 0 ≤ deposit ≤ total, 0 ≤ risk_score ≤ 1 |
-| `order_items` | order_id FK, offer_id FK, quantity, unit_price_paisa, product_slug, name_en, name_ne, variant_attributes, image (all snapshots) | index(order_id), index(offer_id); checks quantity > 0, price > 0 |
+| `order_items` | order_id FK, offer_id FK, quantity, unit_price_paisa, product_slug, name_en, name_ne, variant_attributes, image (all snapshots) | index(order_id), index(offer_id), index(product_slug); checks quantity > 0, price > 0 |
 | `order_issues` | order_id FK, kind (`return`/`problem`), reason, details, photos (jsonb, ids of private uploads), accepted_at, accept_note, answer, answer_photos (jsonb), answered_at: what each side said about a return or report; the state stays in `orders` (ADR 0022, 0042) | unique(order_id, kind) |
 | `order_events` | order_id FK, transition (`T4`; null on creation), actor_id FK, actor_role, from_status, to_status, reason, request_id, idempotency_key | unique(order_id, idempotency_key), index(order_id, created_at). UPDATE/DELETE blocked by trigger |
 | `payments` | checkout_id FK, order_id FK (null for a prepaid payment or COD deposit covering the whole checkout; ADR 0006, 0007), gateway (`esewa`/`khalti`), mode (`mock`/`sandbox`), purpose (`prepaid`/`deposit`/`refund`), status (`initiated`/`completed`/`failed`), gateway_txn_id, amount_paisa, failure_reason, raw_response (jsonb, no secrets) | unique(gateway, gateway_txn_id) where txn id is set; index(checkout_id) |
@@ -97,6 +98,7 @@ erDiagram
 | `disputes` | order_id FK, opened_by FK, kind (`return`/`dispute`/`otp_lockout`), reason, status, resolution, resolved_by FK | index(status) |
 | `cod_risk_scores` | order_id FK (unique), level, score, reasons (jsonb), model_version, fallback_used | |
 | `audit_logs` | actor_id FK, actor_role, action, entity_type, entity_id, details (jsonb, no personal data), request_id | index(entity_type, entity_id), index(created_at) |
+| `complaints` | number unique, user_id FK nullable (null without an account), contact, topic, order_number (as typed), message, answer_by, answer, answered_at, answered_by FK | index(answered_at, answer_by), index(user_id) |
 | `notifications` | user_id FK, kind (message key), order_id FK, payload (order number only), channel (`email_stub`/`sms_stub`), read_at, created_at (ADR 0016) | index(user_id, created_at), index(order_id) |
 
 ## Notes

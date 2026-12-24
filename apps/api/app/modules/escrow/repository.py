@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, Date, String, and_, case, cast, exists, fu
 from sqlalchemy.orm import Session
 
 from app.core.db import for_update
-from app.modules.escrow import lookups
+from app.core.phone import parse_mobile
 from app.modules.escrow.models import (
     PROBLEM_AT_DOOR,
     Checkout,
@@ -118,7 +118,7 @@ def panel_orders(
             phone = Checkout.address_snapshot["phone"].astext
             matches += [
                 Order.seller_id.in_(matching_seller_ids(q)),
-                phone == lookups.parse_mobile(q),
+                phone == parse_mobile(q),
             ]
         query = query.where(or_(*matches))
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0

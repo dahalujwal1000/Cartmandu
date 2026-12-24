@@ -57,6 +57,7 @@ describe("page titles", () => {
     ["admin", "/admin/orders", "Orders"],
     ["admin", "/admin/pickup-points", "Pickup points"],
     ["admin", "/admin/chat-reports", "Chat reports"],
+    ["admin", "/admin/complaints", "Complaints"],
     ["buyer", "/messages", "Messages"],
   ])("names the %s page %s in the browser tab", async (role, path, title) => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";

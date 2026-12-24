@@ -93,6 +93,7 @@ const ICONS: Record<string, IconName> = {
   category: "folder",
   pickup_point: "pin",
   chat_message: "chat",
+  complaint: "megaphone",
   question: "chat",
   answer: "chat",
 };
@@ -110,7 +111,8 @@ export function auditSentence(entry: AuditEntry, t: TFunction): string {
     entry.label ||
     (entry.action === "festival_look_set" ? lookName(details.look as ShopLook, t) : "") ||
     (typeof details.name === "string" ? details.name : "") ||
-    (typeof details.product === "string" ? details.product : "");
+    (typeof details.product === "string" ? details.product : "") ||
+    (typeof details.number === "string" ? details.number : "");
   return t(`admin.audit.actions.${entry.action}`, {
     label,
     defaultValue: `${entry.action} · ${label}`,

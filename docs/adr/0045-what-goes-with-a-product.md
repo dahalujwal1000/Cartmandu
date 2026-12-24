@@ -10,7 +10,7 @@ The words matter too. "Often bought together" is a statement about real orders, 
 
 ## Decision
 
-**Real orders first.** What at least three buyers put in one order with the product, in the last 180 days, leads the box. Cancelled and refunded orders do not count, and one person who orders three times counts once.
+**Real orders first.** What at least three buyers put in one order with the product, in the last 180 days, leads the box. Unpaid, cancelled and refunded orders do not count, and one person who orders three times counts once.
 
 **Then our own list.** `data/catalogue/goes_with.json` names what is used with a product: a charger that fits the phone, a wall mount of the right size for the television, sugar with tea. 106 of the 695 products have such a list. It was written by hand, because the kinds of the catalogue are too coarse: its phone cases are for phones the shop does not sell.
 

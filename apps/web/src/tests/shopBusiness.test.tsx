@@ -55,9 +55,9 @@ describe("who is behind a shop", () => {
     const box = await openShop();
 
     expect(box).toHaveTextContent("ContactSend the shop a message here.");
-    expect(within(box).getByRole("link", { name: "Contact Cartmandu" })).toHaveAttribute(
+    expect(within(box).getByRole("link", { name: "Complain to Cartmandu" })).toHaveAttribute(
       "href",
-      "/contact",
+      "/complaints",
     );
   });
 });

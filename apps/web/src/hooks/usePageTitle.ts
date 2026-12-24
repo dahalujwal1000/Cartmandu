@@ -51,6 +51,7 @@ const DEFAULTS: [string, string][] = [
   ["/admin/orders", "admin.tabs.orders"],
   ["/admin/pickup-points", "admin.tabs.pickup"],
   ["/admin/chat-reports", "admin.tabs.chat"],
+  ["/admin/complaints", "admin.tabs.complaints"],
   ["/admin", "admin.panel"],
   ["/rider", "rider.title"],
   ["/products", "catalog.allProducts"],

@@ -2,6 +2,7 @@
 export { AccountPage } from "../auth/AccountPage";
 export { LoginPage } from "../auth/LoginPage";
 export { ResetPasswordPage } from "../auth/ResetPasswordPage";
+export { ComplaintsPage } from "../complaints/ComplaintsPage";
 export { MessagesPage } from "../chat/MessagesPage";
 export { ThreadPage } from "../chat/ThreadPage";
 export { NotificationsPage } from "../notifications/NotificationsPage";

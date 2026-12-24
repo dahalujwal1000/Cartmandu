@@ -6,6 +6,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased
 
+from app.core.phone import parse_mobile
 from app.modules.escrow.models import Checkout, Order, OrderItem, OrderStatus
 
 # "CM-001001-1" as people type it: small letters, spaces, no "CM", Nepali digits.
@@ -17,11 +18,6 @@ def parse_number(text: str) -> tuple[int, int] | None:
     """The checkout's number and the parcel's, or None if it is no order number."""
     match = _NUMBER.fullmatch(text.strip())
     return (int(match[1]), int(match[2])) if match else None
-
-
-def parse_mobile(text: str) -> str:
-    """A typed number as addresses store it: ten digits, without +977, spaces or Nepali digits."""
-    return "".join(str(int(ch)) for ch in text if ch.isdecimal())[-10:]
 
 
 def guest_order(session: Session, number: str, phone: str) -> Order | None:

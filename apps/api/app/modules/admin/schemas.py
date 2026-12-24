@@ -57,6 +57,7 @@ class AdminOverview(BaseModel):
     held_reviews: int = 0
     returns_waiting: int = 0
     chat_reports: int = 0
+    complaints: int = 0
     ledger_problems: int = Field(
         default=0, description="Orders whose money did not add up at the last check"
     )

@@ -167,7 +167,15 @@ function Found({ order }: { order: TrackedOrder }) {
           ))}
         </ol>
       </div>
-      <p className="p-4 text-sm text-pretty text-stone-700 sm:px-6">{t("track.onlyLook")}</p>
+      <p className="p-4 text-sm text-pretty text-stone-700 sm:px-6">
+        {t("track.onlyLook")} {t("track.lost")}{" "}
+        <Link
+          to={`/complaints?order=${order.number}`}
+          className="font-medium text-brand-700 underline"
+        >
+          {t("complaints.title")}
+        </Link>
+      </p>
     </section>
   );
 }

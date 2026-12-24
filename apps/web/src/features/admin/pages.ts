@@ -5,6 +5,7 @@ export { AdsPage } from "./AdsPage";
 export { AuditLogPage } from "./AuditLogPage";
 export { CategoriesPage } from "./CategoriesPage";
 export { ChatReportsPage } from "./ChatReportsPage";
+export { ComplaintsPage } from "./ComplaintsPage";
 export { CouponsPage } from "./CouponsPage";
 export { DisputesPage } from "./DisputesPage";
 export { OrdersPage } from "./OrdersPage";

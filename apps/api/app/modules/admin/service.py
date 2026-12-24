@@ -60,6 +60,7 @@ from app.modules.catalog.schemas import (
 )
 from app.modules.chat import service as chat_service
 from app.modules.checkout import service as checkout_service
+from app.modules.complaints import service as complaints_service
 from app.modules.delivery import service as delivery_service
 from app.modules.delivery.schemas import HandoverResponse
 from app.modules.escrow import service as escrow_service
@@ -164,6 +165,7 @@ def overview(session: Session) -> AdminOverview:
         held_reviews=reviews_service.held_count(session),
         returns_waiting=escrow_service.open_return_count(session),
         chat_reports=chat_service.open_report_count(session),
+        complaints=complaints_service.open_count(session),
         ledger_problems=ledger.problem_orders(session),
     )
 
@@ -1294,6 +1296,30 @@ def decide_chat_report(
         "chat_message",
         message.id,
         {"reason": reason, "report": message.report_reason, "sender_role": message.sender_role},
+        request_id=request_id,
+    )
+    session.commit()
+
+
+# --- Complaints (ADR 0047) ----------------------------------------------------------------------
+
+
+def answer_complaint(
+    session: Session,
+    admin_id: uuid.UUID,
+    complaint_id: uuid.UUID,
+    answer: str,
+    *,
+    request_id: str | None,
+) -> None:
+    complaint = complaints_service.answer(session, admin_id, complaint_id, answer)
+    _record(
+        session,
+        admin_id,
+        "complaint_answered",
+        "complaint",
+        complaint.id,
+        {"number": complaint.shown_number},
         request_id=request_id,
     )
     session.commit()

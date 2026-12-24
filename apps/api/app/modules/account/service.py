@@ -22,6 +22,7 @@ from app.modules.auth import service as auth_service
 from app.modules.catalog import service as catalog_service
 from app.modules.chat import service as chat_service
 from app.modules.checkout import service as checkout_service
+from app.modules.complaints import service as complaints_service
 from app.modules.escrow import payouts
 from app.modules.escrow import service as escrow_service
 from app.modules.notifications import service as notifications_service
@@ -133,6 +134,7 @@ def export(session: Session, user: User) -> AccountExport:
         wishlist=wishlist_service.export_for(session, user.id),
         questions=questions_service.export_for(session, user.id),
         chat_messages=chat_service.export_for(session, user.id),
+        complaints=complaints_service.export_for(session, user.id),
     )
 
 
@@ -159,6 +161,7 @@ def _erase(session: Session, user_id: uuid.UUID, user: User) -> None:
     notifications_service.delete_for_user(session, user_id)
     wishlist_service.delete_for_user(session, user_id)
     chat_service.delete_for_buyer(session, user_id)
+    complaints_service.delete_for_user(session, user_id)
     escrow_service.scrub_buyer_addresses(session, user_id, users_service.DELETED_NAME)
     auth_service.end_all_sessions(session, user_id)
     users_service.anonymise(user, datetime.now(UTC))
