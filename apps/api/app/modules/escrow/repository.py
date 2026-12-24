@@ -5,7 +5,7 @@ from collections.abc import Collection, Sequence
 from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, Date, String, and_, case, cast, exists, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.db import for_update
 from app.modules.escrow.models import (
@@ -237,6 +237,38 @@ def units_ordered(session: Session, since: datetime, limit: int) -> list[tuple[s
         .limit(limit)
     ).all()
     return [(slug, int(n)) for slug, n in rows]
+
+
+def bought_with(
+    session: Session, slug: str, since: datetime, *, buyers: int, limit: int
+) -> list[str]:
+    """Slugs of what at least `buyers` people ordered in one go with this product, the most often
+    first, leaving out cancelled and refunded orders."""
+    this, other = aliased(OrderItem), aliased(OrderItem)
+    order, beside = aliased(Order), aliased(Order)
+    people = func.count(Checkout.buyer_id.distinct())
+    ended = (OrderStatus.CANCELLED, OrderStatus.REFUNDED)
+    return list(
+        session.scalars(
+            select(other.product_slug)
+            .select_from(this)
+            .join(order, order.id == this.order_id)
+            .join(Checkout, Checkout.id == order.checkout_id)
+            .join(beside, beside.checkout_id == Checkout.id)
+            .join(other, other.order_id == beside.id)
+            .where(
+                this.product_slug == slug,
+                other.product_slug != slug,
+                order.created_at >= since,
+                order.status.not_in(ended),
+                beside.status.not_in(ended),
+            )
+            .group_by(other.product_slug)
+            .having(people >= buyers)
+            .order_by(people.desc(), other.product_slug)
+            .limit(limit)
+        )
+    )
 
 
 def units_by_offer_and_day(

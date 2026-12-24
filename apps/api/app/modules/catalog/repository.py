@@ -476,6 +476,26 @@ def cheapest_in_stock_offer(session: Session, variant_id: uuid.UUID) -> Offer | 
     )
 
 
+def offers_without_choice(session: Session, slugs: Sequence[str]) -> list[uuid.UUID]:
+    """Offers in stock of the live products among `slugs` that come in no sizes or colours."""
+    other = aliased(ProductVariant)
+    has_choice = exists().where(other.product_id == Product.id, other.attributes != {})
+    return list(
+        session.scalars(
+            select(Offer.id)
+            .join(ProductVariant, ProductVariant.id == Offer.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(
+                Product.slug.in_(slugs),
+                Product.deleted_at.is_(None),
+                Offer.is_active.is_(True),
+                Offer.stock > 0,
+                ~has_choice,
+            )
+        )
+    )
+
+
 def get_offers_with_products(session: Session, offer_ids: Sequence[uuid.UUID]) -> Sequence[Offer]:
     if not offer_ids:
         return []

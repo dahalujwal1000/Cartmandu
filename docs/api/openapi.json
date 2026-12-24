@@ -8452,6 +8452,70 @@
         }
       }
     },
+    "/api/v1/products/{slug}/together": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Up to two products to add to the cart together with this one (ADR 0045)",
+        "operationId": "together_with_api_v1_products__slug__together_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "offer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The offer chosen: things from its shop come with it",
+              "title": "Offer"
+            },
+            "description": "The offer chosen: things from its shop come with it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such product"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recommendations": {
       "get": {
         "tags": [
@@ -10953,6 +11017,68 @@
           "reason"
         ],
         "title": "CloseOrder"
+      },
+      "Companion": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "bought_together",
+              "goes_with"
+            ],
+            "title": "Reason",
+            "description": "`bought_together`: at least three buyers ordered both in one go. `goes_with`: Cartmandu's own list of what is used together"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Id"
+          },
+          "price_paisa": {
+            "type": "integer",
+            "title": "Price Paisa",
+            "description": "Of one, in a running sale the sale price"
+          },
+          "delivery_fee_paisa": {
+            "type": "integer",
+            "title": "Delivery Fee Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "reason",
+          "offer_id",
+          "seller_id",
+          "price_paisa",
+          "delivery_fee_paisa"
+        ],
+        "title": "Companion",
+        "description": "Something that goes with a product, with the offer to add (ADR 0045)."
+      },
+      "CompanionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Companion"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CompanionList"
       },
       "ConfirmRequest": {
         "properties": {

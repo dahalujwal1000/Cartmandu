@@ -11,6 +11,7 @@ import { useDeliveryDistrict, useDeliveryEstimates } from "../checkout/api";
 import { QuestionsSection } from "../questions/QuestionsSection";
 import { useProductRecommendations } from "../recommendations/api";
 import { RecommendationRow } from "../recommendations/RecommendationRow";
+import { Together } from "../recommendations/Together";
 import { RatingLine } from "../reviews/RatingLine";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { useSaleBoundary } from "../sales/api";
@@ -222,6 +223,16 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
       {/* From here every section starts with a line and the same room on both sides of it. */}
       <div className="space-y-8 max-md:pt-5">
         {!aboutBeside && <AboutItem product={product} variant={chosen} />}
+
+        {best && canBuy && (
+          <Together
+            product={product}
+            offer={best}
+            estimate={estimates.data?.get(best.id)}
+            district={district}
+            onNeedChoice={onNeedChoice}
+          />
+        )}
 
         <div className="grid gap-10 border-t border-stone-200 pt-8 lg:grid-cols-[1fr_22rem] lg:items-start">
           <SellerOffers

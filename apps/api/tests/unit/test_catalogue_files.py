@@ -193,3 +193,24 @@ def test_shoes_say_which_system_their_size_is_in(records: tuple[list[Any], list[
             assert all(re.fullmatch(r"EU \d\d", size) for size in p.sizes), p.ref
         assert len(p.sizes) == len(set(p.sizes))
         assert all(len(f"{p.sku}-{size}") <= SKU_LENGTH for size in p.sizes), p.ref
+
+
+# --- What goes with what (ADR 0045) --------------------------------------------------------------
+
+
+def test_what_goes_with_a_product_is_another_one_without_a_size(
+    records: tuple[list[Any], list[Any]],
+) -> None:
+    _, products = records
+    by_slug = {p.slug: p for p in products}
+    groups = json.loads((CATALOGUE / "goes_with.json").read_text(encoding="utf-8"))
+    listed = [slug for group in groups for slug in group["for"]]
+
+    assert len(listed) == len(set(listed))
+    assert set(listed) <= set(by_slug)
+    for group in groups:
+        for companion in group["with"]:
+            assert companion in by_slug, companion
+            assert not by_slug[companion].sizes, companion
+            assert companion not in group["for"], companion
+    assert by_slug["samsung-galaxy-a15-6gb-128gb"].goes_with[0] == "samsung-25w-usb-c-fast-charger"

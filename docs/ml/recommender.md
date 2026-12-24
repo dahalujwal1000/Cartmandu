@@ -92,7 +92,8 @@ runs without the ML service, so it always sees the fallback. Measured locally: a
 
 - **Substitutes, not just complements.** After a phone purchase it suggests other phones, because
   generated shoppers keep browsing their favourite subcategory. A real shop would usually drop
-  same-type items after a purchase; that rule is not built.
+  same-type items after a purchase; that rule is not built. For the same reason the box "Goes well
+  with this" does not use the model (ADR 0045).
 - **Synthetic behaviour.** Seasons, promotions, repeat grocery purchases and browsing across
   categories are not simulated.
 - **New listings.** Products added through the seller panel are unknown until the next

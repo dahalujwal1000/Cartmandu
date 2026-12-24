@@ -214,7 +214,7 @@ class OrderItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     offer_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("offers.id", ondelete="RESTRICT"), index=True
     )
-    product_slug: Mapped[str] = mapped_column(String(200))
+    product_slug: Mapped[str] = mapped_column(String(200), index=True)
     name_en: Mapped[str] = mapped_column(String(200))
     name_ne: Mapped[str | None] = mapped_column(String(200))
     variant_attributes: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)

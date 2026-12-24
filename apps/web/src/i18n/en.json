@@ -1806,5 +1806,18 @@
     "next": "Next {{theme}}: {{date}}.",
     "use": "Use {{theme}}",
     "uncovered": "The festival calendar runs to {{date}}, so it can't suggest a theme for these dates."
+  },
+  "together": {
+    "goesWith": "Goes well with this",
+    "bought": "Often bought together",
+    "this": "This item:",
+    "include": "Include {{name}}",
+    "breakdown": "{{items}} for the items + {{fee}} delivery",
+    "oneParcel2": "Both come from {{seller}} in one parcel.",
+    "oneParcel3": "All 3 come from {{seller}} in one parcel.",
+    "add1": "Add this item to cart",
+    "add2": "Add both to cart",
+    "add3": "Add all 3 to cart",
+    "notAdded": "{{name}} could not be added."
   }
 }

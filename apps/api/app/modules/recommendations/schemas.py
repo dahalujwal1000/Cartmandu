@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -32,3 +33,24 @@ class RecommendationList(BaseModel):
         "popularity fallback"
     )
     model_version: str | None = Field(description="Set when the recommender answered")
+
+
+CompanionReason = Literal["bought_together", "goes_with"]
+
+
+class Companion(BaseModel):
+    """Something that goes with a product, with the offer to add (ADR 0045)."""
+
+    product: ProductSummary
+    reason: CompanionReason = Field(
+        description="`bought_together`: at least three buyers ordered both in one go. "
+        "`goes_with`: Cartmandu's own list of what is used together"
+    )
+    offer_id: uuid.UUID
+    seller_id: uuid.UUID
+    price_paisa: int = Field(description="Of one, in a running sale the sale price")
+    delivery_fee_paisa: int
+
+
+class CompanionList(BaseModel):
+    items: list[Companion]

@@ -194,7 +194,7 @@ five of its 24 ideas, on this computer only. Each row is its own commit.
 | # | What real shops have | What is built here | Status |
 | --- | --- | --- | --- |
 | E1 | Flipkart opens the box with the buyer before the code is given | The buyer opens every parcel with the rider first. "Something is wrong" stops the code, and the parcel goes back | **Done** |
-| E2 | "Often bought together" with one button | Up to two things that go with a product, with the total and one button for all | Open |
+| E2 | "Often bought together" with one button | Up to two things that go with a product, with the total and one button for all. The recommender was no help here: it pairs phones with phones (ADR 0045) | **Done** |
 | E3 | Registered name and tax number of every seller | Business name, PAN or VAT number, place and contact on the shop page | Open |
 | E4 | Guests find an order by its number | A page that finds an order by number and phone, on any device | Open |
 | E5 | A complaint gets a number and an answer date | A complaint page with a number, the last day for the answer and the answer | Open |

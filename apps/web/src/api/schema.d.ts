@@ -2895,6 +2895,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{slug}/together": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Up to two products to add to the cart together with this one (ADR 0045) */
+    get: operations["together_with_api_v1_products__slug__together_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/recommendations": {
     parameters: {
       query?: never;
@@ -3911,6 +3928,41 @@ export interface components {
     CloseOrder: {
       /** Reason */
       reason: string;
+    };
+    /**
+     * Companion
+     * @description Something that goes with a product, with the offer to add (ADR 0045).
+     */
+    Companion: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Reason
+       * @description `bought_together`: at least three buyers ordered both in one go. `goes_with`: Cartmandu's own list of what is used together
+       * @enum {string}
+       */
+      reason: "bought_together" | "goes_with";
+      /**
+       * Offer Id
+       * Format: uuid
+       */
+      offer_id: string;
+      /**
+       * Seller Id
+       * Format: uuid
+       */
+      seller_id: string;
+      /**
+       * Price Paisa
+       * @description Of one, in a running sale the sale price
+       */
+      price_paisa: number;
+      /** Delivery Fee Paisa */
+      delivery_fee_paisa: number;
+    };
+    /** CompanionList */
+    CompanionList: {
+      /** Items */
+      items: components["schemas"]["Companion"][];
     };
     /** ConfirmRequest */
     ConfirmRequest: {
@@ -14320,6 +14372,47 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["RecommendationList"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  together_with_api_v1_products__slug__together_get: {
+    parameters: {
+      query?: {
+        /** @description The offer chosen: things from its shop come with it */
+        offer?: string | null;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanionList"];
+        };
+      };
+      /** @description No such product */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

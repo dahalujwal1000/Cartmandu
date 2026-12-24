@@ -51,6 +51,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    marks a real low: at least 5% less than it cost for a week or more of those days, from a seller
    with stock. The page also shows the shop, its ratings, reviews with photos, and
    questions and answers. Ask a question if you have one, and use the heart to save the product.
+   Some products show what goes with them: untick what you do not want and add the rest with one button.
    **Photos.** Most products have several. Swipe through them on a phone, or select the small
    photos under the large one on a computer. Tap a photo to open it full screen, then tap the
    part you want to see up close. Drag to move around, or move the mouse. Close it with the

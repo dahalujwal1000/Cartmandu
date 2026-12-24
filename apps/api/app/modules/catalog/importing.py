@@ -68,6 +68,8 @@ class ProductRecord:
     material: str | None = None
     # Smallest first, as buyers read them ("EU 41", "M", "32"). Empty: it comes in one size.
     sizes: tuple[str, ...] = ()
+    # Slugs of what is used with it, the best match first (ADR 0045).
+    goes_with: tuple[str, ...] = ()
 
 
 @dataclass
@@ -158,6 +160,8 @@ def _set_details(product: Product, item: ProductRecord) -> None:
         attributes["colour"] = item.colour
     if item.material:
         attributes["material"] = item.material
+    if item.goes_with:
+        attributes["goes_with"] = list(item.goes_with)
     product.description = item.description
     product.attributes = attributes
     product.images = item.images

@@ -185,6 +185,8 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
     names_ne = json.loads((CATALOGUE / "names_ne.json").read_text(encoding="utf-8"))
     size_groups = json.loads((CATALOGUE / "sizes.json").read_text(encoding="utf-8"))
     sizes = {ref: tuple(g["sizes"]) for g in size_groups for ref in g["products"]}
+    pairs = json.loads((CATALOGUE / "goes_with.json").read_text(encoding="utf-8"))
+    goes_with = {slug: tuple(g["with"]) for g in pairs for slug in g["for"]}
 
     seller_records = [
         SellerRecord(
@@ -245,6 +247,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 colour=p.get("colour"),
                 material=p.get("material"),
                 sizes=sizes.get(p["product_id"], ()),
+                goes_with=goes_with.get(p["slug"], ()),
             )
         )
     return seller_records, product_records

@@ -62,6 +62,8 @@ def product(
     name: str | None = None,
     local: bool = False,
     kind: str = "shoes",
+    sizes: tuple[str, ...] = (),
+    goes_with: tuple[str, ...] = (),
 ) -> ProductRecord:
     cat_slug = slugify(category)
     return ProductRecord(
@@ -82,4 +84,6 @@ def product(
         product_type=kind,
         images=[],
         offers=offers,
+        sizes=sizes,
+        goes_with=goes_with,
     )

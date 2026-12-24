@@ -78,6 +78,12 @@ export function mockApi(routes: Record<string, Handler> = {}) {
         .filter((k) => /^GET \/api\/v1\/products\/[^/]+$/.test(k))
         .map((k) => [`${k}/questions`, () => json({ items: [], total: 0, next_offset: null })]),
     ),
+    // Nothing goes with a product (ADR 0045), unless a test says otherwise.
+    ...Object.fromEntries(
+      Object.keys(routes)
+        .filter((k) => /^GET \/api\/v1\/products\/[^/]+$/.test(k))
+        .map((k) => [`${k}/together`, () => json({ items: [] })]),
+    ),
     // Any product page counts one view (N16).
     ...Object.fromEntries(
       Object.keys(routes)

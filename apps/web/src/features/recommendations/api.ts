@@ -1,6 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { api, toApiError, type Recommendation, type RecommendationList } from "../../api/client";
+import {
+  api,
+  toApiError,
+  type Companion,
+  type Recommendation,
+  type RecommendationList,
+} from "../../api/client";
 
 const VIEWED_KEY = "cartmandu.recentlyViewed";
 const MAX_VIEWED = 20; // the API takes at most 20
@@ -47,6 +53,22 @@ export function useProductRecommendations(slug: string, limit = 8) {
       return data;
     },
     staleTime: 5 * 60_000,
+  });
+}
+
+/** Up to two things that go with a product, as cheap as they get beside the chosen offer. */
+export function useCompanions(slug: string, offerId: string) {
+  return useQuery<Companion[]>({
+    queryKey: ["together", slug, offerId],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/v1/products/{slug}/together", {
+        params: { path: { slug }, query: { offer: offerId } },
+      });
+      if (!data) throw toApiError(error, response.status);
+      return data.items;
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
   });
 }
 
