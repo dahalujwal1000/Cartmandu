@@ -8205,6 +8205,16 @@ export interface components {
       name: string;
       /** Verified */
       verified: boolean;
+      /**
+       * Pan Vat Number
+       * @description Synthetic in this project. Null until Cartmandu has verified the shop
+       */
+      pan_vat_number: string | null;
+      /**
+       * Vat Registered
+       * @description Known to be registered for VAT; false says only that nobody told us
+       */
+      vat_registered: boolean;
       /** Member Since */
       member_since: string | null;
       /** Ships From District */

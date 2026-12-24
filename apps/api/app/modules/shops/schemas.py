@@ -20,6 +20,12 @@ class ShopResponse(BaseModel):
     slug: str
     name: str
     verified: bool
+    pan_vat_number: str | None = Field(
+        description="Synthetic in this project. Null until Cartmandu has verified the shop"
+    )
+    vat_registered: bool = Field(
+        description="Known to be registered for VAT; false says only that nobody told us"
+    )
     member_since: datetime | None
     ships_from_district: str | None
     rating_average: float | None

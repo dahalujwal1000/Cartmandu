@@ -11,6 +11,7 @@ import { ProductGrid } from "../catalog/ProductGrid";
 import { SkeletonCards } from "../catalog/SkeletonCards";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { ChatButton } from "../chat/ChatButton";
+import { BusinessDetails } from "./BusinessDetails";
 import { HowItCounts, RecordLine, RecordReasons } from "./ShopRecord";
 
 function useShop(slug: string) {
@@ -118,6 +119,7 @@ export function ShopPage() {
           )}
           <HowItCounts />
         </section>
+        <BusinessDetails shop={s} />
       </section>
       <section aria-labelledby="shop-products" className="space-y-3">
         <h2 id="shop-products" className="font-sans text-lg font-semibold tracking-normal">

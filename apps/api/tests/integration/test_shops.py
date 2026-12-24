@@ -8,7 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.modules.users.models import User
+from app.modules.users.models import SellerVerificationStatus, User
 from app.modules.users.service import SellerDetails, UserRole, create_user
 from tests.factories.users import csrf_headers, make_user
 from tests.integration.test_reviews import as_user, buy, named, shop, write  # noqa: F401
@@ -49,6 +49,31 @@ class TestShopPage:
             )
         body = client.get(f"{API}/shops/{slug_of(shop)}").json()
         assert (body["rating_average"], body["rating_count"]) == (4.5, 2)
+
+    def test_a_verified_shop_shows_its_registration(
+        self, client: TestClient, shop: dict[str, Any], db_session: Session
+    ) -> None:
+        profile = shop["SA"].seller_profile
+        profile.verification_status = SellerVerificationStatus.VERIFIED
+        profile.vat_registered = True
+        db_session.commit()
+
+        body = client.get(f"{API}/shops/{slug_of(shop)}").json()
+
+        assert body["pan_vat_number"] == profile.pan_vat_number
+        assert body["vat_registered"] is True
+
+    def test_a_number_nobody_checked_stays_private(
+        self, client: TestClient, shop: dict[str, Any], db_session: Session
+    ) -> None:
+        shop["SA"].seller_profile.verification_status = SellerVerificationStatus.PENDING
+        db_session.commit()
+
+        body = client.get(f"{API}/shops/{slug_of(shop)}").json()
+
+        assert body["verified"] is False
+        assert body["pan_vat_number"] is None
+        assert body["vat_registered"] is False
 
     def test_listings_and_links(self, client: TestClient, shop: dict[str, Any]) -> None:
         slug = slug_of(shop)

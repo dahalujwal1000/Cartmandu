@@ -61,6 +61,9 @@ def shop(session: Session, slug: str) -> ShopResponse:
         slug=seller.slug,
         name=seller.business_name,
         verified=seller.verified,
+        # A number that nobody checked would look like one that was.
+        pan_vat_number=seller.pan_vat_number if seller.verified else None,
+        vat_registered=seller.verified and seller.vat_registered,
         member_since=users_service.joined_at(session, seller.user_id),
         ships_from_district=seller.ships_from_district,
         rating_average=average,

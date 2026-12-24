@@ -67,6 +67,7 @@ export type LoginCodeVerify = components["schemas"]["LoginCodeVerify"];
 export type Category = components["schemas"]["CategoryResponse"];
 export type ProductSummary = components["schemas"]["ProductSummary"];
 export type Recommendation = components["schemas"]["Recommendation"];
+export type Shop = components["schemas"]["ShopResponse"];
 export type Companion = components["schemas"]["Companion"];
 export type RecommendationList = components["schemas"]["RecommendationList"];
 export type ProductPage = components["schemas"]["ProductPage"];

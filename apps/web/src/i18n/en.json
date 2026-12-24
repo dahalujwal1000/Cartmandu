@@ -200,7 +200,7 @@
       "accountType": "Account type",
       "businessName": "Business name",
       "pan": "PAN / VAT number",
-      "panHint": "9 digits, used to verify your business"
+      "panHint": "9 digits, used to verify your business. Buyers see the number on your shop page once you are verified."
     },
     "login": {
       "title": "Sign in",
@@ -1438,7 +1438,19 @@
     "shipsFrom": "Ships from {{district}}",
     "memberSince": "On Cartmandu since {{date}}",
     "products": "Products from this shop",
-    "nothing": "This shop has nothing on sale right now."
+    "nothing": "This shop has nothing on sale right now.",
+    "business": {
+      "title": "Who is behind this shop",
+      "name": "Business name",
+      "pan": "PAN/VAT number",
+      "sample": "{{pan}} (sample)",
+      "vat": "VAT",
+      "vatYes": "Registered, 13% is included in the prices",
+      "district": "District",
+      "contact": "Contact",
+      "reach": "Send the shop a message here. If it does not help: <a>Contact Cartmandu</a>",
+      "unchecked": "Cartmandu has not checked this business yet."
+    }
   },
   "site": {
     "studentProject": "Cartmandu is a student project. No real money is used, and the people and orders here are made up.",
@@ -1510,7 +1522,8 @@
       "rightsTitle": "Your choices",
       "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
       "cookiesTitle": "Cookies",
-      "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here. Mobile search also saves up to five submitted searches in this browser. Use Clear under Recent searches or sign out to remove them."
+      "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here. Mobile search also saves up to five submitted searches in this browser. Use Clear under Recent searches or sign out to remove them.",
+      "shops": "The name, PAN/VAT number and district of a verified shop are public on its shop page."
     },
     "contact": {
       "title": "Contact",

@@ -20851,6 +20851,23 @@
             "type": "boolean",
             "title": "Verified"
           },
+          "pan_vat_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan Vat Number",
+            "description": "Synthetic in this project. Null until Cartmandu has verified the shop"
+          },
+          "vat_registered": {
+            "type": "boolean",
+            "title": "Vat Registered",
+            "description": "Known to be registered for VAT; false says only that nobody told us"
+          },
           "member_since": {
             "anyOf": [
               {
@@ -20915,6 +20932,8 @@
           "slug",
           "name",
           "verified",
+          "pan_vat_number",
+          "vat_registered",
           "member_since",
           "ships_from_district",
           "rating_average",

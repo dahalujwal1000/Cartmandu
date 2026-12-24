@@ -252,6 +252,7 @@ export function PrivacyPage() {
           <Para k="site.privacy.what" />
           <h2>{t("site.privacy.whoTitle")}</h2>
           <Para k="site.privacy.who" />
+          <Para k="site.privacy.shops" />
           <h2>{t("site.privacy.rightsTitle")}</h2>
           <p>
             {t("site.privacy.rights")}{" "}
