@@ -248,6 +248,7 @@ class TestAccess:
         failed_three_times(db_session, shop)
 
         assert admin.get(f"{API}/admin/overview").json() == {
+            "complaints": 0,
             "pending_sellers": 1,
             "disputes": 1,
             "flagged_orders": 1,

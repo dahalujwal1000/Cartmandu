@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { Complaint, ComplaintIn } from "../../api/client";
@@ -88,7 +88,7 @@ export function ComplaintForm({ signedIn, orderNumber }: Props) {
             {...field}
             rows={5}
             maxLength={MAX_WORDS}
-            className="field min-h-28 py-2"
+            className="field block min-h-28 py-2"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
           />
@@ -161,7 +161,11 @@ function Arrived({ complaint, signedIn }: { complaint: Complaint; signedIn: bool
       className="space-y-2 rounded-2xl bg-brand-900 px-5 py-5 text-white outline-none sm:px-7 sm:py-6"
     >
       <p className="font-display text-2xl font-semibold text-balance">
-        {t("complaints.arrived", { number: complaint.number })}
+        <Trans
+          i18nKey="complaints.arrived"
+          values={{ number: complaint.number }}
+          components={{ n: <span className="whitespace-nowrap" /> }}
+        />
       </p>
       <p className="text-brand-100">
         {t("complaints.arrivedBy", {

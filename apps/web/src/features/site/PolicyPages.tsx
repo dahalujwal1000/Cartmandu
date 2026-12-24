@@ -58,12 +58,21 @@ export function HelpPage() {
   return (
     <Page name="help">
       {(p) => {
-        const topics = ["buying", "cod", "payment", "late", "returns", "delivery"].map((key) => ({
+        const topics = [
+          "buying",
+          "cod",
+          "payment",
+          "late",
+          "returns",
+          "complaints",
+          "delivery",
+        ].map((key) => ({
           key,
           title: t("site.help." + key + "Title"),
           answer: t("site.help." + key, {
             minutes: p.payment_timeout_minutes,
             days: p.return_window_days,
+            answerDays: p.complaint_answer_days,
           }),
         }));
         const term = query.trim().toLowerCase();
@@ -121,6 +130,11 @@ export function HelpPage() {
                   {topic.key === "returns" && (
                     <Link to="/returns-policy" className="underline">
                       {t("site.returns.title")}
+                    </Link>
+                  )}
+                  {topic.key === "complaints" && (
+                    <Link to="/complaints" className="underline">
+                      {t("complaints.title")}
                     </Link>
                   )}
                 </p>

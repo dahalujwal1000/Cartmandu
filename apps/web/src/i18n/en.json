@@ -1473,7 +1473,9 @@
       "returnsTitle": "Returns and problems",
       "returns": "You can return a delivered order or report a problem for {{days}} days.",
       "deliveryTitle": "Delivery areas",
-      "delivery": "The seller's own delivery days and fee apply in their area. Further away adds days and a fee:"
+      "delivery": "The seller's own delivery days and fee apply in their area. Further away adds days and a fee:",
+      "complaintsTitle": "Complaints",
+      "complaints": "If nobody helped you, or it is about something else, write to Cartmandu. Your complaint gets a number and an answer within {{answerDays}} days, with or without an account."
     },
     "zone": {
       "name": "Area",
@@ -1521,7 +1523,7 @@
     },
     "privacy": {
       "title": "Privacy",
-      "what": "We keep what is needed to deliver and support your orders: your name, email or phone, delivery addresses, orders, reviews and notifications.",
+      "what": "We keep what is needed to deliver and support your orders: your name, email or phone, delivery addresses, orders, reviews and notifications. If you write a complaint, we keep it with the contact you gave.",
       "whoTitle": "Who sees it",
       "who": "Sellers and riders see your name, phone and address only on orders they handle. Reviews show your first name and initial. Admins see what they need to settle disputes and verify sellers. Photos you send with a return or a report are seen only by the seller of that order and Cartmandu.",
       "rightsTitle": "Your choices",
@@ -1882,7 +1884,7 @@
     "contactMissing": "Enter a mobile number or an email address.",
     "send": "Send complaint",
     "sending": "Sending…",
-    "arrived": "Complaint {{number}} has arrived",
+    "arrived": "Complaint <n>{{number}}</n> has arrived",
     "arrivedBy": "You get an answer by {{date}}.",
     "arrivedMine": "It will be on this page, and we tell you in your notifications.",
     "arrivedGuest": "Write the number down. We do not write to you: come back to this page and read the answer with the number and your contact.",

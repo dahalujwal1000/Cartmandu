@@ -201,7 +201,12 @@ five of its 24 ideas, on this computer only. Each row is its own commit.
 
 ## Log
 
-
+- **2026-12-24, E1 to E5, not deployed.** 1,754 API tests, 976 web tests and 11 end-to-end tests pass.
+  - Three new migrations: `b0d2f4a6c8e1`, `c1e3a5b7d9f2` and `d2f4b6c8e0a3`. The list of what goes
+    with what comes with `python scripts/import_catalogue.py --details`, which a deploy runs anyway.
+  - Found while trying it out: the rider's page still said to collect cash for a parcel that goes
+    back. It now asks for cash only while there is something to hand over.
+  - Not tested on a real phone, Safari or Firefox.
 - **2026-12-23, design round D1 to D11 finished, not deployed.** 1,699 API tests, 938 web tests and
   10 end-to-end tests pass. The main script grew by 1.4 kB compressed.
 - **2026-12-23, D11, not deployed.** The first page of `/products` names the categories with something

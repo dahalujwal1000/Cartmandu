@@ -144,6 +144,16 @@ describe("complaining without an account", () => {
   });
 });
 
+describe("finding the complaint page", () => {
+  it("is in the help, with the days an answer may take", async () => {
+    open("/help", {});
+    await userEvent.type(await screen.findByLabelText("Search help"), "complaint");
+    expect(screen.getByText(/a number and an answer within 15 days/)).toBeVisible();
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("link", { name: "Complaints" })).toHaveAttribute("href", "/complaints");
+  });
+});
+
 describe("a buyer's complaints", () => {
   it("lists them with the answer or its last day, and asks for no contact", async () => {
     open(

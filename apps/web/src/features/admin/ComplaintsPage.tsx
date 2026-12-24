@@ -161,7 +161,7 @@ function AnswerForm({ id, guest }: { id: string; guest: boolean }) {
         maxLength={MAX_WORDS}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="field py-2"
+        className="field block py-2"
       />
       <p className="text-sm text-stone-600">
         {t(guest ? "admin.complaints.guestHint" : "admin.complaints.hint")}

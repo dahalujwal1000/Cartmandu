@@ -92,10 +92,34 @@ test("registration and seller details pass axe", async ({ page }) => {
   await check(page, "seller details");
 });
 
+test("finding an order and complaining without an account pass axe", async ({
+  page,
+}) => {
+  await page.goto("/track");
+  await expect(page.getByLabel("Order number")).toBeVisible();
+  await check(page, "find your order");
+
+  await page.goto("/complaints");
+  await page.getByRole("button", { name: "Send complaint" }).click();
+  await expect(page.getByText("Choose what it is about.")).toBeVisible();
+  await check(page, "complaints, with missing answers");
+  await page.getByLabel("What is it about?").selectOption("delivery");
+  await page
+    .getByLabel("What happened?")
+    .fill("The rider asked for more money than the order says.");
+  await page
+    .getByLabel("Your mobile number or email")
+    .first()
+    .fill("9812345678");
+  await page.getByRole("button", { name: "Send complaint" }).click();
+  await expect(page.getByRole("status")).toContainText("has arrived");
+  await check(page, "a complaint that arrived");
+});
+
 for (const [account, paths] of [
-  ["buyer", ["/", "/account", "/orders"]],
+  ["buyer", ["/", "/account", "/orders", "/complaints"]],
   ["s001.seller", ["/seller", "/seller/products", "/seller/analytics"]],
-  ["admin", ["/admin", "/admin/users", "/admin/sellers"]],
+  ["admin", ["/admin", "/admin/users", "/admin/sellers", "/admin/complaints"]],
   ["rider1", ["/rider"]],
 ] as const) {
   test(`authenticated accessibility for ${account}`, async ({ page }) => {
