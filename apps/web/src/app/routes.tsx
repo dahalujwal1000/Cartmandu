@@ -46,6 +46,7 @@ export const routes: RouteObject[] = [
           // Buyers see their orders; guests see orders placed from this browser.
           { path: "/orders", element: mine("OrdersPage") },
           { path: "/orders/:orderId", element: mine("OrderPage") },
+          { path: "/track", element: mine("TrackPage") },
           { path: "/orders/:orderId/receipt", element: papers("ReceiptPage") },
           { path: "/orders/:orderId/gift-slip", element: papers("GiftSlipPage") },
           {

@@ -3031,6 +3031,50 @@
         }
       }
     },
+    "/api/v1/orders/lookup": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Where a guest's order is, by its number and phone",
+        "operationId": "look_up_order_api_v1_orders_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLookup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No guest order with this number and phone"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}": {
       "get": {
         "tags": [
@@ -15485,6 +15529,28 @@
         ],
         "title": "OrderList"
       },
+      "OrderLookup": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Number",
+            "description": "As on the order, e.g. CM-001001-1"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "description": "The mobile number in the delivery address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "phone"
+        ],
+        "title": "OrderLookup"
+      },
       "OrderStatus": {
         "type": "string",
         "enum": [
@@ -21562,6 +21628,139 @@
           "gross_paisa"
         ],
         "title": "TopProduct"
+      },
+      "TrackedEvent": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "at"
+        ],
+        "title": "TrackedEvent"
+      },
+      "TrackedItem": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "name_ne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ne"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant_attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Variant Attributes"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "name_en",
+          "name_ne",
+          "image",
+          "variant_attributes",
+          "quantity"
+        ],
+        "title": "TrackedItem"
+      },
+      "TrackedOrder": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Placed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "payment_method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "seller_name": {
+            "type": "string",
+            "title": "Seller Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "earliest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Date"
+          },
+          "latest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Date"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "placed_at",
+          "status",
+          "payment_method",
+          "seller_name",
+          "items",
+          "earliest_date",
+          "latest_date",
+          "events"
+        ],
+        "title": "TrackedOrder",
+        "description": "Where an order is, for whoever knows its number and phone (ADR 0046). The rider and the\nshop know both, so there are no prices, no name or address, no reasons and no delivery code."
       },
       "TwoFactorCode": {
         "properties": {

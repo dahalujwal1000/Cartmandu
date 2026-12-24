@@ -65,7 +65,9 @@ export function OrdersPage() {
           {isGuest ? t("orders.guestTitle") : t("orders.title")}
         </h1>
         {isGuest && items.length > 0 && (
-          <p className="mt-1 text-sm text-stone-600">{t("orders.guestNote")}</p>
+          <p className="mt-1 text-sm text-stone-600">
+            {t("orders.guestNote")} <TrackLink />
+          </p>
         )}
       </div>
 
@@ -117,6 +119,8 @@ export function OrdersPage() {
                 <SignInLink from="/orders" className="font-medium text-brand-700 underline">
                   {t("auth.login.link")}
                 </SignInLink>
+                <br />
+                {t("orders.guestElsewhere")} <TrackLink />
               </p>
             )}
           </div>
@@ -220,5 +224,14 @@ function OrderRow({ order }: { order: OrderSummary }) {
         )}
       </div>
     </li>
+  );
+}
+
+function TrackLink() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/track" className="font-medium text-brand-700 underline">
+      {t("track.link")}
+    </Link>
   );
 }

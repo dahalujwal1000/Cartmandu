@@ -66,6 +66,9 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    points in your district come first, and each parcel's delivery costs Rs. 50 less. You are
    told when the parcel is at the counter; give your delivery code there to collect it.
 4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
+   Ordered without an account and now on another phone? **Find an order by its number** asks for the
+   order number and the mobile number of the delivery address, and shows where the order is. The delivery
+   code stays on the device you ordered with.
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.
    Once the last expected day has passed, the page says the order is late.

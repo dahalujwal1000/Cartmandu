@@ -648,11 +648,6 @@ def units_ordered(session: Session, since: datetime, limit: int = 200) -> dict[s
     return dict(repository.units_ordered(session, since, limit))
 
 
-def bought_with(session: Session, slug: str, since: datetime, *, buyers: int) -> list[str]:
-    """What this many people or more ordered together with a product (ADR 0045)."""
-    return repository.bought_with(session, slug, since, buyers=buyers, limit=10)
-
-
 def daily_units_by_offer(
     session: Session, first: date, seller_id: uuid.UUID | None = None
 ) -> dict[uuid.UUID, dict[date, int]]:

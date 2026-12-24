@@ -7,4 +7,5 @@ export { ThreadPage } from "../chat/ThreadPage";
 export { NotificationsPage } from "../notifications/NotificationsPage";
 export { OrderPage } from "../orders/OrderPage";
 export { OrdersPage } from "../orders/OrdersPage";
+export { TrackPage } from "../orders/TrackPage";
 export { WishlistPage } from "../wishlist/WishlistPage";

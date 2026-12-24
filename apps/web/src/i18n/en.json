@@ -1114,7 +1114,8 @@
       "unreachable": "nobody could be reached by phone",
       "other": "it could not be delivered",
       "problem_found": "the parcel was not right"
-    }
+    },
+    "guestElsewhere": "Ordered on another device?"
   },
   "rider": {
     "nav": "Deliveries",
@@ -1832,5 +1833,22 @@
     "add2": "Add both to cart",
     "add3": "Add all 3 to cart",
     "notAdded": "{{name}} could not be added."
+  },
+  "track": {
+    "title": "Find your order",
+    "intro": "For orders placed without an account, on any phone or computer.",
+    "number": "Order number",
+    "numberHint": "Like CM-001001-1. You saw it when you ordered.",
+    "numberMissing": "Enter the order number.",
+    "phone": "Mobile number",
+    "phoneHint": "The one in the delivery address.",
+    "phoneMissing": "Enter the mobile number.",
+    "find": "Find my order",
+    "finding": "Looking…",
+    "notFound": "No order has this number and mobile number. Check both.",
+    "account": "Were you signed in when you ordered? Then sign in to see it.",
+    "code": "The rider is there. The delivery code is not shown here: it is on the order page on the device you ordered with.",
+    "onlyLook": "Here you can only look. The delivery code, cancelling and returns are on the device you ordered with.",
+    "link": "Find an order by its number"
   }
 }

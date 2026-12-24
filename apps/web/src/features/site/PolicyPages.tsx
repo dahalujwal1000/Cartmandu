@@ -98,6 +98,9 @@ export function HelpPage() {
               <Link className="btn-secondary" to="/orders">
                 {t("orders.title")}
               </Link>
+              <Link className="btn-secondary" to="/track">
+                {t("track.link")}
+              </Link>
               <a className="btn-secondary" href="#delivery-code" onClick={() => setQuery("")}>
                 {t("site.help.codTitle")}
               </a>

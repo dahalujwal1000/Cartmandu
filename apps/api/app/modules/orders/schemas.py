@@ -165,6 +165,41 @@ class OrderDetail(OrderSummary):
     gift_message: str | None = Field(default=None, description="Plain text, as typed (N4)")
 
 
+class OrderLookup(BaseModel):
+    number: str = Field(max_length=40, description="As on the order, e.g. CM-001001-1")
+    phone: str = Field(max_length=40, description="The mobile number in the delivery address")
+
+
+class TrackedItem(BaseModel):
+    product_slug: str
+    name_en: str
+    name_ne: str | None
+    image: ImageResponse | None
+    variant_attributes: dict[str, str]
+    quantity: int
+
+
+class TrackedEvent(BaseModel):
+    status: OrderStatus
+    at: datetime
+
+
+class TrackedOrder(BaseModel):
+    """Where an order is, for whoever knows its number and phone (ADR 0046). The rider and the
+    shop know both, so there are no prices, no name or address, no reasons and no delivery code.
+    """
+
+    number: str
+    placed_at: datetime
+    status: OrderStatus
+    payment_method: PaymentMethod
+    seller_name: str
+    items: list[TrackedItem]
+    earliest_date: date
+    latest_date: date
+    events: list[TrackedEvent]
+
+
 class DeliveryCode(BaseModel):
     """The code to give the rider at the door, where no SMS is sent (ADR 0039)."""
 

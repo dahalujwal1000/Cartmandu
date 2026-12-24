@@ -16,7 +16,7 @@ from app.modules.delivery.schemas import DoorProblemRequest
 from app.modules.escrow.service import OrderStatus
 from app.modules.media.schemas import MediaOut
 from app.modules.media.uploads import PHOTO_BODY, PhotoUpload
-from app.modules.orders import after_delivery, service
+from app.modules.orders import after_delivery, service, tracking
 from app.modules.orders.models import IssueKind
 from app.modules.orders.schemas import (
     BuyAgainResult,
@@ -26,13 +26,16 @@ from app.modules.orders.schemas import (
     IssueRequest,
     OrderDetail,
     OrderList,
+    OrderLookup,
     Receipt,
+    TrackedOrder,
 )
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 orders_limiter = RateLimiter("orders", limit=60, window_seconds=60)
 LIMITED = [Depends(orders_limiter.dependency())]
 proof_limiter = RateLimiter("proof-upload", limit=20, window_seconds=60)
+lookup_limiter = RateLimiter("order-lookup", limit=20, window_seconds=600)
 
 
 @router.get("", dependencies=LIMITED, summary="Orders placed by this buyer or on this device")
@@ -54,6 +57,16 @@ def list_orders(
         status=status,
         active_first=active_first,
     )
+
+
+@router.post(
+    "/lookup",
+    dependencies=[Depends(lookup_limiter.dependency())],
+    summary="Where a guest's order is, by its number and phone",
+    responses={404: {"description": "No guest order with this number and phone"}},
+)
+def look_up_order(body: OrderLookup, session: DbSession) -> TrackedOrder:
+    return tracking.find(session, body.number, body.phone)
 
 
 @router.get("/{order_id}", dependencies=LIMITED, summary="One order with its tracking timeline")

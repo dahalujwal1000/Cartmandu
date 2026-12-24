@@ -5,7 +5,11 @@ import { formatDay, kathmanduIsoDay } from "../../lib/dates";
 
 /** For an order on its way: when it should arrive or, once the last expected day has passed, that
  * it is late. */
-export function ArrivalNote({ order }: { order: OrderDetail }) {
+export function ArrivalNote({
+  order,
+}: {
+  order: Pick<OrderDetail, "earliest_date" | "latest_date" | "can_cancel">;
+}) {
   const { t, i18n } = useTranslation();
   const day = (isoDate: string) => formatDay(isoDate, i18n.language, { bs: true });
   // Both are Kathmandu calendar days written as YYYY-MM-DD, so text order is date order.

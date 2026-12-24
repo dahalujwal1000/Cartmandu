@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.catalog import companions
 from app.modules.catalog import service as catalog_service
-from app.modules.escrow import service as escrow_service
+from app.modules.escrow import lookups
 from app.modules.recommendations.schemas import Companion, CompanionList, CompanionReason
 
 SHOWN = 2
@@ -23,7 +23,7 @@ MIN_BUYERS = 3
 def for_product(session: Session, slug: str, offer_id: uuid.UUID | None) -> CompanionList:
     listed = companions.listed(session, slug)
     since = datetime.now(UTC) - WINDOW
-    bought = escrow_service.bought_with(session, slug, since, buyers=MIN_BUYERS)
+    bought = lookups.bought_with(session, slug, since, buyers=MIN_BUYERS)
     why: dict[str, CompanionReason] = dict.fromkeys(bought, "bought_together")
     for one in listed:
         why.setdefault(one, "goes_with")

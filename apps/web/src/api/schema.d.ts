@@ -1051,6 +1051,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/lookup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Where a guest's order is, by its number and phone */
+    post: operations["look_up_order_api_v1_orders_lookup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}": {
     parameters: {
       query?: never;
@@ -5838,6 +5855,19 @@ export interface components {
       /** Next Cursor */
       next_cursor: string | null;
     };
+    /** OrderLookup */
+    OrderLookup: {
+      /**
+       * Number
+       * @description As on the order, e.g. CM-001001-1
+       */
+      number: string;
+      /**
+       * Phone
+       * @description The mobile number in the delivery address
+       */
+      phone: string;
+    };
     /**
      * OrderStatus
      * @enum {string}
@@ -8461,6 +8491,63 @@ export interface components {
       /** Gross Paisa */
       gross_paisa: number;
     };
+    /** TrackedEvent */
+    TrackedEvent: {
+      status: components["schemas"]["OrderStatus"];
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+    };
+    /** TrackedItem */
+    TrackedItem: {
+      /** Product Slug */
+      product_slug: string;
+      /** Name En */
+      name_en: string;
+      /** Name Ne */
+      name_ne: string | null;
+      image: components["schemas"]["ImageResponse"] | null;
+      /** Variant Attributes */
+      variant_attributes: {
+        [key: string]: string;
+      };
+      /** Quantity */
+      quantity: number;
+    };
+    /**
+     * TrackedOrder
+     * @description Where an order is, for whoever knows its number and phone (ADR 0046). The rider and the
+     *     shop know both, so there are no prices, no name or address, no reasons and no delivery code.
+     */
+    TrackedOrder: {
+      /** Number */
+      number: string;
+      /**
+       * Placed At
+       * Format: date-time
+       */
+      placed_at: string;
+      status: components["schemas"]["OrderStatus"];
+      payment_method: components["schemas"]["PaymentMethod"];
+      /** Seller Name */
+      seller_name: string;
+      /** Items */
+      items: components["schemas"]["TrackedItem"][];
+      /**
+       * Earliest Date
+       * Format: date
+       */
+      earliest_date: string;
+      /**
+       * Latest Date
+       * Format: date
+       */
+      latest_date: string;
+      /** Events */
+      events: components["schemas"]["TrackedEvent"][];
+    };
     /** TwoFactorCode */
     TwoFactorCode: {
       /** Code */
@@ -10717,6 +10804,46 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["OrderList"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  look_up_order_api_v1_orders_lookup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderLookup"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrackedOrder"];
+        };
+      };
+      /** @description No guest order with this number and phone */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
