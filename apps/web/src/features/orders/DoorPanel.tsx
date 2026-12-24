@@ -5,40 +5,95 @@ import type { OrderDetail } from "../../api/client";
 import { formatTime } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
 import { useOpenDeliveryCode } from "./api";
+import { DoorProblemForm, GiveBack, InTheParcel } from "./DoorCheck";
 
 const CLOCK_MS = 60_000;
 
-/** The peak of the whole journey: the rider is here and the code releases the money. */
+/** The peak of the whole journey: the rider is here. The buyer opens the parcel with them, and
+ * only then does the code release the money (ADR 0044). */
 export function DoorPanel({ order }: { order: OrderDetail }) {
-  const { t, i18n } = useTranslation();
-  const expired = useExpired(order.delivery_code_expires_at);
-  const cashDue = order.total_paisa - order.deposit_paisa;
+  const { t } = useTranslation();
+  const [wrong, setWrong] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const found = order.door_problem;
+  // What was pressed is gone from the panel: the keyboard goes on from its top.
+  const done = () => {
+    setWrong(false);
+    panel.current?.focus();
+  };
 
   return (
     <section
+      ref={panel}
+      tabIndex={-1}
       aria-labelledby="door-heading"
       className="overflow-hidden rounded-2xl bg-brand-900 text-white"
     >
-      <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-7">
-        <div role="status" className="space-y-3">
-          <h2 id="door-heading" className="text-3xl leading-tight font-semibold sm:text-4xl">
-            {t("orders.atDoorTitle")}
-          </h2>
-          {order.payment_method === "cod" && (
-            <p className="font-display text-2xl font-semibold text-brass-300">
-              {t("orders.atDoorCash", { amount: formatNpr(cashDue, i18n.language) })}
-            </p>
-          )}
-        </div>
-        {expired ? (
-          <Note>{t("shopUI.buyerExpired")}</Note>
-        ) : order.delivery_code_on_page ? (
-          <CodeOnPage order={order} />
+      <div className="space-y-4 px-5 py-6 sm:px-8 sm:py-7">
+        <h2
+          id="door-heading"
+          role="status"
+          className="text-3xl leading-tight font-semibold sm:text-4xl"
+        >
+          {t(found ? "orders.door.giveBackTitle" : "orders.atDoorTitle")}
+        </h2>
+        {found ? (
+          <GiveBack order={order} onFine={done} />
         ) : (
-          <Note>{t("orders.atDoorNote")}</Note>
+          <>
+            <CheckFirst order={order} />
+            {wrong ? (
+              <DoorProblemForm orderId={order.id} onSent={done} onCancel={done} />
+            ) : (
+              <CodeAndDoubt order={order} onWrong={() => setWrong(true)} />
+            )}
+          </>
         )}
       </div>
     </section>
+  );
+}
+
+function CheckFirst({ order }: { order: OrderDetail }) {
+  const { t, i18n } = useTranslation();
+  const cashDue = order.total_paisa - order.deposit_paisa;
+  return (
+    <>
+      <p className="max-w-xl text-lg text-pretty">
+        {order.is_gift
+          ? t("orders.door.checkGift", { name: order.address.recipient_name })
+          : t("orders.door.check")}
+      </p>
+      <InTheParcel items={order.items} />
+      {order.payment_method === "cod" && (
+        <p className="font-display text-2xl font-semibold text-brass-300">
+          {t("orders.atDoorCash", { amount: formatNpr(cashDue, i18n.language) })}
+        </p>
+      )}
+    </>
+  );
+}
+
+function CodeAndDoubt({ order, onWrong }: { order: OrderDetail; onWrong: () => void }) {
+  const { t } = useTranslation();
+  const expired = useExpired(order.delivery_code_expires_at);
+  return (
+    <>
+      {expired ? (
+        <Note>{t("shopUI.buyerExpired")}</Note>
+      ) : order.delivery_code_on_page ? (
+        <CodeOnPage order={order} />
+      ) : (
+        <Note>{t("orders.atDoorNote")}</Note>
+      )}
+      <button
+        type="button"
+        onClick={onWrong}
+        className="btn min-h-12 border border-brand-300 px-5 text-white hover:bg-brand-800 max-sm:w-full"
+      >
+        {t("orders.door.wrong")}
+      </button>
+    </>
   );
 }
 
@@ -56,11 +111,9 @@ function CodeOnPage({ order }: { order: OrderDetail }) {
 
   return (
     <>
-      <Note>
-        {order.is_gift
-          ? t("orders.code.gift", { name: order.address.recipient_name })
-          : t("orders.code.note")}
-      </Note>
+      {order.is_gift && (
+        <Note>{t("orders.code.gift", { name: order.address.recipient_name })}</Note>
+      )}
       {opened ? (
         <Digits key={opened.code} code={opened.code} expires={opened.expires_at} />
       ) : (

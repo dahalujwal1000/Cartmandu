@@ -14,12 +14,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
-from app.modules.delivery import repository
+from app.modules.delivery import door, repository
 from app.modules.delivery.codes import code_hash, new_code, sender
 from app.modules.delivery.models import (
     CashHandover,
     DeliveryOtp,
     DeliveryTask,
+    DoorProblem,
     FailureReason,
     OtpStatus,
     TaskStatus,
@@ -61,6 +62,12 @@ class TaskNotActiveError(ConflictError):
 class NotArrivedError(ConflictError):
     code = "delivery_not_arrived"
     title = "Mark the delivery as arrived first, so the buyer gets a code"
+
+
+class ProblemNeededError(DomainError):
+    status_code = 422
+    code = "door_problem_needed"
+    title = "Say what is wrong with the parcel"
 
 
 class OtpIncorrectError(DomainError):
@@ -266,6 +273,7 @@ def resend(
     now = now or datetime.now(UTC)
     settings = get_settings()
     task, otp = _arrived_with_otp(session, rider_id, task_id)
+    door.check_nothing_wrong(task)
     if otp.reissue_count >= settings.otp_max_reissues:
         _lock(session, task, otp, request_id)
         raise OtpLockedError()
@@ -340,6 +348,7 @@ def verify(
     if task.status is TaskStatus.DELIVERED:
         return _view(session, task)  # a retried confirmation: already done
     task, otp = _arrived_with_otp(session, rider_id, task_id)
+    door.check_nothing_wrong(task)
     if otp.status is OtpStatus.EXPIRED or otp.expires_at <= now:
         otp.status = OtpStatus.EXPIRED
         session.commit()
@@ -389,22 +398,34 @@ def failed(
     reason: FailureReason,
     *,
     note: str | None = None,
+    problem: DoorProblem | None = None,
     request_id: str | None = None,
 ) -> RiderTask:
-    """Record why the parcel could not be delivered. The seller may send it again (T16)."""
+    """Record why the parcel could not be delivered. The seller may send it again (T16).
+
+    What the buyer found when they opened it counts for more than the reason the rider picks."""
     task = _locked_task(session, rider_id, task_id)
     if task.status is TaskStatus.FAILED:
         return _view(session, task)
     if task.status not in (TaskStatus.ASSIGNED, TaskStatus.ARRIVED):
         raise TaskNotActiveError()
     note = (note or "").strip() or None
+    if reason is FailureReason.PROBLEM_FOUND and task.problem is None:
+        if task.status is TaskStatus.ASSIGNED:
+            raise NotArrivedError()  # nobody has opened it yet
+        if problem is None:
+            raise ProblemNeededError()
+        door.recorded_by_rider(task, problem)
+    detail = note
+    if task.problem is not None:
+        reason, detail = FailureReason.PROBLEM_FOUND, task.problem.value
     escrow_service.transition(
         session,
         task.order_id,
         S.FAILED_DELIVERY,
         actor=_rider(rider_id),
         idempotency_key=f"failed:{task.id}",
-        reason=f"{reason.value}: {note}" if note else reason.value,
+        reason=f"{reason.value}: {detail}" if detail else reason.value,
         facts=Facts(rider_id=rider_id),
         request_id=request_id,
         commit=False,
@@ -429,6 +450,8 @@ class DeliverySummary:
     rider_id: uuid.UUID
     failure_reason: FailureReason | None
     failure_note: str | None
+    problem: DoorProblem | None
+    problem_note: str | None
     wrong_codes: int  # on the last attempt
     reissues: int
 
@@ -449,6 +472,8 @@ def delivery_summaries(
             rider_id=task.rider_id,
             failure_reason=task.failure_reason,
             failure_note=task.failure_note,
+            problem=task.problem,
+            problem_note=task.problem_note,
             wrong_codes=otp.attempts if otp else 0,
             reissues=otp.reissue_count if otp else 0,
         )

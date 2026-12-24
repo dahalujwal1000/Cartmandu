@@ -308,6 +308,8 @@ def _cases(session: Session, orders: Sequence[Order]) -> list[tuple[CaseOrder, O
                 rider_phone=phones.get(found.rider_id),
                 failure_reason=found.failure_reason.value if found.failure_reason else None,
                 failure_note=found.failure_note,
+                problem=found.problem.value if found.problem else None,
+                problem_note=found.problem_note,
                 wrong_codes=found.wrong_codes,
                 code_resends=found.reissues,
             )

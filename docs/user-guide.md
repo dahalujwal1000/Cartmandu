@@ -73,8 +73,10 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    the page says why.
    An online order that is not paid yet shows **Pay now** with the time left: after 30 minutes it
    is cancelled. If a payment is cancelled or runs out of time, the items go back in your cart,
-   and the page names any that did not. Give the rider your six-digit code only after you have the
-   parcel. If the code expires, ask the rider for another. It comes by SMS, or where no SMS is sent,
+   and the page names any that did not. When the rider is there, open the parcel together: the
+   order page lists what has to be in it. If everything is right, pay any cash and give the rider your
+   six-digit code. If not, press **Something is wrong** and give the parcel back; the code stops
+   working and the seller has three days to send the right one. If the code expires, ask the rider for another. It comes by SMS, or where no SMS is sent,
    such as on a hosted demo, press **Show my code** on the order page when the rider is at the door.
 5. **After delivery.** Open the order and choose **Rate this product** (only verified purchases can
    be reviewed). For shoes and clothes it also asks how your size fits, if you want to say. For 7 days you can ask for a return or report a problem, with up to three photos
@@ -187,7 +189,9 @@ application before the shop can sell.
    orders, the amount to collect.
    Cash in hand shows collections less cash handed to the hub. If a refresh fails, check
    the time of the last balance and tap Retry.
-2. At the door, check the cash amount and hand over the parcel. Ask for the six-digit code. On a hosted demo the buyer opens it on their order page. If it expired, press **Send the buyer a new code**. Enter English or Nepali digits. For a cash order,
+2. At the door, let the buyer open the parcel and check it. If they find something wrong, your page
+   says **Take the parcel back** within a few seconds: collect no cash and press **I have the parcel
+   back**. Otherwise ask for the six-digit code. On a hosted demo the buyer opens it on their order page. If it expired, press **Send the buyer a new code**. Enter English or Nepali digits. For a cash order,
    collect the amount shown and tick the cash box before confirming. Open **Address and parcel**
    to check the destination or items again. The right code completes the
    delivery, and escrow releases the money to the seller. After 5 wrong tries the order goes to
@@ -196,7 +200,7 @@ application before the shop can sell.
    "I have arrived" when the parcel is at the counter: the buyer is told and comes with the
    code, which is entered as at a door.
 4. If you cannot deliver, record why (buyer not home, refused the parcel, wrong or unclear
-   address, could not reach the buyer, or other). The order becomes a
+   address, could not reach the buyer, something wrong with the parcel, or other). The order becomes a
    failed delivery for the seller and admin to follow up.
 
 ## Admin

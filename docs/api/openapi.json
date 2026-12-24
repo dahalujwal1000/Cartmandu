@@ -3171,6 +3171,104 @@
         }
       }
     },
+    "/api/v1/orders/{order_id}/door-problem": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Something is wrong with the parcel opened with the rider: stop the code (ADR 0044)",
+        "description": "The rider reads it and takes the parcel back. Said again, it replaces the first answer.",
+        "operationId": "report_door_problem_api_v1_orders__order_id__door_problem_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoorProblemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rider is not at the door"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "The parcel is fine after all: the code works again",
+        "operationId": "withdraw_door_problem_api_v1_orders__order_id__door_problem_delete",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}/buy-again": {
       "post": {
         "tags": [
@@ -11606,6 +11704,29 @@
             ],
             "title": "Failure Note"
           },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "What the buyer found in the parcel at the door (ADR 0044)"
+          },
+          "problem_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Note"
+          },
           "wrong_codes": {
             "type": "integer",
             "title": "Wrong Codes"
@@ -11946,6 +12067,79 @@
         ],
         "title": "DistrictList"
       },
+      "DoorProblem": {
+        "type": "string",
+        "enum": [
+          "wrong_item",
+          "damaged",
+          "missing_items",
+          "not_as_described"
+        ],
+        "title": "DoorProblem",
+        "description": "What the buyer found when they opened the parcel with the rider (ADR 0044)."
+      },
+      "DoorProblemRequest": {
+        "properties": {
+          "problem": {
+            "$ref": "#/components/schemas/DoorProblem"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem"
+        ],
+        "title": "DoorProblemRequest"
+      },
+      "DoorProblemResponse": {
+        "properties": {
+          "problem": {
+            "$ref": "#/components/schemas/DoorProblem"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "In the buyer's words"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "given_back": {
+            "type": "boolean",
+            "title": "Given Back",
+            "description": "The rider has taken the parcel back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem",
+          "note",
+          "at",
+          "given_back"
+        ],
+        "title": "DoorProblemResponse",
+        "description": "What the buyer found when they opened the parcel with the rider (ADR 0044)."
+      },
       "EarlierCheck": {
         "properties": {
           "id": {
@@ -11992,6 +12186,17 @@
               }
             ],
             "title": "Note"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorProblem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `problem_found`, unless the buyer has said it on the order page"
           }
         },
         "type": "object",
@@ -12007,7 +12212,8 @@
           "refused",
           "wrong_address",
           "unreachable",
-          "other"
+          "other",
+          "problem_found"
         ],
         "title": "FailureReason"
       },
@@ -14853,6 +15059,17 @@
             "title": "Delivery Code On Page",
             "description": "No SMS is sent: the buyer opens the delivery code here once the rider arrives",
             "default": false
+          },
+          "door_problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorProblemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Said while the rider is there; the code then stops working (ADR 0044)"
           },
           "items": {
             "items": {
@@ -18380,6 +18597,29 @@
                 "type": "null"
               }
             ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorProblem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the buyer found in the parcel: take it back (ADR 0044)"
+          },
+          "problem_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Note",
+            "description": "In the buyer's words"
           }
         },
         "type": "object",
@@ -19576,6 +19816,17 @@
           "delivery_attempts": {
             "type": "integer",
             "title": "Delivery Attempts"
+          },
+          "door_problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorProblemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the buyer gave the last parcel back at the door (ADR 0044)"
           }
         },
         "type": "object",
@@ -19971,6 +20222,17 @@
           "delivery_attempts": {
             "type": "integer",
             "title": "Delivery Attempts"
+          },
+          "door_problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorProblemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the buyer gave the last parcel back at the door (ADR 0044)"
           },
           "requested_at": {
             "type": "string",

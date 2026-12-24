@@ -58,6 +58,13 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
       />
       {(onItsWay || money) && (
         <div className="space-y-1.5 border-t border-stone-100 pt-4 text-sm">
+          {order.status === "FAILED_DELIVERY" && order.door_problem && (
+            <p className="font-medium text-stone-900">
+              {t("orders.door.gaveBack", {
+                problem: t(`orders.after.reason.${order.door_problem.problem}`),
+              })}
+            </p>
+          )}
           {onItsWay && <ArrivalNote order={order} />}
           {money && <p className={money.tone}>{money.text}</p>}
           <ShipPromise order={order} />

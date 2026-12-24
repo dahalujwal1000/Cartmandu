@@ -29,8 +29,9 @@ export function CaseFacts({
   const delivery = order.delivery;
   const cash = order.cash_at_door_paisa;
   const paidOut = order.held_paisa === 0 && cash === 0 && DELIVERED.has(order.status);
-  // The buyer's reason is not repeated; a seller's own note on the same case is.
-  const why = order.why === issue?.reason ? null : order.why;
+  // What the buyer said, there or at the door, is not repeated; a seller's own note is.
+  const repeated = order.why === issue?.reason || order.why?.startsWith("problem_found");
+  const why = repeated ? null : order.why;
 
   return (
     <div className="space-y-3">
@@ -95,6 +96,13 @@ export function CaseFacts({
         <p className="text-sm text-pretty text-stone-800">
           <span className="text-stone-600">{t("admin.case.why")}: </span>
           <Why text={why} />
+        </p>
+      )}
+      {delivery?.problem && (
+        <p className="text-sm text-pretty text-stone-800">
+          <span className="text-stone-600">{t("admin.case.atTheDoor")}: </span>
+          {t(`orders.after.reason.${delivery.problem}`)}
+          {delivery.problem_note && <> “{delivery.problem_note}”</>}
         </p>
       )}
       {delivery && (

@@ -13,7 +13,9 @@ from app.modules.cart.schemas import MAX_QUANTITY
 from app.modules.catalog import service as catalog_service
 from app.modules.checkout.schemas import AddressSnapshot, PaymentRedirect
 from app.modules.delivery import codes as delivery_codes
+from app.modules.delivery import door
 from app.modules.delivery import service as delivery_service
+from app.modules.delivery.schemas import DoorProblemRequest, DoorProblemResponse
 from app.modules.escrow import deadlines
 from app.modules.escrow import service as escrow_service
 from app.modules.escrow.service import (
@@ -117,6 +119,26 @@ def open_delivery_code(
     order = owned_order(session, shopper, order_id)
     opened = delivery_codes.open_code(session, order.id)
     return DeliveryCode(code=opened.code, expires_at=opened.expires_at)
+
+
+def report_door_problem(
+    session: Session,
+    shopper: cart_service.Shopper,
+    order_id: uuid.UUID,
+    body: DoorProblemRequest,
+) -> OrderDetail:
+    """The parcel the rider opened with the buyer is not right (ADR 0044)."""
+    order = owned_order(session, shopper, order_id)
+    door.report(session, order.id, body.problem, body.note)
+    return detail(session, order)
+
+
+def withdraw_door_problem(
+    session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
+) -> OrderDetail:
+    order = owned_order(session, shopper, order_id)
+    door.withdraw(session, order.id)
+    return detail(session, order)
 
 
 def pay(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID) -> PaymentRedirect:
@@ -246,6 +268,7 @@ def detail(session: Session, order: Order) -> OrderDetail:
         if order.status == OrderStatus.DELIVERED_AWAITING_OTP
         else None,
         delivery_code_on_page=delivery_codes.on_order_page(),
+        door_problem=door_problem(session, order.id),
         items=[item_response(i) for i in order.items],
         subtotal_paisa=order.subtotal_paisa,
         delivery_fee_paisa=order.delivery_fee_paisa,
@@ -268,6 +291,11 @@ def detail(session: Session, order: Order) -> OrderDetail:
         is_gift=order.is_gift,
         gift_message=order.gift_message,
     )
+
+
+def door_problem(session: Session, order_id: uuid.UUID) -> DoorProblemResponse | None:
+    found = door.of_order(session, order_id)
+    return DoorProblemResponse.model_validate(found, from_attributes=True) if found else None
 
 
 def _after_delivery(session: Session, order: Order) -> dict[str, object]:

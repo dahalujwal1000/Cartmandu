@@ -648,7 +648,8 @@
       "hint": "Then sell it there: buyers see one page with the offers of all shops.",
       "no": "No, mine is different",
       "yours": "You sell this already"
-    }
+    },
+    "gaveBack": "The buyer opened the parcel and gave it back: {{problem}}."
   },
   "admin": {
     "waiting": "waiting",
@@ -755,7 +756,8 @@
       "late": {
         "answer": "Late: the seller had until {{date}} to answer.",
         "finish": "Late: the seller had until {{date}} to finish the return."
-      }
+      },
+      "atTheDoor": "Found by the buyer at the door"
     },
     "disputes": {
       "title": "Disputes",
@@ -1369,7 +1371,7 @@
     "prepaid": "Paid online: collect nothing",
     "call": "Call {{phone}}",
     "arrived": "I have arrived",
-    "arrivedNote": "The buyer gets a 6-digit code. Ask them for it.",
+    "arrivedNote": "The buyer gets a 6-digit code. Open the parcel with them before you ask for it.",
     "codeLabel": "Buyer's 6-digit code",
     "attemptsLeft": "{{n}} attempts left",
     "cashTick": "I collected {{amount}} in cash",
@@ -1389,7 +1391,8 @@
       "refused": "Buyer refused the parcel",
       "wrong_address": "Wrong or unclear address",
       "unreachable": "Could not reach the buyer by phone",
-      "other": "Other"
+      "other": "Other",
+      "problem_found": "Something is wrong with the parcel"
     },
     "errors": {
       "notFound": "We could not find that delivery.",
@@ -1398,7 +1401,9 @@
       "incorrect": "That code is not right.",
       "expired": "The code has expired. Send the buyer a new one.",
       "locked": "Too many wrong codes. The order is passed to an admin.",
-      "cash": "Tick the box once you have collected the cash."
+      "cash": "Tick the box once you have collected the cash.",
+      "problem": "The buyer found something wrong. Take the parcel back.",
+      "problemNeeded": "Choose what is wrong with the parcel."
     },
     "confirmNeedsCash": "Enter the 6-digit code and tick the cash box to confirm.",
     "confirmNeedsCode": "Enter the buyer's 6-digit code to confirm.",
@@ -1411,6 +1416,13 @@
     },
     "pickupPoint": "Take it to the pickup point",
     "toPoint": "To pickup point: {{name}}",
-    "details": "Address and parcel"
+    "details": "Address and parcel",
+    "openFirst": "First let the buyer open the parcel and check it.",
+    "whatIsWrong": "What is wrong?",
+    "choose": "Choose",
+    "takeBack": "Take the parcel back",
+    "buyerFound": "The buyer opened it and says:",
+    "noCash": "Collect no cash.",
+    "haveItBack": "I have the parcel back"
   }
 }

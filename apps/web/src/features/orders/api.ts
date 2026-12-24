@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   api,
   type DeliveryCode,
+  type DoorProblem,
   type OrderDetail,
   type OrderStatus,
   type PaymentRedirect,
@@ -98,6 +99,30 @@ export function useOpenDeliveryCode(orderId: string) {
     },
     // Perhaps the rider has confirmed or left meanwhile: show the order as it is now.
     onError: () => void queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
+/** What the buyer found when they opened the parcel with the rider (ADR 0044): it stops the code
+ * at once. `null` takes it back. */
+export function useDoorProblem(orderId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = [...ordersKey, "detail", orderId];
+  const at = { params: { path: { order_id: orderId } } };
+  return useMutation({
+    mutationFn: (found: { problem: DoorProblem; note: string } | null) =>
+      withSession<OrderDetail>(() =>
+        found
+          ? api.POST("/api/v1/orders/{order_id}/door-problem", {
+              ...at,
+              body: { problem: found.problem, note: found.note.trim() || null },
+            })
+          : api.DELETE("/api/v1/orders/{order_id}/door-problem", at),
+      ),
+    onSuccess: async (order) => {
+      // The page asks every few seconds: an older answer must not bring the code back.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, order);
+    },
   });
 }
 

@@ -18,6 +18,7 @@ from app.modules.catalog.service import (
 )
 from app.modules.catalog.sizes import MAX_SIZE_LENGTH, MAX_SIZES
 from app.modules.checkout.schemas import AddressSnapshot
+from app.modules.delivery.schemas import DoorProblemResponse
 from app.modules.orders.schemas import IssueResponse, OrderItemResponse, ProofIds, ReturnOutcome
 from app.modules.shops.schemas import ShopRecord
 
@@ -40,6 +41,9 @@ class SellerOrder(BaseModel):
     )
     can_cancel: bool = Field(description="The parcel is with me and I may say I cannot send it")
     delivery_attempts: int
+    door_problem: DoorProblemResponse | None = Field(
+        default=None, description="Why the buyer gave the last parcel back at the door (ADR 0044)"
+    )
 
 
 class CancelReason(StrEnum):

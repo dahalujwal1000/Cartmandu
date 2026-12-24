@@ -69,7 +69,7 @@ const AT_DOOR = {
 };
 
 const CODE = "POST /api/v1/orders/ord1/delivery-code";
-const NOTE = "Take the parcel first. Then show your 6-digit code to the rider.";
+const CHECK = "Open the parcel with the rider and check it first:";
 
 /** A guest's page: nobody is signed in, the order belongs to this browser. */
 function open(order: object, routes: Parameters<typeof mockApi>[0] = {}) {
@@ -95,8 +95,8 @@ describe("the delivery code on the order page", () => {
     const user = userEvent.setup();
 
     const panel = await door();
-    expect(within(panel).getByText(NOTE)).toBeVisible();
-    expect(within(panel).getByText("Pay Rs. 2,000 in cash")).toBeVisible();
+    expect(within(panel).getByText(CHECK)).toBeVisible();
+    expect(within(panel).getByText("Then pay Rs. 2,000 in cash")).toBeVisible();
     expect(panel).not.toHaveTextContent("048213");
     expect(asked(requests)).toHaveLength(0); // never before the buyer asks
     await user.click(within(panel).getByRole("button", { name: "Show my code" }));
@@ -104,8 +104,8 @@ describe("the delivery code on the order page", () => {
     expect(await within(panel).findByText("048213")).toBeVisible();
     expect(within(panel).getByText("0 4 8 2 1 3")).toBeInTheDocument(); // read digit by digit
     expect(within(panel).getByText(/^Works until \d{1,2}:\d{2}$/)).toBeVisible();
-    expect(within(panel).getByText(NOTE)).toBeVisible();
-    expect(within(panel).queryByRole("button")).toBeNull();
+    expect(within(panel).getByText(CHECK)).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Show my code" })).toBeNull();
     expect(asked(requests)).toHaveLength(1);
   });
 
@@ -139,7 +139,7 @@ describe("the delivery code on the order page", () => {
     const panel = await door();
 
     expect(within(panel).getByText(/This code has expired/)).toBeVisible();
-    expect(within(panel).queryByRole("button")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Show my code" })).toBeNull();
   });
 
   it("can be asked for again when it did not come", async () => {
@@ -199,10 +199,13 @@ describe("the delivery code on the order page", () => {
 
     expect(
       within(panel).getByText(
-        "Once Sita Demo has the parcel, send them your 6-digit code to give to the rider.",
+        "If everything is right, send Sita Demo your 6-digit code to give to the rider.",
       ),
     ).toBeVisible();
-    expect(within(panel).queryByText(NOTE)).toBeNull();
+    expect(
+      within(panel).getByText("Sita Demo opens the parcel with the rider and checks it first:"),
+    ).toBeVisible();
+    expect(within(panel).queryByText(CHECK)).toBeNull();
   });
 
   it("is announced while the order is on its way, and turns up by itself", async () => {
@@ -229,10 +232,10 @@ describe("where codes go out by SMS", () => {
 
     expect(
       within(panel).getByText(
-        "Give them the 6-digit code we sent to your phone, but only once the parcel is in your hands.",
+        "If everything is right, give them the 6-digit code we sent to your phone.",
       ),
     ).toBeVisible();
-    expect(within(panel).queryByRole("button")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Show my code" })).toBeNull();
   });
 
   it("an order on its way neither promises a code here nor asks the server again and again", async () => {

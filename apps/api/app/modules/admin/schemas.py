@@ -125,6 +125,10 @@ class DeliveryInfo(BaseModel):
     rider_phone: str | None = None
     failure_reason: str | None
     failure_note: str | None
+    problem: str | None = Field(
+        default=None, description="What the buyer found in the parcel at the door (ADR 0044)"
+    )
+    problem_note: str | None = None
     wrong_codes: int
     code_resends: int
 

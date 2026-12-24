@@ -18,7 +18,7 @@
     "listings": "Review listings",
     "open": "Open delivery",
     "expired": "Code expired",
-    "buyerExpired": "This code has expired. Ask the rider for a new one. Share it only after you receive the parcel.",
+    "buyerExpired": "This code has expired. Ask the rider for a new one, and give it only if everything is right.",
     "shopping": "Shopping",
     "home": "Home",
     "browse": "Browse",
@@ -56,7 +56,7 @@
       "order": "You order",
       "orderDetail": "Choose how to pay at checkout.",
       "door": "The rider reaches your door",
-      "doorDetail": "Keep your code until the parcel is in your hands.",
+      "doorDetail": "Open the parcel and check it before you give your code.",
       "code": "You give the 6-digit code",
       "codeDetail": "Only then is the seller paid.",
       "exampleCode": "Example delivery code"
@@ -833,7 +833,7 @@
       "codCode": "Pay {{amount}} in cash, then give the code. Only then is the seller paid.",
       "pay": "You pay now",
       "prepaidPay": "Cartmandu holds the money. The seller does not get it yet.",
-      "prepaidCode": "Give the code once the parcel is in your hands. Only then is the seller paid."
+      "prepaidCode": "Open the parcel with the rider first. Give the code only if everything is right; only then is the seller paid."
     },
     "coupon": {
       "label": "Coupon code",
@@ -872,7 +872,7 @@
       "point": "Pickup point",
       "choose": "Choose a pickup point",
       "none": "No pickup points are open right now. Choose delivery to the address.",
-      "howItWorks": "We tell you when the parcel is at the counter. Show your delivery code there to collect it; for cash on delivery, pay at the counter.",
+      "howItWorks": "We tell you when the parcel is at the counter. Open it there and check it, then show your delivery code to collect it; for cash on delivery, pay at the counter.",
       "hours": "Open {{hours}}",
       "at": "Collect from"
     },
@@ -977,17 +977,17 @@
       "notFound": "We could not find that order.",
       "notPayable": "This order is not waiting for a payment any more.",
       "cannotCancel": "This order can no longer be cancelled.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "notAtTheDoor": "This is only possible while the rider is with you."
     },
     "deposit": "Deposit paid online",
     "cashDue": "Cash to pay on delivery",
-    "atDoorNote": "Give them the 6-digit code we sent to your phone, but only once the parcel is in your hands.",
-    "codeComing": "When the rider reaches you, you get a 6-digit code. Give it only once the parcel is in your hands.",
+    "atDoorNote": "If everything is right, give them the 6-digit code we sent to your phone.",
+    "codeComing": "When the rider reaches you, you get a 6-digit code. Open the parcel together first, and give the code only if everything is right.",
     "atDoorTitle": "Your rider is at the door",
-    "atDoorCash": "Pay {{amount}} in cash",
+    "atDoorCash": "Then pay {{amount}} in cash",
     "code": {
-      "note": "Take the parcel first. Then show your 6-digit code to the rider.",
-      "gift": "Once {{name}} has the parcel, send them your 6-digit code to give to the rider.",
+      "gift": "If everything is right, send {{name}} your 6-digit code to give to the rider.",
       "show": "Show my code",
       "label": "Your delivery code",
       "until": "Works until {{time}}",
@@ -1091,7 +1091,30 @@
     "rate": "Rate this product",
     "rateItem": "Rate this product: {{name}}",
     "guestEmpty": "No orders on this device",
-    "guestSignIn": "Ordered with your account?"
+    "guestSignIn": "Ordered with your account?",
+    "door": {
+      "check": "Open the parcel with the rider and check it first:",
+      "checkGift": "{{name}} opens the parcel with the rider and checks it first:",
+      "wrong": "Something is wrong",
+      "note": "What do you see? (optional)",
+      "whatHappens": "Your code stops working and the rider takes the parcel back. The seller then sends the right one, or you get back what you paid.",
+      "giveBack": "Give the parcel back",
+      "giveBackTitle": "Give the parcel back to the rider",
+      "said": "You said: {{problem}}. Your code no longer works.",
+      "payNothing": "Don't pay the rider.",
+      "stillHeld": "Cartmandu still holds your money.",
+      "next": "The rider sees this too. The seller then sends the right one, or you get back what you paid.",
+      "fine": "It is fine after all",
+      "gaveBack": "You gave the parcel back: {{problem}}."
+    },
+    "riderReasons": {
+      "not_home": "nobody was there",
+      "refused": "the parcel was not taken",
+      "wrong_address": "the address was wrong or unclear",
+      "unreachable": "nobody could be reached by phone",
+      "other": "it could not be delivered",
+      "problem_found": "the parcel was not right"
+    }
   },
   "rider": {
     "nav": "Deliveries",
@@ -1312,7 +1335,8 @@
         "price_drop": "{{name}} is now {{price}}, cheaper than before.",
         "back_in_stock": "{{name}} is back in stock.",
         "question_answered": "Your question about {{name}} has an answer.",
-        "pickup_ready": "Order {{number}} is at your pickup point. Bring your delivery code to collect it."
+        "pickup_ready": "Order {{number}} is at your pickup point. Bring your delivery code to collect it.",
+        "parcel_given_back": "You gave back the parcel of order {{number}}. The seller sends the right one, or you get back what you paid."
       },
       "seller": {
         "new_order": "New order {{number}} to ship.",
@@ -1325,7 +1349,8 @@
         "return_requested": "The buyer asked to return order {{number}}.",
         "order_refunded": "Order {{number}} was refunded to the buyer.",
         "dispute_released": "Our team closed the dispute on order {{number}} in your favour.",
-        "new_question": "A shopper asked about {{name}}."
+        "new_question": "A shopper asked about {{name}}.",
+        "parcel_given_back": "The buyer opened order {{number}} at the door and gave it back. See what was wrong and send the right one."
       }
     }
   },
@@ -1408,7 +1433,7 @@
       "poorly_rated_one": "{{count, number}} was rated 1 or 2 stars",
       "poorly_rated_other": "{{count, number}} were rated 1 or 2 stars",
       "how": "How this is counted",
-      "rules": "These are the orders of the last 90 days that have ended. An order went well if it came by the promised day, the shop did not cancel it, it was not paid back because of a problem, and it was not rated 1 or 2 stars. Orders that the buyer cancelled, did not pay for or did not accept at the door do not count."
+      "rules": "These are the orders of the last 90 days that have ended. An order went well if it came by the promised day, the shop did not cancel it, it was not given back or paid back because of a problem, and it was not rated 1 or 2 stars. Orders that the buyer cancelled, did not pay for or refused at the door although nothing was wrong do not count."
     },
     "shipsFrom": "Ships from {{district}}",
     "memberSince": "On Cartmandu since {{date}}",
@@ -1423,7 +1448,7 @@
       "buyingTitle": "Buying",
       "buying": "Search in English or Nepali, or write Nepali in English letters (juta, जुत्ता). A product can have several sellers. Its page shows the lowest price with delivery, how many days it takes, and whether you can pay cash in your district. You do not need an account to order.",
       "codTitle": "Cash on delivery and the delivery code",
-      "cod": "With cash on delivery you pay the rider at your door. You get a delivery code when the rider arrives; give it only when you have the parcel. Some orders need a small deposit first.",
+      "cod": "With cash on delivery you pay the rider at your door. You get a delivery code when the rider arrives. Open the parcel together first: if everything is right, pay and give the code. If something is wrong, say so on the order page and give the parcel back; you pay the rider nothing. Some orders need a small deposit first.",
       "paymentTitle": "Paying online",
       "payment": "Choose eSewa or Khalti at checkout and pay within {{minutes}} minutes. After that the order is cancelled and nothing is charged. Cartmandu holds your money and pays the seller only after you have your parcel.",
       "lateTitle": "If the seller does not send it",
@@ -1461,7 +1486,9 @@
       "money": "Online payments and cash-on-delivery deposits go back the way they came. Cash you paid at the door is returned in cash when the item is collected.",
       "problemTitle": "Problems",
       "problem": "For something a return cannot fix, report a problem from the order page within {{days}} days; it goes straight to Cartmandu.",
-      "deposit": "High-risk cash-on-delivery orders need a deposit of {{percent}}% of the order (at least {{min}}), refunded with the order if it is refunded."
+      "deposit": "High-risk cash-on-delivery orders need a deposit of {{percent}}% of the order (at least {{min}}), refunded with the order if it is refunded.",
+      "doorTitle": "At the door",
+      "door": "Open the parcel with the rider before you give your code. If it is the wrong item, damaged, incomplete or not as described, say so on the order page and give it back at once. The seller then sends the right one, or you get back what you paid."
     },
     "terms": {
       "title": "Terms of use",
@@ -1718,9 +1745,9 @@
     "order": "Place your order",
     "orderNote": "Choose a payment method at checkout. Cartmandu holds any advance payment until you confirm delivery.",
     "receive": "Receive your order",
-    "receiveNote": "Wait until you have your parcel. For cash on delivery, pay the amount due when you receive it.",
+    "receiveNote": "Open the parcel with the rider and check it. If something is wrong, give it back at once.",
     "confirm": "Confirm delivery",
-    "confirmNote": "Give the rider your delivery code only when you have your parcel. The code confirms delivery, and then the seller is paid.",
+    "confirmNote": "If everything is right, pay any cash that is due and give the rider your delivery code. The code confirms delivery, and then the seller is paid.",
     "late": "Not sent in time?",
     "lateNote": "Your order shows the last day the seller can send it. After that day it is cancelled by itself and you get back everything you paid."
   },

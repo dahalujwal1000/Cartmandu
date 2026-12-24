@@ -330,7 +330,7 @@ describe("orders", () => {
     });
     renderApp("/orders/ord1");
     expect(await screen.findByText(/This code has expired/)).toBeVisible();
-    expect(screen.getByText("Pay Rs. 1,890 in cash")).toBeVisible();
+    expect(screen.getByText("Then pay Rs. 1,890 in cash")).toBeVisible();
   });
   it("shows an order's progress, items and history", async () => {
     pinClock("2026-12-08T06:00:00Z");

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, type FailureReason, type RiderTask } from "../../api/client";
+import { api, type DoorProblem, type FailureReason, type RiderTask } from "../../api/client";
 import { withSession } from "../cart/api";
 
 export const riderKey = ["rider"] as const;
@@ -13,6 +13,8 @@ export function useRiderTasks() {
   });
 }
 
+const AT_THE_DOOR_MS = 5_000;
+
 export function useRiderTask(taskId: string) {
   return useQuery({
     queryKey: [...riderKey, "task", taskId],
@@ -20,6 +22,8 @@ export function useRiderTask(taskId: string) {
       withSession(() =>
         api.GET("/api/v1/rider/tasks/{task_id}", { params: { path: { task_id: taskId } } }),
       ),
+    // The buyer may say on their page that something is wrong with the parcel (ADR 0044).
+    refetchInterval: (query) => query.state.data?.status === "arrived" && AT_THE_DOOR_MS,
     retry: false,
   });
 }
@@ -62,12 +66,14 @@ export function useVerifyCode(taskId: string) {
   );
 }
 
+type Failure = { reason: FailureReason; note?: string; problem?: DoorProblem };
+
 export function useReportFailed(taskId: string) {
-  return useTaskAction(taskId, (vars: { reason: FailureReason; note: string }) =>
+  return useTaskAction(taskId, ({ reason, note, problem }: Failure) =>
     withSession(() =>
       api.POST("/api/v1/rider/tasks/{task_id}/failed", {
         ...path(taskId),
-        body: { reason: vars.reason, note: vars.note.trim() || null },
+        body: { reason, note: note?.trim() || null, ...(problem && { problem }) },
       }),
     ),
   );

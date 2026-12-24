@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.modules.checkout.schemas import AddressSnapshot
-from app.modules.delivery.models import FailureReason, OtpStatus, TaskStatus
+from app.modules.delivery.models import DoorProblem, FailureReason, OtpStatus, TaskStatus
 
 
 class RiderItem(BaseModel):
@@ -40,6 +40,10 @@ class RiderTaskResponse(BaseModel):
     items: list[RiderItem]
     ships_from_district: str
     otp: OtpState | None
+    problem: DoorProblem | None = Field(
+        default=None, description="What the buyer found in the parcel: take it back (ADR 0044)"
+    )
+    problem_note: str | None = Field(default=None, description="In the buyer's words")
 
 
 class RiderTaskList(BaseModel):
@@ -54,6 +58,24 @@ class VerifyOtpRequest(BaseModel):
 class FailedRequest(BaseModel):
     reason: FailureReason
     note: str | None = Field(default=None, max_length=300)
+    problem: DoorProblem | None = Field(
+        default=None,
+        description="With `problem_found`, unless the buyer has said it on the order page",
+    )
+
+
+class DoorProblemRequest(BaseModel):
+    problem: DoorProblem
+    note: str | None = Field(default=None, max_length=300)
+
+
+class DoorProblemResponse(BaseModel):
+    """What the buyer found when they opened the parcel with the rider (ADR 0044)."""
+
+    problem: DoorProblem
+    note: str | None = Field(description="In the buyer's words")
+    at: datetime
+    given_back: bool = Field(description="The rider has taken the parcel back")
 
 
 # --- Rider cash (Nepal roadmap N6) --------------------------------------------------------------

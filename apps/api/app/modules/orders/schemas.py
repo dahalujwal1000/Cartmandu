@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.modules.cart.schemas import CartResponse
 from app.modules.catalog.schemas import ImageResponse
 from app.modules.checkout.schemas import AddressSnapshot
+from app.modules.delivery.schemas import DoorProblemResponse
 from app.modules.escrow.service import ActorRole, OrderStatus, PaymentMethod
 from app.modules.media.schemas import PrivatePhoto
 from app.modules.orders.models import IssueKind, IssueReason
@@ -126,6 +127,10 @@ class OrderDetail(OrderSummary):
     delivery_code_on_page: bool = Field(
         default=False,
         description="No SMS is sent: the buyer opens the delivery code here once the rider arrives",
+    )
+    door_problem: DoorProblemResponse | None = Field(
+        default=None,
+        description="Said while the rider is there; the code then stops working (ADR 0044)",
     )
     items: list[OrderItemResponse]
     subtotal_paisa: int

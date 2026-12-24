@@ -35,7 +35,7 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 | 4 Scalability | Object storage, Redis, job queue, connection pooler, two API servers, bigger load test, split large files | To do |
 | 5 Reliability | Error tracking, alerts, daily ledger check, off-site backups, test site, failure tests, real devices, security test | To do |
 | 6 Polish | Watch real users, instant hearts, photo transition, one phone header, shorter home page, faster checkout | To do |
-| 7 Special features | "Real price" badge and open-box delivery suggested first | Needs a decision |
+| 7 Special features | "Real price" badge and open-box delivery suggested first | Open-box delivery **done** (E1); the badge needs a decision |
 | 8 Real launch | Company, tax, payment contracts, SMS, courier, sellers | Needs a decision (ends "no real money") |
 
 **Found and fixed on 2026-12-22 (belongs to phase 5).** When very many requests arrived at the same
@@ -186,7 +186,21 @@ and the price graph were good and stay.
 | D10 | Uneven gaps on the product page; the total three times in the phone's cart | A line and the same room before every section; on phones the bar shows the total and the summary its parts | **Done** |
 | D11 | Category pages hide the filters, search shows them; a search lists every category | The same filters at the side on both; only categories that have results | **Done** |
 
+## Trust features, from 2026-12-24
+
+The owner asked for a comparison with real shops (Daraz, Amazon, Flipkart and others) and chose these
+five of its 24 ideas, on this computer only. Each row is its own commit.
+
+| # | What real shops have | What is built here | Status |
+| --- | --- | --- | --- |
+| E1 | Flipkart opens the box with the buyer before the code is given | The buyer opens every parcel with the rider first. "Something is wrong" stops the code, and the parcel goes back | **Done** |
+| E2 | "Often bought together" with one button | Up to two things that go with a product, with the total and one button for all | Open |
+| E3 | Registered name and tax number of every seller | Business name, PAN or VAT number, place and contact on the shop page | Open |
+| E4 | Guests find an order by its number | A page that finds an order by number and phone, on any device | Open |
+| E5 | A complaint gets a number and an answer date | A complaint page with a number, the last day for the answer and the answer | Open |
+
 ## Log
+
 
 - **2026-12-23, design round D1 to D11 finished, not deployed.** 1,699 API tests, 938 web tests and
   10 end-to-end tests pass. The main script grew by 1.4 kB compressed.

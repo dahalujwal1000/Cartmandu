@@ -54,7 +54,7 @@ leakage). The API builds them in `checkout/service.py` (`_assess_cod_risk`).
 | `is_guest` | No account, or a guest account | 0/1 |
 | `phone_verified` | Signed in with a code sent to their phone | 0/1 |
 | `prior_completed` | Earlier completed orders by this account **or** this phone number | count |
-| `prior_failed` | Earlier orders by this account or phone that ever failed delivery | count |
+| `prior_failed` | Earlier orders by this account or phone that ever failed delivery, except those given back because the item was wrong (ADR 0044) | count |
 | `address_flags` | Address check warnings: no ward, no tole, no or short landmark (0 to 3) | count |
 | `night_order` | Placed 22:00 to 05:59 Kathmandu time | 0/1 |
 

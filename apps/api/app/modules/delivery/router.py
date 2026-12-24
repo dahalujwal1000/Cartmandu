@@ -60,6 +60,8 @@ def _response(view: service.RiderTask) -> RiderTaskResponse:
         )
         if otp
         else None,
+        problem=view.task.problem,
+        problem_note=view.task.problem_note,
     )
 
 
@@ -134,6 +136,7 @@ def failed(
         task_id,
         payload.reason,
         note=payload.note,
+        problem=payload.problem,
         request_id=request.state.request_id,
     )
     return _response(view)

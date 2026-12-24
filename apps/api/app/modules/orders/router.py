@@ -12,6 +12,7 @@ from app.core.rate_limit import RateLimiter
 from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
 from app.modules.checkout.schemas import PaymentRedirect
+from app.modules.delivery.schemas import DoorProblemRequest
 from app.modules.escrow.service import OrderStatus
 from app.modules.media.schemas import MediaOut
 from app.modules.media.uploads import PHOTO_BODY, PhotoUpload
@@ -87,6 +88,30 @@ def open_delivery_code(
 ) -> DeliveryCode:
     """Safe to repeat: it shows the same code until the rider asks for a new one."""
     return service.open_delivery_code(session, shopper, order_id)
+
+
+@router.post(
+    "/{order_id}/door-problem",
+    dependencies=LIMITED,
+    summary="Something is wrong with the parcel opened with the rider: stop the code (ADR 0044)",
+    responses={409: {"description": "The rider is not at the door"}},
+)
+def report_door_problem(
+    order_id: uuid.UUID, payload: DoorProblemRequest, shopper: CurrentShopper, session: DbSession
+) -> OrderDetail:
+    """The rider reads it and takes the parcel back. Said again, it replaces the first answer."""
+    return service.report_door_problem(session, shopper, order_id, payload)
+
+
+@router.delete(
+    "/{order_id}/door-problem",
+    dependencies=LIMITED,
+    summary="The parcel is fine after all: the code works again",
+)
+def withdraw_door_problem(
+    order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession
+) -> OrderDetail:
+    return service.withdraw_door_problem(session, shopper, order_id)
 
 
 @router.post(

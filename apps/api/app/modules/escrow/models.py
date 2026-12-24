@@ -229,6 +229,11 @@ class OrderItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         return self.unit_price_paisa * self.quantity
 
 
+# How the reason of a failed delivery starts when the buyer opened the parcel at the door and it was
+# not what they had ordered (ADR 0044): that is the shop's doing, not the buyer's.
+PROBLEM_AT_DOOR = "problem_found"
+
+
 class OrderEvent(UUIDPrimaryKeyMixin, Base):
     """Append-only audit row for every state change (a database trigger blocks edits)."""
 

@@ -1108,6 +1108,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/{order_id}/door-problem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Something is wrong with the parcel opened with the rider: stop the code (ADR 0044)
+     * @description The rider reads it and takes the parcel back. Said again, it replaces the first answer.
+     */
+    post: operations["report_door_problem_api_v1_orders__order_id__door_problem_post"];
+    /** The parcel is fine after all: the code works again */
+    delete: operations["withdraw_door_problem_api_v1_orders__order_id__door_problem_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}/buy-again": {
     parameters: {
       query?: never;
@@ -4242,6 +4263,13 @@ export interface components {
       failure_reason: string | null;
       /** Failure Note */
       failure_note: string | null;
+      /**
+       * Problem
+       * @description What the buyer found in the parcel at the door (ADR 0044)
+       */
+      problem?: string | null;
+      /** Problem Note */
+      problem_note?: string | null;
       /** Wrong Codes */
       wrong_codes: number;
       /** Code Resends */
@@ -4383,6 +4411,40 @@ export interface components {
       /** Districts */
       districts: string[];
     };
+    /**
+     * DoorProblem
+     * @description What the buyer found when they opened the parcel with the rider (ADR 0044).
+     * @enum {string}
+     */
+    DoorProblem: "wrong_item" | "damaged" | "missing_items" | "not_as_described";
+    /** DoorProblemRequest */
+    DoorProblemRequest: {
+      problem: components["schemas"]["DoorProblem"];
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * DoorProblemResponse
+     * @description What the buyer found when they opened the parcel with the rider (ADR 0044).
+     */
+    DoorProblemResponse: {
+      problem: components["schemas"]["DoorProblem"];
+      /**
+       * Note
+       * @description In the buyer's words
+       */
+      note: string | null;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * Given Back
+       * @description The rider has taken the parcel back
+       */
+      given_back: boolean;
+    };
     /** EarlierCheck */
     EarlierCheck: {
       /**
@@ -4405,12 +4467,15 @@ export interface components {
       reason: components["schemas"]["FailureReason"];
       /** Note */
       note?: string | null;
+      /** @description With `problem_found`, unless the buyer has said it on the order page */
+      problem?: components["schemas"]["DoorProblem"] | null;
     };
     /**
      * FailureReason
      * @enum {string}
      */
-    FailureReason: "not_home" | "refused" | "wrong_address" | "unreachable" | "other";
+    FailureReason:
+      "not_home" | "refused" | "wrong_address" | "unreachable" | "other" | "problem_found";
     /** FestivalLookBody */
     FestivalLookBody: {
       /**
@@ -5607,6 +5672,8 @@ export interface components {
        * @default false
        */
       delivery_code_on_page: boolean;
+      /** @description Said while the rider is there; the code then stops working (ADR 0044) */
+      door_problem?: components["schemas"]["DoorProblemResponse"] | null;
       /** Items */
       items: components["schemas"]["OrderItemResponse"][];
       /** Subtotal Paisa */
@@ -7098,6 +7165,13 @@ export interface components {
       /** Ships From District */
       ships_from_district: string;
       otp: components["schemas"]["OtpState"] | null;
+      /** @description What the buyer found in the parcel: take it back (ADR 0044) */
+      problem?: components["schemas"]["DoorProblem"] | null;
+      /**
+       * Problem Note
+       * @description In the buyer's words
+       */
+      problem_note?: string | null;
     };
     /** SaleEventIn */
     SaleEventIn: {
@@ -7674,6 +7748,8 @@ export interface components {
       can_cancel: boolean;
       /** Delivery Attempts */
       delivery_attempts: number;
+      /** @description Why the buyer gave the last parcel back at the door (ADR 0044) */
+      door_problem?: components["schemas"]["DoorProblemResponse"] | null;
     };
     /** SellerOrderList */
     SellerOrderList: {
@@ -7853,6 +7929,8 @@ export interface components {
       can_cancel: boolean;
       /** Delivery Attempts */
       delivery_attempts: number;
+      /** @description Why the buyer gave the last parcel back at the door (ADR 0044) */
+      door_problem?: components["schemas"]["DoorProblemResponse"] | null;
       /**
        * Requested At
        * Format: date-time
@@ -10691,6 +10769,79 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_door_problem_api_v1_orders__order_id__door_problem_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DoorProblemRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description The rider is not at the door */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  withdraw_door_problem_api_v1_orders__order_id__door_problem_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
       };
       /** @description Validation Error */
       422: {

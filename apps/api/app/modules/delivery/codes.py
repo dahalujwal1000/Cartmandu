@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError
 from app.core.signing import keyed
 from app.modules.auth.totp import hotp
-from app.modules.delivery import repository
+from app.modules.delivery import door, repository
 from app.modules.delivery.models import TaskStatus
 
 log = logging.getLogger("app.delivery")
@@ -96,6 +96,8 @@ def open_code(session: Session, order_id: uuid.UUID) -> OpenedCode:
     task = repository.lock_latest_task(session, order_id) if on_order_page() else None
     at_door = task is not None and task.status is TaskStatus.ARRIVED
     otp = repository.lock_otp(session, task.id) if task and at_door else None
+    if task is not None and at_door:
+        door.check_nothing_wrong(task)
     if task is None or otp is None or otp.expires_at <= datetime.now(UTC):
         raise DeliveryCodeNotReadyError()
     code = _page_code(task.id, otp.reissue_count)

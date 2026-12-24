@@ -78,6 +78,7 @@ def order_view(session: Session, order: Order) -> SellerOrder:
         ship_by=deadlines.still_to_send(order) if can_ship else None,
         can_cancel=order.status in deadlines.WITH_SELLER,
         delivery_attempts=attempts,
+        door_problem=orders_service.door_problem(session, order.id) if attempts else None,
     )
 
 

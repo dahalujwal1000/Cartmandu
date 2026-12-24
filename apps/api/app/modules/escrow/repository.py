@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import for_update
 from app.modules.escrow.models import (
+    PROBLEM_AT_DOOR,
     Checkout,
     Direction,
     LedgerAccount,
@@ -464,7 +465,10 @@ def delivery_history(
     session: Session, *, buyer_id: uuid.UUID | None, phone: str
 ) -> tuple[int, int]:
     failed_once = exists().where(
-        OrderEvent.order_id == Order.id, OrderEvent.to_status == OrderStatus.FAILED_DELIVERY
+        OrderEvent.order_id == Order.id,
+        OrderEvent.to_status == OrderStatus.FAILED_DELIVERY,
+        # A wrong or broken item in the parcel says nothing about the buyer (ADR 0044).
+        ~func.coalesce(OrderEvent.reason, "").startswith(PROBLEM_AT_DOOR),
     )
     completed, failed = session.execute(
         select(

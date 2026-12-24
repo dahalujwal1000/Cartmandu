@@ -193,6 +193,8 @@ export function ReturnsPolicyPage() {
       {(p, lang) => (
         <>
           <Para k="site.returns.window" values={{ days: p.return_window_days }} />
+          <h2>{t("site.returns.doorTitle")}</h2>
+          <Para k="site.returns.door" />
           <h2>{t("site.returns.reasonsTitle")}</h2>
           <Para k="site.returns.reasons" />
           <h2>{t("site.returns.howTitle")}</h2>

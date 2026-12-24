@@ -51,6 +51,16 @@ export function OrderRow({
           {formatNpr(order.total_paisa, lang)}
         </p>
       </div>
+      {order.door_problem && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-pretty text-amber-900">
+          <span className="font-semibold">
+            {t("seller.gaveBack", {
+              problem: t(`orders.after.reason.${order.door_problem.problem}`),
+            })}
+          </span>
+          {order.door_problem.note && <> “{order.door_problem.note}”</>}
+        </p>
+      )}
       {order.ship_by && <SendBy day={order.ship_by} />}
       <OrderItems items={order.items} />
       {asking ? (

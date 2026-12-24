@@ -95,7 +95,7 @@ Roles: `buyer`, `seller` (owner of the order only), `rider` (assigned rider only
 | T11 | `SHIPPED` | `DELIVERED_AWAITING_OTP` | rider | rider at address; OTP generated and sent to buyer, or opened by them on the order page (ADR 0039) | none |
 | T12 | `SHIPPED` | `FAILED_DELIVERY` | rider | reason code required | none |
 | T13 | `DELIVERED_AWAITING_OTP` | `COMPLETED` | rider | OTP hash matches, not expired, attempts < 5; COD cash collected flag set for COD | prepaid: escrow -> seller + platform. COD: buyer -> cod_collected, then cod_collected -> seller + platform (deposit from escrow counted toward total) |
-| T14 | `DELIVERED_AWAITING_OTP` | `FAILED_DELIVERY` | rider | reason code required | none |
+| T14 | `DELIVERED_AWAITING_OTP` | `FAILED_DELIVERY` | rider | reason code required; `problem_found` when the buyer opened the parcel and it was not right (ADR 0044) | none |
 | T15 | `DELIVERED_AWAITING_OTP` | `DISPUTED` | system | 5th wrong OTP or expiry after re-issue limit | none |
 | T16 | `FAILED_DELIVERY` | `SHIPPED` | seller, admin | attempts < 3 | none |
 | T17 | `FAILED_DELIVERY` | `REFUNDED` | seller, admin, system | funds held in escrow (prepaid or deposit) | escrow -> buyer (held amount) |
@@ -149,6 +149,11 @@ Codes are 6 digits from `secrets`, stored only as a hash, sent to the console or
 catcher in development. Where no SMS is sent, the buyer opens the code on the order page: it is then
 worked out from the server's secret, and still only its hash is stored (ADR 0039). Wrong attempts are counted per delivery attempt across re-issues, so a new
 code does not reset the count (ADR 0008).
+
+The buyer opens the parcel with the rider before giving the code. While they say on the order page
+that something is wrong, the code is not shown, checked or sent again, and a try does not count. It
+ends when the rider has the parcel back (T14), or when the buyer says it is fine after all. That is
+not a state of the code or of the order (ADR 0044).
 
 ## 7. Phase 1 design review (AGENTS.md 12.4)
 

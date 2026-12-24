@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import type { FailureReason, RiderTask } from "../../api/client";
+import type { RiderTask } from "../../api/client";
 import { OptionText } from "../../components/OptionText";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { cartErrorKey } from "../cart/errors";
 import { AddressSummary } from "../checkout/AddressSummary";
 import { PickupSummary } from "../checkout/pickup";
-import { useArrived, useReportFailed, useResendCode, useRiderTask, useVerifyCode } from "./api";
-
-const REASONS: FailureReason[] = ["not_home", "refused", "wrong_address", "unreachable", "other"];
+import { useArrived, useResendCode, useRiderTask, useVerifyCode } from "./api";
+import { FailedForm } from "./FailedForm";
+import { TakeBack } from "./TakeBack";
 
 export function RiderTaskPage() {
   const { t } = useTranslation();
@@ -127,7 +127,8 @@ function TaskView({ task }: { task: RiderTask }) {
           </div>
         </div>
         <div className="space-y-3">
-          {task.status === "arrived" && <CodeForm task={task} />}
+          {task.status === "arrived" &&
+            (task.problem ? <TakeBack task={task} /> : <CodeForm task={task} />)}
           {task.status === "assigned" && <ArriveButton taskId={task.id} />}
 
           {task.status === "delivered" && (
@@ -149,9 +150,9 @@ function TaskView({ task }: { task: RiderTask }) {
             </p>
           )}
           {/* Failure sits apart from the main path, so it is never pressed by mistake. */}
-          {open && (
+          {open && !task.problem && (
             <div className="mt-8 border-t border-stone-300 pt-8">
-              <FailedForm taskId={task.id} />
+              <FailedForm taskId={task.id} atTheDoor={task.status === "arrived"} />
             </div>
           )}
         </div>
@@ -232,6 +233,7 @@ function CodeForm({ task }: { task: RiderTask }) {
       }}
       className="surface space-y-3 p-4 sm:space-y-4 sm:p-5"
     >
+      <p className="font-semibold text-pretty">{t("rider.openFirst")}</p>
       <div className="space-y-1.5">
         <label htmlFor="delivery-code" className="block text-lg font-semibold">
           {t("rider.codeLabel")}
@@ -313,83 +315,6 @@ function CodeForm({ task }: { task: RiderTask }) {
         </p>
       )}
       {!expired && resendButton}
-    </form>
-  );
-}
-
-function FailedForm({ taskId }: { taskId: string }) {
-  const { t } = useTranslation();
-  const report = useReportFailed(taskId);
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState<FailureReason>("not_home");
-  const [note, setNote] = useState("");
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="btn-secondary min-h-12 w-full text-stone-700 hover:border-red-300 hover:text-madder-700"
-      >
-        {t("rider.cannotDeliver")}
-      </button>
-    );
-  }
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        report.mutate({ reason, note });
-      }}
-      className="space-y-4 rounded-xl border border-red-200 bg-red-50/60 p-4"
-    >
-      <fieldset className="space-y-2">
-        <legend className="mb-2 text-lg font-semibold">{t("rider.whyFailed")}</legend>
-        {REASONS.map((r) => (
-          <label
-            key={r}
-            className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-white px-3.5 ${
-              reason === r ? "border-red-400 ring-1 ring-red-400" : "border-stone-200"
-            }`}
-          >
-            <input
-              type="radio"
-              name="reason"
-              value={r}
-              checked={reason === r}
-              onChange={() => setReason(r)}
-              className="h-5 w-5"
-            />
-            {t(`rider.reasons.${r}`)}
-          </label>
-        ))}
-      </fieldset>
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">{t("rider.note")}</span>
-        <input
-          value={note}
-          maxLength={300}
-          onChange={(e) => setNote(e.target.value)}
-          className="field min-h-12"
-        />
-      </label>
-      {report.error && (
-        <p role="alert" className="text-sm text-red-700">
-          {t(cartErrorKey(report.error))}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <button type="submit" disabled={report.isPending} className="btn-danger min-h-12 flex-1">
-          {t("rider.recordFailed")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="btn min-h-12 px-4 font-medium text-stone-700 underline"
-        >
-          {t("common.cancel")}
-        </button>
-      </div>
     </form>
   );
 }

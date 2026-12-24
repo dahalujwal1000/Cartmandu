@@ -77,6 +77,9 @@ SELLER: dict[str, str] = {
 # says so: "cancelled" or "refunded" alone would leave the buyer asking why.
 NOT_SENT = "order_not_sent"
 NOT_SENT_TRANSITIONS = frozenset({"T8", "T10", "T10b"})
+# The buyer opened the parcel with the rider and something was wrong (ADR 0044): the seller has to
+# send the right one or pay back, which "delivery failed" does not say.
+GIVEN_BACK = "parcel_given_back"
 SHIP_REMINDER = "ship_reminder"
 RETURN_ACCEPTED = "return_accepted"
 
@@ -97,6 +100,7 @@ class OrderChange:
     seller_id: uuid.UUID
     actor_id: uuid.UUID | None
     actor_role: str = ""
+    given_back: bool = False  # at the door, because something was wrong (ADR 0044)
 
 
 class NotificationNotFoundError(NotFoundError):
@@ -114,6 +118,8 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
         message = table.get(change.transition)
         if change.transition in NOT_SENT_TRANSITIONS and change.actor_role in ("seller", "system"):
             message = NOT_SENT
+        if change.given_back:
+            message = GIVEN_BACK
         if message is None or user_id == change.actor_id:
             continue
         user = users_service.get_by_id(session, user_id)
@@ -344,8 +350,12 @@ PRODUCT_KINDS = {
     "buyer": ("price_drop", "back_in_stock", "question_answered"),
     "seller": ("new_question",),
 }
-BUYER_KINDS = sorted({*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT, RETURN_ACCEPTED})
-SELLER_KINDS = sorted({*SELLER.values(), *PRODUCT_KINDS["seller"], NOT_SENT, SHIP_REMINDER})
+BUYER_KINDS = sorted(
+    {*BUYER.values(), *PRODUCT_KINDS["buyer"], NOT_SENT, RETURN_ACCEPTED, GIVEN_BACK}
+)
+SELLER_KINDS = sorted(
+    {*SELLER.values(), *PRODUCT_KINDS["seller"], NOT_SENT, SHIP_REMINDER, GIVEN_BACK}
+)
 
 
 def kinds_for(role: str) -> list[str]:

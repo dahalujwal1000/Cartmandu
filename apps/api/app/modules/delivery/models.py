@@ -38,6 +38,16 @@ class FailureReason(enum.StrEnum):
     WRONG_ADDRESS = "wrong_address"
     UNREACHABLE = "unreachable"
     OTHER = "other"
+    PROBLEM_FOUND = "problem_found"  # escrow.models.PROBLEM_AT_DOOR
+
+
+class DoorProblem(enum.StrEnum):
+    """What the buyer found when they opened the parcel with the rider (ADR 0044)."""
+
+    WRONG_ITEM = "wrong_item"
+    DAMAGED = "damaged"
+    MISSING_ITEMS = "missing_items"
+    NOT_AS_DESCRIBED = "not_as_described"
 
 
 class OtpStatus(enum.StrEnum):
@@ -72,6 +82,18 @@ class DeliveryTask(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Enum(FailureReason, name="delivery_failure_reason", values_callable=_enum_values)
     )
     failure_note: Mapped[str | None] = mapped_column(String(300))
+    # While this is set the code does not work: the parcel goes back, or the buyer takes it back.
+    problem: Mapped[DoorProblem | None] = mapped_column(
+        Enum(
+            DoorProblem,
+            name="delivery_door_problem",
+            native_enum=False,
+            length=20,
+            values_callable=_enum_values,
+        )
+    )
+    problem_note: Mapped[str | None] = mapped_column(String(300))  # the buyer's words
+    problem_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cod_collected_paisa: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     arrived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -265,7 +265,9 @@ describe("home hero", () => {
     await user.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "How Cartmandu protects your purchase" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
-    expect(within(dialog).getByText(/Give the rider your delivery code only/)).toBeVisible();
+    expect(
+      within(dialog).getByText(/give the rider your delivery code\. The code confirms/),
+    ).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveFocus();

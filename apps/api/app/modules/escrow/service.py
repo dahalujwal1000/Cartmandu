@@ -23,6 +23,7 @@ from app.modules.catalog import service as catalog_service
 from app.modules.escrow import deadlines, invariants, ledger, machine, repository
 from app.modules.escrow.ledger import Leg
 from app.modules.escrow.models import (
+    PROBLEM_AT_DOOR,
     ActorRole,
     Checkout,
     Direction,
@@ -344,6 +345,7 @@ def transition(
             seller_id=order.seller_id,
             actor_id=actor.user_id,
             actor_role=actor.role.value,
+            given_back=rule.id == "T14" and (reason or "").startswith(PROBLEM_AT_DOOR),
         ),
     )
     session.flush()

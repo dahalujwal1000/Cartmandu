@@ -55,7 +55,7 @@ describe("a shop's record on its page", () => {
     await userEvent.click(within(record).getByText("How this is counted"));
 
     expect(record).toHaveTextContent("the orders of the last 90 days that have ended");
-    expect(record).toHaveTextContent("did not accept at the door do not count");
+    expect(record).toHaveTextContent("refused at the door although nothing was wrong do not count");
   });
 
   it("never turns a small number into a record", async () => {
