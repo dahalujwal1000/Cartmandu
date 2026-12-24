@@ -248,6 +248,7 @@ describe("the rider while the parcel is opened", () => {
     expect(
       await screen.findByText("First let the buyer open the parcel and check it."),
     ).toBeVisible();
+    expect(screen.getByText("Collect Rs. 4,000 in cash")).toBeVisible();
 
     task = { ...TASK, problem: "wrong_item", problem_note: "These are sandals" };
     await vi.advanceTimersByTimeAsync(5_000);
@@ -256,6 +257,7 @@ describe("the rider while the parcel is opened", () => {
     expect(within(notice).getByText("Wrong item")).toBeVisible();
     expect(within(notice).getByText("“These are sandals”")).toBeVisible();
     expect(within(notice).getByText("Collect no cash.")).toBeVisible();
+    expect(screen.queryByText("Collect Rs. 4,000 in cash")).toBeNull();
     expect(screen.queryByLabelText("Buyer's 6-digit code")).toBeNull();
     expect(screen.queryByRole("button", { name: "Could not deliver" })).toBeNull();
 
@@ -264,8 +266,18 @@ describe("the rider while the parcel is opened", () => {
     await waitFor(() =>
       expect(screen.getByText("Recorded. The seller can send it again.")).toBeVisible(),
     );
+    expect(screen.queryByText("Collect Rs. 4,000 in cash")).toBeNull();
     const sent = requests.find((r) => r.url.endsWith("/failed"))!;
     expect(await sent.json()).toEqual({ reason: "problem_found", note: null });
+  });
+
+  it("says in the list that a wrong parcel goes back, not that cash is due", async () => {
+    signIn("rider", {
+      "GET /api/v1/rider/tasks": () => json({ items: [{ ...TASK, problem: "wrong_item" }] }),
+    });
+    renderApp("/rider");
+    expect(await screen.findByText("Take the parcel back")).toBeVisible();
+    expect(screen.queryByText("Collect Rs. 4,000 in cash")).toBeNull();
   });
 
   it("can record it for a buyer who cannot open the order page", async () => {

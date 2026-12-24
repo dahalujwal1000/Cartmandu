@@ -58,22 +58,25 @@ function TaskView({ task }: { task: RiderTask }) {
         <p className="text-stone-600">{t(`rider.status.${task.status}`)}</p>
       </div>
 
-      {/* What the rider must collect is the first thing they read, in large type. */}
-      <p
-        className={`rounded-xl px-4 py-3.5 font-display text-xl font-semibold ${
-          task.cod_to_collect_paisa > 0
-            ? "bg-brass-100 text-brass-900"
-            : "bg-juniper-50 text-juniper-800"
-        }`}
-      >
-        {task.cod_to_collect_paisa > 0 ? (
-          <span className="money">
-            {t("rider.collect", { amount: formatNpr(task.cod_to_collect_paisa, lang) })}
-          </span>
-        ) : (
-          t("rider.prepaid")
-        )}
-      </p>
+      {/* What the rider must collect is the first thing they read, in large type. Nothing is due
+          for a parcel that goes back or is already settled. */}
+      {open && !task.problem && (
+        <p
+          className={`rounded-xl px-4 py-3.5 font-display text-xl font-semibold ${
+            task.cod_to_collect_paisa > 0
+              ? "bg-brass-100 text-brass-900"
+              : "bg-juniper-50 text-juniper-800"
+          }`}
+        >
+          {task.cod_to_collect_paisa > 0 ? (
+            <span className="money">
+              {t("rider.collect", { amount: formatNpr(task.cod_to_collect_paisa, lang) })}
+            </span>
+          ) : (
+            t("rider.prepaid")
+          )}
+        </p>
+      )}
 
       <div className="grid items-start gap-3 md:grid-cols-2 md:gap-6">
         <div className="space-y-3">

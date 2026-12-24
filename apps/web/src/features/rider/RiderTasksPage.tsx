@@ -82,7 +82,9 @@ function TaskCard({ task }: { task: RiderTask }) {
         )}
       </p>
       <p className="border-t border-stone-100 pt-2 font-display text-lg font-semibold">
-        {task.cod_to_collect_paisa > 0 ? (
+        {task.problem ? (
+          <span className="text-amber-900">{t("rider.takeBack")}</span>
+        ) : task.cod_to_collect_paisa > 0 ? (
           <span className="money text-brass-800">
             {t("rider.collect", { amount: formatNpr(task.cod_to_collect_paisa, lang) })}
           </span>
