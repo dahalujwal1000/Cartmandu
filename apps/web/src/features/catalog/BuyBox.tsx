@@ -10,6 +10,7 @@ import { useAddToCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { DistrictSelect } from "../checkout/DistrictSelect";
 import { saleName } from "../sales/api";
+import { FestivalArrival } from "../sales/FestivalArrival";
 import { RecordLine } from "../shops/ShopRecord";
 import { delivered, fitsSale } from "./offers";
 import { EstimateText, ShopLink } from "./OfferParts";
@@ -262,19 +263,22 @@ function DeliverTo({
           className="field min-w-0 flex-1 text-sm"
         />
       </div>
-      <p className="text-stone-700" aria-live="polite">
-        {estimate ? (
-          <EstimateText estimate={estimate} />
-        ) : (
-          <>
-            {t("catalog.deliveryDays", {
-              min: offer.delivery_days_min,
-              max: offer.delivery_days_max,
-            })}
-            {offer.cod_available && ` · ${t("catalog.cod")}`}
-          </>
-        )}
-      </p>
+      <div className="space-y-1 text-stone-700" aria-live="polite">
+        <p>
+          {estimate ? (
+            <EstimateText estimate={estimate} />
+          ) : (
+            <>
+              {t("catalog.deliveryDays", {
+                min: offer.delivery_days_min,
+                max: offer.delivery_days_max,
+              })}
+              {offer.cod_available && ` · ${t("catalog.cod")}`}
+            </>
+          )}
+        </p>
+        {district && offer.stock > 0 && <FestivalArrival estimate={estimate} />}
+      </div>
     </div>
   );
 }

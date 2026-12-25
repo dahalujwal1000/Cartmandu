@@ -207,6 +207,11 @@ export function arriveBy(festival: FestivalDate): string {
   return iso(day(festival.needed ?? festival.from) - 1);
 }
 
+/** The last day to order something that takes this long, for it to arrive in time. */
+export function lastOrderDay(festival: FestivalDate, days: number): string {
+  return iso(day(arriveBy(festival)) - days);
+}
+
 /** The festival whose gifts the shop's menu leads to: the one it wears, or, once nothing ordered
  * now can arrive in time for that one, the next it dresses up for already. */
 export function giftFestival(look: ShopLook, today: string): ShopFestival | undefined {
