@@ -172,6 +172,9 @@
     width: 56%;
     mask-image: linear-gradient(to right, transparent, black 30%, black 72%, transparent);
   }
+  .home-hero:has(> .hero-art ~ .showcase) .hero-copy {
+    width: 40%;
+  }
 }
 
 /* A tablet has room for one gift. */

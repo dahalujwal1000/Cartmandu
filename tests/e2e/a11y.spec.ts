@@ -92,6 +92,19 @@ test("registration and seller details pass axe", async ({ page }) => {
   await check(page, "seller details");
 });
 
+test("a festival's gifts can be filtered and pass axe", async ({ page }) => {
+  await page.goto("/gifts/dashain");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Dashain gifts" }),
+  ).toBeVisible();
+  const all = await page.getByText(/^\d+ gifts$/).innerText();
+  await page.getByRole("button", { name: "Kids" }).click();
+  await expect(page).toHaveURL(/\?for=kids$/);
+  await expect(page.getByText(all, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Gifts" })).toBeVisible();
+  await check(page, "festival gifts");
+});
+
 test("finding an order and complaining without an account pass axe", async ({
   page,
 }) => {

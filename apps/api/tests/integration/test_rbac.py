@@ -41,6 +41,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/sales/{slug}"),
     ("GET", "/api/v1/festival/look"),  # what the shop wears (ADR 0038)
     ("GET", "/api/v1/festival/picks"),
+    ("GET", "/api/v1/festival/gifts"),
     ("GET", "/api/v1/products/{slug}"),
     ("GET", "/api/v1/products/{slug}/reviews"),  # published reviews are public
     ("GET", "/api/v1/media/{media_id}/{width}.webp"),  # photos on public pages (ADR 0023)
