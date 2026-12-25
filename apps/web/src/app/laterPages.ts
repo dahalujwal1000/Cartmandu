@@ -4,6 +4,7 @@ import i18n, { loadPanelWords } from "../i18n";
 import { lazyPages } from "./lazyPages";
 
 /** Pages that are not in the first download: each group comes when one of its pages is opened. */
+export const gifts = lazyPages(() => import("../features/storefront/GiftPage"));
 export const buying = lazyPages(() => import("../features/checkout/pages"));
 export const mine = lazyPages(() => import("../features/account/pages"));
 export const papers = lazyPages(() => import("../features/documents/PrintableDocs"));

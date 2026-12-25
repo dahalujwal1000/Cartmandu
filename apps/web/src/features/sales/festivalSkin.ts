@@ -29,13 +29,20 @@ export function festivalOf(theme: Theme | null | undefined): FestivalTheme | und
   return theme && theme !== "classic" ? theme : undefined;
 }
 
-/** Lets a sale page dress the whole page in its own festival, even before it runs. */
-export const FestivalPage = createContext<(theme: FestivalTheme | undefined) => void>(() => {});
+/** The festival of one page, and whether it is worn in full (festivalCalendar.ts). */
+export interface PageFestival {
+  theme: FestivalTheme;
+  full: boolean;
+}
 
-export function useFestivalPage(theme: FestivalTheme | undefined) {
+/** Lets a page dress in its own festival: a sale's page even before the sale runs, and a
+ * festival's gifts at any time of the year. */
+export const FestivalPage = createContext<(page: PageFestival | undefined) => void>(() => {});
+
+export function useFestivalPage(theme: FestivalTheme | undefined, full = true) {
   const set = useContext(FestivalPage);
   useEffect(() => {
-    set(theme);
+    set(theme && { theme, full });
     return () => set(undefined);
-  }, [set, theme]);
+  }, [set, theme, full]);
 }

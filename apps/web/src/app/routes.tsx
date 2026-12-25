@@ -10,7 +10,7 @@ import { SalePage } from "../features/sales/SalePage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
-import { admin, buying, mine, papers, rider, seller, site } from "./laterPages";
+import { admin, buying, gifts, mine, papers, rider, seller, site } from "./laterPages";
 import { Layout } from "./Layout";
 import { LoadFailed } from "./lazyPages";
 
@@ -30,6 +30,8 @@ export const routes: RouteObject[] = [
           { path: "/shops/:slug", element: <ShopPage /> },
           { path: "/cart", element: <CartPage /> },
           // From here on, pages come when they are opened (laterPages.ts).
+          { path: "/gifts", element: gifts("GiftsNowPage") },
+          { path: "/gifts/:festival", element: gifts("GiftPage") },
           { path: "/about", element: site("AboutPage") },
           { path: "/help", element: site("HelpPage") },
           { path: "/returns-policy", element: site("ReturnsPolicyPage") },

@@ -24,9 +24,14 @@ import { useCurrentSales } from "../features/sales/api";
 import { FestivalGarland } from "../features/sales/FestivalGarland";
 import { FestivalToggle } from "../features/sales/FestivalMotion";
 import { PageWidePause } from "../features/sales/festivalPause";
-import { FestivalPage, skinMode, skyMoves } from "../features/sales/festivalSkin";
+import {
+  FestivalPage,
+  skinMode,
+  skyMoves,
+  type PageFestival,
+} from "../features/sales/festivalSkin";
 import { FestivalSky } from "../features/sales/FestivalSky";
-import { giftsPath, type FestivalTheme } from "../features/sales/festivalCalendar";
+import { giftsPath } from "../features/sales/festivalCalendar";
 import { giftsName } from "../features/sales/festivalText";
 import { LogoOrnament } from "../features/sales/LogoOrnament";
 import { useGiftFestival, useShopFestival } from "../features/sales/shopLook";
@@ -80,9 +85,8 @@ export function Layout() {
       /^\/(account|orders|wishlist|checkout|cart|messages|notifications|products\/[^/]+)(\/|$)/.test(
         pathname,
       ));
-  const shoppingRoute = /^\/(?:$|products\/?$|c\/|sale\/|deals|wishlist|account|orders\/?$)/.test(
-    pathname,
-  );
+  const shoppingRoute =
+    /^\/(?:$|products\/?$|c\/|sale\/|gifts|deals|wishlist|account|orders\/?$)/.test(pathname);
   const product = /^\/products\/[^/]+\/?$/.test(pathname);
   // A conversation fills the screen: only its messages scroll, and the writing box stays put.
   const chat = /^\/messages\/[^/]+/.test(pathname);
@@ -98,12 +102,11 @@ export function Layout() {
   // pages, as a stripe where a shopper pays, tracks or chats, and never on staff screens. A sale
   // page wears its own festival.
   const shopFestival = useShopFestival();
-  const [pageFestival, setPageFestival] = useState<FestivalTheme>();
-  const festival = working ? undefined : (pageFestival ?? shopFestival?.theme);
+  const [pageFestival, setPageFestival] = useState<PageFestival>();
+  const festival = working ? undefined : (pageFestival ?? shopFestival)?.theme;
   const skin = festival && skinMode(pathname);
   const festive = skin === "festive";
-  // A sale's page is dressed in full for its own festival.
-  const full = pageFestival !== undefined || !!shopFestival?.full;
+  const full = !!(pageFestival ?? shopFestival)?.full;
   const ornament = festival && skin && <LogoOrnament theme={festival} />;
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   // The page area fills the screen by itself, so the footer is never drawn first and then pushed

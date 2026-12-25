@@ -178,6 +178,8 @@ export type FlaggedOrder = components["schemas"]["FlaggedOrder"];
 export type ShopLook = components["schemas"]["FestivalLookBody"]["look"];
 export type FestivalPick = components["schemas"]["FestivalPick"];
 export type FestivalPicks = components["schemas"]["FestivalPicks"];
+export type FestivalGift = components["schemas"]["FestivalGift"];
+export type FestivalGifts = components["schemas"]["FestivalGifts"];
 export type AuditEntry = components["schemas"]["AuditEntry"];
 export type AuditEntity = NonNullable<
   NonNullable<paths["/api/v1/admin/audit-log"]["get"]["parameters"]["query"]>["entity_type"]

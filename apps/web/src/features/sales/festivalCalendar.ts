@@ -216,9 +216,22 @@ export function giftFestival(look: ShopLook, today: string): ShopFestival | unde
   return next ? wornOn(next, today) : worn;
 }
 
+/** The festivals from this day to about a month on, the next first, each once. */
+export function festivalsAhead(today: string): FestivalDate[] {
+  const near = FESTIVAL_DATES.filter(
+    (f) => f.to >= today && day(f.from) - day(today) <= DATED_DAYS,
+  );
+  return near.filter((f, i) => near.findIndex((other) => other.theme === f.theme) === i);
+}
+
 /** The address of a festival's gifts: /gifts/new-year. */
 export function giftsPath(theme: FestivalTheme): string {
   return `/gifts/${theme.replaceAll("_", "-")}`;
+}
+
+/** The festival of an address, if there is one: "new-year". */
+export function festivalAt(slug: string): FestivalTheme | undefined {
+  return ORDER.find((theme) => giftsPath(theme) === `/gifts/${slug}`);
 }
 
 /** The looks the calendar brings from this day on, each with the first and last day it is worn. */

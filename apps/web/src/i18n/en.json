@@ -1813,7 +1813,28 @@
     "gifts": {
       "short": "Gifts",
       "name": "{{festival}} gifts",
-      "season": "Christmas and New Year gifts"
+      "season": "Christmas and New Year gifts",
+      "all": "See all gifts",
+      "who": "Who is it for?",
+      "people": {
+        "her": "Her",
+        "him": "Him",
+        "kids": "Kids",
+        "home": "Home"
+      },
+      "budget": "Budget",
+      "upTo": "Up to {{price}}",
+      "count_one": "{{n}} gift",
+      "count_other": "{{n}} gifts",
+      "list": "Gifts",
+      "late": "Still looking for a gift?",
+      "lateHint": "It is too late for a gift to arrive before {{festival}}. Each card says when it should reach {{district}}.",
+      "lateHint_tika": "It is too late for a gift to arrive before Tika. Each card says when it should reach {{district}}.",
+      "arrives": "Should arrive by {{date}}",
+      "none": "No gift here fits that person and budget.",
+      "clear": "Show all gifts",
+      "empty": "There are no gifts here at the moment.",
+      "near": "Other festivals near"
     },
     "shelf": {
       "title": "For {{festival}}",
