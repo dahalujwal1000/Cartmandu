@@ -165,21 +165,22 @@
   width: 30%;
 }
 
-/* On a computer the picture moves towards the words, so that its best part stays in sight. */
+/* On a computer the picture stands nearer to the words, so that its best part stays in sight. It
+   does from the start, before the gifts are there. */
 @media (width >= 48rem) {
-  .home-hero:has(> .showcase) .hero-art {
+  .home-hero[data-gifts] .hero-art {
     right: 17%;
     width: 56%;
     mask-image: linear-gradient(to right, transparent, black 30%, black 72%, transparent);
   }
-  .home-hero:has(> .hero-art ~ .showcase) .hero-copy {
+  .home-hero[data-gifts] .hero-copy {
     width: 40%;
   }
 }
 
 /* A tablet has room for one gift. */
 @media (48rem <= width < 64rem) {
-  .home-hero:has(> .showcase) .hero-art {
+  .home-hero[data-gifts] .hero-art {
     right: 8%;
     width: 52%;
   }

@@ -216,6 +216,11 @@ computer only. Branch `feat/festival-gifts`. Decision record: ADR 0048. Each row
 
 ## Log
 
+- **2026-12-25, G1 to G7, not deployed.** 1,777 API tests, 1,028 web tests and 12 end-to-end tests pass.
+  - No database change and no new dependency. The first download grew from 230 to 233 KB.
+  - Also checked: 72 festival page states with axe, the contrast of the banner words over all ten
+    pictures at five widths in both languages, and page jumps on a slow connection.
+  - The catalogue has few gifts under Rs. 500. Not tested on a real phone, Safari or Firefox.
 - **2026-12-24, E1 to E5, not deployed.** 1,754 API tests, 976 web tests and 11 end-to-end tests pass.
   - Three new migrations: `b0d2f4a6c8e1`, `c1e3a5b7d9f2` and `d2f4b6c8e0a3`. The list of what goes
     with what comes with `python scripts/import_catalogue.py --details`, which a deploy runs anyway.

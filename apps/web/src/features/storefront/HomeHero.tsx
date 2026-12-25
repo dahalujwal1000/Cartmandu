@@ -254,7 +254,11 @@ function FestivalSlide({
   children: ReactNode;
 }) {
   return (
-    <div className="home-hero hero-event" style={heroStyle(themes[theme])}>
+    <div
+      className="home-hero hero-event"
+      data-gifts={gifts ? "" : undefined}
+      style={heroStyle(themes[theme])}
+    >
       {children}
       <FestivalMotion theme={theme} ambient />
       <div aria-hidden="true" className="hero-art">
@@ -293,7 +297,12 @@ function GreetingSlide({
   return (
     <FestivalSlide
       theme={theme}
-      gifts={shelf && <HeroShowcase items={shelf.spare} count={desktop ? 2 : 1} prices />}
+      gifts={
+        !!shelf &&
+        (shelf.pending || shelf.spare.length > 0) && (
+          <HeroShowcase items={shelf.spare} count={desktop ? 2 : 1} prices />
+        )
+      }
     >
       <HeroCopy title={t(`festival.greetings.${theme}`)} {...button}>
         {also.map((other) => (
