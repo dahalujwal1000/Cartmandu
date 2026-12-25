@@ -90,7 +90,9 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
   const by = festival.date && arriveBy(festival.date);
   const possible = !!by && by >= today;
   const inTime = useFestivalGifts({ ...query, by }, { enabled: possible });
-  const nothingInTime = !who && !maxPaisa && inTime.data?.pages[0]?.total === 0;
+  const found = inTime.data?.pages[0];
+  // With a person chosen, `people` still names everybody there is a gift for.
+  const nothingInTime = !maxPaisa && found?.total === 0 && !found.people.length;
   const late = !!by && (!possible || nothingInTime);
   const anyTime = useFestivalGifts(query, { enabled: !by || late });
   const gifts = by && !late ? inTime : anyTime;

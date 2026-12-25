@@ -185,6 +185,13 @@ describe("a festival's gift page", () => {
     expect(asked().map((q) => q.by)).toEqual(["2026-12-24", undefined]);
   });
 
+  it("notices on a shared, filtered page too that it is too late", async () => {
+    shop([gift("star-lamp")], { inTime: 0 });
+    renderApp("/gifts/christmas?for=her");
+    expect(await screen.findByText("Still looking for a gift?")).toBeVisible();
+    expect(await screen.findByText("Should arrive by Tue 29 Dec")).toBeVisible();
+  });
+
   it("does not ask what can be in time on the day itself", async () => {
     vi.setSystemTime(new Date("2026-12-25T06:00:00Z"));
     const { asked } = shop([gift("star-lamp")]);

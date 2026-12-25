@@ -248,7 +248,7 @@ describe("the festival's shelf", () => {
     expect(localStorage.getItem("cartmandu.deliveryDistrict")).toBe("Kaski");
   });
 
-  it("says so when nothing can reach the district just picked, and lets them pick again", async () => {
+  it("says when gifts should reach a district that nothing reaches in time", async () => {
     shop("calendar", [], {
       "GET /api/v1/festival/picks": (request: Request) => {
         const district = new URL(request.url).searchParams.get("district");
@@ -257,6 +257,14 @@ describe("the festival's shelf", () => {
           items: district === "Gorkha" ? [] : [pick("star-lamp")],
         });
       },
+      "GET /api/v1/festival/gifts": () =>
+        json({
+          district: "Gorkha",
+          items: [late("tea-set")],
+          total: 1,
+          people: [],
+          budgets: [],
+        }),
     });
     const user = userEvent.setup();
     renderApp("/");
@@ -264,8 +272,9 @@ describe("the festival's shelf", () => {
     await within(select).findByRole("option", { name: "Gorkha" });
     await user.selectOptions(select, "Gorkha");
     expect(
-      await screen.findByText("Nothing here can reach Gorkha by Thu 24 Dec. Try another district."),
+      await screen.findByText(/^It is too late for a gift to reach Gorkha before Christmas\./),
     ).toBeVisible();
+    expect(await screen.findByText("Should arrive by Tue 29 Dec")).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Deliver to" })).toHaveValue("Gorkha");
   });
 

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -68,7 +68,6 @@ export function useFestivalShelf(
   const phone = useMediaQuery("(width < 40rem)", false);
   const [chosen, setChosen] = useDeliveryDistrict();
   const district = chosen || FIRST_DISTRICT;
-  const [asked, setAsked] = useState(false);
   const { theme, date } = festivals[0] ?? {};
   const today = kathmanduIsoDay(new Date());
   const by = date && arriveBy(date);
@@ -88,8 +87,7 @@ export function useFestivalShelf(
     staleTime: 5 * 60_000,
     retry: false, // Extra: the rest of the page does not wait for a second try.
   });
-  // Emptied by the district just chosen, the shelf says so and stays, to choose again.
-  const late = !!by && (!possible || (picks.data?.items.length === 0 && !asked));
+  const late = !!by && (!possible || picks.data?.items.length === 0);
   const gifts = useFestivalGifts(
     { theme: theme ?? "dashain", district },
     { enabled: !!theme && late, retry: false },
@@ -100,7 +98,7 @@ export function useFestivalShelf(
   const answer = late ? gifts.data?.pages[0] : picks.data;
   const pending = source.isPending || paidPending;
   const found = pending ? [] : (answer?.items ?? []).filter((g) => !paid.has(g.product.id));
-  if (!pending && !found.length && (late || !asked)) return undefined;
+  if (!pending && !found.length) return undefined;
   const cards = phone ? PHONE_CARDS : SHELF_CARDS;
   const sameDay = festivals.slice(1).map((festival) => festival.theme);
   const next = festivalsAhead(today)
@@ -113,10 +111,7 @@ export function useFestivalShelf(
     late,
     district,
     datesFor: answer?.district ?? district,
-    chooseDistrict: (chosen) => {
-      setAsked(true);
-      setChosen(chosen);
-    },
+    chooseDistrict: setChosen,
     items: found.slice(0, cards),
     spare: found.slice(cards, cards + SPARE_CARDS),
     others: [...sameDay, ...(late ? next.slice(0, NEXT_FESTIVALS) : [])],
@@ -133,7 +128,6 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
   const today = kathmanduIsoDay(new Date());
   const { by, late, items } = shelf;
   const festival = t(`festival.names.${shelf.theme}`);
-  const none = !shelf.pending && !items.length;
 
   return (
     <section aria-labelledby={SHELF_ID} className="space-y-3 sm:space-y-5">
@@ -160,9 +154,9 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
         )}
         {by && (
           <p aria-live="polite" className="w-full text-sm text-pretty text-stone-700">
-            {t(late ? "festival.gifts.lateHint" : `festival.shelf.${none ? "none" : "by"}`, {
+            {t(late ? "festival.gifts.lateHint" : "festival.shelf.by", {
               // The day Dashain's things are needed by is not its first (festivalCalendar.ts).
-              context: !none && shelf.date?.needed ? "tika" : undefined,
+              context: shelf.date?.needed ? "tika" : undefined,
               festival,
               district: shelf.datesFor,
               date: formatDay(by, lang),

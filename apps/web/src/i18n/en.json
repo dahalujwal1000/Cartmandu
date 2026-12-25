@@ -1836,8 +1836,8 @@
       "count_other": "{{n}} gifts",
       "list": "Gifts",
       "late": "Still looking for a gift?",
-      "lateHint": "It is too late for a gift to arrive before {{festival}}. Each card says when it should reach {{district}}.",
-      "lateHint_tika": "It is too late for a gift to arrive before Tika. Each card says when it should reach {{district}}.",
+      "lateHint": "It is too late for a gift to reach {{district}} before {{festival}}. Each card says when it should arrive.",
+      "lateHint_tika": "It is too late for a gift to reach {{district}} before Tika. Each card says when it should arrive.",
       "arrives": "Should arrive by {{date}}",
       "none": "No gift here fits that person and budget.",
       "clear": "Show all gifts",
@@ -1850,7 +1850,6 @@
       "seeShort": "See ideas",
       "by": "Order by the date on each product and it should reach {{district}} by {{date}}.",
       "by_tika": "Order by the date on each product and it should reach {{district}} by {{date}}, the day before Tika.",
-      "none": "Nothing here can reach {{district}} by {{date}}. Try another district.",
       "orderBy": "Order by {{date}}",
       "orderToday": "Order today"
     },
