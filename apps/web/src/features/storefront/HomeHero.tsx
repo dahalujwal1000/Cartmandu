@@ -15,7 +15,7 @@ import type { FestivalTheme, ShopFestival } from "../sales/festivalCalendar";
 import { FestivalMotion } from "../sales/FestivalMotion";
 import { festivalOf } from "../sales/festivalSkin";
 import { festivalWhen } from "../sales/festivalText";
-import { SHELF_ID } from "./FestivalShelf";
+import { SHELF_ID, type Shelf } from "./FestivalShelf";
 import { HeroCarousel, type Slide } from "./HeroCarousel";
 import { HeroShowcase, SaleShowcase, type HeroItem } from "./HeroShowcase";
 import "./showcase.css";
@@ -54,8 +54,9 @@ function useCollection(category: string, enabled: boolean) {
 }
 
 /** The home page's banner. A running sale leads, or without one the greeting of the festival the
- * shop wears (`festival`); the collections follow. `ideas`: that festival has a shelf below. */
-export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: boolean }) {
+ * shop wears, the first of `festivals`; the collections follow. `shelf`: its gifts further down. */
+export function HomeHero({ festivals, shelf }: { festivals: ShopFestival[]; shelf?: Shelf }) {
+  const [festival, ...alsoToday] = festivals;
   const { t, i18n } = useTranslation();
   const desktop = useMediaQuery("(width >= 48rem)", false);
   const running = useRunningSale();
@@ -105,7 +106,14 @@ export function HomeHero({ festival, ideas }: { festival?: ShopFestival; ideas: 
     slides.push({
       id: "greeting-" + festival.theme,
       title: t(`festival.greetings.${festival.theme}`),
-      content: <GreetingSlide festival={festival} ideas={ideas} desktop={desktop} />,
+      content: (
+        <GreetingSlide
+          festival={festival}
+          also={alsoToday.map((other) => other.theme)}
+          shelf={shelf}
+          desktop={desktop}
+        />
+      ),
     });
   }
   // A sale or a festival that starts while the page is open takes the banner's first place.
@@ -235,8 +243,16 @@ function CatalogueIntro() {
   );
 }
 
-/** A slide in a festival's colours: its picture and light particles beside the words. */
-function FestivalSlide({ theme, children }: { theme: FestivalTheme; children: ReactNode }) {
+/** A slide in a festival's colours: its picture beside the words, and `gifts` in front of it. */
+function FestivalSlide({
+  theme,
+  gifts,
+  children,
+}: {
+  theme: FestivalTheme;
+  gifts?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="home-hero hero-event" style={heroStyle(themes[theme])}>
       {children}
@@ -244,34 +260,50 @@ function FestivalSlide({ theme, children }: { theme: FestivalTheme; children: Re
       <div aria-hidden="true" className="hero-art">
         <FestivalArt theme={theme} />
       </div>
+      {gifts}
     </div>
   );
 }
 
+/** Greets for the festival, says when it is and shows a few real gifts for it. `also`: other
+ * festivals of the same day. */
 function GreetingSlide({
   festival,
-  ideas,
+  also,
+  shelf,
   desktop,
 }: {
   festival: ShopFestival;
-  ideas: boolean;
+  also: FestivalTheme[];
+  shelf?: Shelf;
   desktop: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { theme } = festival;
   const see = t("festival.shelf.see", { festival: t(`festival.names.${theme}`) });
-  const button = !ideas
+  const button = !shelf
     ? { to: "/products", action: t("home.hero.start") }
-    : {
-        to: "#" + SHELF_ID,
-        action: desktop ? see : t("festival.shelf.seeShort"),
-        label: desktop ? undefined : see,
-      };
+    : shelf.late
+      ? { to: "#" + SHELF_ID, action: t("festival.gifts.see") }
+      : {
+          to: "#" + SHELF_ID,
+          action: desktop ? see : t("festival.shelf.seeShort"),
+          label: desktop ? undefined : see,
+        };
   return (
-    <FestivalSlide theme={theme}>
+    <FestivalSlide
+      theme={theme}
+      gifts={shelf && <HeroShowcase items={shelf.spare} count={desktop ? 2 : 1} prices />}
+    >
       <HeroCopy title={t(`festival.greetings.${theme}`)} {...button}>
+        {also.map((other) => (
+          <p key={other} className="font-semibold text-brass-200 md:text-lg">
+            {t(`festival.greetings.${other}`)}
+          </p>
+        ))}
         <p className="text-sm text-balance text-brand-100 md:text-base">
-          {festivalWhen(festival, kathmanduIsoDay(new Date()), t, i18n.language)}
+          <span>{festivalWhen(festival, kathmanduIsoDay(new Date()), t, i18n.language)}</span>
+          {shelf?.late && <span> {t("festival.gifts.late")}</span>}
         </p>
       </HeroCopy>
     </FestivalSlide>

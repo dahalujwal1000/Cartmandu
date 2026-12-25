@@ -157,6 +157,43 @@
   width: 47%;
 }
 
+/* Real gifts stand in front of a festival's picture, which stays in sight around them. */
+.home-hero .hero-art ~ .showcase {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: 30%;
+}
+
+/* On a computer the picture moves towards the words, so that its best part stays in sight. */
+@media (width >= 48rem) {
+  .home-hero:has(> .showcase) .hero-art {
+    right: 17%;
+    width: 56%;
+    mask-image: linear-gradient(to right, transparent, black 30%, black 72%, transparent);
+  }
+}
+
+/* A tablet has room for one gift. */
+@media (48rem <= width < 64rem) {
+  .home-hero:has(> .showcase) .hero-art {
+    right: 8%;
+    width: 52%;
+  }
+  .home-hero .hero-art ~ .showcase {
+    width: 24%;
+  }
+  .home-hero .hero-art ~ .showcase a:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+.home-hero .hero-art ~ .showcase a {
+  flex: 1;
+  aspect-ratio: 1;
+  box-shadow: 0 6px 20px rgb(16 19 47 / 0.35);
+}
+
 .showcase a {
   flex: 1;
 }
@@ -306,6 +343,9 @@
   }
   .showcase {
     width: 42%;
+  }
+  .home-hero .hero-art ~ .showcase {
+    width: 34%;
   }
   .hero-copy a {
     margin-top: 0.25rem;

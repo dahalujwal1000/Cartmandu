@@ -6,7 +6,7 @@ import { kathmanduIsoDay } from "../../lib/dates";
 import { useCurrentUser } from "../auth/api";
 import { withSession } from "../cart/api";
 import { themes } from "./FestivalArt";
-import { festivalFor, giftFestival, type ShopFestival } from "./festivalCalendar";
+import { festivalFor, festivalsFor, giftFestival, type ShopFestival } from "./festivalCalendar";
 
 /**
  * What the shop wears (ADR 0038): the festival the calendar brings, one festival the admin chose,
@@ -80,6 +80,12 @@ function useWornLook(): ShopLook | undefined {
 export function useShopFestival(): ShopFestival | undefined {
   const look = useWornLook();
   return look && festivalFor(look, kathmanduIsoDay(new Date()));
+}
+
+/** The festivals to greet for today, the one the shop wears first. */
+export function useShopFestivals(): ShopFestival[] {
+  const look = useWornLook();
+  return look ? festivalsFor(look, kathmanduIsoDay(new Date())) : [];
 }
 
 /** The festival whose gifts the menu leads to today, if any. */

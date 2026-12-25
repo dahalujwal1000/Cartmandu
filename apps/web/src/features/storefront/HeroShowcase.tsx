@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductSummary } from "../../api/client";
+import { formatNpr } from "../../lib/money";
 import { productName } from "../../lib/productName";
 import { mismatched } from "../catalog/ProductImage";
 import { useSale } from "../sales/api";
@@ -21,8 +22,17 @@ export function SaleShowcase({ slug, desktop }: { slug: string; desktop: boolean
   );
 }
 
-/** Keep the campaign link available if a photo fails. A backup must come from the same set. */
-export function HeroShowcase({ items, count }: { items: HeroItem[]; count: number }) {
+/** Keep the campaign link available if a photo fails. A backup must come from the same set.
+ * `prices`: each photo says what the product costs, delivery included. */
+export function HeroShowcase({
+  items,
+  count,
+  prices = false,
+}: {
+  items: HeroItem[];
+  count: number;
+  prices?: boolean;
+}) {
   const { i18n } = useTranslation();
   const [failed, setFailed] = useState<string[]>([]);
   const photos: HeroItem[] = [];
@@ -63,6 +73,11 @@ export function HeroShowcase({ items, count }: { items: HeroItem[]; count: numbe
                 (image.source === "abo" ? "object-contain p-[7%]" : "object-cover")
               }
             />
+            {prices && product.best_price_paisa != null && (
+              <span className="absolute bottom-1.5 left-1.5 rounded-md bg-white px-2 py-0.5 text-sm font-bold whitespace-nowrap text-stone-900 md:bottom-2 md:left-2 md:text-base">
+                {formatNpr(product.best_price_paisa, i18n.language)}
+              </span>
+            )}
           </Link>
         );
       })}

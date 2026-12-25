@@ -17,7 +17,7 @@ import { FestivalShelf, SHELF_CARDS, useFestivalShelf } from "./FestivalShelf";
 import { HOME_DEALS, HomeHero } from "./HomeHero";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { SaleBanner } from "../sales/SaleBanner";
-import { useShopFestival } from "../sales/shopLook";
+import { useShopFestivals } from "../sales/shopLook";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
 import { HOME_GRID, SkeletonCards } from "../catalog/SkeletonCards";
@@ -48,11 +48,11 @@ export function HomePage() {
   const sponsored = ads.data?.sponsored ?? [];
   const brandRow = (roomy && ads.data?.brand_row) || null;
   const paid = [...sponsored.map((s) => s.product), ...(brandRow?.products ?? [])];
-  const festival = useShopFestival();
+  const festivals = useShopFestivals();
   // Both grids wait for the ads (or their failure), so cards never shuffle once shown.
-  const shelf = useFestivalShelf(festival, idsOf(paid), ads.isPending);
-  const ideas = !!shelf && (!shelf.pending || shelf.likely);
-  const shelved = [...paid, ...(shelf?.items ?? []).map((pick) => pick.product)];
+  const shelf = useFestivalShelf(festivals, idsOf(paid), ads.isPending);
+  const gifts = shelf ? [...shelf.items, ...shelf.spare] : [];
+  const shelved = [...paid, ...gifts.map((gift) => gift.product)];
   const picked = usePicked(sponsored, idsOf(shelved), ads.isPending || !!shelf?.pending);
   const above = [...shelved, ...picked.cards.map((c) => c.product)];
   const deals = useRealDeals(idsOf(above), picked.pending);
@@ -62,10 +62,10 @@ export function HomePage() {
 
   return (
     <div className="pb-16">
-      <HomeHero festival={festival} ideas={ideas} />
+      <HomeHero festivals={festivals} shelf={shelf} />
       <div className="mx-auto max-w-[1180px] space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
-        {shelf && ideas && <FestivalShelf shelf={shelf} />}
+        {shelf && <FestivalShelf shelf={shelf} />}
         <SaleBanner upcomingOnly />
         <ProductSection
           id="picked-heading"

@@ -24,7 +24,7 @@ function product(id: string, price = 120_000) {
     offer_count: 1,
     in_stock: true,
     cod_available: true,
-    image: null,
+    image: null as Record<string, string> | null,
     rating_average: null,
     rating_count: 0,
   };
@@ -45,6 +45,9 @@ const SALE = {
   theme: "classic",
   available_offers: 3,
 };
+
+/** The same gift when it is too late: with the day it should be there. */
+const late = (id: string) => ({ ...pick(id, null), arrives: "2026-12-29" });
 
 /** A shop in this look with these things on its shelf. */
 function shop(look: string, items: ReturnType<typeof pick>[], routes = {}) {
@@ -97,6 +100,54 @@ describe("the festival's greeting in the hero", () => {
     } finally {
       await i18n.changeLanguage("en");
     }
+  });
+
+  it("shows real gifts with their prices, none of them on the shelf too", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width >="),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const photo = { url: "/p.jpg", thumb: "/p-thumb.jpg", alt: "", source: "own" };
+      const items = Array.from({ length: 12 }, (_, n) => pick(`gift-${n}`)).map((g, n) => ({
+        ...g,
+        product: { ...g.product, image: { ...photo, thumb: `/p${n}.jpg` } },
+      }));
+      shop("calendar", items);
+      renderApp("/");
+      const gift = await within(hero()).findByRole("link", { name: /^gift 8/ });
+      expect(gift).toHaveAttribute("href", "/products/gift-8?offer=offer-gift-8");
+      expect(gift).toHaveTextContent("Rs. 1,200");
+      expect(within(hero()).getAllByRole("link", { name: /^gift / })).toHaveLength(2);
+      expect(within(await shelf()).getAllByRole("listitem")).toHaveLength(8);
+      expect(screen.getAllByRole("link", { name: /^gift 8/ })).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("greets for both festivals of one day and leads to the gifts of the next", async () => {
+    // Gyalpo Lhosar and Eid al-Fitr: today, so what is ordered now can only be there for Holi.
+    vi.setSystemTime(new Date("2027-03-09T06:00:00Z"));
+    shop("calendar", [], {
+      "GET /api/v1/festival/gifts": () =>
+        json({
+          district: "Kathmandu",
+          items: [late("tea-set")],
+          total: 1,
+          people: [],
+          budgets: [],
+        }),
+    });
+    renderApp("/");
+    expect(await within(hero()).findByRole("heading", { name: "Eid Mubarak" })).toBeVisible();
+    expect(within(hero()).getByText("Happy Lhosar")).toBeVisible();
+    const section = await screen.findByRole("region", { name: "Still looking for a gift?" });
+    const links = within(section)
+      .getAllByRole("link", { name: /gifts$/ })
+      .map((link) => link.getAttribute("href"));
+    expect(links).toEqual(["/gifts/eid", "/gifts/losar", "/gifts/holi"]);
   });
 
   it("leads to all products while the shelf has nothing", async () => {
@@ -218,14 +269,53 @@ describe("the festival's shelf", () => {
     expect(screen.getByRole("combobox", { name: "Deliver to" })).toHaveValue("Gorkha");
   });
 
-  it("is gone once nothing can arrive in time any more, and is not asked for", async () => {
+  it("helps on the day itself: gifts with the day they should arrive", async () => {
     vi.setSystemTime(new Date("2026-12-25T06:00:00Z"));
-    const { picks } = shop("calendar", [pick("star-lamp")]);
+    const gifts = vi.fn<(request: Request) => Response>(() =>
+      json({
+        district: "Kathmandu",
+        items: [late("star-lamp")],
+        total: 1,
+        people: [],
+        budgets: [],
+      }),
+    );
+    const { picks } = shop("calendar", [], { "GET /api/v1/festival/gifts": gifts });
     renderApp("/");
     expect(await within(hero()).findByText("It's today.")).toBeVisible();
-    await settle();
+    const section = await shelf("Still looking for a gift?");
+    expect(await within(section).findByRole("link", { name: "star lamp" })).toBeVisible();
+    expect(within(section).getByText("Should arrive by Tue 29 Dec")).toBeVisible();
+    expect(within(hero()).getByText("Still looking for a gift?")).toBeVisible();
+    const see = within(hero()).getByRole("link", { name: "See gifts" });
+    expect(see).toHaveAttribute("href", "#festival-ideas");
+    // Nothing can be there in time, so that is not asked.
     expect(picks).not.toHaveBeenCalled();
-    expect(screen.queryByRole("region", { name: "For Christmas" })).toBeNull();
+    expect(new URL(gifts.mock.calls[0]![0].url).searchParams.has("by")).toBe(false);
+  });
+
+  it("does the same a day before, when nothing can be there in time any more", async () => {
+    vi.setSystemTime(new Date("2026-12-24T06:00:00Z"));
+    shop("calendar", [], {
+      "GET /api/v1/festival/gifts": () =>
+        json({
+          district: "Kathmandu",
+          items: [late("star-lamp")],
+          total: 1,
+          people: [],
+          budgets: [],
+        }),
+    });
+    renderApp("/");
+    const section = await shelf("Still looking for a gift?");
+    expect(await within(section).findByText("Should arrive by Tue 29 Dec")).toBeVisible();
+  });
+
+  it("leads to all the festival's gifts", async () => {
+    shop("calendar", [pick("star-lamp")]);
+    renderApp("/");
+    const all = await within(await shelf()).findByRole("link", { name: "See all gifts" });
+    expect(all).toHaveAttribute("href", "/gifts/christmas");
   });
 
   it("shows ideas without dates for a festival that is far off", async () => {
