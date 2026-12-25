@@ -11,7 +11,8 @@ from app.modules.admin import service as admin_service
 from app.modules.auth.dependencies import limit_per_user, require_roles
 from app.modules.catalog.schemas import Festival
 from app.modules.festival import service
-from app.modules.festival.schemas import FestivalLookBody, FestivalPicks
+from app.modules.festival.schemas import FestivalGifts, FestivalLookBody, FestivalPicks
+from app.modules.festival.shelves import Person
 from app.modules.users.service import User, UserRole
 
 router = APIRouter(tags=["festival"])
@@ -45,6 +46,38 @@ def festival_picks(
     limit: Annotated[int, Query(ge=1, le=service.MAX_PICKS)] = 8,
 ) -> FestivalPicks:
     return service.picks(session, theme, by=by, district=district, limit=limit)
+
+
+@router.get(
+    "/festival/gifts",
+    dependencies=[Depends(read_limiter.dependency())],
+    summary="Gifts for a festival, by person and budget, page by page",
+)
+def festival_gifts(
+    session: DbSession,
+    theme: Festival,
+    by: Annotated[
+        date | None, Query(description="The day it must be there. Leaves out what cannot be.")
+    ] = None,
+    district: Annotated[str | None, Query(min_length=2, max_length=40)] = None,
+    who: Annotated[Person | None, Query(description="Who the gift is for")] = None,
+    max_price: Annotated[
+        int | None,
+        Query(ge=1, le=100_000_000, description="Paisa, delivery included, as on the card"),
+    ] = None,
+    offset: Annotated[int, Query(ge=0, le=5_000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=service.MAX_GIFTS)] = 12,
+) -> FestivalGifts:
+    return service.gifts(
+        session,
+        theme,
+        by=by,
+        district=district,
+        who=who,
+        max_price=max_price,
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.put(

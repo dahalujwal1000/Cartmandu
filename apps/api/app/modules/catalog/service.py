@@ -80,6 +80,7 @@ from app.modules.search import service as search_service
 from app.modules.users import service as users_service
 
 Kind = repository.Kind
+KindRow = repository.KindRow
 KATHMANDU = ZoneInfo("Asia/Kathmandu")
 PRICE_HISTORY_DAYS = 30
 # The "Lowest price in 30 days" badge: at least this much less than on this many of those days.

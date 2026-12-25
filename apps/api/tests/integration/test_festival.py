@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.modules.catalog.importing import OfferRecord, ProductRecord, import_catalogue
 from app.modules.catalog.models import Offer, Product
+from app.modules.festival.router import read_limiter
+from app.modules.festival.shelves import SHELVES, people_for
 from app.modules.users.models import User, UserRole
 from tests.factories.catalog import offer, product, seller
 from tests.factories.users import csrf_headers, make_user
@@ -32,6 +34,7 @@ API = "/api/v1"
 LOOK = f"{API}/festival/look"
 ADMIN_LOOK = f"{API}/admin/festival/look"
 PICKS = f"{API}/festival/picks"
+GIFTS = f"{API}/festival/gifts"
 TODAY = datetime.now(UTC).astimezone(ZoneInfo("Asia/Kathmandu")).date()
 
 
@@ -279,3 +282,185 @@ def test_the_shelf_refuses_what_it_cannot_answer(
 def test_the_shelf_refuses_a_district_outside_nepal(client: TestClient) -> None:
     response = client.get(PICKS, params={"theme": "tihar", "district": "Atlantis"})
     assert (response.status_code, response.json()["code"]) == (400, "unknown_district")
+
+
+# --- The gift page (ADR 0048) ---------------------------------------------------------------------
+
+
+def thing(ref: str, category: str, subcategory: str, name: str, rupees: int = 1500) -> Any:
+    return product(
+        ref,
+        offers=[offer("S1", rupees * 100, fee=10_000)],
+        category=category,
+        subcategory=subcategory,
+        name=name,
+    )
+
+
+def gifts(client: TestClient, theme: str = "christmas", **params: Any) -> Any:
+    response = client.get(GIFTS, params={"theme": theme, **params})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.fixture
+def gift_shop(db_session: Session) -> None:
+    """Something for everyone. Delivery adds Rs. 100 to each price."""
+    stock(
+        db_session,
+        thing("TEDDY", "Babies Toys", "Toys", "Soft Teddy Bear", 350),
+        thing("SAREE", "Womens Fashion", "Ethnic Wear", "Silk Saree", 4000),
+        thing("SHIRT", "Mens Fashion", "Clothing", "Checked Flannel Shirt", 1400),
+        thing("CANDLE", "Home Lifestyle", "Lighting Decor", "Jar Candles", 300),
+        thing("HERS", "Watches Bags Jewellery", "Watches", "Women Rose Gold Watch", 1800),
+        thing("HIS", "Watches Bags Jewellery", "Watches", "Men's Steel Watch", 9000),
+        thing("TOPI", "Nepali Handicrafts", "Traditional Wear", "Palpali Dhaka Topi", 700),
+        thing("DRILL", "Home Lifestyle", "Tools Hardware", "Claw Hammer", 900),
+    )
+
+
+def names(body: Any) -> set[str]:
+    return {slug.removeprefix("product-") for slug in slugs(body)}
+
+
+@pytest.mark.parametrize(
+    ("who", "expected"),
+    [
+        ("her", {"saree", "hers"}),
+        ("him", {"shirt", "his", "topi"}),
+        ("kids", {"teddy"}),
+        ("home", {"candle"}),
+    ],
+)
+def test_gifts_for_one_person_suit_that_person(
+    client: TestClient, gift_shop: None, who: str, expected: set[str]
+) -> None:
+    body = gifts(client, who=who)
+    assert names(body) == expected
+    assert body["total"] == len(expected)
+
+
+def test_gifts_without_a_person_are_all_of_them_the_festivals_own_first(
+    client: TestClient, gift_shop: None
+) -> None:
+    body = gifts(client)
+    assert names(body) == {"teddy", "saree", "shirt", "candle", "hers", "his", "topi"}
+    # Christmas begins with toys, lights and watches; sarees and shirts are gifts of any time.
+    assert set(slugs(body)[:3]) <= {
+        "product-teddy",
+        "product-candle",
+        "product-hers",
+        "product-his",
+    }
+    assert "product-drill" not in slugs(body)
+
+
+def test_a_budget_counts_the_price_on_the_card(client: TestClient, gift_shop: None) -> None:
+    prices = {
+        i["product"]["slug"]: i["product"]["best_price_paisa"] for i in gifts(client)["items"]
+    }
+    teddy = prices["product-teddy"]
+    assert "teddy" in names(gifts(client, max_price=teddy))
+    assert "teddy" not in names(gifts(client, max_price=teddy - 1))
+
+
+def test_a_sale_price_brings_a_gift_into_a_budget(
+    client: TestClient,
+    gift_shop: None,
+    db_session: Session,
+    admin: TestClient,
+    as_seller: Callable[[uuid.UUID], TestClient],
+) -> None:
+    saree_offer = db_session.scalars(select(Offer).where(Offer.price_paisa == 400_000)).one()
+    now = datetime.now(UTC)
+    event = create_event(admin, now - timedelta(hours=1), now + timedelta(hours=5))
+    joined = opt_in(as_seller(saree_offer.id), event["id"], saree_offer.id, 180_000)
+    assert joined.status_code == 201, joined.text
+    assert "saree" in names(gifts(client, max_price=200_000))
+
+
+def test_only_people_and_budgets_with_gifts_are_offered(
+    client: TestClient, gift_shop: None
+) -> None:
+    everything = gifts(client)
+    assert everything["people"] == ["her", "him", "kids", "home"]
+    assert everything["budgets"] == [50_000, 100_000, 200_000]
+    for who in everything["people"]:
+        for budget in gifts(client, who=who)["budgets"]:
+            assert gifts(client, who=who, max_price=budget)["total"] > 0
+    for budget in everything["budgets"]:
+        for who in gifts(client, max_price=budget)["people"]:
+            assert gifts(client, who=who, max_price=budget)["total"] > 0
+    assert gifts(client, max_price=50_000)["people"] == ["kids", "home"]
+    assert gifts(client, who="her")["budgets"] == [200_000]
+
+
+def test_gifts_say_until_when_to_order_and_when_they_should_arrive(
+    client: TestClient, db_session: Session
+) -> None:
+    slow = replace(offer("S1", 100_000), delivery_days_max=7)
+    stock(db_session, lights("QUICK"), lights("SLOW", slow))
+    in_time = gifts(client, by=in_days(6))
+    assert slugs(in_time) == ["product-quick"]
+    assert in_time["items"][0]["order_by"] == str(in_days(3))
+    assert in_time["items"][0]["arrives"] == str(in_days(3))
+    # On the day itself nothing can: every gift, with the day it should be there.
+    late = {i["product"]["slug"]: i for i in gifts(client)["items"]}
+    assert late["product-slow"]["order_by"] is None
+    assert late["product-slow"]["arrives"] == str(in_days(7))
+    assert {i["arrives"] for i in gifts(client, district="Gorkha")["items"]} == {
+        str(in_days(5)),
+        str(in_days(9)),
+    }
+
+
+def test_gifts_come_in_pages_without_repeats(client: TestClient, db_session: Session) -> None:
+    stock(db_session, *[lights(f"LAMP{n}") for n in range(7)], *[saree(f"S{n}") for n in range(4)])
+    pages = [gifts(client, limit=5, offset=start) for start in (0, 5, 10, 15)]
+    assert [len(page["items"]) for page in pages] == [5, 5, 1, 0]
+    assert {page["total"] for page in pages} == {11}
+    shown = [slug for page in pages for slug in slugs(page)]
+    assert len(set(shown)) == 11
+
+
+def test_a_shop_without_gifts_answers_with_an_empty_page(client: TestClient) -> None:
+    body = gifts(client, who="kids", by=in_days(5))
+    assert (body["items"], body["total"]) == ([], 0)
+    assert (body["people"], body["budgets"], body["district"]) == ([], [], "Kathmandu")
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"theme": "classic"},
+        {"theme": "tihar", "who": "dog"},
+        {"theme": "tihar", "max_price": 0},
+        {"theme": "tihar", "offset": -1},
+        {"theme": "tihar", "limit": 25},
+        {"theme": "tihar", "by": "soon"},
+    ],
+)
+def test_the_gift_page_refuses_what_it_cannot_answer(
+    client: TestClient, params: dict[str, Any]
+) -> None:
+    assert client.get(GIFTS, params=params).status_code == 422
+
+
+def test_the_gift_page_refuses_a_district_outside_nepal(client: TestClient) -> None:
+    response = client.get(GIFTS, params={"theme": "tihar", "district": "Atlantis"})
+    assert (response.status_code, response.json()["code"]) == (400, "unknown_district")
+
+
+def test_every_kind_on_a_festivals_shelf_is_for_somebody() -> None:
+    nobody = [kind for shelf in SHELVES.values() for kind in shelf if not people_for(kind)]
+    assert nobody == []
+
+
+def test_gifts_are_rate_limited(client: TestClient) -> None:
+    statuses = [client.get(GIFTS, params={"theme": "tihar", "who": "x"}).status_code]
+    for _ in range(read_limiter.limit + 1):
+        statuses.append(client.get(GIFTS, params={"theme": "tihar"}).status_code)
+        if statuses[-1] == 429:
+            break
+    assert statuses[-1] == 429

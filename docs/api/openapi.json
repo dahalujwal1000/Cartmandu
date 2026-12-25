@@ -1914,6 +1914,165 @@
         }
       }
     },
+    "/api/v1/festival/gifts": {
+      "get": {
+        "tags": [
+          "festival"
+        ],
+        "summary": "Gifts for a festival, by person and budget, page by page",
+        "operationId": "festival_gifts_api_v1_festival_gifts_get",
+        "parameters": [
+          {
+            "name": "theme",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "teej",
+                "dashain",
+                "tihar",
+                "nepali_new_year",
+                "holi",
+                "chhath",
+                "losar",
+                "eid",
+                "christmas",
+                "new_year"
+              ],
+              "type": "string",
+              "title": "Theme"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day it must be there. Leaves out what cannot be.",
+              "title": "By"
+            },
+            "description": "The day it must be there. Leaves out what cannot be."
+          },
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "her",
+                    "him",
+                    "kids",
+                    "home"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who the gift is for",
+              "title": "Who"
+            },
+            "description": "Who the gift is for"
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paisa, delivery included, as on the card",
+              "title": "Max Price"
+            },
+            "description": "Paisa, delivery included, as on the card"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FestivalGifts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/festival/look": {
       "put": {
         "tags": [
@@ -12917,6 +13076,98 @@
           "problem_found"
         ],
         "title": "FailureReason"
+      },
+      "FestivalGift": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductSummary"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id",
+            "description": "The seller's offer whose price the product shows"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order By",
+            "description": "Last day to order that offer and have it by the day asked for (Kathmandu calendar). Null when no day was asked for."
+          },
+          "arrives": {
+            "type": "string",
+            "format": "date",
+            "title": "Arrives",
+            "description": "The day it should be there at the latest if it is ordered today (an estimate, as on the product's page)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "offer_id",
+          "order_by",
+          "arrives"
+        ],
+        "title": "FestivalGift"
+      },
+      "FestivalGifts": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District",
+            "description": "The district the dates are for"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FestivalGift"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Gifts on all pages together"
+          },
+          "people": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "her",
+                "him",
+                "kids",
+                "home"
+              ]
+            },
+            "type": "array",
+            "title": "People",
+            "description": "People with a gift within this budget"
+          },
+          "budgets": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Budgets",
+            "description": "Budgets, in paisa, that hold a gift for this person. The price limit counts the price on the card, delivery included."
+          }
+        },
+        "type": "object",
+        "required": [
+          "district",
+          "items",
+          "total",
+          "people",
+          "budgets"
+        ],
+        "title": "FestivalGifts"
       },
       "FestivalLookBody": {
         "properties": {

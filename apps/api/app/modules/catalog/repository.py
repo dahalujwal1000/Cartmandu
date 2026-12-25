@@ -309,6 +309,8 @@ class KindRow:
     kind: int  # position in the list asked for
     product_id: uuid.UUID
     offer_id: uuid.UUID
+    name: str
+    price_paisa: int  # what the card shows: the best offer with its delivery
 
 
 def _is_kind(kind: Kind) -> ColumnElement[bool]:
@@ -332,6 +334,8 @@ def best_of_kinds(
             kind.label("kind"),
             Product.id.label("product_id"),
             Offer.id.label("offer_id"),
+            Product.name_en.label("name"),
+            _landed_price(sale).label("price"),
             _average_rating().label("average"),
             Product.rating_count,
         )
@@ -355,9 +359,11 @@ def best_of_kinds(
         partition_by=c.kind,
         order_by=(c.average.desc().nulls_last(), c.rating_count.desc(), c.product_id),
     )
-    ranked = select(c.kind, c.product_id, c.offer_id, place.label("place")).subquery()
+    ranked = select(
+        c.kind, c.product_id, c.offer_id, c.name, c.price, place.label("place")
+    ).subquery()
     rows = session.execute(
-        select(ranked.c.kind, ranked.c.product_id, ranked.c.offer_id)
+        select(ranked.c.kind, ranked.c.product_id, ranked.c.offer_id, ranked.c.name, ranked.c.price)
         .where(ranked.c.place <= per_kind)
         .order_by(ranked.c.kind, ranked.c.place)
     ).all()

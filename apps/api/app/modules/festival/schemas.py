@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.modules.catalog.schemas import ProductSummary, SaleTheme
+from app.modules.festival.shelves import Person
 
 ShopLook = Literal["calendar", SaleTheme]
 
@@ -30,3 +31,21 @@ class FestivalPick(BaseModel):
 class FestivalPicks(BaseModel):
     district: str = Field(description="The district the dates are for")
     items: list[FestivalPick]
+
+
+class FestivalGift(FestivalPick):
+    arrives: date = Field(
+        description="The day it should be there at the latest if it is ordered today (an estimate, "
+        "as on the product's page)"
+    )
+
+
+class FestivalGifts(BaseModel):
+    district: str = Field(description="The district the dates are for")
+    items: list[FestivalGift]
+    total: int = Field(description="Gifts on all pages together")
+    people: list[Person] = Field(description="People with a gift within this budget")
+    budgets: list[int] = Field(
+        description="Budgets, in paisa, that hold a gift for this person. The price limit counts "
+        "the price on the card, delivery included."
+    )

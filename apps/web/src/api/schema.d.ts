@@ -705,6 +705,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/festival/gifts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Gifts for a festival, by person and budget, page by page */
+    get: operations["festival_gifts_api_v1_festival_gifts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/festival/look": {
     parameters: {
       query?: never;
@@ -4741,6 +4758,52 @@ export interface components {
      */
     FailureReason:
       "not_home" | "refused" | "wrong_address" | "unreachable" | "other" | "problem_found";
+    /** FestivalGift */
+    FestivalGift: {
+      product: components["schemas"]["ProductSummary"];
+      /**
+       * Offer Id
+       * Format: uuid
+       * @description The seller's offer whose price the product shows
+       */
+      offer_id: string;
+      /**
+       * Order By
+       * @description Last day to order that offer and have it by the day asked for (Kathmandu calendar). Null when no day was asked for.
+       */
+      order_by: string | null;
+      /**
+       * Arrives
+       * Format: date
+       * @description The day it should be there at the latest if it is ordered today (an estimate, as on the product's page)
+       */
+      arrives: string;
+    };
+    /** FestivalGifts */
+    FestivalGifts: {
+      /**
+       * District
+       * @description The district the dates are for
+       */
+      district: string;
+      /** Items */
+      items: components["schemas"]["FestivalGift"][];
+      /**
+       * Total
+       * @description Gifts on all pages together
+       */
+      total: number;
+      /**
+       * People
+       * @description People with a gift within this budget
+       */
+      people: ("her" | "him" | "kids" | "home")[];
+      /**
+       * Budgets
+       * @description Budgets, in paisa, that hold a gift for this person. The price limit counts the price on the card, delivery included.
+       */
+      budgets: number[];
+    };
     /** FestivalLookBody */
     FestivalLookBody: {
       /**
@@ -10218,6 +10281,56 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["FestivalPicks"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  festival_gifts_api_v1_festival_gifts_get: {
+    parameters: {
+      query: {
+        theme:
+          | "teej"
+          | "dashain"
+          | "tihar"
+          | "nepali_new_year"
+          | "holi"
+          | "chhath"
+          | "losar"
+          | "eid"
+          | "christmas"
+          | "new_year";
+        /** @description The day it must be there. Leaves out what cannot be. */
+        by?: string | null;
+        district?: string | null;
+        /** @description Who the gift is for */
+        who?: ("her" | "him" | "kids" | "home") | null;
+        /** @description Paisa, delivery included, as on the card */
+        max_price?: number | null;
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FestivalGifts"];
         };
       };
       /** @description Validation Error */
