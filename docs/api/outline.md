@@ -27,6 +27,7 @@ this file is the plan it grows into. Base path `/api/v1`. Lists use `?limit=&cur
 | POST | `/admin/sales/{event_id}/end` (cancel upcoming or end running, audited) | admin | N9 |
 | GET | `/festival/look` (`calendar`, a festival, or `classic` for none) | public | N9 (ADR 0038) |
 | GET | `/festival/picks?theme=&by=&district=&limit=` (things to buy for a festival; with `by`, only what can arrive that day, each with its last day to order) | public | N9 (ADR 0038) |
+| GET | `/festival/gifts?theme=&by=&district=&who=&max_price=&offset=&limit=` (a page of gifts by person and budget, each with its last day to order and the day it should arrive; also the total, and which people and budgets have gifts) | public | N9 (ADR 0048) |
 | PUT | `/admin/festival/look` (what the shop wears, audited) | admin | N9 (ADR 0038) |
 | **Cart and checkout** | | | |
 | GET / POST / PATCH / DELETE | `/cart`, `/cart/items`, `/cart/items/{id}` (rate limited; guest cart cookie, ADR 0005; `buy_now` on `POST` sets the line to that quantity and leaves only it ticked) | buyer or guest | 2 (done) |

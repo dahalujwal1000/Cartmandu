@@ -1,6 +1,6 @@
 # ADR 0038: The festival look and shelf
 
-Status: accepted (2026-12-22, approved by the owner)
+Status: accepted (2026-12-22, approved by the owner). ADR 0048 changes when the moving layer runs, what a shared day shows and what happens to the shelf once it is too late.
 
 ## Context
 

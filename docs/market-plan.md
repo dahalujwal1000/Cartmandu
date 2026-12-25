@@ -199,6 +199,21 @@ five of its 24 ideas, on this computer only. Each row is its own commit.
 | E4 | Guests find an order by its number | A page that finds an order by number and phone, on any device (ADR 0046) | **Done** |
 | E5 | A complaint gets a number and an answer date | A complaint page with a number, the last day for the answer and the answer (ADR 0047) | **Done** |
 
+## Festival gifts, from 2026-12-25
+
+The owner asked how the festival look compares with real shops and chose these improvements, on this
+computer only. Branch `feat/festival-gifts`. Decision record: ADR 0048. Each row is its own commit.
+
+| # | Work | Status |
+| --- | --- | --- |
+| G1 | Christmas and New Year as one season, fair days for Lhosar and Eid, the moving layer only close to the day and never on a product page | **Done** |
+| G2 | An ornament on the logo in the shop's headers, "Dashain gifts" in the menu | **Done** |
+| G3 | Gifts by person and budget from the API | **Done** |
+| G4 | A gift page for each festival, with an address to share | **Done** |
+| G5 | Real gifts with prices in the banner; help once it is too late | **Done** |
+| G6 | "Should arrive before Christmas" on product pages | **Done** |
+| G7 | Decision record, requirements, guides and this list | **Done** |
+
 ## Log
 
 - **2026-12-24, E1 to E5, not deployed.** 1,754 API tests, 976 web tests and 11 end-to-end tests pass.

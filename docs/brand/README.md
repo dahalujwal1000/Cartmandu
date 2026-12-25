@@ -29,5 +29,6 @@ Snow caps are real cut-outs, so the logo takes the colour of whatever it sits on
 ## Rules
 - Clear space: one wheel's width on every side.
 - Lockup never narrower than 120 px; below 48 px use the mark, below 32 px use the favicon version.
+- At a festival the shop's own header may hang a small ornament on the cart (`LogoOrnament.tsx`: a kite, a diya, a Santa hat). The logo under it keeps its shape, its colours and its sun, and the ornament stands still. Everywhere else the logo stays plain: footer, sign-in, documents, seller, rider and admin screens, app icon and favicon.
 - Do not put it on red, recolour the sun, add shadows or gradients, or stretch it.
 - Favicon: the SVG is transparent and switches to Paper in dark tabs; ICO and PNG use an Indigo tile so they read on any tab colour.

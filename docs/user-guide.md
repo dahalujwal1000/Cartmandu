@@ -39,9 +39,16 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    **Festivals.** From two weeks before a festival, shopping pages carry its decorations: snow
    and candy canes for Christmas, kites for Dashain. The pause button at the right end of the
    decorations stops their motion in this browser. Checkout, payment, order tracking and
-   messages stay calm. The home page greets you and shows things people buy for the festival.
-   Under each product is the last day to order it and still have it the day before. Choose your
-   district there to see the dates for it. A product that can't arrive in time isn't shown.
+   messages stay calm. Dashain and Tihar have their kites and petals from the first day; for the
+   other festivals they come in the last three days. The home page greets you and shows things
+   people buy for the festival. Under each product is the last day to order it and still have it
+   the day before. Choose your district there to see the dates for it. A product that can't arrive
+   in time isn't shown. When nothing can any more, the shelf says when each gift should arrive.
+   **Gifts.** The festival's name in the menu ("Dashain gifts", "Gifts" on a phone) opens its gift
+   page. Choose who it is for and up to how much. Copy the address to share the page as you see it.
+   **Will it arrive in time?** Near a festival, choose your district on a product page: under the
+   delivery days it says "Should arrive before Dashain Tika" with the last day to order, or that it
+   should arrive after. These days are estimates.
 2. **Compare offers.** A product page lists every seller's offer by total landed price, with
    stock, a delivery estimate for your area and 30 days of price history.
    For shoes and clothes, choose a size first: each has its own stock, and a crossed-out size is
@@ -251,7 +258,8 @@ Export CSV downloads the rows currently loaded. Use More to load additional reco
    **Festival look.** At the top of Marketing → Sales. It decides the decorations, the greeting
    and the festival products every shopper sees. Choose Change look:
    - **Follow the calendar** (the default) dresses the shop from two weeks before each festival
-     until its last day. The next four are listed.
+     until its last day. The next four are listed. When two share a day, each has its own days
+     before it, and the banner greets for both.
    - **No festival look** keeps Cartmandu's own look.
    - **One festival** stays until you change it, whatever the date. Far from its date it shows
      no order dates.
