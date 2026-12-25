@@ -18,6 +18,12 @@ export function skinMode(pathname: string): SkinMode | undefined {
   return CALM.test(pathname) ? "calm" : "festive";
 }
 
+/** Where the light moving layer may run. Not on a product's page: there a shopper reads, compares
+ * and decides. */
+export function skyMoves(pathname: string): boolean {
+  return skinMode(pathname) === "festive" && !/^\/products\/[^/]+/.test(pathname);
+}
+
 /** A festival's theme, or nothing for Classic: Cartmandu's own look needs no skin. */
 export function festivalOf(theme: Theme | null | undefined): FestivalTheme | undefined {
   return theme && theme !== "classic" ? theme : undefined;

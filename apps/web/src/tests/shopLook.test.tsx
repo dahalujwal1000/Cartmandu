@@ -79,9 +79,9 @@ describe("the festival look on the admin's sales page", () => {
     const next = within(drawer).getAllByRole("listitem");
     expect(next.map((item) => item.textContent)).toEqual([
       "Christmas: Sun 20 Dec to Fri 25 Dec",
-      "Lhosar: Sat 26 Dec to Wed 30 Dec",
+      "New Year: Sat 26 Dec to Tue 29 Dec",
+      "Lhosar: Wed 30 Dec",
       "New Year: Thu 31 Dec to Fri 1 Jan",
-      "Lhosar: Sun 24 Jan to Sun 7 Feb",
     ]);
     const save = within(drawer).getByRole("button", { name: "Save look" });
     expect(save).toBeDisabled(); // nothing to save yet

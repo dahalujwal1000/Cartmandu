@@ -10,6 +10,10 @@ export interface FestivalDate {
   to: string;
   /** The day people need their things by, when it is not the first. */
   needed?: string;
+  /** The first and last day the shop dresses up for it, when it shares the two weeks before it
+   * with another festival. The shop also wears it on its own days (festivalOn). */
+  leadFrom?: string;
+  leadTo?: string;
 }
 
 /**
@@ -30,11 +34,13 @@ export const FESTIVAL_DATES: readonly FestivalDate[] = [
   { theme: "tihar", from: "2026-11-08", to: "2026-11-12" },
   { theme: "chhath", from: "2026-11-15", to: "2026-11-15" },
   { theme: "christmas", from: "2026-12-25", to: "2026-12-25" },
-  { theme: "losar", from: "2026-12-30", to: "2026-12-30" }, // Tamu Lhosar
-  { theme: "new_year", from: "2027-01-01", to: "2027-01-01" },
+  // Christmas and New Year are one season, and Tamu Lhosar has its own day in it.
+  { theme: "losar", from: "2026-12-30", to: "2026-12-30", leadFrom: "2026-12-30" },
+  { theme: "new_year", from: "2027-01-01", to: "2027-01-01", leadFrom: "2026-12-26" },
   { theme: "losar", from: "2027-02-07", to: "2027-02-07" }, // Sonam Lhosar
-  { theme: "losar", from: "2027-03-09", to: "2027-03-09" }, // Gyalpo Lhosar
-  { theme: "eid", from: "2027-03-09", to: "2027-03-10" }, // Eid al-Fitr, estimated
+  // Gyalpo Lhosar and Eid al-Fitr (estimated) fall together, so they share the days before.
+  { theme: "losar", from: "2027-03-09", to: "2027-03-09", leadTo: "2027-03-02" },
+  { theme: "eid", from: "2027-03-09", to: "2027-03-10", leadFrom: "2027-03-03" },
   { theme: "holi", from: "2027-03-21", to: "2027-03-22" }, // hills, then Terai
   { theme: "nepali_new_year", from: "2027-04-14", to: "2027-04-14" }, // 2084 BS
   { theme: "eid", from: "2027-05-16", to: "2027-05-17" }, // Eid al-Adha, estimated
@@ -44,11 +50,11 @@ export const FESTIVAL_DATES: readonly FestivalDate[] = [
   { theme: "tihar", from: "2027-10-29", to: "2027-11-02" },
   { theme: "chhath", from: "2027-11-04", to: "2027-11-04" },
   { theme: "christmas", from: "2027-12-25", to: "2027-12-25" },
-  { theme: "losar", from: "2027-12-30", to: "2027-12-30" }, // Tamu Lhosar
-  { theme: "new_year", from: "2028-01-01", to: "2028-01-01" },
+  { theme: "losar", from: "2027-12-30", to: "2027-12-30", leadFrom: "2027-12-30" }, // Tamu
+  { theme: "new_year", from: "2028-01-01", to: "2028-01-01", leadFrom: "2027-12-26" },
   { theme: "losar", from: "2028-01-27", to: "2028-01-27" }, // Sonam Lhosar
-  { theme: "losar", from: "2028-02-26", to: "2028-02-27" }, // Gyalpo Lhosar
-  { theme: "eid", from: "2028-02-27", to: "2028-02-28" }, // Eid al-Fitr
+  { theme: "losar", from: "2028-02-26", to: "2028-02-27", leadTo: "2028-02-19" }, // Gyalpo
+  { theme: "eid", from: "2028-02-27", to: "2028-02-28", leadFrom: "2028-02-20" }, // Eid al-Fitr
   { theme: "holi", from: "2028-03-10", to: "2028-03-11" },
   { theme: "nepali_new_year", from: "2028-04-13", to: "2028-04-14" }, // 2085 BS
   { theme: "eid", from: "2028-05-05", to: "2028-05-06" }, // Eid al-Adha
@@ -134,16 +140,39 @@ const LOOK_LEAD_DAYS = 14;
  * reads as this year's, when it is at most about a month away. */
 const DATED_DAYS = 30;
 
+/** Festivals big enough to be worn in full from the first day. The others start light and are
+ * worn in full on their last days. */
+const LONG: readonly FestivalTheme[] = ["dashain", "tihar"];
+const FULL_DAYS = 3;
+
+/** Whether this is one of the festival's own days. */
+function isOn(f: FestivalDate, today: string): boolean {
+  return f.from <= today && today <= f.to;
+}
+
+/** Whether the shop dresses up for the festival on this day. */
+function leadsUp(f: FestivalDate, today: string): boolean {
+  const start = f.leadFrom ?? iso(day(f.from) - LOOK_LEAD_DAYS);
+  return start <= today && today <= (f.leadTo ?? f.to);
+}
+
 /** The festival whose look the calendar gives the shop on this Kathmandu day: from two weeks
- * before it until its last day. When two are near, the one that starts first. */
+ * before it until its last day. A festival on its own day comes before one still to come. Of two
+ * on the same day it is the one the shop is dressed for already, else the one that starts first. */
 export function festivalOn(today: string): FestivalDate | undefined {
-  return FESTIVAL_DATES.find((f) => day(f.from) - LOOK_LEAD_DAYS <= day(today) && today <= f.to);
+  const rank = (f: FestivalDate) => (isOn(f, today) ? 2 : 0) + (leadsUp(f, today) ? 1 : 0);
+  return FESTIVAL_DATES.reduce<FestivalDate | undefined>((best, f) => {
+    const place = rank(f);
+    return place && place > (best ? rank(best) : 0) ? f : best;
+  }, undefined);
 }
 
 export interface ShopFestival {
   theme: FestivalTheme;
   /** When it is, if the calendar knows and it is near. */
   date?: FestivalDate;
+  /** Worn in full: with the light moving layer over the page's ground too. */
+  full: boolean;
 }
 
 /** The festival the shop wears on this day, if any: the admin's own choice, or the calendar's. */
@@ -151,11 +180,22 @@ export function festivalFor(look: ShopLook, today: string): ShopFestival | undef
   if (look === "classic") return undefined;
   if (look === "calendar") {
     const date = festivalOn(today);
-    return date && { theme: date.theme, date };
+    if (!date) return undefined;
+    const full = LONG.includes(date.theme) || day(date.from) - day(today) < FULL_DAYS;
+    return { theme: date.theme, date, full };
   }
   const next = nextFestival(look, today);
   const near = next && day(next.from) - day(today) <= DATED_DAYS;
-  return { theme: look, date: near ? next : undefined };
+  return { theme: look, date: near ? next : undefined, full: true };
+}
+
+/** Every festival to greet for on this day, the one the shop wears first: two can fall on the
+ * same day. */
+export function festivalsFor(look: ShopLook, today: string): ShopFestival[] {
+  const worn = festivalFor(look, today);
+  if (!worn || look !== "calendar") return worn ? [worn] : [];
+  const others = FESTIVAL_DATES.filter((f) => isOn(f, today) && f !== worn.date);
+  return [worn, ...others.map((date) => ({ theme: date.theme, date, full: true }))];
 }
 
 /** The day by which shopping for a festival should have arrived: the day before it is needed. */

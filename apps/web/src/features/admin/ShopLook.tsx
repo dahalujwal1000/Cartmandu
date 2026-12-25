@@ -153,7 +153,7 @@ function LookForm({
         <ul className="space-y-1 pl-11 text-sm text-stone-700">
           {nextLooks(today, LISTED).map((next) => (
             <li key={next.from}>
-              {t("admin.look.period", {
+              {t(next.from === next.to ? "admin.look.oneDay" : "admin.look.period", {
                 festival: lookName(next.festival.theme, t),
                 from: day(next.from),
                 to: day(next.to),

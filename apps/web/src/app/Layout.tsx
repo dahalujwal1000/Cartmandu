@@ -25,7 +25,7 @@ import type { FestivalTheme } from "../features/sales/festivalCalendar";
 import { FestivalGarland } from "../features/sales/FestivalGarland";
 import { FestivalToggle } from "../features/sales/FestivalMotion";
 import { PageWidePause } from "../features/sales/festivalPause";
-import { FestivalPage, skinMode } from "../features/sales/festivalSkin";
+import { FestivalPage, skinMode, skyMoves } from "../features/sales/festivalSkin";
 import { FestivalSky } from "../features/sales/FestivalSky";
 import { useShopFestival } from "../features/sales/shopLook";
 import { Footer } from "./Footer";
@@ -100,6 +100,8 @@ export function Layout() {
   const festival = working ? undefined : (pageFestival ?? shopFestival?.theme);
   const skin = festival && skinMode(pathname);
   const festive = skin === "festive";
+  // A sale's page is dressed in full for its own festival.
+  const full = pageFestival !== undefined || !!shopFestival?.full;
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   // The page area fills the screen by itself, so the footer is never drawn first and then pushed
   // away by what arrives (components/Skeletons.tsx). Printed pages and staff screens keep their
@@ -205,7 +207,7 @@ export function Layout() {
               />
             )}
             {bottomNav && <MobileNav buyer={user.data?.role === "buyer"} />}
-            {festival && festive && <FestivalSky theme={festival} />}
+            {festival && full && skyMoves(pathname) && <FestivalSky theme={festival} />}
           </div>
         </PageWidePause.Provider>
       </FestivalPage.Provider>

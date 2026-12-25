@@ -14,7 +14,7 @@ const SALE = {
   name_en: "Dashain Sale",
   name_ne: null,
   starts_at: "2026-12-19T00:00:00Z",
-  ends_at: "2026-12-23T00:00:00Z",
+  ends_at: "2026-12-24T00:00:00Z",
   status: "running",
   theme: "dashain",
   available_offers: 2,
@@ -35,9 +35,9 @@ const sky = () => document.querySelector(".festival-sky");
 /** Long enough for an answer to arrive and be drawn. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-// Five days before Christmas, in the evening in Kathmandu.
+// Two days before Christmas, in the evening in Kathmandu: the look is on in full.
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T14:00:00Z") });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T04:00:00Z") });
   localStorage.clear();
 });
 afterEach(() => {
@@ -55,6 +55,22 @@ describe("festival skin on the shopping pages", () => {
     for (const layer of [stripe(), garland(), sky()])
       expect(layer?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getAllByRole("button", { name: "Pause all motion" })).toHaveLength(1);
+  });
+
+  it("starts light: decorations, but nothing moving over the page until the last days", async () => {
+    vi.setSystemTime(new Date("2026-12-20T14:00:00Z"));
+    mockApi(look("calendar"));
+    renderApp("/products");
+    await waitFor(() => expect(garland()).toHaveAttribute("data-festival", "christmas"));
+    expect(stripe()).toHaveAttribute("data-festival", "christmas");
+    expect(sky()).toBeNull();
+  });
+
+  it("keeps a product's page still, with its decorations", async () => {
+    mockApi(look("dashain"));
+    renderApp("/products/kettle");
+    await waitFor(() => expect(garland()).toHaveAttribute("data-festival", "dashain"));
+    expect(sky()).toBeNull();
   });
 
   it("is plain on a day between two festivals", async () => {
@@ -172,8 +188,8 @@ describe("festival skin on the shopping pages", () => {
       name_en: "Tihar Sale",
       theme: "tihar",
       status: "upcoming",
-      starts_at: "2026-12-22T00:00:00Z",
-      ends_at: "2026-12-24T00:00:00Z",
+      starts_at: "2026-12-24T00:00:00Z",
+      ends_at: "2026-12-26T00:00:00Z",
       available_offers: 0,
     };
     mockApi({

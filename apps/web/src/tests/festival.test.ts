@@ -8,12 +8,14 @@ import {
   FESTIVAL_DATES,
   festivalFor,
   festivalOn,
+  festivalsFor,
   festivalsNear,
+  KNOWN_TO,
   nextFestival,
   nextLooks,
   suggestTheme,
 } from "../features/sales/festivalCalendar";
-import { skinMode } from "../features/sales/festivalSkin";
+import { skinMode, skyMoves } from "../features/sales/festivalSkin";
 import { skyCount } from "../features/sales/festivalSky";
 
 /** Festival themes: legible on every background, told apart by colour alone, and suggested from
@@ -197,18 +199,68 @@ describe("what the shop wears on a day", () => {
     expect(themeOn("2027-09-03")).toBe("teej");
   });
 
-  it("wears the festival that comes first when two are near, then the next", () => {
-    const worn = ["2026-12-24", "2026-12-26", "2026-12-30", "2026-12-31"].map(themeOn);
-    expect(worn).toEqual(["christmas", "losar", "losar", "new_year"]);
-    // Lhosar and Eid start the same day in 2027; Holi follows them.
-    const march = ["2027-03-09", "2027-03-10", "2027-03-11", "2027-03-21"].map(themeOn);
-    expect(march).toEqual(["losar", "eid", "holi", "holi"]);
+  it("treats Christmas and New Year as one season, with Tamu Lhosar on its own day", () => {
+    const worn = ["2026-12-25", "2026-12-26", "2026-12-29", "2026-12-30", "2026-12-31"];
+    expect(worn.map(themeOn)).toEqual(["christmas", "new_year", "new_year", "losar", "new_year"]);
+    const later = ["2027-12-25", "2027-12-26", "2027-12-30", "2028-01-01"].map(themeOn);
+    expect(later).toEqual(["christmas", "new_year", "losar", "new_year"]);
+  });
+
+  it("shares the days before two festivals that fall together, half each", () => {
+    // Gyalpo Lhosar and Eid both start on 9 March 2027; Holi follows them.
+    const march = ["2027-02-23", "2027-03-02", "2027-03-03", "2027-03-09", "2027-03-10"];
+    expect(march.map(themeOn)).toEqual(["losar", "losar", "eid", "eid", "eid"]);
+    expect(themeOn("2027-03-11")).toBe("holi");
+    // In 2028 Lhosar starts a day earlier: that day is its own.
+    const next = ["2028-02-12", "2028-02-19", "2028-02-20", "2028-02-26", "2028-02-27"];
+    expect(next.map(themeOn)).toEqual(["losar", "losar", "eid", "losar", "eid"]);
+    expect(themeOn("2028-02-28")).toBe("eid");
+  });
+
+  it("gives every festival at least a week, or its own day beside a bigger season", () => {
+    const days = new Map<string, number>();
+    for (let at = Date.UTC(2026, 9, 1); at <= Date.UTC(2028, 3, 14); at += 86_400_000) {
+      const worn = festivalOn(new Date(at).toISOString().slice(0, 10));
+      if (worn) days.set(worn.theme + worn.from, (days.get(worn.theme + worn.from) ?? 0) + 1);
+    }
+    for (const f of FESTIVAL_DATES.filter((f) => f.to <= KNOWN_TO)) {
+      const least = { losar: 1, chhath: 2, new_year: 6 }[f.theme as string] ?? 7;
+      expect(days.get(f.theme + f.from) ?? 0, f.theme + f.from).toBeGreaterThanOrEqual(least);
+    }
+  });
+
+  it("greets for every festival of a day, the one the shop wears first", () => {
+    const greets = (day: string) => festivalsFor("calendar", day).map((f) => f.theme);
+    expect(greets("2027-03-08")).toEqual(["eid"]);
+    expect(greets("2027-03-09")).toEqual(["eid", "losar"]);
+    expect(greets("2027-03-10")).toEqual(["eid"]);
+    expect(greets("2026-12-30")).toEqual(["losar"]);
+    expect(greets("2027-01-12")).toEqual([]);
+    // The admin's own choice stands alone.
+    expect(festivalsFor("holi", "2027-03-09").map((f) => f.theme)).toEqual(["holi"]);
+    expect(festivalsFor("classic", "2027-03-09")).toEqual([]);
+  });
+
+  it("wears Dashain and Tihar in full, and the others in full on their last three days", () => {
+    const full = (day: string) => festivalFor("calendar", day)?.full;
+    expect(full("2027-09-16")).toBe(true); // Dashain, two weeks before
+    expect(full("2027-10-15")).toBe(true); // Tihar
+    expect(["2026-12-11", "2026-12-22", "2026-12-23", "2026-12-25"].map(full)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(full("2027-03-22")).toBe(true); // Holi's second day
+    // Chosen by hand: the admin wants to see it.
+    expect(festivalFor("losar", "2027-01-17")?.full).toBe(true);
   });
 
   it("follows the admin's choice over the calendar", () => {
     expect(festivalFor("calendar", "2026-12-22")).toEqual({
       theme: "christmas",
       date: { theme: "christmas", from: "2026-12-25", to: "2026-12-25" },
+      full: false,
     });
     expect(festivalFor("classic", "2026-12-22")).toBeUndefined();
     expect(festivalFor("calendar", "2027-01-17")).toBeUndefined();
@@ -219,10 +271,10 @@ describe("what the shop wears on a day", () => {
   });
 
   it("names no date for a festival chosen by hand that is more than a month away", () => {
-    expect(festivalFor("holi", "2027-02-18")).toEqual({ theme: "holi", date: undefined });
+    expect(festivalFor("holi", "2027-02-18")).toMatchObject({ theme: "holi", date: undefined });
     expect(festivalFor("holi", "2027-02-19")?.date?.from).toBe("2027-03-21");
     // After the last date the table knows.
-    expect(festivalFor("teej", "2027-09-04")).toEqual({ theme: "teej", date: undefined });
+    expect(festivalFor("teej", "2027-09-04")).toMatchObject({ theme: "teej", date: undefined });
   });
 
   it("wants things there the day before: before Tika at Dashain, before the first day else", () => {
@@ -237,9 +289,9 @@ describe("what the shop wears on a day", () => {
     const next = nextLooks("2026-12-22", 4);
     expect(next.map((look) => [look.festival.theme, look.from, look.to])).toEqual([
       ["christmas", "2026-12-22", "2026-12-25"],
-      ["losar", "2026-12-26", "2026-12-30"],
+      ["new_year", "2026-12-26", "2026-12-29"],
+      ["losar", "2026-12-30", "2026-12-30"],
       ["new_year", "2026-12-31", "2027-01-01"],
-      ["losar", "2027-01-24", "2027-02-07"],
     ]);
     expect(nextLooks("2028-05-01", 4)).toEqual([]);
   });
@@ -266,6 +318,14 @@ describe("festival skin across the shop", () => {
       expect(skinMode(path), path).toBe("calm");
     for (const path of ["/orders/o1/receipt", "/messages", "/messages/t1"])
       expect(skinMode(path), path).toBe("calm");
+  });
+
+  it("moves nothing on a product's page, where a shopper reads and decides", () => {
+    expect(skyMoves("/products/kettle")).toBe(false);
+    for (const path of ["/", "/products", "/c/kitchen", "/gifts/dashain", "/cart"])
+      expect(skyMoves(path), path).toBe(true);
+    for (const path of ["/checkout", "/messages/t1", "/admin"])
+      expect(skyMoves(path), path).toBe(false);
   });
 
   it("leaves seller, admin and rider panels plain", () => {

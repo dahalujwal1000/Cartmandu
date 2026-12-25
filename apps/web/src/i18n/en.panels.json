@@ -1184,6 +1184,7 @@
       "fixed": "Always {{festival}}, until you change it.",
       "calendar": "Follow the calendar",
       "calendarHint": "Each festival from two weeks before it until its last day.",
+      "oneDay": "{{festival}}: {{from}}",
       "period": "{{festival}}: {{from}} to {{to}}",
       "classic": "No festival look",
       "classicHint": "Cartmandu's own navy and cream.",
