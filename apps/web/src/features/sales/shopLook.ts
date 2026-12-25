@@ -6,7 +6,7 @@ import { kathmanduIsoDay } from "../../lib/dates";
 import { useCurrentUser } from "../auth/api";
 import { withSession } from "../cart/api";
 import { themes } from "./FestivalArt";
-import { festivalFor, type ShopFestival } from "./festivalCalendar";
+import { festivalFor, giftFestival, type ShopFestival } from "./festivalCalendar";
 
 /**
  * What the shop wears (ADR 0038): the festival the calendar brings, one festival the admin chose,
@@ -63,8 +63,8 @@ export function useSetShopLook() {
   });
 }
 
-/** The festival the shop wears today, if any. Staff screens wear none and never ask. */
-export function useShopFestival(): ShopFestival | undefined {
+/** The look this shopper sees, or nothing on staff screens, which wear none and never ask. */
+function useWornLook(): ShopLook | undefined {
   const me = useCurrentUser();
   const staff = !!me.data && me.data.role !== "buyer";
   const { data: look } = useShopLook(!me.isPending && !staff);
@@ -73,5 +73,17 @@ export function useShopFestival(): ShopFestival | undefined {
     if (staff) rememberLook("classic");
     else if (look) rememberLook(look);
   }, [staff, look]);
-  return staff ? undefined : festivalFor(look ?? lastLook(), kathmanduIsoDay(new Date()));
+  return staff ? undefined : (look ?? lastLook());
+}
+
+/** The festival the shop wears today, if any. */
+export function useShopFestival(): ShopFestival | undefined {
+  const look = useWornLook();
+  return look && festivalFor(look, kathmanduIsoDay(new Date()));
+}
+
+/** The festival whose gifts the menu leads to today, if any. */
+export function useGiftFestival(): ShopFestival | undefined {
+  const look = useWornLook();
+  return look && giftFestival(look, kathmanduIsoDay(new Date()));
 }

@@ -1,11 +1,22 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** The Himal Cart (docs/brand): a cart carrying the hills, with the sun rising over them. The
  * cart takes the text colour (white on the indigo header, indigo on paper); the snow caps are
  * cut-outs, so they show the background. The sun is always gold (brand rule: never recoloured). */
-export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+export function LogoMark({
+  className = "h-7 w-7",
+  ornament,
+}: {
+  className?: string;
+  ornament?: ReactNode;
+}) {
   return (
-    <svg viewBox="-0.5 -0.1 62.5 59.1" className={className} aria-hidden="true">
+    <svg
+      viewBox="-0.5 -0.1 62.5 59.1"
+      className={`overflow-visible ${className}`}
+      aria-hidden="true"
+    >
       <path
         fill="currentColor"
         fillRule="evenodd"
@@ -14,17 +25,22 @@ export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
       <circle fill="currentColor" cx="26" cy="51" r="5" />
       <circle fill="currentColor" cx="48" cy="51" r="5" />
       <circle className="fill-brass-400" cx="35" cy="6.5" r="3.6" />
+      {ornament}
     </svg>
   );
 }
 
 /** Mark plus wordmark (Cartmandu / कार्टमाण्डु), set in the display face. `compact` keeps only
- * the mark on phones (the name stays for screen readers), for headers with more icons. */
-export function Logo({ compact = false }: { compact?: boolean }) {
+ * the mark on phones (the name stays for screen readers), for headers with more icons. Near a
+ * festival the shop's own header hangs an `ornament` on the mark (LogoOrnament.tsx). */
+export function Logo({ compact = false, ornament }: { compact?: boolean; ornament?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex items-center gap-2">
-      <LogoMark className={compact ? "size-10 shrink-0 sm:size-8" : "size-7 shrink-0 sm:size-8"} />
+      <LogoMark
+        className={compact ? "size-10 shrink-0 sm:size-8" : "size-7 shrink-0 sm:size-8"}
+        ornament={ornament}
+      />
       <span
         className={`font-display text-xl leading-none font-semibold tracking-[-0.01em] ${compact ? "max-sm:sr-only" : ""}`}
       >

@@ -5,6 +5,9 @@ import { CategoryMenu } from "../catalog/CategoryMenu";
 import { Icon } from "../../components/icons";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { categoryName, useCategories } from "../catalog/api";
+import { giftsPath } from "../sales/festivalCalendar";
+import { giftsName } from "../sales/festivalText";
+import { useGiftFestival } from "../sales/shopLook";
 
 const SHORTCUTS = [
   ["electronic-devices", "home.tech"],
@@ -18,6 +21,7 @@ const shortcut =
 export function CategoryTiles() {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
+  const gifts = useGiftFestival();
   const phone = useMediaQuery("(width < 64rem)", false);
   if (phone) {
     const choices = categories.data ?? [];
@@ -26,6 +30,16 @@ export function CategoryTiles() {
         aria-label={t("home.tilesLabel")}
         className="flex rounded-xl border border-stone-200 bg-white p-1"
       >
+        {gifts && (
+          <Link
+            to={giftsPath(gifts.theme)}
+            className={shortcut}
+            aria-label={giftsName(gifts.theme, t)}
+          >
+            <Icon name="gift" className="size-5 text-brass-700" />
+            {t("festival.gifts.short")}
+          </Link>
+        )}
         <Link to="/deals" className={shortcut}>
           <Icon name="tag" className="size-5 text-brass-700" />
           {t("nav.deals")}

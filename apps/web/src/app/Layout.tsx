@@ -21,13 +21,15 @@ import { categoryName, useCategories } from "../features/catalog/api";
 import { useCurrentCategory } from "../features/catalog/useCurrentCategory";
 import { useOrders, orderPriority } from "../features/orders/api";
 import { useCurrentSales } from "../features/sales/api";
-import type { FestivalTheme } from "../features/sales/festivalCalendar";
 import { FestivalGarland } from "../features/sales/FestivalGarland";
 import { FestivalToggle } from "../features/sales/FestivalMotion";
 import { PageWidePause } from "../features/sales/festivalPause";
 import { FestivalPage, skinMode, skyMoves } from "../features/sales/festivalSkin";
 import { FestivalSky } from "../features/sales/FestivalSky";
-import { useShopFestival } from "../features/sales/shopLook";
+import { giftsPath, type FestivalTheme } from "../features/sales/festivalCalendar";
+import { giftsName } from "../features/sales/festivalText";
+import { LogoOrnament } from "../features/sales/LogoOrnament";
+import { useGiftFestival, useShopFestival } from "../features/sales/shopLook";
 import { Footer } from "./Footer";
 import { useRouteTitle } from "../hooks/usePageTitle";
 import { useShowFirstError } from "../hooks/useShowFirstError";
@@ -102,6 +104,7 @@ export function Layout() {
   const festive = skin === "festive";
   // A sale's page is dressed in full for its own festival.
   const full = pageFestival !== undefined || !!shopFestival?.full;
+  const ornament = festival && skin && <LogoOrnament theme={festival} />;
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   // The page area fills the screen by itself, so the footer is never drawn first and then pushed
   // away by what arrives (components/Skeletons.tsx). Printed pages and staff screens keep their
@@ -126,7 +129,9 @@ export function Layout() {
             className={`isolate flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
             {mobileShop ? (
-              <MobileShopHeader product={product}>{headerEnd}</MobileShopHeader>
+              <MobileShopHeader product={product} ornament={ornament}>
+                {headerEnd}
+              </MobileShopHeader>
             ) : (
               <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
                 <div
@@ -136,7 +141,7 @@ export function Layout() {
                     to={panel?.to ?? "/"}
                     className={`inline-flex min-h-11 min-w-11 items-center rounded-md text-white focus-visible:outline-brass-300 ${working ? "" : "justify-center max-lg:[&_svg]:size-[1.875rem]"}`}
                   >
-                    <Logo compact />{" "}
+                    <Logo compact ornament={ornament} />{" "}
                     {panel && (
                       <span className="ml-2 text-sm font-semibold text-brass-200 sm:ml-4 sm:border-l sm:border-navy-line sm:pl-4">
                         {t(panel.label)}
@@ -225,18 +230,24 @@ const NAV_CATEGORIES = [
   "health-beauty",
 ];
 
+/** Letters in a festival's link from which it takes the room of two categories. */
+const LONG_LABEL = 16;
+
 function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
   const current = useCurrentCategory();
   const phone = useMediaQuery("(width < 64rem)", false);
+  const gifts = useGiftFestival();
+  const giftsLabel = gifts && giftsName(gifts.theme, t);
+  // The festival's link takes the place of the last categories, which are in the menu too.
+  const room = NAV_CATEGORIES.length - (!giftsLabel ? 0 : giftsLabel.length > LONG_LABEL ? 2 : 1);
   const main = NAV_CATEGORIES.flatMap((slug) => {
     const cat = categories.data?.find((c) => c.slug === slug);
     return cat ? [cat] : [];
   });
   // The category you are in always has a place here, even one that is otherwise only in the menu.
-  const shown =
-    current && !main.includes(current) ? [current, ...main].slice(0, NAV_CATEGORIES.length) : main;
+  const shown = current && !main.slice(0, room).includes(current) ? [current, ...main] : main;
   // Where you are gets a gold bar as well as gold text, because Deals is always gold.
   const link =
     "inline-flex min-h-11 items-center border-y-2 border-transparent whitespace-nowrap hover:text-white hover:underline focus-visible:-outline-offset-1 focus-visible:outline-brass-300 aria-[current]:border-b-brass-400 aria-[current]:text-brass-200";
@@ -257,9 +268,22 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
             {t("nav.deals")}
           </NavLink>
         </li>
-        {shown.map((cat, index) => (
+        {gifts && (
+          <li>
+            <NavLink
+              to={giftsPath(gifts.theme)}
+              aria-label={giftsLabel}
+              className={`${link} font-semibold text-brass-200`}
+            >
+              {phone ? t("festival.gifts.short") : giftsLabel}
+            </NavLink>
+          </li>
+        )}
+        {shown.slice(0, room).map((cat, index) => (
           <li
-            className={index < 4 || cat === current ? "max-lg:hidden" : "max-[1160px]:hidden"}
+            className={
+              index < room - 2 || cat === current ? "max-lg:hidden" : "max-[1200px]:hidden"
+            }
             key={cat.slug}
           >
             <Link

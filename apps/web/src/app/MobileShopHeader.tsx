@@ -66,7 +66,16 @@ function ProductBack() {
   );
 }
 
-export function MobileShopHeader({ product, children }: { product: boolean; children: ReactNode }) {
+export function MobileShopHeader({
+  product,
+  ornament,
+  children,
+}: {
+  product: boolean;
+  /** What the logo wears near a festival. */
+  ornament?: ReactNode;
+  children: ReactNode;
+}) {
   const { isPending } = useCurrentUser();
   const condensed = useCondensedHeader(!product);
   return (
@@ -82,7 +91,7 @@ export function MobileShopHeader({ product, children }: { product: boolean; chil
             to="/"
             className="grid size-11 place-items-center rounded-md focus-visible:outline-brass-300"
           >
-            <Logo compact />
+            <Logo compact ornament={ornament} />
           </Link>
         </div>
       )}

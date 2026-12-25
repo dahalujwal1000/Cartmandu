@@ -175,14 +175,18 @@ export interface ShopFestival {
   full: boolean;
 }
 
+/** A festival of the calendar as the shop wears it on this day. */
+function wornOn(date: FestivalDate, today: string): ShopFestival {
+  const full = LONG.includes(date.theme) || day(date.from) - day(today) < FULL_DAYS;
+  return { theme: date.theme, date, full };
+}
+
 /** The festival the shop wears on this day, if any: the admin's own choice, or the calendar's. */
 export function festivalFor(look: ShopLook, today: string): ShopFestival | undefined {
   if (look === "classic") return undefined;
   if (look === "calendar") {
     const date = festivalOn(today);
-    if (!date) return undefined;
-    const full = LONG.includes(date.theme) || day(date.from) - day(today) < FULL_DAYS;
-    return { theme: date.theme, date, full };
+    return date && wornOn(date, today);
   }
   const next = nextFestival(look, today);
   const near = next && day(next.from) - day(today) <= DATED_DAYS;
@@ -195,12 +199,26 @@ export function festivalsFor(look: ShopLook, today: string): ShopFestival[] {
   const worn = festivalFor(look, today);
   if (!worn || look !== "calendar") return worn ? [worn] : [];
   const others = FESTIVAL_DATES.filter((f) => isOn(f, today) && f !== worn.date);
-  return [worn, ...others.map((date) => ({ theme: date.theme, date, full: true }))];
+  return [worn, ...others.map((date) => wornOn(date, today))];
 }
 
 /** The day by which shopping for a festival should have arrived: the day before it is needed. */
 export function arriveBy(festival: FestivalDate): string {
   return iso(day(festival.needed ?? festival.from) - 1);
+}
+
+/** The festival whose gifts the shop's menu leads to: the one it wears, or, once nothing ordered
+ * now can arrive in time for that one, the next it dresses up for already. */
+export function giftFestival(look: ShopLook, today: string): ShopFestival | undefined {
+  const worn = festivalFor(look, today);
+  if (look !== "calendar" || !worn?.date || arriveBy(worn.date) >= today) return worn;
+  const next = FESTIVAL_DATES.find((f) => leadsUp(f, today) && arriveBy(f) >= today);
+  return next ? wornOn(next, today) : worn;
+}
+
+/** The address of a festival's gifts: /gifts/new-year. */
+export function giftsPath(theme: FestivalTheme): string {
+  return `/gifts/${theme.replaceAll("_", "-")}`;
 }
 
 /** The looks the calendar brings from this day on, each with the first and last day it is worn. */
