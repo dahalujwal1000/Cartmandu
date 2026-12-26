@@ -29,7 +29,7 @@ export function Footer({ working }: { working: boolean }) {
   if (working) {
     return (
       <footer className="border-t border-stone-200 bg-cream-200 text-stone-600 print:hidden">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-6">
+        <div className="mx-auto flex max-w-(--page) flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-6">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
             <ApiStatus diagnostics={user.data?.role === "admin"} />
@@ -54,9 +54,9 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer className="bg-cream-200 text-stone-700 print:hidden">
       <DhakaBand className="h-6 text-brand-900" />
-      <div className="mx-auto max-w-[1180px] px-4 py-5 sm:px-6 sm:py-9">
-        {/* From 1024px the footer sits on the product grid's four columns: the brand takes two,
-            Shop and Your account start on the third and fourth. Below that the link columns are
+      <div className="mx-auto max-w-(--page) px-4 py-5 sm:px-6 sm:py-9">
+        {/* From 1024px the footer has four equal columns: the brand takes two, Shop and Your
+            account start on the third and fourth. Below that the link columns are
             only as wide as their links (beside the brand from 768px), so none is mostly empty. */}
         <div className="grid gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-12 lg:grid-cols-4 lg:gap-x-6">
           <div className="max-w-[26rem] lg:col-span-2">

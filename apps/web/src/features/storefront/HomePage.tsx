@@ -64,7 +64,7 @@ export function HomePage() {
   return (
     <div className="pb-16">
       <HomeHero festivals={festivals} shelf={shelf} />
-      <div className="mx-auto max-w-[1180px] space-y-4 sm:space-y-9 px-4 sm:px-6">
+      <div className="mx-auto max-w-(--page) space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
         {shelf && <FestivalShelf shelf={shelf} />}
         <SaleBanner upcomingOnly />
@@ -303,7 +303,7 @@ function PromoStrip() {
       aria-label={t("ads.label.house")}
       className="bg-brass-400 px-4 py-2 text-center text-sm font-medium text-brand-900 print:hidden"
     >
-      <p className="mx-auto flex min-h-5 max-w-[1180px] flex-wrap items-center justify-center gap-x-2">
+      <p className="mx-auto flex min-h-5 max-w-(--page) flex-wrap items-center justify-center gap-x-2">
         <b>{promo.headline}</b>
         <span aria-hidden="true">·</span>
         <span>{promo.sub}</span>

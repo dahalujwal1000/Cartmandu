@@ -287,7 +287,7 @@
 }
 .home-hero > .festival-toggle {
   top: 0.5rem;
-  right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
+  right: max(0.25rem, calc((100% - var(--page)) / 2 + 0.5rem));
 }
 /* The home banner's picture covers its box (460 by 200, from the bottom up). Where the box is
    narrower than the picture, its main object (--art-focus, FestivalArt.tsx) stays in the middle,
@@ -436,7 +436,7 @@
 /* The page's one pause control, at the right end of the decorations, in line with the content. */
 .festival-toggle-page {
   top: 0;
-  right: max(0.25rem, calc((100% - 1180px) / 2 + 0.5rem));
+  right: max(0.25rem, calc((100% - var(--page)) / 2 + 0.5rem));
   pointer-events: auto;
 }
 /* It sits on a festival's dark ground at home and on the cream page elsewhere: a white and navy

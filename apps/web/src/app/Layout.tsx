@@ -88,6 +88,9 @@ export function Layout() {
   const shoppingRoute =
     /^\/(?:$|products\/?$|c\/|sale\/|gifts|deals|wishlist|account|orders\/?$)/.test(pathname);
   const product = /^\/products\/[^/]+\/?$/.test(pathname);
+  // Pages with rows of products use the room of a big screen (--page, styles/index.css). Pages to
+  // read or pay on, and staff's own pages, keep the narrower width.
+  const wide = /^\/(?:$|products\/?$|c\/|deals|sale\/|gifts|shops\/)/.test(pathname);
   // A conversation fills the screen: only its messages scroll, and the writing box stays put.
   const chat = /^\/messages\/[^/]+/.test(pathname);
   const mobileShop = phone && !working && (product || (!compact && shoppingRoute));
@@ -129,7 +132,7 @@ export function Layout() {
       <FestivalPage.Provider value={setPageFestival}>
         <PageWidePause.Provider value={festive}>
           <div
-            className={`isolate flex flex-col ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
+            className={`isolate flex flex-col ${working && !wide ? "[--page:var(--page-reading)]" : ""} ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
           >
             {mobileShop ? (
               <MobileShopHeader product={product} ornament={ornament}>
@@ -138,7 +141,7 @@ export function Layout() {
             ) : (
               <header className="sticky top-0 z-40 bg-brand-900 text-white print:hidden">
                 <div
-                  className={`mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 px-4 sm:px-6 ${working ? "py-3 max-[360px]:gap-x-1 max-[360px]:px-2 lg:gap-x-5" : "py-2 max-[376px]:gap-x-1 max-[376px]:px-1 lg:gap-x-4 lg:py-3"}`}
+                  className={`mx-auto flex max-w-(--page) flex-wrap items-center gap-x-3 gap-y-2.5 px-4 sm:px-6 ${working ? "py-3 max-[360px]:gap-x-1 max-[360px]:px-2 lg:gap-x-5" : "py-2 max-[376px]:gap-x-1 max-[376px]:px-1 lg:gap-x-4 lg:py-3"}`}
                 >
                   <Link
                     to={panel?.to ?? "/"}
@@ -201,8 +204,8 @@ export function Layout() {
                 home
                   ? `flex-1 focus:outline-none ${tall}`
                   : chat
-                    ? "mx-auto min-h-0 w-full max-w-[1180px] flex-1 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-6"
-                    : `mx-auto w-full max-w-[1180px] flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
+                    ? "mx-auto min-h-0 w-full max-w-(--page-reading) flex-1 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-6"
+                    : `mx-auto w-full ${wide ? "max-w-(--page)" : "max-w-(--page-reading)"} flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
               }
             >
               <Outlet />
@@ -259,7 +262,7 @@ function CategoryNav({ signedBuyer }: { signedBuyer: boolean }) {
       aria-label={t("nav.categories")}
       className="border-t border-navy-line/60 bg-brand-900 text-sm text-brand-100 print:hidden"
     >
-      <ul className="mx-auto flex max-w-[1180px] items-center gap-x-4 px-4 sm:px-6">
+      <ul className="mx-auto flex max-w-(--page) items-center gap-x-4 px-4 sm:px-6">
         <li>
           <CategoryMenu menu={!phone} className={`${link} gap-1.5 font-semibold text-white`}>
             <Icon name={phone ? "layers" : "menu"} className="size-4" />

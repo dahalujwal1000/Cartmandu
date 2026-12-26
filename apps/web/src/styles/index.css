@@ -206,6 +206,18 @@
 }
 
 @layer base {
+  /* How wide a page gets. Pages with rows of products use more of a big screen (from 1536px);
+     pages to read or pay on, and staff's own pages, keep --page-reading (app/Layout.tsx). */
+  :root {
+    --page-reading: 1180px;
+    --page: var(--page-reading);
+  }
+  @media (width >= 96rem) {
+    :root {
+      --page: 1440px;
+    }
+  }
+
   html {
     color-scheme: light;
     scrollbar-color: var(--color-stone-300) transparent;

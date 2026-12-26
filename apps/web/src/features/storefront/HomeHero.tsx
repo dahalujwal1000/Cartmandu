@@ -153,7 +153,7 @@ export function HomeHero({ festivals, shelf }: { festivals: ShopFestival[]; shel
       aria-label={t("home.hero.label")}
       aria-roledescription={slides.length > 1 ? t("home.hero.carousel") : undefined}
       className={
-        "mx-auto max-w-[1180px] px-3 sm:px-6 " + (festival ? "pt-10 sm:pt-12" : "pt-3 sm:pt-[22px]")
+        "mx-auto max-w-(--page) px-3 sm:px-6 " + (festival ? "pt-10 sm:pt-12" : "pt-3 sm:pt-[22px]")
       }
     >
       {slides.length ? (
