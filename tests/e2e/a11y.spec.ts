@@ -55,7 +55,12 @@ test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   ).toBeVisible();
   await check(page, "product");
   await page.getByRole("button", { name: "Size guide" }).click();
-  await expect(page.getByRole("dialog", { name: "Size guide" })).toBeVisible();
+  const guide = page.getByRole("dialog", { name: "Size guide" });
+  await expect(guide).toBeVisible();
+  // It fades in, and axe would measure the pale words halfway.
+  await guide.evaluate((dialog) =>
+    Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
   await check(page, "size guide");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog")).toHaveCount(0); // it fades out, and axe would see that
