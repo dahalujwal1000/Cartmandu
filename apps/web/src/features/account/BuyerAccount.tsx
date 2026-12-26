@@ -147,11 +147,11 @@ export function BuyerAccount({ user }: { user: User }) {
                   " max-md:surface max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-1 max-md:py-2.5 max-md:text-center max-md:text-sm max-md:text-brand-900"
                 }
               >
-                <span className="relative">
+                {text}{" "}
+                <span className="relative order-first">
                   <Icon name={icon} className="size-[18px]" />
                   {phone && <CountBadge count={unread} on="white" />}
                 </span>
-                {text}
                 {!phone && unread > 0 && (
                   <span aria-hidden="true" className="ml-auto">
                     ({formatNumber(unread, i18n.language)})

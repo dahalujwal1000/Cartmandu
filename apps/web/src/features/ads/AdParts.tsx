@@ -49,7 +49,7 @@ export function WhyThisAd({
           e.stopPropagation();
           setOpen(true);
         }}
-        className={`z-10 text-xs underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 hover:no-underline ${className}`}
+        className={`z-10 text-xs underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 hover:no-underline ${className}`}
       >
         {t("ads.why")}
       </button>

@@ -39,7 +39,8 @@ describe("the five tabs", () => {
     mockApi({ "GET /api/v1/cart": () => json({ ...EMPTY_CART, item_count: 3 }) });
     renderApp("/");
     const bar = await tabs();
-    expect(await bar.findByRole("link", { name: "Cart, 3 items" })).toHaveTextContent("3");
+    // The word comes first in the page's code too, as in the name that is read out.
+    expect(await bar.findByRole("link", { name: "Cart, 3 items" })).toHaveTextContent(/^Cart ?3$/);
     expect(bar.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/categories",
@@ -64,9 +65,9 @@ describe("the five tabs", () => {
     renderApp(path);
     const bar = await tabs();
     const marked = bar.getAllByRole("link").filter((link) => link.hasAttribute("aria-current"));
-    expect(marked.map((link) => link.getAttribute("aria-label") ?? link.textContent)).toEqual([
-      name,
-    ]);
+    expect(
+      marked.map((link) => link.getAttribute("aria-label") ?? link.textContent?.trim()),
+    ).toEqual([name]);
   });
 
   it.each(["/help", "/contact", "/complaints", "/reset-password", "/nothing-here"])(

@@ -59,11 +59,12 @@ function Tab({ to, tab, icon, text, label, children }: TabProps) {
   const here = pathname === to ? "page" : "true";
   return (
     <Link to={to} aria-label={label} aria-current={TABS[tab].test(pathname) ? here : undefined}>
-      <span className="relative">
+      {/* The word comes first, then the number, as in the name that is read out. */}
+      {text}{" "}
+      <span className="relative order-first">
         <Icon name={icon} />
         {children}
       </span>
-      {text}
     </Link>
   );
 }

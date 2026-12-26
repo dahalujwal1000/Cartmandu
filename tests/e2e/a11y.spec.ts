@@ -1,37 +1,12 @@
-import { chooseSize, signIn } from "./support";
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { checkAccessibility as check, chooseSize, signIn } from "./support";
 
 /**
  * Accessibility (M13, ADR 0031): axe checks the pages every buyer passes through against
  * WCAG 2.1 A and AA. A serious or critical issue fails the run; minor and moderate ones are
  * listed in the test output so they can be fixed without blocking a release.
  */
-
-async function check(page: Page, name: string): Promise<void> {
-  await page.waitForLoadState("networkidle");
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  const lines = results.violations.map(
-    (v) =>
-      `${v.impact ?? "?"}: ${v.id} (${v.nodes.length}) ${v.help}\n    ${v.nodes
-        .slice(0, 3)
-        .map((n) => n.target.join(" "))
-        .join("\n    ")}`,
-  );
-  if (lines.length) console.log(`axe on ${name}:\n  ${lines.join("\n  ")}`);
-  const blocking = results.violations.filter(
-    (v) =>
-      v.impact === "serious" ||
-      v.impact === "critical" ||
-      v.id === "label-content-name-mismatch",
-  );
-  expect(
-    blocking.map((v) => `${v.id}: ${v.help}`),
-    `axe on ${name}`,
-  ).toEqual([]);
-}
 
 test("home, product, cart, checkout and sign-in pass axe", async ({ page }) => {
   await page.goto("/");

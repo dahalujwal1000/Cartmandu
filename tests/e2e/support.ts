@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -77,4 +78,33 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
+}
+
+/** axe against WCAG 2.1 A and AA: serious and critical issues fail, others are only printed. */
+export async function checkAccessibility(
+  page: Page,
+  name: string,
+): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const lines = results.violations.map(
+    (v) =>
+      `${v.impact ?? "?"}: ${v.id} (${v.nodes.length}) ${v.help}\n    ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(" "))
+        .join("\n    ")}`,
+  );
+  if (lines.length) console.log(`axe on ${name}:\n  ${lines.join("\n  ")}`);
+  const blocking = results.violations.filter(
+    (v) =>
+      v.impact === "serious" ||
+      v.impact === "critical" ||
+      v.id === "label-content-name-mismatch",
+  );
+  expect(
+    blocking.map((v) => `${v.id}: ${v.help}`),
+    `axe on ${name}`,
+  ).toEqual([]);
 }
