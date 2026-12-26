@@ -5,11 +5,15 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
  * fewer beside the filters than on a full page. hooks/useColumns.ts knows the same numbers. */
 const WIDE = "lg:grid-cols-4 xl:@min-[68rem]:grid-cols-5 2xl:@min-[84rem]:grid-cols-6";
 
+/** The home page shows bigger cards on a tablet. */
+const HOME = `grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 sm:max-lg:[grid-template-columns:repeat(auto-fill,minmax(240px,1fr))] ${WIDE}`;
+
 /** How product cards stand in rows (DESIGN.md, Layout). They need a parent with `@container`. */
 const ROWS = {
   shop: `grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 ${WIDE}`,
-  /** The home page shows bigger cards on a tablet. */
-  home: `grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 sm:max-lg:[grid-template-columns:repeat(auto-fill,minmax(240px,1fr))] ${WIDE}`,
+  home: HOME,
+  /** The home page's shorter rows: one row to swipe on a phone (styles/phone.css). */
+  swipe: `swipe-row ${HOME}`,
 };
 
 export type CardRows = keyof typeof ROWS;

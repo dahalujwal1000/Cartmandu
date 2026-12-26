@@ -21,11 +21,12 @@ export function CardPrice({ paisa, before }: { paisa: number; before?: Before })
   const red = before && before.percent >= RED_LABEL_FROM;
   return (
     <>
+      {/* Beside a long price "with delivery" goes on a line of its own, close under the price. */}
       <p className="flex flex-wrap items-baseline gap-x-1.5">
-        <strong className="money text-lg font-bold text-stone-900 sm:text-xl">
+        <strong className="money text-lg leading-6 font-bold text-stone-900 sm:text-xl sm:leading-7">
           {formatNpr(paisa, i18n.language)}
         </strong>
-        <span className="text-xs text-stone-600">{t("catalog.withDelivery")}</span>
+        <span className="text-xs text-stone-600 max-sm:leading-4">{t("catalog.withDelivery")}</span>
       </p>
       {before && (
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-stone-600">

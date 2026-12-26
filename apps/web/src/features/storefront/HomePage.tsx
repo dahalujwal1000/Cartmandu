@@ -10,7 +10,7 @@ import { AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
 import { productQuery, useDeals, useProducts } from "../catalog/api";
-import { CardGrid } from "../catalog/CardGrid";
+import { CardGrid, type CardRows } from "../catalog/CardGrid";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
 import { CraftStory, useCraftStory } from "./CraftStory";
@@ -66,7 +66,7 @@ export function HomePage() {
   const shown = idsOf([...onDeals, ...story.pieces]);
 
   return (
-    <div className="pb-16">
+    <div className="pb-8 sm:pb-16">
       <HomeHero festivals={festivals} shelf={shelf} />
       <div className="mx-auto max-w-(--page) space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
@@ -216,7 +216,7 @@ function RealDeals({ items }: { items: DealItem[] }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
   return (
-    <ProductSection id="deals-heading" title={t("deals.title")} viewAll="/deals">
+    <ProductSection id="deals-heading" title={t("deals.title")} viewAll="/deals" rows="swipe">
       {items.map((d) => (
         <DealCard key={d.offer_id} deal={d} />
       ))}
@@ -239,6 +239,7 @@ function NewArrivals({ shown, waiting }: { shown: Set<string>; waiting: boolean 
       id="new-heading"
       title={t("catalog.newArrivals")}
       viewAll="/products?sort=newest"
+      rows="swipe"
       count={count}
       pending={query.isPending || waiting}
       error={query.isError}
@@ -255,6 +256,7 @@ function ProductSection({
   id,
   title,
   viewAll = "/products",
+  rows = "home",
   count = PRODUCTS,
   pending = false,
   error = false,
@@ -264,6 +266,7 @@ function ProductSection({
   id: string;
   title: string;
   viewAll?: string;
+  rows?: CardRows;
   /** Cards to keep room for while they load. */
   count?: number;
   pending?: boolean;
@@ -287,7 +290,7 @@ function ProductSection({
       </div>
       {pending ? (
         <Loading>
-          <SkeletonCards rows="home" count={count} />
+          <SkeletonCards rows={rows} count={count} />
         </Loading>
       ) : error ? (
         <p role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">
@@ -297,7 +300,7 @@ function ProductSection({
           </button>
         </p>
       ) : (
-        <CardGrid rows="home">{children}</CardGrid>
+        <CardGrid rows={rows}>{children}</CardGrid>
       )}
     </section>
   );

@@ -56,7 +56,10 @@ for (const screen of SCREENS) {
 
     await page.goto("/");
     await fullRowsOf(section(page, "picked-heading"), screen.full);
-    await fullRowsOf(section(page, "new-heading"), screen.full);
+    // One row to swipe on a phone; its number of cards is not a number of columns.
+    if (screen.width >= 640)
+      await fullRowsOf(section(page, "new-heading"), screen.full);
+    else expect(await rows(section(page, "new-heading"))).toEqual([4]);
 
     await page.goto("/gifts/dashain");
     await fullRowsOf(page.getByRole("list", { name: "Gifts" }), screen.full);

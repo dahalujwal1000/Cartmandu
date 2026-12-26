@@ -54,7 +54,7 @@ export function CraftStory({ pieces }: { pieces: ProductSummary[] }) {
         <ProductImage
           image={lead.image}
           size="full"
-          className="aspect-[4/3] w-full object-cover md:absolute md:inset-0 md:aspect-auto md:h-full"
+          className="aspect-video w-full object-cover sm:aspect-[4/3] md:absolute md:inset-0 md:aspect-auto md:h-full"
         />
         <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg bg-white px-3 py-2 text-sm font-semibold text-stone-900 group-hover:underline">
           {productName(lead, i18n.language)}

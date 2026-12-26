@@ -124,6 +124,9 @@ export function useFestivalShelf(
   };
 }
 
+const link =
+  "inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline";
+
 export function FestivalShelf({ shelf }: { shelf: Shelf }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -132,18 +135,24 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
   const today = kathmanduIsoDay(new Date());
   const { by, late, items } = shelf;
   const festival = t(`festival.names.${shelf.theme}`);
+  const all = (
+    <Link to={giftsPath(shelf.theme)} className={link}>
+      {t("festival.gifts.all")}
+    </Link>
+  );
 
   return (
     <section aria-labelledby={SHELF_ID} className="space-y-3 sm:space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-sm:gap-y-0">
         <h2
           id={SHELF_ID}
           className="scroll-mt-[4.5rem] text-xl leading-snug font-bold text-stone-900 min-[23rem]:text-2xl lg:scroll-mt-24"
         >
           {late ? t("festival.gifts.late") : t("festival.shelf.title", { festival })}
         </h2>
+        {phone && all}
         {by && (
-          <div className="flex items-center gap-2 text-sm max-sm:order-1 max-sm:w-full">
+          <div className="flex items-center gap-2 text-sm max-sm:order-1 max-sm:mt-2 max-sm:w-full">
             <label htmlFor={id} className="font-medium text-stone-800">
               {t("delivery.deliverTo")}
             </label>
@@ -170,10 +179,10 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
       </div>
       {shelf.pending ? (
         <Loading>
-          <SkeletonCards rows="home" count={phone ? PHONE_CARDS : SHELF_CARDS} />
+          <SkeletonCards rows="swipe" count={phone ? PHONE_CARDS : SHELF_CARDS} />
         </Loading>
       ) : (
-        <CardGrid rows="home" aria-busy={shelf.updating} className="aria-busy:opacity-60">
+        <CardGrid rows="swipe" aria-busy={shelf.updating} className="aria-busy:opacity-60">
           {items.map((pick) => (
             <ProductCard
               key={pick.product.id}
@@ -184,19 +193,16 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
           ))}
         </CardGrid>
       )}
-      <p className="flex flex-wrap gap-x-6">
-        {[shelf.theme, ...shelf.others].map((theme, i) => (
-          <Link
-            key={theme}
-            to={giftsPath(theme)}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline"
-          >
-            {i === 0
-              ? t("festival.gifts.all")
-              : t("festival.gifts.name", { festival: t(`festival.names.${theme}`) })}
-          </Link>
-        ))}
-      </p>
+      {(!phone || shelf.others.length > 0) && (
+        <p className="flex flex-wrap gap-x-6">
+          {!phone && all}
+          {shelf.others.map((theme) => (
+            <Link key={theme} to={giftsPath(theme)} className={link}>
+              {t("festival.gifts.name", { festival: t(`festival.names.${theme}`) })}
+            </Link>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

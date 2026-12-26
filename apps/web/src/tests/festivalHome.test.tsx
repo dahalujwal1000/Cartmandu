@@ -317,6 +317,26 @@ describe("the festival's shelf", () => {
     expect(await within(section).findByText("Should arrive by Tue 29 Dec")).toBeVisible();
   });
 
+  it("is a row to swipe on a phone, with the way to all gifts beside its name", async () => {
+    windowOf(360);
+    try {
+      shop(
+        "calendar",
+        Array.from({ length: 6 }, (_, n) => pick(`gift-${n}`)),
+      );
+      renderApp("/");
+      const ideas = within(await shelf());
+      const row = (await ideas.findByRole("link", { name: "gift 0" })).closest("ul")!;
+      expect(row).toHaveClass("swipe-row");
+      expect(within(row).getAllByRole("listitem")).toHaveLength(4);
+      const all = ideas.getAllByRole("link", { name: "See all gifts" });
+      expect(all).toHaveLength(1);
+      expect(all[0]!.compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("leads to all the festival's gifts", async () => {
     shop("calendar", [pick("star-lamp")]);
     renderApp("/");

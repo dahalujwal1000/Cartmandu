@@ -72,9 +72,12 @@
     @apply flex flex-wrap gap-2;
   }
 }
+/* Some rows of cards on the home page do the same (catalog/CardGrid.tsx). */
 @media (width < 40rem) {
-  .chip-row {
+  .chip-row,
+  .swipe-row {
     position: relative;
+    display: flex;
     flex-wrap: nowrap;
     margin-top: -0.25rem;
     margin-inline: -1rem;
@@ -83,6 +86,16 @@
     overscroll-behavior-x: contain;
     scroll-padding-inline: 1rem;
     scrollbar-width: none;
+  }
+  /* Two cards and a piece of the third, which shows that there is more. */
+  .swipe-row {
+    gap: 0.75rem;
+    scroll-snap-type: x proximity;
+  }
+  .swipe-row > * {
+    flex: 0 0 calc((100vw - 2.5rem) / 2.3);
+    min-width: 0;
+    scroll-snap-align: start;
   }
   .chip-row :is(a, button, [role="group"]) {
     flex-shrink: 0;
