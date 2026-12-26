@@ -5,8 +5,9 @@ import { EmptyState } from "../../components/EmptyState";
 import { Loading } from "../../components/Skeletons";
 import { KeepShopping } from "../storefront/KeepShopping";
 import { type ProductFilters, useProducts } from "./api";
+import { CardGrid } from "./CardGrid";
 import { ProductCard } from "./ProductCard";
-import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
+import { SkeletonCards } from "./SkeletonCards";
 
 interface Props {
   filters: ProductFilters;
@@ -71,11 +72,11 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
           {note}
         </p>
       )}
-      <ul className={CARD_GRID}>
+      <CardGrid>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} size={size} />
         ))}
-      </ul>
+      </CardGrid>
       {paged && query.hasNextPage && (
         <div className="text-center">
           <button

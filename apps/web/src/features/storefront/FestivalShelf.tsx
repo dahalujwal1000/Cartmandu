@@ -7,8 +7,9 @@ import { api, toApiError, type FestivalGift, type FestivalPick } from "../../api
 import { Loading } from "../../components/Skeletons";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { formatDay, kathmanduIsoDay } from "../../lib/dates";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
-import { HOME_GRID, SkeletonCards } from "../catalog/SkeletonCards";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import { useDeliveryDistrict } from "../checkout/api";
 import { DistrictSelect } from "../checkout/DistrictSelect";
 import {
@@ -166,10 +167,10 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
       </div>
       {shelf.pending ? (
         <Loading>
-          <SkeletonCards grid={HOME_GRID} count={phone ? PHONE_CARDS : SHELF_CARDS} />
+          <SkeletonCards rows="home" count={phone ? PHONE_CARDS : SHELF_CARDS} />
         </Loading>
       ) : (
-        <ul aria-busy={shelf.updating} className={HOME_GRID + " aria-busy:opacity-60"}>
+        <CardGrid rows="home" aria-busy={shelf.updating} className="aria-busy:opacity-60">
           {items.map((pick) => (
             <ProductCard
               key={pick.product.id}
@@ -178,7 +179,7 @@ export function FestivalShelf({ shelf }: { shelf: Shelf }) {
               note={giftNote(pick, today, t, lang, late)}
             />
           ))}
-        </ul>
+        </CardGrid>
       )}
       <p className="flex flex-wrap gap-x-6">
         {[shelf.theme, ...shelf.others].map((theme, i) => (

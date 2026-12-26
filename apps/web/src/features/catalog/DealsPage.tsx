@@ -5,9 +5,10 @@ import { Loading } from "../../components/Skeletons";
 import { cartErrorKey } from "../cart/errors";
 import { CampaignLinks, OfferFilters } from "../sales/OfferFilters";
 import { useCategories, useDeals, useProducts, type DealSort } from "./api";
+import { CardGrid } from "./CardGrid";
 import { DealCard } from "./DealCard";
 import { ProductCard } from "./ProductCard";
-import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
+import { SkeletonCards } from "./SkeletonCards";
 
 /** With fewer cards than this (two rows), things below their printed price fill the page. */
 const ENOUGH = 8;
@@ -143,7 +144,7 @@ function Cards({ list, children }: { list: MorePages; children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <>
-      <ul className={CARD_GRID}>{children}</ul>
+      <CardGrid>{children}</CardGrid>
       {list.hasNextPage && (
         <div className="text-center">
           <button

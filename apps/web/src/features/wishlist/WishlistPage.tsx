@@ -4,7 +4,7 @@ import { Loading } from "../../components/Skeletons";
 import { cartErrorKey } from "../cart/errors";
 import { SkeletonCards } from "../catalog/SkeletonCards";
 import { useWishlist } from "./api";
-import { GRID, SavedProducts } from "./SavedProducts";
+import { SavedProducts } from "./SavedProducts";
 
 /** Saved products, with what changed since saving (M6). */
 export function WishlistPage() {
@@ -24,7 +24,7 @@ export function WishlistPage() {
       </div>
       {wishlist.isPending ? (
         <Loading>
-          <SkeletonCards grid={GRID} action />
+          <SkeletonCards action />
         </Loading>
       ) : wishlist.isError ? (
         <p role="alert" className="text-red-700">

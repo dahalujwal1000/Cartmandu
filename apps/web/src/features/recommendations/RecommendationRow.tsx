@@ -2,9 +2,8 @@ import { useTranslation } from "react-i18next";
 
 import type { Recommendation } from "../../api/client";
 import { categoryName } from "../catalog/api";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
-
-const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
 
 /** Why a product is shown, in the reader's language. On a product page every model reason
  * points at that product, so the short form leaves its name out. */
@@ -59,11 +58,11 @@ export function RecommendationRow({
       <h2 id={id} className="text-2xl font-semibold text-stone-900">
         {title}
       </h2>
-      <ul className={GRID}>
+      <CardGrid>
         {items.map((item, i) => (
           <ProductCard key={item.product.id} product={item.product} note={shown[i]} />
         ))}
-      </ul>
+      </CardGrid>
     </section>
   );
 }

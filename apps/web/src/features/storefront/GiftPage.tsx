@@ -7,8 +7,9 @@ import { Box, Loading } from "../../components/Skeletons";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { formatDay, kathmanduIsoDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
-import { CARD_GRID, SkeletonCards } from "../catalog/SkeletonCards";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import { useDeliveryDistrict } from "../checkout/api";
 import { DistrictSelect } from "../checkout/DistrictSelect";
 import { themes } from "../sales/FestivalArt";
@@ -186,10 +187,10 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
                   n: formatNumber(first?.total ?? 0, lang),
                 })}
               </p>
-              <ul
+              <CardGrid
                 aria-label={t("festival.gifts.list")}
                 aria-busy={gifts.isPlaceholderData}
-                className={CARD_GRID + " aria-busy:opacity-60"}
+                className="aria-busy:opacity-60"
               >
                 {items.map((gift) => (
                   <ProductCard
@@ -199,7 +200,7 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
                     note={giftNote(gift, today, t, lang, late)}
                   />
                 ))}
-              </ul>
+              </CardGrid>
               {gifts.hasNextPage && (
                 <div className="pt-4 text-center">
                   <button

@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 
 import { Loading } from "../../components/Skeletons";
 import { useProducts } from "../catalog/api";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
-import { CARD_GRID, SkeletonCards } from "../catalog/SkeletonCards";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import { CategoryTiles } from "./CategoryTiles";
 
 const COUNT = 4;
@@ -26,11 +27,11 @@ export function KeepShopping() {
             <h2 id="keep-shopping" className="text-xl font-bold text-stone-900 sm:text-2xl">
               {t("catalog.newArrivals")}
             </h2>
-            <ul className={CARD_GRID}>
+            <CardGrid>
               {items.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
-            </ul>
+            </CardGrid>
           </section>
         )
       )}

@@ -10,6 +10,7 @@ import { AdSkeleton, SplitBanners, SponsoredBrandRow } from "../ads/AdSlots";
 import { useHomeAds, type SponsoredProduct } from "../ads/api";
 import { useCurrentUser } from "../auth/api";
 import { productQuery, useDeals, useProducts } from "../catalog/api";
+import { CardGrid } from "../catalog/CardGrid";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
 import { CraftStory, useCraftStory } from "./CraftStory";
@@ -20,7 +21,7 @@ import { SaleBanner } from "../sales/SaleBanner";
 import { useShopFestivals } from "../sales/shopLook";
 import { ProductCard, type Sponsorship } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
-import { HOME_GRID, SkeletonCards } from "../catalog/SkeletonCards";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import { Loading } from "../../components/Skeletons";
 import { isPersonal, recentlyViewed, useShopperRecommendations } from "../recommendations/api";
 import { onlyDifferent, useReason } from "../recommendations/RecommendationRow";
@@ -275,7 +276,7 @@ function ProductSection({
       </div>
       {pending ? (
         <Loading>
-          <SkeletonCards grid={HOME_GRID} count={count} />
+          <SkeletonCards rows="home" count={count} />
         </Loading>
       ) : error ? (
         <p role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">
@@ -285,7 +286,7 @@ function ProductSection({
           </button>
         </p>
       ) : (
-        <ul className={HOME_GRID}>{children}</ul>
+        <CardGrid rows="home">{children}</CardGrid>
       )}
     </section>
   );

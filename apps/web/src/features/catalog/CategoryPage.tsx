@@ -8,11 +8,12 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
+import { CardGrid } from "./CardGrid";
 import { DealCard } from "./DealCard";
 import { BROWSE_SORTS, OPEN_FILTERS, readFilters } from "./browse";
 import { CategoryNav, FilterColumn } from "./FilterColumn";
 import { ProductCard } from "./ProductCard";
-import { CARD_GRID, SkeletonCards } from "./SkeletonCards";
+import { SkeletonCards } from "./SkeletonCards";
 
 /** A category's own page (Nepal roadmap N10): its subcategories, then real deals, top rated
  * and new arrivals in it, each linking to the full filtered list. */
@@ -194,11 +195,11 @@ function CategoryProducts({ slug }: { slug: string }) {
       {offers.length > 0 && ownRow && (
         <Section id="category-deals" title={t("deals.title")} viewAll="/deals">
           {/* Three columns show three deals, so that no row is left half empty. */}
-          <ul className={`${CARD_GRID} sm:max-lg:[&>:nth-child(4)]:hidden`}>
+          <CardGrid className="sm:max-lg:[&>:nth-child(4)]:hidden">
             {offers.map((deal) => (
               <DealCard key={deal.offer_id} deal={deal} />
             ))}
-          </ul>
+          </CardGrid>
         </Section>
       )}
       {top.length > 0 && (
@@ -242,14 +243,14 @@ function SectionBoxes() {
 
 function Cards({ products, deals = [] }: { products: ProductSummary[]; deals?: DealItem[] }) {
   return (
-    <ul className={CARD_GRID}>
+    <CardGrid>
       {deals.map((deal) => (
         <DealCard key={deal.offer_id} deal={deal} />
       ))}
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}
-    </ul>
+    </CardGrid>
   );
 }
 

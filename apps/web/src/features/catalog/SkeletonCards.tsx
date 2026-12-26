@@ -1,23 +1,17 @@
 import { Box } from "../../components/Skeletons";
-
-/** How product cards are laid out on the shopping pages. */
-export const CARD_GRID =
-  "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
-/** The same on the home page, whose sections hold eight cards. */
-export const HOME_GRID =
-  "grid gap-x-6 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))] max-sm:grid-cols-2 max-sm:gap-x-4";
+import { type CardRows, LoadingGrid } from "./CardGrid";
 
 type Props = {
   count?: number;
-  grid?: string;
+  rows?: CardRows;
   /** The cards end in a button (saved items). */
   action?: boolean;
 };
 
 /** Product cards that are still loading: the photo, then the name, price and sellers under it. */
-export function SkeletonCards({ count = 8, grid = CARD_GRID, action = false }: Props) {
+export function SkeletonCards({ count = 8, rows, action = false }: Props) {
   return (
-    <div className={grid}>
+    <LoadingGrid rows={rows}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i}>
           <Box className="aspect-square rounded-xl" />
@@ -30,6 +24,6 @@ export function SkeletonCards({ count = 8, grid = CARD_GRID, action = false }: P
           {action && <Box className="mt-2 h-11 rounded-lg" />}
         </div>
       ))}
-    </div>
+    </LoadingGrid>
   );
 }

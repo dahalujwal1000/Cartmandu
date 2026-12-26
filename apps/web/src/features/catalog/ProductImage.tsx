@@ -80,7 +80,7 @@ export function ProductImage({ image, size, onFail, className = "" }: Props) {
       srcSet={size === "screen" ? undefined : mediaSrcSet(src)}
       sizes={
         size === "thumb"
-          ? "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+          ? "(min-width: 1024px) 15rem, (min-width: 640px) 33vw, 50vw"
           : "(min-width: 1024px) 50vw, 100vw"
       }
       src={src}

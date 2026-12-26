@@ -7,9 +7,10 @@ import { formatNumber } from "../../lib/money";
 import { formatDateTime } from "../../lib/dates";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
 import { ProductImage } from "../catalog/ProductImage";
-import { CARD_GRID, SkeletonCards } from "../catalog/SkeletonCards";
+import { SkeletonCards } from "../catalog/SkeletonCards";
 import type { DealSort } from "../catalog/api";
 import { saleName, useSale } from "./api";
 import { Countdown } from "./Countdown";
@@ -154,7 +155,7 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
         sort={sort}
         onSort={setSort}
       />
-      <ul className={CARD_GRID}>
+      <CardGrid>
         {visible.map((item) => {
           const usual = item.regular_price_paisa + item.delivery_fee_paisa;
           const percent = Math.floor(((usual - withDelivery(item)) * 100) / usual);
@@ -181,7 +182,7 @@ function SaleOffers({ items, live }: { items: SaleItem[]; live: boolean }) {
             />
           );
         })}
-      </ul>
+      </CardGrid>
     </>
   );
 }

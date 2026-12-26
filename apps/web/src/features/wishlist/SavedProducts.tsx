@@ -6,13 +6,12 @@ import type { components } from "../../api/schema";
 import { formatNpr } from "../../lib/money";
 import { productName } from "../../lib/productName";
 import { cartErrorKey } from "../cart/errors";
+import { CardGrid } from "../catalog/CardGrid";
 import { ProductCard } from "../catalog/ProductCard";
 import { AddSavedToCart } from "./AddSavedToCart";
 import { useSaved, useStockAlert, useToggleSaved } from "./api";
 
 type Item = components["schemas"]["WishlistItemOut"];
-
-export const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4";
 
 /**
  * The saved products. One that is taken off stays in its place until the shopper leaves the page:
@@ -35,14 +34,14 @@ export function SavedProducts({ items }: { items: Item[] }) {
     );
   }
   return (
-    <ul className={GRID}>
+    <CardGrid>
       {shown.map((old) => (
         <SavedProduct
           key={old.product.slug}
           item={items.find((i) => i.product.slug === old.product.slug) ?? old}
         />
       ))}
-    </ul>
+    </CardGrid>
   );
 }
 
