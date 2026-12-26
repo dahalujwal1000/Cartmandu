@@ -55,6 +55,7 @@ const DEFAULTS: [string, string][] = [
   ["/admin", "admin.panel"],
   ["/rider", "rider.title"],
   ["/products", "catalog.allProducts"],
+  ["/categories", "nav.allCategories"],
   ["/deals", "deals.title"],
   ["/cart", "cart.title"],
   ["/checkout", "checkout.title"],

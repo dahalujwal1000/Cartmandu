@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router-dom";
 
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
+import { CategoriesPage } from "../features/catalog/CategoriesPage";
 import { CategoryPage } from "../features/catalog/CategoryPage";
 import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
           { path: "/", element: <HomePage /> },
           { path: "/products", element: <ProductListPage /> },
           { path: "/deals", element: <DealsPage /> },
+          { path: "/categories", element: <CategoriesPage /> },
           { path: "/c/:slug", element: <CategoryPage /> },
           { path: "/sale/:slug", element: <SalePage /> },
           { path: "/products/:slug", element: <ProductPage /> },
