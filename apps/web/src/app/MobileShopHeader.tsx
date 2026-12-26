@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Icon } from "../components/icons";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
@@ -34,20 +34,8 @@ function useCondensedHeader(enabled: boolean) {
   return enabled && condensed;
 }
 
-export function WishlistLink() {
-  const { t } = useTranslation();
-  return (
-    <NavLink
-      to="/wishlist"
-      aria-label={t("wishlist.title")}
-      className="grid size-11 shrink-0 place-items-center rounded-full press-navy focus-visible:outline-brass-300 aria-[current=page]:text-brass-300"
-    >
-      <Icon name="heart" className="size-[1.375rem]" />
-    </NavLink>
-  );
-}
-
-function ProductBack() {
+/** A shared link can be the first page of this visit, so `home` says where Back leads then. */
+function BackButton({ home }: { home: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
@@ -56,9 +44,8 @@ function ProductBack() {
       aria-label={t("search.back")}
       className="grid size-11 shrink-0 place-items-center rounded-full press-navy focus-visible:outline-brass-300"
       onClick={() => {
-        // A shared product URL can be the first entry in this app's history.
         if (window.history.state?.idx > 0) navigate(-1);
-        else navigate("/products", { replace: true });
+        else navigate(home, { replace: true });
       }}
     >
       <Icon name="arrow" className="size-6 rotate-180" />
@@ -66,26 +53,27 @@ function ProductBack() {
   );
 }
 
-export function MobileShopHeader({
-  product,
-  ornament,
-  children,
-}: {
+type Props = {
+  home: boolean;
   product: boolean;
+  /** The page has its own bar at the bottom, so the cart is up here and not among the tabs. */
+  ownBar: boolean;
   /** What the logo wears near a festival. */
   ornament?: ReactNode;
   children: ReactNode;
-}) {
+};
+
+/** The shop's top bar on a phone, with the same three places on every page (DESIGN.md, Phones):
+ * the mark or the way back, the search, and the language or the cart. */
+export function MobileShopHeader({ home, product, ownBar, ornament, children }: Props) {
   const { isPending } = useCurrentUser();
-  const condensed = useCondensedHeader(!product);
+  const condensed = useCondensedHeader(!ownBar);
   return (
     <header
       data-condensed={condensed}
       className="mobile-storefront-header sticky top-0 z-40 flex items-center bg-brand-900 px-2 text-white sm:px-6 print:hidden"
     >
-      {product ? (
-        <ProductBack />
-      ) : (
+      {home ? (
         <div className="shop-extra">
           <Link
             to="/"
@@ -94,16 +82,19 @@ export function MobileShopHeader({
             <Logo compact ornament={ornament} />
           </Link>
         </div>
+      ) : (
+        <BackButton home={product ? "/products" : "/"} />
       )}
       <MobileSearch />
-      {product ? (
-        <WishlistLink />
-      ) : (
+      {!ownBar ? (
         <div className="shop-extra">
           <LanguageSwitcher />
         </div>
+      ) : isPending ? (
+        <span aria-hidden="true" className="size-11 shrink-0" />
+      ) : (
+        <CartLink />
       )}
-      {isPending ? <span aria-hidden="true" className="size-11" /> : <CartLink />}
       {children}
     </header>
   );

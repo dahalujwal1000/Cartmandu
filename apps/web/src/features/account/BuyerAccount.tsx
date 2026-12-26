@@ -5,7 +5,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { User, OrderSummary } from "../../api/client";
 import { Avatar } from "../../components/Panel";
 import { Box, Loading } from "../../components/Skeletons";
-import { Icon } from "../../components/icons";
+import { CountBadge } from "../../components/CountBadge";
+import { Icon, type IconName } from "../../components/icons";
 import { useSectionInView } from "../../components/WorkLayout";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { type Language, SUPPORTED_LANGUAGES, switchLanguage } from "../../i18n";
@@ -13,6 +14,7 @@ import { formatNumber, formatNpr } from "../../lib/money";
 import { useLogout } from "../auth/api";
 import { useThreads } from "../chat/api";
 import { AddressBook } from "../checkout/AddressBook";
+import { useUnreadCount } from "../notifications/api";
 import { ACTIVE_STATUSES, useOrders } from "../orders/api";
 import { OrderStatusBadge } from "../orders/OrderStatusBadge";
 import {
@@ -34,6 +36,7 @@ const sectionIds = sections.map(([id]) => id).join(",");
 export function BuyerAccount({ user }: { user: User }) {
   const { t, i18n } = useTranslation();
   const phone = useMediaQuery("(width < 48rem)", false);
+  const tabs = useMediaQuery("(width < 64rem)", false); // app/PhoneTabs.tsx, and no bell on top
   const menu = useRef<HTMLElement>(null);
   const { hash, key } = useLocation();
   useEffect(() => {
@@ -47,14 +50,37 @@ export function BuyerAccount({ user }: { user: User }) {
   const navigate = useNavigate();
   const logout = useLogout();
   const unread = useThreads(!user.is_guest).data?.unread_total ?? 0;
+  const news = useUnreadCount(!user.is_guest).data?.unread ?? 0;
   const orders = useOrders();
   const loaded = orders.data?.pages.flatMap((page) => page.items);
   const latest = loaded?.find((order) => ACTIVE_STATUSES.includes(order.status)) ?? loaded?.[0];
-  const shopping = [
-    ["/orders", "box", t("account.myOrders")],
-    ["/wishlist", "heart", t("wishlist.title")],
-    ["/messages", "chat", t("chat.title")],
-  ] as const;
+  // Beside the tabs there is a place for what the computer's header holds. Orders are a tab.
+  const bell = tabs && !user.is_guest;
+  const shopping: { to: string; icon: IconName; text: string; unread?: number; label?: string }[] =
+    [
+      ...(bell && phone
+        ? []
+        : [{ to: "/orders", icon: "box" as const, text: t("account.myOrders") }]),
+      ...(bell
+        ? [
+            {
+              to: "/notifications",
+              icon: "bell" as const,
+              text: t("notifications.title"),
+              unread: news,
+              label: t("notifications.bell", { count: news }),
+            },
+          ]
+        : []),
+      { to: "/wishlist", icon: "heart", text: t("wishlist.title") },
+      {
+        to: "/messages",
+        icon: "chat",
+        text: t("chat.title"),
+        unread,
+        label: t("chat.linkUnread", { count: unread }),
+      },
+    ];
   const link =
     "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-white hover:text-brand-800";
   const anchor = ([id, icon, label]: (typeof sections)[number]) => (
@@ -111,13 +137,11 @@ export function BuyerAccount({ user }: { user: User }) {
             aria-label={t("account.shortcuts")}
             className="grid grid-cols-3 gap-2 md:block"
           >
-            {shopping.map(([to, icon, label]) => (
+            {shopping.map(({ to, icon, text, unread = 0, label }) => (
               <Link
                 key={to}
                 to={to}
-                aria-label={
-                  to === "/messages" && unread ? t("chat.linkUnread", { count: unread }) : undefined
-                }
+                aria-label={unread ? label : undefined}
                 className={
                   link +
                   " max-md:surface max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-1 max-md:py-2.5 max-md:text-center max-md:text-sm max-md:text-brand-900"
@@ -125,18 +149,11 @@ export function BuyerAccount({ user }: { user: User }) {
               >
                 <span className="relative">
                   <Icon name={icon} className="size-[18px]" />
-                  {phone && to === "/messages" && unread > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-2 left-3 min-w-4 rounded-full bg-brand-700 px-1 text-center text-xs leading-4 text-white md:hidden"
-                    >
-                      {unread > 99 ? "99+" : formatNumber(unread, i18n.language)}
-                    </span>
-                  )}
+                  {phone && <CountBadge count={unread} on="white" />}
                 </span>
-                {label}
-                {!phone && to === "/messages" && unread > 0 && (
-                  <span aria-hidden="true" className="ml-auto max-md:hidden">
+                {text}
+                {!phone && unread > 0 && (
+                  <span aria-hidden="true" className="ml-auto">
                     ({formatNumber(unread, i18n.language)})
                   </span>
                 )}

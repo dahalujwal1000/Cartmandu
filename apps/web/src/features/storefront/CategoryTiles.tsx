@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CategoryMenu } from "../catalog/CategoryMenu";
 import { Icon } from "../../components/icons";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { categoryName, useCategories } from "../catalog/api";
@@ -59,10 +58,10 @@ export function CategoryTiles() {
             </Link>
           );
         })}
-        <CategoryMenu className={shortcut}>
+        <Link to="/categories" className={shortcut} aria-label={t("nav.allCategories")}>
           <Icon name="layers" className="size-5" />
           {t("catalog.all")}
-        </CategoryMenu>
+        </Link>
       </nav>
     );
   }

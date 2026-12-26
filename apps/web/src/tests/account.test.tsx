@@ -207,7 +207,7 @@ describe("account settings", () => {
       signedIn();
       const user = userEvent.setup();
       renderApp("/account");
-      const toggle = await screen.findByRole("button", { name: "Search products" });
+      const toggle = await screen.findByRole("button", { name: "Search Cartmandu" });
       await user.click(toggle);
       expect(toggle).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByRole("combobox", { name: "Search products" })).toHaveFocus();

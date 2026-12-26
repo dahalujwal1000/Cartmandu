@@ -6,16 +6,8 @@ import { Icon } from "../../components/icons";
 import { categoryName, useCategories } from "./api";
 import { useCurrentCategory } from "./useCurrentCategory";
 
-export function CategoryMenu({
-  className,
-  children,
-  menu = false,
-}: {
-  className: string;
-  children: ReactNode;
-  /** Open as a narrow menu from the left, not as a panel from the right. */
-  menu?: boolean;
-}) {
+/** All categories in a narrow menu from the left. Phones have a page for them (CategoriesPage). */
+export function CategoryMenu({ className, children }: { className: string; children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
   const current = useCurrentCategory();
@@ -33,7 +25,7 @@ export function CategoryMenu({
       >
         {children}
       </button>
-      <Drawer open={open} menu={menu} title={t("nav.allCategories")} close={close}>
+      <Drawer open={open} menu title={t("nav.allCategories")} close={close}>
         <ul className="divide-y divide-stone-200 px-5">
           <li>
             <Link

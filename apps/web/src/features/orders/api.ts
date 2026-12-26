@@ -46,6 +46,14 @@ export function useOrders(enabled = true, q = "", status?: OrderStatus) {
   });
 }
 
+/** The order a shopper most likely looks for: one at the door, else one that is still moving. */
+export function useActiveOrder() {
+  const items = useOrders().data?.pages.flatMap((page) => page.items) ?? [];
+  return items
+    .filter((order) => orderPriority(order.status) < 2)
+    .sort((a, b) => orderPriority(a.status) - orderPriority(b.status))[0];
+}
+
 const DOOR_CODE_MS = 5_000;
 const WAITING_MS = 15_000;
 const ON_THE_WAY_MS = 30_000;

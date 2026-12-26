@@ -1,5 +1,6 @@
 import { DhakaBand } from "../components/DhakaBand";
 import { BuyerProtection } from "../components/BuyerProtection";
+import { LanguageLink } from "../components/LanguageSwitcher";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Icon } from "../components/icons";
 import { useState, useId, type ReactNode } from "react";
@@ -80,6 +81,7 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
             <p className="mt-3 text-sm leading-relaxed text-pretty text-stone-600">
               {t("footer.demo")}
             </p>
+            <LanguageLink className="mt-1 lg:hidden" />
             <div className="mt-3 empty:hidden">
               <ApiStatus problemsOnly />
             </div>

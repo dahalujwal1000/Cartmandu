@@ -9,17 +9,13 @@ import { SearchBox } from "./SearchBox";
 
 /** Keep a history entry for the sheet so the phone's Back gesture and the arrow agree.
  * A selection replaces this entry, so Back from a result returns to the original page. */
-export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
+export function MobileSearch() {
   const { t } = useTranslation();
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const trigger = useRef<HTMLButtonElement>(null);
   const query = pathname === "/products" ? new URLSearchParams(search).get("q") : "";
-  const buttonLabel = iconOnly
-    ? t("search.label")
-    : query
-      ? t("search.label") + ", " + query
-      : t("search.mobilePlaceholder");
+  const buttonLabel = query ? t("search.label") + ", " + query : t("search.mobilePlaceholder");
   const open = state?.mobileSearch === true;
   const dialog = useRef<HTMLDialogElement>(null);
   const shown = useLeaving(open, dialog);
@@ -58,7 +54,7 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
   }
 
   return (
-    <div role="search" className={iconOnly ? "shrink-0" : "min-w-0 flex-1"}>
+    <div role="search" className="min-w-0 flex-1">
       <button
         type="button"
         ref={trigger}
@@ -75,23 +71,17 @@ export function MobileSearch({ iconOnly = false }: { iconOnly?: boolean }) {
             },
           )
         }
-        className={
-          iconOnly
-            ? "grid size-11 place-items-center rounded-full press-navy"
-            : "flex h-11 w-full items-center gap-2 rounded-[10px] bg-white px-3 text-left text-base text-stone-600 focus-visible:outline-brass-300"
-        }
+        className="flex h-11 w-full items-center gap-2 rounded-[10px] bg-white px-3 text-left text-base text-stone-600 focus-visible:outline-brass-300"
       >
         <Icon name="search" className="size-[1.375rem]" />
-        {!iconOnly && (
-          <span className={query ? "truncate text-stone-900" : "truncate"}>
-            {query || (
-              <>
-                <span className="min-[370px]:hidden">{t("search.submit")}</span>
-                <span className="max-[370px]:hidden">{t("search.mobilePlaceholder")}</span>
-              </>
-            )}
-          </span>
-        )}
+        <span className={query ? "truncate text-stone-900" : "truncate"}>
+          {query || (
+            <>
+              <span className="min-[370px]:hidden">{t("search.submit")}</span>
+              <span className="max-[370px]:hidden">{t("search.mobilePlaceholder")}</span>
+            </>
+          )}
+        </span>
       </button>
       {shown && (
         <dialog

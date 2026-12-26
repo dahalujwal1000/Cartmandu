@@ -37,7 +37,7 @@ describe("home page", () => {
     );
   });
 
-  it("keeps search, a language toggle, and one cart link in the mobile homepage header", async () => {
+  it("keeps search and a language toggle in the mobile homepage header, and one cart link below", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(width < 64rem)",
       addEventListener: vi.fn(),
@@ -47,8 +47,8 @@ describe("home page", () => {
       mockApi();
       renderApp("/");
       const header = within(screen.getByRole("banner"));
-      await header.findByRole("link", { name: /^Cart,/ });
-      expect(header.getAllByRole("link", { name: /^Cart,/ })).toHaveLength(1);
+      await screen.findByRole("link", { name: /^Cart,/ });
+      expect(screen.getAllByRole("link", { name: /^Cart,/ })).toHaveLength(1);
       expect(header.getByRole("search")).toBeInTheDocument();
       expect(header.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" })).toBeInTheDocument();
     } finally {
@@ -79,45 +79,20 @@ describe("home page", () => {
       );
       expect(nav.getByRole("link", { name: "Deals" })).toHaveAttribute("href", "/deals");
       expect(screen.queryByRole("navigation", { name: "Categories" })).toBeNull();
-      const trigger = nav.getByRole("button", { name: "All categories" });
-      await user.click(trigger);
-      const dialog = within(screen.getByRole("dialog", { name: "All categories" }));
-      expect(dialog.getByRole("link", { name: "Books & Stationery" })).toHaveAttribute(
+      await user.click(nav.getByRole("link", { name: "All categories" }));
+      const all = within(await screen.findByRole("navigation", { name: "All categories" }));
+      expect(all.getByRole("link", { name: "Books & Stationery" })).toHaveAttribute(
         "href",
-        "/c/books-stationery",
+        "/categories?in=books-stationery",
       );
-      expect(dialog.getByRole("link", { name: "All products" })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "All products" })).toHaveAttribute(
         "href",
         "/products",
       );
-      await user.keyboard("{Escape}");
-      expect(trigger).toHaveFocus();
     } finally {
       vi.unstubAllGlobals();
     }
   });
-
-  it.each(["/login", "/register"])(
-    "keeps the phone header focused on account access at %s",
-    async (path) => {
-      vi.stubGlobal("matchMedia", (query: string) => ({
-        matches: query.includes("width <"),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }));
-      try {
-        mockApi();
-        renderApp(path);
-        const header = within(screen.getByRole("banner"));
-        expect(await header.findByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-        expect(header.getByRole("button", { name: "EN, नेपालीमा बदल्नुहोस्" })).toBeVisible();
-        expect(header.queryByRole("search")).toBeNull();
-        expect(screen.queryByRole("navigation", { name: "Categories" })).toBeNull();
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    },
-  );
 
   it("switches the interface to Nepali", async () => {
     mockApi();

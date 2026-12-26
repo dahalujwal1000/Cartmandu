@@ -100,6 +100,18 @@
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
 }
+.phone-tabs > a {
+  @apply press flex flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-center text-xs leading-tight font-medium focus-visible:-outline-offset-2 active:bg-stone-200 aria-[current]:font-bold aria-[current]:text-brand-700;
+}
+/* A phone on its side is low: the words stand beside the icons. */
+@media (height < 30rem) {
+  .shop-frame:has(> .phone-tabs) {
+    --tabs: 3rem;
+  }
+  .phone-tabs > a {
+    @apply flex-row gap-2;
+  }
+}
 
 /* What a shopper does on this page (add to the cart, go to checkout), above the tabs. */
 @media (width < 48rem) {
