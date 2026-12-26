@@ -130,6 +130,42 @@
   }
 }
 
+/* A product's page starts with its photo, from edge to edge. It is square, and lower only where the
+   price under it would slip off the first screen. */
+@media (width < 48rem) {
+  #shop-content:has(.photo-first) {
+    padding-top: 0;
+  }
+  .photo-first {
+    --gutter: 1rem; /* the page's own side space (Layout.tsx) */
+    width: calc(100% + 2 * var(--gutter));
+    max-height: max(10rem, 100svh - 15rem);
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .photo-actions {
+    @apply absolute top-2 -right-2 z-10 flex flex-col-reverse items-end gap-1;
+  }
+  /* "Link copied" stands beside the share button, readable on any photo. */
+  .photo-actions [aria-live] {
+    @apply absolute right-full mr-1 rounded-full bg-white px-3 py-1 whitespace-nowrap empty:hidden;
+  }
+  /* The festival's pause button has this corner while it is there. */
+  .shop-frame:has(.festival-toggle-page) .photo-actions {
+    top: 3rem;
+  }
+}
+@media (40rem <= width < 48rem) {
+  .photo-first {
+    --gutter: 1.5rem;
+  }
+}
+/* On its side a phone shows a low, wide frame: the whole photo in the middle, nothing cut off. */
+@media (width < 48rem) and (orientation: landscape) {
+  .photo-first img {
+    object-fit: contain;
+  }
+}
+
 /* Full-screen pop-ups keep clear of the camera too when the phone lies on its side. */
 :is(.overlay, .photo-viewer) {
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);

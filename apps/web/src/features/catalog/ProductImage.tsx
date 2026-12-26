@@ -98,6 +98,14 @@ export function ProductImage({ image, size, onFail, className = "" }: Props) {
   return packshot ? <div className={`packshot ${className}`}>{img}</div> : img;
 }
 
+/** The words for a photo that shows something like the item, not the item itself. */
+export function standIn(image: Image): "shopUI.shoe" | "catalog.illustrative" | null {
+  if (mismatched(image)) return "shopUI.shoe";
+  // The same photos whose credit says so below: Unsplash, and Commons without "-exact".
+  const exact = !image.credit_name || image.source === "abo" || image.source === "commons-exact";
+  return exact ? null : "catalog.illustrative";
+}
+
 export function mismatched(image: Image) {
   return image.url.includes("photo-1552346154-21d32810aba3");
 }

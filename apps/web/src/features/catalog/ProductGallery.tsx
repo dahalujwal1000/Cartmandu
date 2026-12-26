@@ -7,14 +7,20 @@ import { Icon } from "../../components/icons";
 import { formatNumber } from "../../lib/money";
 import { PhotoStrip } from "./PhotoStrip";
 import { PhotoViewer } from "./PhotoViewer";
-import { ImageCredit, mismatched, ProductImage } from "./ProductImage";
+import { ImageCredit, mismatched, ProductImage, standIn } from "./ProductImage";
 import { PHOTO_FRAME } from "./ProductLoading";
 
 const SLIDE = "relative size-full shrink-0 snap-center snap-always";
 
+type Props = {
+  images: Image[];
+  /** Phones name the photographers under "About this item" (AboutItem.tsx). */
+  phone?: boolean;
+};
+
 /** The product page's photos: swipe on a phone, small photos to pick from on a larger screen, and
  * a tap opens them full screen. */
-export function ProductGallery({ images }: { images: Image[] }) {
+export function ProductGallery({ images, phone = false }: Props) {
   const { t } = useTranslation();
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
@@ -44,7 +50,7 @@ export function ProductGallery({ images }: { images: Image[] }) {
 
   return (
     <>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 md:space-y-2">
         <div ref={page} className={`${PHOTO_FRAME} overflow-hidden bg-stone-100`}>
           <PhotoStrip
             index={index}
@@ -60,13 +66,14 @@ export function ProductGallery({ images }: { images: Image[] }) {
                 total={photos.length}
                 current={i === index}
                 wanted={wanted(i)}
+                note={phone}
                 onOpen={() => open(i)}
                 onFail={handleFail}
               />
             ))}
           </PhotoStrip>
         </div>
-        <ImageCredit image={images[index]} />
+        {!phone && <ImageCredit image={images[index]} />}
         {images.length > 1 && <SmallPhotos images={images} index={index} onPick={setPicked} />}
       </div>
       {state?.photoViewer === true && (
@@ -88,18 +95,22 @@ type SlideProps = {
   total: number;
   current: boolean;
   wanted: boolean; // on screen, or about to be
+  note: boolean; // say on the photo when it only stands in for the item
   onOpen: () => void;
   onFail: (photo: Image) => void;
 };
 
-function Slide({ photo, n, total, current, wanted, onOpen, onFail }: SlideProps) {
+function Slide({ photo, n, total, current, wanted, note, onOpen, onFail }: SlideProps) {
   const { t, i18n } = useTranslation();
   const digits = (value: number) => formatNumber(value, i18n.language);
   const count = total > 1 ? `${digits(n)}/${digits(total)}` : "";
+  const said = note && photo && standIn(photo);
+  const about = said && <Badge side="left">{t(said)}</Badge>;
   if (!photo || mismatched(photo))
     return (
       <div className={SLIDE}>
         <ProductImage image={photo} size="full" className="size-full" />
+        {about}
         {count && <Badge>{count}</Badge>}
       </div>
     );
@@ -124,6 +135,7 @@ function Slide({ photo, n, total, current, wanted, onOpen, onFail }: SlideProps)
           ? t("photos.enlarge", { n: digits(n), total: digits(total) })
           : t("photos.enlargeOnly")}
       </span>
+      {about}
       <Badge>
         <Icon name="search" className="size-4" />
         {count}
@@ -132,11 +144,11 @@ function Slide({ photo, n, total, current, wanted, onOpen, onFail }: SlideProps)
   );
 }
 
-function Badge({ children }: { children: ReactNode }) {
+function Badge({ side = "right", children }: { side?: "left" | "right"; children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold text-stone-800 tabular-nums"
+      className={`absolute bottom-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold text-stone-800 tabular-nums ${side === "left" ? "left-2" : "right-2"}`}
     >
       {children}
     </span>

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -32,7 +32,7 @@ type Props = {
 };
 
 /**
- * The best offer, right under the price. On phones "Add to cart" and its answer ride in a bar
+ * The best offer, right under the price. On phones both buttons and their answer ride in a bar
  * fixed to the bottom of the screen, where a thumb reaches them; wider screens keep them in place.
  */
 export function BuyBox({
@@ -77,13 +77,23 @@ export function BuyBox({
       type="button"
       disabled={!inStock || add.isPending}
       onClick={handleAdd}
-      className={phone ? "btn-primary shrink-0 px-6" : "btn-primary w-full"}
+      className={`btn-primary w-full ${phone ? "px-2" : ""}`}
     >
       {!inStock
         ? t("catalog.outOfStock")
         : add.isPending && !buying
           ? t("cart.adding")
           : t("cart.add")}
+    </button>
+  );
+  const buyButton = inStock && (
+    <button
+      type="button"
+      disabled={add.isPending}
+      onClick={handleBuyNow}
+      className={`btn-secondary w-full ${phone ? "px-2" : ""}`}
+    >
+      {t("shopUI.buyNow")}
     </button>
   );
   const answer = (
@@ -114,32 +124,25 @@ export function BuyBox({
           stock={onNeedChoice ? undefined : offer.stock}
           value={quantity}
           onChange={onQuantity}
-        />
+        >
+          {phone && quantity > 1 && (
+            <p className="text-stone-600">
+              <span className="money text-base font-semibold text-stone-900">
+                {formatNpr(delivered(offer, estimate, quantity), lang)}
+              </span>{" "}
+              {estimate ? t("shopUI.delivered", { district }) : t("shopUI.estimated")}
+            </p>
+          )}
+        </QuantityPicker>
       )}
       {!phone && addButton}
-      {inStock && (
-        <button
-          type="button"
-          disabled={add.isPending}
-          onClick={handleBuyNow}
-          className="btn-secondary w-full"
-        >
-          {t("shopUI.buyNow")}
-        </button>
-      )}
+      {!phone && buyButton}
       {!phone && answer}
       {phone && (
         <div className="page-actions flex flex-col gap-2">
           {answer}
-          <div className="flex items-center gap-3">
-            <p className="min-w-0 flex-1">
-              <span className="money block font-display text-xl font-semibold text-stone-900">
-                {formatNpr(delivered(offer, estimate, quantity), lang)}
-              </span>
-              <span className="block text-xs text-stone-600">
-                {estimate ? t("shopUI.delivered", { district }) : t("shopUI.estimated")}
-              </span>
-            </p>
+          <div className="grid auto-cols-fr grid-flow-col gap-3">
+            {buyButton}
             {addButton}
           </div>
         </div>
@@ -202,17 +205,19 @@ function SaleNote({ offer, quantity }: { offer: Offer; quantity: number }) {
 }
 
 type QuantityProps = {
+  /** What several pieces cost together. */
+  children: ReactNode;
   most: number;
   stock: number | undefined;
   value: number;
   onChange: (quantity: number) => void;
 };
 
-function QuantityPicker({ most, stock, value, onChange }: QuantityProps) {
+function QuantityPicker({ most, stock, value, onChange, children }: QuantityProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
       <label htmlFor={id} className="font-medium text-stone-800">
         {t("cart.quantityLabel")}
       </label>
@@ -231,6 +236,9 @@ function QuantityPicker({ most, stock, value, onChange }: QuantityProps) {
       {stock != null && (
         <span className="text-stone-600">{t("catalog.inStock", { count: stock })}</span>
       )}
+      <div aria-live="polite" className="empty:hidden">
+        {children}
+      </div>
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
+import { windowOf } from "./windowOf";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -184,20 +185,40 @@ describe("buy box", () => {
     expect(within(box).getByText(usual)).toBeInTheDocument();
   });
 
-  it("shows the total for the chosen quantity beside the button on a phone", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("width <"),
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-    mockApi({ "GET /api/v1/products/shoe-1": () => json(product()) });
-    const user = userEvent.setup();
-    renderApp("/products/shoe-1");
-    const box = await buyBox();
+  describe("on a phone", () => {
+    beforeEach(() => void windowOf(360));
 
-    await user.selectOptions(within(box).getByRole("combobox", { name: "Quantity" }), "3");
+    it("keeps Buy now and Add to cart together in the bar at the bottom", async () => {
+      mockApi({ "GET /api/v1/products/shoe-1": () => json(product()) });
+      renderApp("/products/shoe-1");
+      const box = within(await buyBox());
+      const bar = box.getByRole("button", { name: "Add to cart" }).closest(".page-actions");
+      expect(bar).not.toBeNull();
+      expect(box.getAllByRole("button", { name: "Buy now" })).toHaveLength(1);
+      expect(bar).toContainElement(box.getByRole("button", { name: "Buy now" }));
+    });
 
-    // three at Rs. 2,500 and one delivery of Rs. 100
-    expect(within(box).getByText("Rs. 7,600")).toBeInTheDocument();
+    it("has no bar when nothing is left", async () => {
+      mockApi({ "GET /api/v1/products/shoe-1": () => json(product({ stock: 0 })) });
+      renderApp("/products/shoe-1");
+      await screen.findByRole("heading", { level: 1 });
+      expect(document.querySelector(".page-actions")).toBeNull();
+    });
+
+    it("shows the total beside the quantity once there are several pieces", async () => {
+      mockApi({ "GET /api/v1/products/shoe-1": () => json(product()) });
+      const user = userEvent.setup();
+      renderApp("/products/shoe-1");
+      const box = await buyBox();
+      expect(within(box).queryByText("Estimated total")).toBeNull();
+
+      const quantity = within(box).getByRole("combobox", { name: "Quantity" });
+      await user.selectOptions(quantity, "3");
+
+      // three at Rs. 2,500 and one delivery of Rs. 100
+      const total = within(box).getByText("Rs. 7,600");
+      expect(total.closest(".page-actions")).toBeNull();
+      expect(total.parentElement).toHaveTextContent("Rs. 7,600 Estimated total");
+    });
   });
 });

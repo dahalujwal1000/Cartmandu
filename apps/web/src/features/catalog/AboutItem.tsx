@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 
-import type { ProductDetail } from "../../api/client";
+import type { ProductDetail, ProductImage } from "../../api/client";
 import { optionName } from "../../lib/options";
+import { ImageCredit } from "./ProductImage";
 
 /**
  * "About this item": colour, material and SKU, then the feature bullets (one per line of the
@@ -11,14 +12,17 @@ export function AboutItem({
   product,
   variant,
   narrow = false,
+  credits = false,
   className = "",
 }: {
   product: ProductDetail;
   variant?: ProductDetail["variants"][number];
   narrow?: boolean; // half the page wide, so the points stay in one column
+  credits?: boolean; // name the photographers here, where they are not under the photo
   className?: string;
 }) {
   const { t } = useTranslation();
+  const photographers = credits ? onePerPhotographer(product.images) : [];
   const bullets = (product.description ?? "")
     .split("\n")
     .map((line) => line.trim())
@@ -34,7 +38,7 @@ export function AboutItem({
     { label: t("catalog.sku"), value: variant?.sku },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 
-  if (bullets.length === 0 && facts.length === 0) return null;
+  if (bullets.length + facts.length + photographers.length === 0) return null;
 
   return (
     <section
@@ -68,6 +72,24 @@ export function AboutItem({
           ))}
         </ul>
       )}
+      {photographers.length > 0 && (
+        <div className="space-y-1">
+          {photographers.map((image) => (
+            <ImageCredit key={image.url} image={image} />
+          ))}
+        </div>
+      )}
     </section>
   );
+}
+
+/** The first photo of every photographer. Another licence or source needs a line of its own. */
+function onePerPhotographer(images: ProductImage[]): ProductImage[] {
+  const seen = new Map<string, ProductImage>();
+  for (const image of images) {
+    if (!image.credit_name) continue;
+    const key = `${image.source} ${image.credit_name}`;
+    if (!seen.has(key)) seen.set(key, image);
+  }
+  return [...seen.values()];
 }

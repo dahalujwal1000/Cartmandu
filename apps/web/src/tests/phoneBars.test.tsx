@@ -104,7 +104,7 @@ describe("the five tabs", () => {
     windowOf(360);
     mockApi(as({ ...BUYER, role: "seller" }));
     renderApp("/help");
-    await screen.findByText("Seller");
+    await screen.findByText("My shop");
     expect(screen.queryByRole("navigation", { name: "Shopping" })).toBeNull();
   });
 });

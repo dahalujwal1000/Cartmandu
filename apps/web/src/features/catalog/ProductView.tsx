@@ -121,55 +121,55 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
   }
   const onNeedChoice = choice && !chosen ? askForChoice : undefined;
 
-  return (
-    <article className="space-y-3 md:space-y-8 max-sm:pb-24">
-      <Breadcrumb product={product} />
+  const actions = (
+    <>
+      <ShareButton slug={product.slug} name={name} />
+      <SaveButton slug={product.slug} name={name} />
+    </>
+  );
+  const priceBlock = best ? (
+    <PriceBlock
+      total={price(best)}
+      from={!chosen && dependsOnChoice(variants, price)}
+      offer={best}
+      estimate={estimates.data?.get(best.id)}
+      mrp={product.mrp_paisa}
+      district={district}
+      quoted={quoted}
+    />
+  ) : (
+    <p className="text-stone-600">{t("catalog.unavailable")}</p>
+  );
 
-      {phone && (
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold leading-tight wrap-anywhere">{name}</h1>
-          {model}
-        </div>
-      )}
+  return (
+    <article className="md:space-y-8">
+      {!phone && <Breadcrumb product={product} />}
       <div
         className={`grid gap-4 md:grid-cols-2 md:gap-x-10 md:gap-y-6 lg:grid-cols-[1.1fr_1fr] ${aboutBeside ? "md:grid-rows-[auto_1fr]" : ""}`}
       >
-        <ProductGallery images={product.images} />
+        <div className="relative min-w-0">
+          <ProductGallery images={product.images} phone={phone} />
+          {phone && <div className="photo-actions">{actions}</div>}
+        </div>
         <div className={`space-y-4 md:space-y-6 ${aboutBeside ? "md:row-span-2" : ""}`}>
+          {phone && priceBlock}
           <div className="space-y-2">
-            {!phone && product.brand && <p className="text-sm text-stone-500">{product.brand}</p>}
-            <div className="flex items-center justify-between gap-3 md:items-start">
-              {phone && product.brand && (
-                <p className="text-sm text-stone-500 wrap-anywhere">{product.brand}</p>
-              )}
+            {product.brand && (
+              <p className="text-sm text-stone-500 wrap-anywhere">{product.brand}</p>
+            )}
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl leading-tight font-semibold text-stone-900 max-md:wrap-anywhere md:text-4xl">
+                {name}
+              </h1>
               {!phone && (
-                <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">
-                  {name}
-                </h1>
+                <div className="mt-1 ml-auto flex shrink-0 items-center gap-2">{actions}</div>
               )}
-              <div className="ml-auto flex shrink-0 items-center gap-2 md:mt-1">
-                <ShareButton slug={product.slug} name={name} />
-                <SaveButton slug={product.slug} name={name} />
-              </div>
             </div>
-            {!phone && model}
+            {model}
             <RatingLine product={product} />
             <Facts local={product.is_local_product} low={low} />
           </div>
-
-          {best ? (
-            <PriceBlock
-              total={price(best)}
-              from={!chosen && dependsOnChoice(variants, price)}
-              offer={best}
-              estimate={estimates.data?.get(best.id)}
-              mrp={product.mrp_paisa}
-              district={district}
-              quoted={quoted}
-            />
-          ) : (
-            <p className="text-stone-600">{t("catalog.unavailable")}</p>
-          )}
+          {!phone && priceBlock}
 
           {choice && (
             <div className="relative">
@@ -222,6 +222,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
             product={product}
             variant={chosen}
             narrow
+            credits={phone}
             className="md:col-start-1 md:row-start-2"
           />
         )}
@@ -229,7 +230,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
 
       {/* From here every section starts with a line and the same room on both sides of it. */}
       <div className="space-y-8 max-md:pt-5">
-        {!aboutBeside && <AboutItem product={product} variant={chosen} />}
+        {!aboutBeside && <AboutItem product={product} variant={chosen} credits={phone} />}
 
         {best && canBuy && (
           <Together
@@ -267,6 +268,11 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
           here={product.slug}
           className="border-t border-stone-200 pt-8"
         />
+        {phone && (
+          <Link to={`/c/${product.category.slug}`} className="btn-secondary w-full">
+            {t("categoryPage.everything", { name: categoryName(product.category, lang) })}
+          </Link>
+        )}
       </div>
     </article>
   );
