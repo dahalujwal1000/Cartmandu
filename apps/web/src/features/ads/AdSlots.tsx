@@ -114,7 +114,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
       className="flex flex-wrap gap-6 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
     >
       <div
-        className="relative flex flex-[1_1_240px] flex-col items-start gap-2 rounded-xl p-5"
+        className="relative flex flex-[1_1_240px] flex-col items-start gap-2 rounded-xl p-5 2xl:basis-[25rem]"
         style={{ backgroundColor: ad.bg, color: ad.fg }}
       >
         <AdChip kind="sponsoredBrand" tone="sponsored" />
