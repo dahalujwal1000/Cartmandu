@@ -214,6 +214,22 @@ computer only. Branch `feat/festival-gifts`. Decision record: ADR 0048. Each row
 | G6 | "Should arrive before Christmas" on product pages | **Done** |
 | G7 | Decision record, requirements, guides and this list | **Done** |
 
+## Bigger screens, from 2026-12-26
+
+The owner found the pages too big on a computer: only 4 products per row. Every page stopped at
+1,180 px, so a 1920 px screen stayed 39% empty. Amazon and Hukut show 4 per row at 1366 px and 5 at
+1920 px beside their filters. The owner chose a wider page with smaller cards.
+
+| # | What | Status |
+|---|---|---|
+| W1 | One grid for all product rows, which picks its columns by the room it has | **Done** |
+| W2 | Pages with products grow to 1,440 px from a 1536 px screen; pages to read or pay on and staff pages do not | **Done** |
+| W3 | Full rows: every page asks for as many products as fill its rows | **Done** |
+| W4 | Design rules and this list | **Done** |
+
+Products per row now, before it was 4 everywhere: 5 (laptop) and 6 (big screen) on home, deals,
+sales, gifts and shops; 4 and 5 beside the filters. Phones and tablets are unchanged.
+
 ## Log
 
 - **2026-12-25, G1 to G7, not deployed.** 1,777 API tests, 1,028 web tests and 12 end-to-end tests pass.
