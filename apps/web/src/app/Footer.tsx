@@ -28,7 +28,7 @@ export function Footer({ working }: { working: boolean }) {
   const user = useCurrentUser();
   if (working) {
     return (
-      <footer className="border-t border-stone-200 bg-cream-200 text-stone-600 print:hidden">
+      <footer className="border-t border-stone-200 bg-cream-200 pb-(--covered) text-stone-600 print:hidden">
         <div className="mx-auto flex max-w-(--page) flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-6">
           <p className="max-w-2xl leading-relaxed text-pretty">{t("app.demoNote")}</p>
           <div className="shrink-0 text-xs">
@@ -52,7 +52,7 @@ function ShopFooter({ signedIn }: { signedIn: boolean }) {
   });
 
   return (
-    <footer className="bg-cream-200 text-stone-700 print:hidden">
+    <footer className="bg-cream-200 pb-(--covered) text-stone-700 print:hidden">
       <DhakaBand className="h-6 text-brand-900" />
       <div className="mx-auto max-w-(--page) px-4 py-5 sm:px-6 sm:py-9">
         {/* From 1024px the footer has four equal columns: the brand takes two, Shop and Your

@@ -30,7 +30,7 @@ export function FloatingNotice({ title, onClose, role, boxRef, action, children 
       role={role}
       tabIndex={-1}
       aria-labelledby={titleId}
-      className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-1 rounded-xl bg-brand-900 py-1 pr-1 pl-4 text-white shadow-[var(--shadow-float)] motion-safe:animate-pop-in sm:bottom-6"
+      className="fixed inset-x-4 bottom-[calc(1rem+var(--covered,0px))] z-30 mx-auto flex max-w-md items-center gap-1 rounded-xl bg-brand-900 py-1 pr-1 pl-4 text-white shadow-[var(--shadow-float)] motion-safe:animate-pop-in md:bottom-[calc(1.5rem+var(--covered,0px))]"
     >
       <div className="min-w-0 flex-1 py-1.5">
         <p id={titleId} className="font-semibold">

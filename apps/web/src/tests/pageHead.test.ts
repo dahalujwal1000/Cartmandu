@@ -26,3 +26,17 @@ describe("what a search result or a shared link says", () => {
     expect(texts[1]).toMatch(/no real money/i);
   });
 });
+
+describe("the page on a phone", () => {
+  const viewport = content('meta[name="viewport"]');
+
+  it("may use the whole screen, so the bars know where its rounded edges are", () => {
+    // Without this every env(safe-area-inset-*) in the styles is 0.
+    expect(viewport).toContain("viewport-fit=cover");
+    expect(viewport).toContain("width=device-width");
+  });
+
+  it("can always be zoomed", () => {
+    expect(viewport).not.toMatch(/user-scalable|maximum-scale|minimum-scale/);
+  });
+});

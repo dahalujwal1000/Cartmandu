@@ -116,8 +116,6 @@ export function Layout() {
   // away by what arrives (components/Skeletons.tsx). Printed pages and staff screens keep their
   // own height.
   const tall = working ? "" : "min-h-svh print:min-h-0";
-  // Phones fix purchase actions to the bottom of these pages.
-  const purchaseBar = pathname === "/cart" || product;
   const headerEnd = (
     <>
       {skin && <span aria-hidden="true" className="festival-stripe" data-festival={festival} />}
@@ -132,7 +130,7 @@ export function Layout() {
       <FestivalPage.Provider value={setPageFestival}>
         <PageWidePause.Provider value={festive}>
           <div
-            className={`isolate flex flex-col ${working && !wide ? "[--page:var(--page-reading)]" : ""} ${chat ? "h-dvh" : "min-h-screen"} ${bottomNav ? "pb-[calc(4.25rem+env(safe-area-inset-bottom))]" : ""}`}
+            className={`shop-frame isolate flex flex-col ${working && !wide ? "[--page:var(--page-reading)]" : ""} ${chat ? "h-dvh" : "min-h-screen"}`}
           >
             {mobileShop ? (
               <MobileShopHeader product={product} ornament={ornament}>
@@ -211,12 +209,6 @@ export function Layout() {
               <Outlet />
             </main>
             {!chat && <Footer working={working} />}
-            {purchaseBar && (
-              <div
-                aria-hidden="true"
-                className="h-[calc(6rem+env(safe-area-inset-bottom))] sm:hidden"
-              />
-            )}
             {bottomNav && <MobileNav buyer={user.data?.role === "buyer"} />}
             {festival && full && skyMoves(pathname) && <FestivalSky theme={festival} />}
           </div>
@@ -335,7 +327,7 @@ function MobileNav({ buyer }: { buyer: boolean }) {
   return (
     <nav
       aria-label={t("shopUI.shopping")}
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 items-center border-t border-stone-200 bg-white px-1 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-center text-xs font-medium text-stone-700 lg:hidden print:hidden"
+      className="phone-tabs grid grid-cols-4 items-center border-t border-stone-200 bg-white text-center text-xs font-medium text-stone-700 lg:hidden print:hidden"
     >
       {tab("/", "home", t("shopUI.home"))}
       {tab("/products", "layers", t("shopUI.browse"))}

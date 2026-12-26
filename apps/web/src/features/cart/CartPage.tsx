@@ -90,7 +90,7 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
       {/* On phones the bar at the bottom always shows the total. */}
       {data.can_checkout && lines.length > 1 && (
         <a
-          className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 max-sm:hidden lg:hidden"
+          className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 max-md:hidden lg:hidden"
           href="#summary-heading"
         >
           {t("cart.summary")} <span>{formatNpr(data.total_paisa, lang)} ↓</span>
@@ -128,10 +128,10 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
           </dl>
           <p className="text-sm text-stone-600">{t("cart.deliveryNote")}</p>
           {data.can_checkout ? (
-            <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-stone-200 max-sm:bg-white max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="page-actions">
               <Link to="/checkout" className="btn-primary w-full gap-2">
                 {t("cart.checkout")}{" "}
-                <span aria-hidden="true" className="sm:hidden">
+                <span aria-hidden="true" className="md:hidden">
                   · {formatNpr(data.total_paisa, lang)}
                 </span>
               </Link>

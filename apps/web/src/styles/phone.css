@@ -1,0 +1,124 @@
+/*
+ * The shop on a phone (DESIGN.md, Phones): the browsing header, and what is fixed to the bottom of
+ * the screen. The page behind (app/Layout.tsx) is the .shop-frame.
+ */
+
+/* Keep the header's footprint fixed so collapsing it never pulls the catalogue up.
+   The sticky filter bar follows the same height, including during the transition. */
+@media (width < 64rem) {
+  :root {
+    --browse-header-height: 3.75rem;
+  }
+
+  .mobile-storefront-header[data-condensed="true"],
+  .mobile-storefront-header[data-condensed="true"] ~ main {
+    --browse-header-height: 3.25rem;
+  }
+
+  .mobile-storefront-header {
+    height: var(--browse-header-height);
+    margin-bottom: calc(3.75rem - var(--browse-header-height));
+  }
+
+  .mobile-storefront-header .shop-extra {
+    flex: none;
+    width: 2.75rem;
+  }
+
+  .mobile-storefront-header .shop-extra a svg {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .mobile-storefront-header .shop-extra a span span {
+    @apply sr-only;
+  }
+
+  .mobile-storefront-header[data-condensed="true"] .shop-extra:not(:has(:focus-visible)) {
+    width: 0;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+  }
+
+  .mobile-storefront-header .festival-stripe {
+    height: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-storefront-header {
+      transition:
+        height 200ms ease-out,
+        margin-bottom 200ms ease-out;
+    }
+
+    .mobile-storefront-header .shop-extra {
+      transition:
+        width 200ms ease-out,
+        opacity 150ms ease-out,
+        visibility 150ms;
+    }
+
+    .browse-controls {
+      transition: top 200ms ease-out;
+    }
+  }
+}
+
+/* --covered is the room at the bottom that fixed bars and the phone's own edge take up. What
+   floats stands above it, and the footer ends above it. The bars have exactly these heights. */
+.shop-frame {
+  --tabs: 0px;
+  --actions: 0px;
+  --covered: calc(var(--tabs) + var(--actions) + env(safe-area-inset-bottom, 0px));
+
+  /* A phone held sideways: nothing under the camera. Header and footer keep their colour there. */
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+.shop-frame > :is(header, footer) {
+  margin-inline: calc(-1 * env(safe-area-inset-left, 0px))
+    calc(-1 * env(safe-area-inset-right, 0px));
+  border-inline: 0 solid transparent;
+  border-left-width: env(safe-area-inset-left, 0px);
+  border-right-width: env(safe-area-inset-right, 0px);
+}
+
+.shop-frame > .festival-garland-anchor,
+.shop-frame > header > .festival-stripe {
+  margin-inline: calc(-1 * env(safe-area-inset-left, 0px))
+    calc(-1 * env(safe-area-inset-right, 0px));
+}
+
+.shop-frame:has(> .phone-tabs) {
+  --tabs: 4rem;
+}
+.phone-tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  height: calc(var(--tabs) + env(safe-area-inset-bottom, 0px));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+/* What a shopper does on this page (add to the cart, go to checkout), above the tabs. */
+@media (width < 48rem) {
+  .shop-frame:has(.page-actions) {
+    --actions: 4.25rem;
+  }
+  .page-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    padding: 0.75rem calc(1rem + env(safe-area-inset-right, 0px))
+      calc(0.75rem + var(--tabs, 0px) + env(safe-area-inset-bottom, 0px))
+      calc(1rem + env(safe-area-inset-left, 0px));
+    background: white;
+    box-shadow: 0 -8px 24px -12px rgb(20 20 51 / 0.25);
+  }
+}
+
+/* Full-screen pop-ups keep clear of the camera too when the phone lies on its side. */
+:is(.overlay, .photo-viewer) {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}

@@ -129,7 +129,7 @@ export function BuyBox({
       )}
       {!phone && answer}
       {phone && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(20_20_51/0.25)]">
+        <div className="page-actions flex flex-col gap-2">
           {answer}
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1">
