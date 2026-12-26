@@ -10,7 +10,8 @@ npm --prefix apps/web run build
 cp -R apps/web/dist "$web/public"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
-cp data/catalogue/{descriptions,images,names_ne,products,products_abo,sellers,sizes}.json "$web/data/catalogue/"
+# All of them: a list of names here once missed a new file, and the migration needs every one.
+cp data/catalogue/*.json "$web/data/catalogue/"
 # Photos that no product uses stay at home: the upload is large enough without them.
 python3 - "$web" <<'PY'
 import json

@@ -20,7 +20,7 @@ podman run --rm "${web[@]}" "$image" python start.py migrate
 podman run --rm "${web[@]}" -e SEED_DEMO_PASSWORD "$image" python start.py seed
 # The next deploy: an old description is brought up to date, and only that one.
 podman exec "$db" psql -qU postgres -c "update products set description = 'old' where external_ref = 'P0001'"
-podman run --rm "${web[@]}" "$image" python start.py migrate | tee /dev/stderr | grep -qx "Photos and texts updated: 1"
+podman run --rm "${web[@]}" "$image" python start.py migrate | tee /dev/stderr | grep -qx "Products brought up to date: 1"
 api=$(podman run -d "${web[@]}" "$image")
 podman exec -i "$api" python - <<'PY'
 import json, re, time

@@ -64,6 +64,20 @@ remove the seed variable. All seeded roles share this password. Keep it private
 and use a separate buyer account for visitors. Avoid public testing with real
 personal information. Leave payment providers off. Production rejects mocks.
 
+## Deploy a new version
+
+Package, build and smoke-test as above, then upload the web package:
+
+```sh
+cd "$PACKAGE/web"
+npx -y @railway/cli link -p Cartmandu -e production
+npx -y @railway/cli up --service web --environment production --ci --no-gitignore
+```
+
+`--no-gitignore` is needed: the photo folders carry a `.gitignore` that keeps the photos out of
+Git, and without the option the upload leaves them out too. Deploy `ml` the same way, but only when
+`services/ml` or its models have changed.
+
 ## Settings saved at Railway
 
 Railway runs the pre-deploy command saved in the web service's settings, not a new one from
