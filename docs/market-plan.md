@@ -230,6 +230,26 @@ The owner found the pages too big on a computer: only 4 products per row. Every 
 Products per row now, before it was 4 everywhere: 5 (laptop) and 6 (big screen) on home, deals,
 sales, gifts and shops; 4 and 5 beside the filters. Phones and tablets are unchanged.
 
+## Phone view, from 2026-12-26
+
+The owner asked for the phone view and chose: like a shopping app, the buyer's pages, tested on an
+Android phone. Branch `feat/phone-shop`, on this computer only. No database or API change.
+
+| # | What | Status |
+|---|---|---|
+| M1 | Phone basics: screen edges, taps without delay, no empty strip under the footer | **Done** |
+| M2 | One top bar on every page, five tabs at the bottom | **Done** |
+| M3 | A page with all categories instead of the drawer | **Done** |
+| M4 | Product page: a large photo first, "Buy now" and "Add to cart" always in reach | **Done** |
+| M5 | Lists start with products: choices stand in one row to swipe | **Done** |
+| M6 | A shorter home page with rows to swipe | **Done** |
+| M7 | Cart and checkout: nothing covered, the keyboard says what comes next | **Done** |
+| M8 | Design rules, requirement R87, user guide and this list | **Done** |
+| | The owner's test on an Android phone | Open |
+
+The home page went from 8.8 to 7.2 screens on a festival day and to 6.3 on an ordinary day (360 × 640
+px). The goal was about 6; "Popular right now" alone takes two, and has to keep its eight cards.
+
 ## Log
 
 - **2026-12-26, everything up to W4 is live.** GitHub `main` and the live site run the same code; the

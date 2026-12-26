@@ -116,7 +116,7 @@ components:
 
 Cartmandu leads with a shoppable collection or a running sale. The buyer protection promise sits directly below it, large enough to read at a glance. Tracking stays in the navigation and buyer account. Category tiles, product photos and labelled ads sit on the warm cream background.
 
-The density is a phone shopper's: two product columns at 360px, 44px touch targets everywhere (48px and up on rider screens), and one sticky header with search on every page. Photos lead the catalogue; boxes appear only where grouping needs them.
+The density is a phone shopper's: two product columns at 360px, 44px touch targets everywhere (48px and up on rider screens), and one sticky header with search on every shopping page. Photos lead the catalogue; boxes appear only where grouping needs them.
 
 **Key Characteristics:**
 - Navy shell (header and first collection), cream ground, gold for the one primary call and for "Sponsored".
@@ -190,15 +190,15 @@ Product cards stand in rows of the same size on every page (`CardGrid`). A card 
 
 | Screen | Beside the filters | Full page | Page to read or pay on |
 |---|---|---|---|
-| Phone, below 640px | 2 | 2 | 2 |
+| Phone, below 640px | 2 | 2 (home: some rows are swiped) | 2 |
 | Tablet, below 1024px | 3 | 3 (home: 2 or 3 bigger cards) | 3 |
 | Small computer, from 1024px | 4 | 4 | 4 |
 | Laptop, from 1280px | 4 | 5 | 5 |
 | Big screen, from 1536px | 5 | 6 | 5 |
 
-Below 1024px a sticky 60px browsing header holds the Cartmandu mark, search, EN or NE and Cart. Scrolling down past 80px leaves search and Cart in a 52px bar. An upward scroll of 16px restores the full row. The language button names its visible code and the language it switches to. The search opener includes the visible placeholder or current query in its accessible name. The page keeps the same space for the header throughout. The transition takes 200ms and is disabled with reduced motion.
+Below 1024px every page of the shop has the same sticky 60px header with three places; see Phones. Scrolling down past 80px leaves the first two in a 52px bar. An upward scroll of 16px restores the full row. The language button names its visible code and the language it switches to. The search opener includes the visible placeholder or current query in its accessible name. The page keeps the same space for the header throughout. The transition takes 200ms and is disabled with reduced motion.
 
-Product pages have a Back arrow, search, Wishlist and Cart. A direct product link goes back to the catalogue. Buyer task pages open search from an icon. Standalone sign-in and registration pages on phones keep the mark, Home and the language switch. On desktop the 68px primary row stays pinned while the category links scroll away.
+On desktop the 68px primary row stays pinned while the category links scroll away.
 
 New product pages open at the top. Back and Forward retain native scroll restoration. Below 640px, sort and filters sit directly beneath the browsing header at both heights. The filter drawer starts with price, size, rating and brand. Categories expand on demand and Show results stays at the bottom.
 
@@ -210,9 +210,30 @@ A running sale with something to buy comes first. Without one, the greeting of t
 
 Rotate every six seconds with a 450ms horizontal transition. Support swipe, mouse drag, arrow keys, dot buttons and desktop arrows. Keep vertical touch scrolling native. Stop rotation on hover, keyboard focus, drag, a hidden tab or an off-screen carousel. A manual pause lasts until Play. With reduced motion, change panels only on request and skip transitions.
 
-Wide screens show eight category shortcuts. Below 1024px, one row combines Deals, Tech, Women, Living and All. All opens the complete category list. Skip missing categories. The buyer account and guest footer keep the seller registration link. Category sections exclude products already shown in earlier sections. On the home page no product appears twice either: the first row that has it keeps it, a paid placement always does, and only "Recently viewed" may repeat one. New arrivals take the newest product of each category in turn, so one shop's big delivery never fills the row.
+Wide screens show eight category shortcuts. Below 1024px, one row combines Deals, Tech, Women, Living and All. All opens the page with every category. Skip missing categories. The buyer account and guest footer keep the seller registration link. Category sections exclude products already shown in earlier sections. On the home page no product appears twice either: the first row that has it keeps it, a paid placement always does, and only "Recently viewed" may repeat one. New arrivals take the newest product of each category in turn, so one shop's big delivery never fills the row.
 
-A marked parcel icon opens the priority delivery. Product recommendations, four deals, the handicrafts story and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column, the same on the full list, a search and a category's page. They list only categories with something among the results, plus the chosen one. Below 1024px the catalogue uses a filter drawer. On phones, browsing pages use a bottom navigation bar. The product and cart pages reserve that space for purchase actions.
+A marked parcel icon opens the priority delivery. Product recommendations, four deals, the handicrafts story and up to four recently viewed items precede promotional banners and new arrivals. “How it works” opens a three-step buyer protection dialog. The product page, checkout and Help and policies footer offer the same explanation. Desktop catalogue filters sit in a left column, the same on the full list, a search and a category's page. They list only categories with something among the results, plus the chosen one. Below 1024px the catalogue uses a filter drawer. On phones five tabs stand at the bottom; see Phones.
+
+### Phones
+
+Below 1024px the shop works like a shopping app: one bar at the top, one at the bottom, products in between (`MobileShopHeader`, `PhoneTabs`, `styles/phone.css`).
+
+| Page | Left | Middle | Right | Bottom |
+|---|---|---|---|---|
+| Home | mark | search | EN or NE | five tabs |
+| Lists, gifts, orders, account, sign-in, help | Back | search | EN or NE | five tabs |
+| Cart | Back | search | EN or NE | "Proceed to checkout", and under it the tabs |
+| One product | Back | search | Cart with its number | "Buy now" and "Add to cart" |
+| Checkout, payment, a chat | Back | search | Cart with its number | the page's own button or writing box |
+
+- **Tabs:** Home, Categories, Cart with its number, Orders, Account (or "Sign in"). One short word each, never two lines. A red dot on Orders marks an order on its way, and the tab opens it; one on Account means something new is inside. Each screen has exactly one way to the cart.
+- **Nothing gets lost:** Notifications, Wishlist and Messages are the first three buttons of the account page. The language is also in the footer of every page. Back on a page that was opened directly leads home, and from a product to the catalogue.
+- **Categories page** (`/categories`): the main categories on the left, the subcategories of the chosen one on the right, with Deals, gifts and "All products" above.
+- **One product:** the photo from edge to edge with share and heart on it, then price, name, options, seller and delivery. The photo is square, and lower only where the price would slip off the first screen. The photographer's name, which many licences ask for, stands in "About this item". The link to the category is at the end.
+- **First screen:** at 360×640px the first photo of every list and the price of a product are visible without scrolling. Titles and spaces are smaller than on a computer, and choices stand in one row that scrolls sideways, "Everything" first (`.chip-row`).
+- **Rows to swipe:** on the home page the festival's gifts, deals and new arrivals show two cards and a piece of the third (`.swipe-row`). "Popular right now" stays a grid of eight, so at most a quarter of it is paid.
+- **Bars at the bottom** (`.phone-tabs`, `.page-actions`) are white, above the phone's own line (`env(safe-area-inset-bottom)`), and never cover the footer, each other or a message such as "Undo". On a phone held sideways the tabs are 48px high, with the words beside the icons.
+- Pulling down reloads the page and pinching zooms, as everywhere on the web.
 
 Use a single particle layer on decorated pages. The hero and banners keep their still illustrations while the page animation runs. On larger screens the house promotion fills an empty leaderboard slot. New arrivals precede split banners and sponsored shops.
 
@@ -243,7 +264,7 @@ Gently rounded and consistent: 8px on controls (buttons, fields, option cards), 
 - **Rider scale:** 56px tall and 1.125rem on the rider's Arrived and Confirm actions.
 
 ### Chips
-- **Style:** white pill with a cream-rule stroke, 44px tall, 16px padding; categories scroll in one row on phones and wrap on wider screens.
+- **Style:** white pill with a cream-rule stroke, 44px tall, 16px padding; on phones they stand in one row that scrolls sideways, edge to edge; on wider screens they wrap.
 - **State:** selected is navy-deep with white text.
 - **One look for "which one is on":** filled navy, everywhere. Round chips filter a list; the joined buttons (`Segmented`) choose what one graph or page shows. No underlined or pale-blue tabs in the seller and admin pages.
 - **Filters:** list filters (a seller's products, the admin's sellers, the audit log) are the same chip with `aria-pressed`, the count after the label in a smaller weight, sharing a row with the search field from 640px.
@@ -271,7 +292,7 @@ A page that is still loading shows cream-shade boxes in the shape of what comes 
 Drawers, the phone search, the sign-in sheet and small dialogs arrive over a dark ground in 180ms (the phone sign-in sheet in 240ms) and leave the way they came, a little faster, the ground fading with them. From the first moment of leaving the page takes taps, scrolling and the focus again. Under reduced motion they come and go at once.
 
 ### Undo notice
-Adding to the cart answers right by the button: a juniper-50 strip with a check, how many the cart now holds and "View cart". On phones it opens above the button in the fixed bar. "Add to cart" and "Buy now" stay where they are. Removing a cart line shows a navy bar: what was removed, "Undo" and a close button. It floats above the checkout bar (24px from the bottom on wider screens), so it shows wherever the shopper had scrolled to. It takes the keyboard focus and has no timer.
+Adding to the cart answers right by the button: a juniper-50 strip with a check, how many the cart now holds and "View cart". On phones it opens above the button in the fixed bar. "Add to cart" and "Buy now" stay where they are. Removing a cart line shows a navy bar: what was removed, "Undo" and a close button. It floats above the checkout bar and the tabs (24px from the bottom on wider screens), so it shows wherever the shopper had scrolled to. It takes the keyboard focus and has no timer.
 
 A heart fills at the tap, before the server has answered; if saving fails it goes back, and the same navy bar says why. A product taken off the wishlist keeps its place until the shopper leaves the page, its photo faded and "Undo" where "Add to cart" was, so nothing moves under the finger.
 
@@ -310,7 +331,7 @@ Initials on navy-50 with a hairline ring, navy-800 text: 40px in lists (sellers,
 
 ### Navigation
 - **Header:** the navy shell. Links in navy-100 at 0.9375rem Hind, white on hover, gold-200 with a gold bar when active (Deals is always gold, so colour alone is not enough). Icon buttons are 44px circles that tint navy-800 on hover.
-- **Categories:** “All categories” opens the complete list, from the left on computers and from the right on phones, with a tick at the category you are in. From 1024px the row beside it marks that category too, also on its subcategories and on the filtered product list. A category that is normally only in the menu joins the row while you are in it.
+- **Categories:** “All categories” opens the complete list from the left on computers, with a tick at the category you are in. From 1024px the row beside it marks that category too, also on its subcategories and on the filtered product list. A category that is normally only in the menu joins the row while you are in it.
 - **Language:** a toggle that names the other language in that language ("नेपाली" while reading English).
 - **Roles.** The staff logo and panel name form a single link to the role’s overview. Staff have no search or cart. The avatar opens account and sign-out actions for every signed-in role. Buyers can also jump to orders, wishlist and messages. Escape restores focus to the avatar.
 - **Work menu:** staff account pages and seller panels share one layout. From 768px a side menu (13rem, 14rem from 1024px) sits beside the page, sticky under the header and scrolling on its own when taller than the window. Items are Hind 0.9375rem rows, 44px tall (36px with a mouse); the current one is a white tile with a cream-rule ring and navy text. Groups have a small uppercase caption that also names the list for screen readers. A count of what waits sits at the row's end as a navy pill, with words for screen readers. On phones the seller panel button opens the grouped links in a modal drawer. Escape closes it and restores focus. Staff account sections retain their sticky, scrolling tabs. At panel widths below 52rem, operational tables stack each record with its labels and controls.
@@ -356,8 +377,8 @@ There are eleven themes: Classic (Cartmandu's own navy) and ten festivals. They 
   - **Moving layer:** light and partly see-through, on the cream ground behind every word, photo, card and bar, so nothing ever lies over something to read: two or three kites for Dashain; snow (pale blue crystals and soft flakes, no white discs with an edge), petals, glows, colour puffs or confetti for the rest, one per 26,000 to 90,000 px² and at most 14 to 48, fewer on phones. It fades in once the page settles, draws at 30fps, stops in a hidden tab and never starts under Data Saver or reduced motion. It never runs on a product page, where people read and compare.
   - Checkout, payment, order tracking and messages keep only the stripe: nothing moves where a buyer pays, confirms a delivery or chats. A sale page wears its own festival, even before the sale starts; an ended sale's page wears the shop's.
 - **Greeting:** the first slide wishes a happy festival and says when it is, on one short line ("It's on Fri 25 Dec."). Its button leads to the shelf. On phones the button says "See ideas", with the festival in its accessible name. Two real gifts with their prices stand in front of the picture (one below 64rem and on phones), and are not on the shelf too; the picture moves towards the words so that its best part stays in sight. When two festivals share a day, the other one is wished in gold under the first. A running sale takes the first place and carries the greeting above its name, unless it belongs to another festival.
-- **Shelf:** "For Christmas", one shelf below the category shortcuts, two rows of cards (eight to twelve on a computer, four on phones) of different kinds of things. Each card ends with its own last day to order; one sentence and a district field above them say where to and by when. A card that can't arrive in time is not shown. When nothing can, and on the day itself, the shelf is called "Still looking for a gift?" and each card says when it should arrive. Below it are "See all gifts" and the festivals that come next. No countdown, no "hurry", no colour of its own: a date is information, not pressure. The shelf, the paid cards, "Picked for you" and "New arrivals" never repeat a product.
-- **Gift page:** `/gifts/dashain` in the festival's own look: the sale page's header, one sentence about the dates with a district field, two rows of chips (who it is for, up to how much) as pressed buttons, the number of gifts and the usual cards. A chip that would lead to nothing is not shown. The filters are in the address.
+- **Shelf:** "For Christmas", one shelf below the category shortcuts, two rows of cards (eight to twelve on a computer; on phones one row of four to swipe) of different kinds of things. Each card ends with its own last day to order; one sentence and a district field above them say where to and by when. A card that can't arrive in time is not shown. When nothing can, and on the day itself, the shelf is called "Still looking for a gift?" and each card says when it should arrive. Below it, on phones beside its name, is "See all gifts"; the festivals that come next follow. No countdown, no "hurry", no colour of its own: a date is information, not pressure. The shelf, the paid cards, "Picked for you" and "New arrivals" never repeat a product.
+- **Gift page:** `/gifts/dashain` in the festival's own look: the sale page's header, one sentence about the dates with a district field, two rows of chips (who it is for, up to how much; on phones one row to swipe) as pressed buttons, the number of gifts and the usual cards. A chip that would lead to nothing is not shown. The filters are in the address.
 - **On a product page:** one line under the delivery days once a district is chosen: "Should arrive before Christmas. Order by Sun 20 Dec.", "May arrive after Christmas." or "Should arrive after Christmas." In the ordinary text colour, no icon and no warning colour.
 - **Only what you can buy:** a sale gets its slide, clock and "Shop the sale" once at least one offer is available (`available_offers` on `/sales/current`, counted as the sale page lists them). The upcoming banner and the Deals links skip empty sales too.
 - **Picking a theme:** once both dates are set, the picker marks the festivals near them (up to 21 days after the sale or 7 days before it) with their date, and a new sale takes the nearest one until the admin picks. The sale's name follows the theme in both languages ("Holi Sale", "होली सेल") until the admin types one; then a button offers the festival's name. If the chosen festival isn't near the dates, an amber note names its next date and offers the nearest one. The dates come from `festivalCalendar.ts`, the government's 2083 BS holiday list and estimates after it, to 14 April 2028; beyond that the picker says so and suggests nothing. Adding a year is a data edit.

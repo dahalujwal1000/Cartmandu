@@ -19,9 +19,13 @@ hosted demo, the buyer opens the delivery code on the order page instead.
 ## Navigation
 
 Select your initials in the header to open **My account** or **Sign out**. Press Escape to close the menu.
-Buyers can also open their orders, wishlist and messages here. On phones, tap a footer heading to see its links.
+Buyers can also open their orders, wishlist and messages here.
+**On a phone** five tabs stand at the bottom of the shop: Home, Categories, Cart, Orders and Account (or Sign in). A
+red dot marks an order on its way or something new in your account. Notifications, Wishlist and
+Messages are at the top of the account page. Tap a footer heading to see its links; the language is
+there too.
 Sellers, riders and admins can return to their overview by selecting the panel name beside the logo.
-**All categories** opens the complete list. On a computer, the row beside it marks the category you are in.
+**All categories**, on a phone the **Categories** tab, opens the complete list. On a computer, the row beside it marks the category you are in.
 
 ## Buyer
 
@@ -30,7 +34,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    then sort it. With a size chosen you see what is in stock in it, at that size's price, and a
    product opens with the size already chosen. On a phone, open **Filters**, enter a price range and tap **Show results**.
    Remove a filter by tapping its chip. Cards show ratings when available and an estimated total including base delivery.
-   The home page shows up to four recently viewed items from this browser. Use **How it works** for an explanation of buyer protection. On phones, the bottom bar links to shopping, orders and your account. Sign out to clear viewing history.
+   The home page shows up to four recently viewed items from this browser. Use **How it works** for an explanation of buyer protection. Sign out to clear viewing history.
    **Deals and festival sales.** From Deals, open a running or upcoming festival or browse
    discounts against each seller's 30-day median. Use the category and price filters to narrow
    the selection. Festival offers show the seller's regular price crossed out. Prices exclude
@@ -94,7 +98,7 @@ Sellers, riders and admins can return to their overview by selecting the panel n
    that only the seller and Cartmandu see. The order page says by when the seller answers, how the
    item goes back, and what became of it. If the seller misses the last day, Cartmandu decides.
 6. **Message the seller.** Use "Message <shop>" on a product's offer, your order or the shop
-   page. Conversations are under Messages (the speech-bubble icon). Text only: phone numbers,
+   page. Conversations are under Messages (the speech-bubble icon, on a phone in your account). Text only: phone numbers,
    emails and links are hidden, so payment stays in checkout. Report a message that asks you to
    pay outside Cartmandu.
    **Complaints.** If nobody helped, or it is about something else, open **Complaints** at the bottom
