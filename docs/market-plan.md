@@ -232,6 +232,15 @@ sales, gifts and shops; 4 and 5 beside the filters. Phones and tablets are uncha
 
 ## Log
 
+- **2026-12-26, W1 to W4, not deployed.** 1,781 API tests, 1,049 web tests and 16 end-to-end tests pass.
+  - No database change and no new dependency. Two API limits went up: 20 festival picks (12 before)
+    and 30 recommendations for a shopper (20 before). The first download stays at 233 KB.
+  - Also checked: products per row on seven pages at seven widths from 390 to 2560 px, 52 page states
+    with axe, the contrast of the banner words for eleven days at four widths in both languages, and
+    page jumps on a slow connection (0.011 at most).
+  - The accessibility test of the size guide measured while the dialog was still fading in and could
+    fail on a busy computer. It now waits for the fade to end.
+  - Not tested on a real phone, Windows, Safari or Firefox.
 - **2026-12-25, G1 to G7, not deployed.** 1,777 API tests, 1,028 web tests and 12 end-to-end tests pass.
   - No database change and no new dependency. The first download grew from 230 to 233 KB.
   - Also checked: 72 festival page states with axe, the contrast of the banner words over all ten
