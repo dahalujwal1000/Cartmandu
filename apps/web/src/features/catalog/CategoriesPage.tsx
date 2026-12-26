@@ -29,7 +29,7 @@ export function CategoriesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl leading-tight font-bold sm:text-4xl">{t("nav.categories")}</h1>
+      <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{t("nav.categories")}</h1>
       <Shortcuts />
       {categories.isPending ? (
         <Loading className={FRAME}>
@@ -118,7 +118,7 @@ function Shortcuts() {
     </li>
   );
   return (
-    <ul aria-label={t("account.shortcuts")} className="flex flex-wrap gap-2">
+    <ul aria-label={t("account.shortcuts")} className="chip-row">
       {shortcut("/products", "layers", t("catalog.allProducts"))}
       {shortcut("/deals", "tag", t("nav.deals"))}
       {gifts &&

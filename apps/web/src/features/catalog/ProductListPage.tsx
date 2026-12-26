@@ -73,7 +73,7 @@ export function ProductListPage() {
     })),
   ];
   return (
-    <div className="space-y-5">
+    <div className="space-y-2 sm:space-y-5">
       <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">{title}</h1>
 
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
@@ -82,7 +82,7 @@ export function ProductListPage() {
             {categoriesNav}
           </FilterColumn>
         )}
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-3 sm:space-y-4">
           <div className="browse-controls flex flex-wrap items-end gap-3 sm:justify-end max-sm:sticky max-sm:top-[var(--browse-header-height)] max-sm:z-20 max-sm:bg-stone-50 max-sm:py-2">
             <label className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-row lg:items-center lg:gap-3">
               <span className="text-stone-600 max-sm:sr-only">{t("catalog.sortBy")}</span>

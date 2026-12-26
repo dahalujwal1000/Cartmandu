@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -113,23 +113,23 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
   const dates = { festival: name, district: first?.district ?? query.district };
 
   return (
-    <div className="space-y-5 sm:space-y-7">
+    <div className="space-y-4 sm:space-y-7">
       <header
         style={{ backgroundColor: themes[theme] }}
-        className="festival-scene flex min-h-28 items-center rounded-2xl p-4 text-white sm:min-h-44 sm:px-8"
+        className="festival-scene flex min-h-24 items-center rounded-2xl px-4 py-3 text-white sm:min-h-44 sm:px-8 sm:py-4"
       >
         <FestivalMotion theme={theme} />
-        <div className="festival-copy min-w-0 space-y-2">
+        <div className="festival-copy min-w-0 space-y-1 sm:space-y-2">
           <h1 className="font-display text-2xl font-bold text-balance sm:text-4xl">{title}</h1>
           <p className="text-brand-100">{festivalWhen(festival, today, t, lang)}</p>
         </div>
       </header>
 
       {by && (
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 sm:gap-y-3">
           <div aria-live="polite" className="max-w-[60ch] min-w-0 flex-1 basis-80 space-y-1">
             {late && <h2 className="text-xl font-bold">{t("festival.gifts.late")}</h2>}
-            <p className="text-pretty text-stone-700">
+            <p className="text-pretty text-stone-700 max-sm:text-sm">
               {late
                 ? t("festival.gifts.lateHint", { context: needed, ...dates })
                 : t("festival.shelf.by", { context: needed, ...dates, date: formatDay(by, lang) })}
@@ -140,8 +140,8 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
       )}
 
       {gifts.isPending ? (
-        <Loading className="space-y-5 sm:space-y-7">
-          <Box className="h-32 rounded-xl sm:h-20" />
+        <Loading className="space-y-4 sm:space-y-7">
+          <Box className="h-11 rounded-xl sm:h-20" />
           <SkeletonCards count={GIFTS} />
         </Loading>
       ) : gifts.isError ? (
@@ -154,7 +154,7 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
       ) : (
         <>
           {people.length + budgets.length > 0 && (
-            <div className="flex flex-wrap gap-x-10 gap-y-4">
+            <FilterRow>
               <Chips label={t("festival.gifts.who")}>
                 {people.map((person) => (
                   <Chip
@@ -179,10 +179,10 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
                   </Chip>
                 ))}
               </Chips>
-            </div>
+            </FilterRow>
           )}
           {items.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-2 sm:space-y-4">
               <p role="status" className="text-sm text-stone-600">
                 {t("festival.gifts.count", {
                   count: first?.total ?? 0,
@@ -255,15 +255,36 @@ function DistrictField({ value, onChange }: { value: string; onChange: (d: strin
   );
 }
 
+/** People and budgets: beside each other on a computer, one row to swipe on a phone. A shared
+ * address can have a budget on that stands outside the screen: the row starts there. */
+function FilterRow({ children }: { children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = row.current;
+    const on = [...(box?.querySelectorAll<HTMLElement>("[aria-pressed=true]") ?? [])].at(-1);
+    if (!box || !on || on.offsetLeft + on.offsetWidth <= box.clientWidth) return;
+    box.scrollLeft = on.offsetLeft - 16;
+  }, []);
+  return (
+    <div ref={row} className="chip-row sm:gap-x-10 sm:gap-y-4">
+      {children}
+    </div>
+  );
+}
+
 function Chips({ label, children }: { label: string; children: ReactNode[] }) {
   const id = useId();
   if (!children.length) return null;
   return (
-    <div role="group" aria-labelledby={id} className="space-y-2">
-      <p id={id} className="text-sm font-semibold text-stone-900">
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="max-sm:not-first:border-l max-sm:not-first:border-stone-300 max-sm:not-first:pl-2 sm:space-y-2"
+    >
+      <p id={id} className="text-sm font-semibold text-stone-900 max-sm:sr-only">
         {label}
       </p>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex gap-2 sm:flex-wrap">{children}</div>
     </div>
   );
 }

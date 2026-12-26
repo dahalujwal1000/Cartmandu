@@ -120,6 +120,17 @@ describe("a festival's gift page", () => {
     expect(router.state.location.search).toBe("?max=1000");
   });
 
+  it("has people and budgets in one row, and starts at the one a shared address chose", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(420);
+    shop([gift("star-lamp")]);
+    renderApp("/gifts/christmas?max=2000");
+    const budget = await screen.findByRole("group", { name: "Budget" });
+    const row = budget.closest(".chip-row")!;
+    expect(row).toContainElement(screen.getByRole("group", { name: "Who is it for?" }));
+    expect(row.scrollLeft).toBeGreaterThan(300);
+    vi.restoreAllMocks();
+  });
+
   it("opens a shared address with its filters", async () => {
     const { asked } = shop([gift("star-lamp")]);
     renderApp("/gifts/christmas?for=him&max=2000");

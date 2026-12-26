@@ -65,6 +65,34 @@
   }
 }
 
+/* Chips stay in one row on a phone and scroll sideways, from edge to edge, so that products are on
+   the first screen. The room above and below is for the focus ring, which the row would cut off. */
+@layer components {
+  .chip-row {
+    @apply flex flex-wrap gap-2;
+  }
+}
+@media (width < 40rem) {
+  .chip-row {
+    position: relative;
+    flex-wrap: nowrap;
+    margin-top: -0.25rem;
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .chip-row :is(a, button, [role="group"]) {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .chip-row > * {
+    flex-shrink: 0;
+  }
+}
+
 /* --covered is the room at the bottom that fixed bars and the phone's own edge take up. What
    floats stands above it, and the footer ends above it. The bars have exactly these heights. */
 .shop-frame {

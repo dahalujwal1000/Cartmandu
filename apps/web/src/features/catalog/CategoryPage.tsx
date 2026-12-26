@@ -23,6 +23,7 @@ export function CategoryPage() {
   const lang = i18n.language;
   const { slug = "" } = useParams();
   const page = useCategory(slug);
+  const phone = useMediaQuery("(width < 40rem)", false);
   usePageTitle(page.data && categoryName(page.data.category, lang));
 
   if (page.isPending) {
@@ -30,7 +31,7 @@ export function CategoryPage() {
       <Loading className="space-y-5 sm:space-y-10">
         <div className="space-y-3">
           <TitleBox />
-          <div className="flex flex-wrap gap-2">
+          <div className="chip-row">
             {["w-28", "w-32", "w-24", "w-28"].map((width, i) => (
               <Box key={i} className={`h-11 rounded-full ${width}`} />
             ))}
@@ -59,7 +60,11 @@ export function CategoryPage() {
 
   const { category, parent } = page.data;
   const name = categoryName(category, lang);
+  const list = `/products?category=${category.slug}`;
   const children = category.children ?? [];
+  const everything = t("categoryPage.everything", { name });
+  const chip =
+    "press inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-4 text-sm font-medium hover:border-brand-700 active:border-brand-700 active:bg-stone-200";
   return (
     <div className="space-y-5 sm:space-y-10">
       <div className="space-y-3">
@@ -72,15 +77,19 @@ export function CategoryPage() {
           </Link>
         )}
         <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{name}</h1>
-        {children.length > 0 && (
+        {(phone || children.length > 0) && (
           <nav aria-label={t("categoryPage.subcategories", { name })}>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="chip-row">
+              {phone && (
+                <li>
+                  <Link to={list} aria-label={everything} className={chip}>
+                    {t("categoryPage.everythingShort")}
+                  </Link>
+                </li>
+              )}
               {children.map((child) => (
                 <li key={child.slug}>
-                  <Link
-                    to={`/c/${child.slug}`}
-                    className="press inline-flex min-h-11 items-center rounded-full border border-stone-300 bg-white px-4 text-sm font-medium hover:border-brand-700 active:border-brand-700 active:bg-stone-200"
-                  >
+                  <Link to={`/c/${child.slug}`} className={chip}>
                     {categoryName(child, lang)}
                   </Link>
                 </li>
@@ -88,7 +97,7 @@ export function CategoryPage() {
             </ul>
           </nav>
         )}
-        <ListControls slug={category.slug} name={name} />
+        <ListControls list={list} everything={phone ? undefined : everything} />
       </div>
       <Beside column={<CategoryFilters slug={category.slug} neighbours={!!parent} />}>
         <CategoryProducts slug={category.slug} />
@@ -123,19 +132,21 @@ function CategoryFilters({ slug, neighbours }: { slug: string; neighbours: boole
   );
 }
 
-/** The way into the full list: all of it, sorted, or with the filters open. */
-function ListControls({ slug, name }: { slug: string; name: string }) {
+/** The way into the full list: all of it, sorted, or with the filters open. Phones have the link
+ * to all of it among the subcategories. */
+function ListControls({ list, everything }: { list: string; everything?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const list = `/products?category=${slug}`;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <Link
-        to={list}
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline max-sm:w-full"
-      >
-        {t("categoryPage.everything", { name })}
-      </Link>
+      {everything && (
+        <Link
+          to={list}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline"
+        >
+          {everything}
+        </Link>
+      )}
       <div className="flex min-w-0 gap-3 max-sm:w-full">
         <select
           aria-label={t("catalog.sortBy")}

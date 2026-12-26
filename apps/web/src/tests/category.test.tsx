@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
+import { windowOf } from "./windowOf";
 
 /** Category pages and admin categories (Nepal roadmap N10). */
 
@@ -120,6 +121,31 @@ describe("category page", () => {
 
     const { pathname, search } = view.router.state.location;
     expect(pathname + search).toBe("/products?category=mens-fashion&sort=price_asc");
+  });
+
+  it("puts everything first among the subcategories on a phone, in one row", async () => {
+    windowOf(360);
+    mockApi({
+      "GET /api/v1/categories/mens-fashion": () => json(FASHION),
+      "GET /api/v1/products": () => json({ items: [product(1, "Best Boot")], next_cursor: null }),
+    });
+    renderApp("/c/mens-fashion");
+    const row = await screen.findByRole("navigation", { name: "In Men's Fashion" });
+    const [everything, ...parts] = within(row).getAllByRole("link");
+    expect(everything).toHaveAccessibleName("See everything in Men's Fashion");
+    expect(everything).toHaveAttribute("href", "/products?category=mens-fashion");
+    expect(parts.map((link) => link.textContent)).toEqual(["Footwear"]);
+    expect(screen.getAllByRole("link", { name: /See everything/ })).toHaveLength(1);
+    expect(within(row).getByRole("list")).toHaveClass("chip-row");
+  });
+
+  it("keeps everything beside the sorting on a computer", async () => {
+    windowOf(1366);
+    mockApi({ "GET /api/v1/categories/mens-fashion": () => json(FASHION) });
+    renderApp("/c/mens-fashion");
+    const row = await screen.findByRole("navigation", { name: "In Men's Fashion" });
+    expect(within(row).getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "See everything in Men's Fashion" })).toBeVisible();
   });
 
   it("opens the filters straight away on a phone, once", async () => {

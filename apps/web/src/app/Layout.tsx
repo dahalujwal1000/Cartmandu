@@ -173,7 +173,7 @@ export function Layout() {
                   ? `flex-1 focus:outline-none ${tall}`
                   : chat
                     ? "mx-auto min-h-0 w-full max-w-(--page-reading) flex-1 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] focus:outline-none sm:px-6 sm:py-6"
-                    : `mx-auto w-full ${wide ? "max-w-(--page)" : "max-w-(--page-reading)"} flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-6 sm:pt-8"}`
+                    : `mx-auto w-full ${wide ? "max-w-(--page)" : "max-w-(--page-reading)"} flex-1 focus:outline-none px-4 pb-12 sm:px-6 ${tall} ${festive ? (buyerAccount ? "pt-9 md:pt-11" : "pt-9 sm:pt-11") : buyerAccount ? "pt-4 md:pt-9" : "pt-4 sm:pt-8"}`
               }
             >
               <Outlet />

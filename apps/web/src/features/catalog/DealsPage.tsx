@@ -33,8 +33,8 @@ export function DealsPage() {
   const drops = smaller.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
+    <div className="space-y-3 sm:space-y-4">
+      <div className="sm:space-y-1">
         <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{t("deals.title")}</h1>
         <details>
           <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-700">

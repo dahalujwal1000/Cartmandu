@@ -1732,6 +1732,7 @@
     "notFound": "We couldn't find that category.",
     "all": "See all categories",
     "subcategories": "In {{name}}",
+    "everythingShort": "Everything",
     "everything": "See everything in {{name}}",
     "topRated": "Top rated",
     "empty": "Nothing here yet."
