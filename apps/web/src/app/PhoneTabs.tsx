@@ -93,7 +93,8 @@ function OrdersTab() {
       to={active ? `/orders/${active.id}` : "/orders"}
       tab="orders"
       icon="box"
-      text={active ? t("home.yours.track") : t("nav.orders")}
+      text={t("nav.orders")}
+      label={active ? `${t("nav.orders")}: ${t("home.yours.track")}` : undefined}
     >
       {active && <Dot />}
     </Tab>

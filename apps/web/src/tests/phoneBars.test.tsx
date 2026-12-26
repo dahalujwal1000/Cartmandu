@@ -94,6 +94,15 @@ describe("the five tabs", () => {
     expect(await (await tabs()).findByRole("link", { name: "Account" })).toBeVisible();
   });
 
+  it("lead to the order that is on its way, always with the same short word", async () => {
+    const order = { id: "o1", status: "SHIPPED", events: [] };
+    mockApi(as(BUYER, { "GET /api/v1/orders": () => json({ items: [order], next_cursor: null }) }));
+    renderApp("/help");
+    const orders = await (await tabs()).findByRole("link", { name: "Orders: Track order" });
+    expect(orders).toHaveAttribute("href", "/orders/o1");
+    expect(orders).toHaveTextContent(/^Orders$/); // A longer one breaks onto a second line.
+  });
+
   it("are not on a computer, nor on a seller's screens", async () => {
     windowOf(1366);
     mockApi();
