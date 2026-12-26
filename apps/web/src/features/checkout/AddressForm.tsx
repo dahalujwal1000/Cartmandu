@@ -92,6 +92,7 @@ export function AddressForm({
         <FormField
           label={t("address.fields.recipient")}
           autoComplete="name"
+          enterKeyHint="next"
           {...text("recipient_name")}
         />
         <FormField
@@ -99,6 +100,7 @@ export function AddressForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
+          enterKeyHint="next"
           placeholder="98XXXXXXXX"
           {...text("phone")}
         />
@@ -109,6 +111,7 @@ export function AddressForm({
           </label>
           <select
             {...list("province")}
+            autoComplete="address-level1"
             disabled={locations.isPending}
             onChange={(e) => {
               setValues((v) => ({ ...v, province: e.target.value, district: "" }));
@@ -135,6 +138,7 @@ export function AddressForm({
           </label>
           <DistrictSelect
             {...list("district")}
+            autoComplete="address-level2"
             province={values.province || "__none__"}
             disabled={!values.province}
             placeholder={
@@ -152,6 +156,8 @@ export function AddressForm({
         <FormField
           label={t("address.fields.municipality")}
           hint={t("address.hints.municipality")}
+          autoComplete="address-level3"
+          enterKeyHint="next"
           {...text("municipality")}
         />
         <FormField
@@ -160,16 +166,22 @@ export function AddressForm({
           inputMode="numeric"
           min={1}
           max={35}
+          autoComplete="off"
+          enterKeyHint="next"
           {...text("ward")}
         />
         <FormField
           label={t("address.fields.tole")}
           hint={t("address.hints.tole")}
+          autoComplete="address-line1"
+          enterKeyHint="next"
           {...text("tole")}
         />
         <FormField
           label={t("address.fields.landmark")}
           hint={t("address.hints.landmark")}
+          autoComplete="address-line2"
+          enterKeyHint="done"
           {...text("landmark")}
         />
       </div>

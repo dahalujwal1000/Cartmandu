@@ -65,6 +65,7 @@ export function CouponBox({ result, busy, failed, onApply, onRemove }: Props) {
           onChange={(event) => setCode(event.target.value)}
           autoComplete="off"
           autoCapitalize="characters"
+          enterKeyHint="done"
           spellCheck={false}
           maxLength={40}
           aria-invalid={message ? true : undefined}
