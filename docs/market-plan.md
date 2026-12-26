@@ -21,11 +21,11 @@ Status: **Done**, **Partly**, **To do**, **Needs a decision**.
 
 | # | Work | Status |
 | --- | --- | --- |
-| 2.1 | Pay sellers after the return window | **Done** 2026-12-23, not live yet: R11 below. Escrow itself did not change |
-| 2.2 | Shipping deadline, then automatic cancel and refund | **Done** 2026-12-23, not live yet: R10 below |
-| 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, not live yet. See I1 below |
-| 2.4 | Seller score | **Done** 2026-12-23, not live yet: R13 below |
-| 2.5 | Dispute steps with dates and evidence | **Done** 2026-12-23, not live yet: R12 below |
+| 2.1 | Pay sellers after the return window | **Done** 2026-12-23, live 2026-12-26: R11 below. Escrow itself did not change |
+| 2.2 | Shipping deadline, then automatic cancel and refund | **Done** 2026-12-23, live 2026-12-26: R10 below |
+| 2.3 | Delivery code that reaches the buyer on the live site | **Done** 2026-12-23, live 2026-12-26. See I1 below |
+| 2.4 | Seller score | **Done** 2026-12-23, live 2026-12-26: R13 below |
+| 2.5 | Dispute steps with dates and evidence | **Done** 2026-12-23, live 2026-12-26: R12 below |
 
 ## 3 to 8. Later phases
 
@@ -117,12 +117,12 @@ hosting account, so they wait for the owner. I6 turned out not to need that.
 
 | # | Reported | True? | Fix | Status |
 | --- | --- | --- | --- | --- |
-| I1 | On the live site the delivery code reaches nobody, so no order there can be completed the normal way | Yes | The buyer or guest opens the code on the order page while the rider is at the door. Only a hash is stored, and nothing is logged. ADR 0039 | **Done**, not live yet |
-| I2 | The price graph and the "Lowest price in 30 days" badge count sellers without stock | Yes, 1 of 695 products that day | Today's price comes from sellers with stock. The badge also needs a real drop: at least 5% less than on 7 or more of the 30 days | **Done**, not live yet |
-| I3 | After a failed payment the page says the items are back in the cart when they are not | Only if a seller withdraws an item meanwhile, or the buyer has put fewer of it in the cart again | The page names what did not come back | **Done**, not live yet |
-| I4 | A seller sees at most 50 returns and 50 disputes | Yes | 25 at a time, longest waiting first, with "Show more" to the last one | **Done**, not live yet |
+| I1 | On the live site the delivery code reaches nobody, so no order there can be completed the normal way | Yes | The buyer or guest opens the code on the order page while the rider is at the door. Only a hash is stored, and nothing is logged. ADR 0039 | **Done**, live 2026-12-26 |
+| I2 | The price graph and the "Lowest price in 30 days" badge count sellers without stock | Yes, 1 of 695 products that day | Today's price comes from sellers with stock. The badge also needs a real drop: at least 5% less than on 7 or more of the 30 days | **Done**, live 2026-12-26 |
+| I3 | After a failed payment the page says the items are back in the cart when they are not | Only if a seller withdraws an item meanwhile, or the buyer has put fewer of it in the cart again | The page names what did not come back | **Done**, live 2026-12-26 |
+| I4 | A seller sees at most 50 returns and 50 disputes | Yes | 25 at a time, longest waiting first, with "Show more" to the last one | **Done**, live 2026-12-26 |
 | I5 | Uploaded photos are lost with the next deploy on Railway | Yes. Catalogue photos are part of the app and safe | A disk on Railway for the uploads folder | Needs a decision |
-| I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | A visit starts the jobs that are due. Without visitors nothing runs, so the site still sleeps, and nothing has to change at Railway. ADR 0031 | **Done**, not live yet |
+| I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | A visit starts the jobs that are due. Without visitors nothing runs, so the site still sleeps, and nothing has to change at Railway. ADR 0031 | **Done**, live 2026-12-26 |
 | I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has no backup | A first backup of the live database, a copy on another computer, and the uploads in the backup | Needs a decision |
 
 ## Improvement round, from 2026-12-23
@@ -231,6 +231,19 @@ Products per row now, before it was 4 everywhere: 5 (laptop) and 6 (big screen) 
 sales, gifts and shops; 4 and 5 beside the filters. Phones and tablets are unchanged.
 
 ## Log
+
+- **2026-12-26, everything up to W4 is live.** GitHub `main` and the live site run the same code; the
+  entries below that say "not deployed" went live with it. 1,781 API, 1,049 web, 107 ML and 16
+  end-to-end tests and all six CI jobs pass.
+  - A rehearsal on a copy of the live version's database found that the deploy package lacked
+    `goes_with.json`. The migration before the deploy would have failed. The package now takes every
+    catalogue file, and a test checks it.
+  - Ten migrations. 695 products and their prices are the same before and after. Products with
+    sizes now have one offer per size; in the rehearsal their total stock did not change.
+  - Checked live as a guest: twelve pages at three widths, all 1,088 listing photos, no errors in the
+    browser or the server log. Not checked live: signing in and placing an order.
+  - There is still no backup of the live database (I7). The old version runs on the new tables, so
+    going back is possible.
 
 - **2026-12-26, W1 to W4, not deployed.** 1,781 API tests, 1,049 web tests and 16 end-to-end tests pass.
   - No database change and no new dependency. Two API limits went up: 20 festival picks (12 before)
