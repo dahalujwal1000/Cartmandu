@@ -2,7 +2,9 @@
 
 import importlib.util
 import json
+import os
 import re
+import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, datetime
@@ -133,8 +135,20 @@ def test_commons_photos_are_served_by_the_shop_and_on_disk_once_fetched() -> Non
         assert (folder / Path(image["thumb"]).name).is_file(), ref
 
 
-def test_deploy_package_carries_every_catalogue_file() -> None:
-    script = (ROOT / "infra" / "railway" / "package.sh").read_text(encoding="utf-8")
+def test_deploy_package_carries_every_file_the_import_reads(tmp_path: Path) -> None:
+    importer_source = (ROOT / "scripts" / "import_catalogue.py").read_text(encoding="utf-8")
+    needed = set(re.findall(r'"(\w+\.json)"', importer_source))
+    package = (ROOT / "infra" / "railway" / "package.sh").read_text(encoding="utf-8")
+    copy = re.search(r"^cp data/catalogue/.+$", package, re.MULTILINE)
+    assert copy and "goes_with.json" in needed
 
-    for name in ("descriptions", "images", "names_ne", "products", "products_abo", "sellers"):
-        assert name in script
+    (tmp_path / "data" / "catalogue").mkdir(parents=True)
+    subprocess.run(  # noqa: S603 - one line of this repository's own script
+        ["bash", "-c", copy.group()],  # noqa: S607 - as in the script's first line
+        cwd=ROOT,
+        env=os.environ | {"web": str(tmp_path)},
+        check=True,
+    )
+
+    packed = {file.name for file in (tmp_path / "data" / "catalogue").iterdir()}
+    assert needed <= packed
