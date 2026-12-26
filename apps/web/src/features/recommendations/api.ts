@@ -42,7 +42,7 @@ export function rememberViewed(slug: string): void {
   }
 }
 
-export function useProductRecommendations(slug: string, limit = 8) {
+export function useProductRecommendations(slug: string, limit: number) {
   return useQuery<RecommendationList>({
     queryKey: ["recommendations", "product", slug, limit],
     queryFn: async () => {
@@ -77,7 +77,7 @@ export function isPersonal(items: Recommendation[]): boolean {
   return items.some((i) => i.reason !== "popular" && i.reason !== "new_arrival");
 }
 
-export function useShopperRecommendations(enabled: boolean, limit = 8) {
+export function useShopperRecommendations(enabled: boolean, limit: number) {
   const seen = recentlyViewed();
   return useQuery<RecommendationList>({
     queryKey: ["recommendations", "shopper", seen, limit],

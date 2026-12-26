@@ -51,6 +51,6 @@ def for_shopper(
             max_length=service.MAX_SEEN, description="Recently viewed product slugs, newest first"
         ),
     ] = [],  # noqa: B006 - FastAPI copies query defaults
-    limit: Annotated[int, Query(ge=1, le=20)] = 10,
+    limit: Annotated[int, Query(ge=1, le=30)] = 10,
 ) -> RecommendationList:
     return service.for_shopper(session, shopper, seen, k=limit)

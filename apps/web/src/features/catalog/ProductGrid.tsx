@@ -3,27 +3,28 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client";
 import { EmptyState } from "../../components/EmptyState";
 import { Loading } from "../../components/Skeletons";
+import { type Room, usePageSize } from "../../hooks/useColumns";
 import { KeepShopping } from "../storefront/KeepShopping";
-import { type ProductFilters, useProducts } from "./api";
+import { PAGE_SIZE, type ProductFilters, useProducts } from "./api";
 import { CardGrid } from "./CardGrid";
 import { ProductCard } from "./ProductCard";
 import { SkeletonCards } from "./SkeletonCards";
 
 interface Props {
   filters: ProductFilters;
-  limit?: number;
+  room: Room;
   /** Show the "Load more" button (the home page shows one page only). */
   paged?: boolean;
 }
 
-export function ProductGrid({ filters, limit, paged = true }: Props) {
+export function ProductGrid({ filters, room, paged = true }: Props) {
   const { t } = useTranslation();
-  const query = useProducts(filters, limit);
+  const query = useProducts(filters, usePageSize(PAGE_SIZE, room));
 
   if (query.isPending) {
     return (
       <Loading>
-        <SkeletonCards />
+        <SkeletonCards room={room} />
       </Loading>
     );
   }
@@ -53,7 +54,7 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
 
   const products = query.data.pages.flatMap((page) => page.items);
   if (products.length === 0) {
-    return <NothingFound filters={filters} />;
+    return <NothingFound filters={filters} room={room} />;
   }
   const match = query.data.pages[0]?.match;
   // A search in one size opens the product in that size.
@@ -94,7 +95,7 @@ export function ProductGrid({ filters, limit, paged = true }: Props) {
 }
 
 /** No results: undo what narrowed the list first, else the categories and new products. */
-function NothingFound({ filters }: { filters: ProductFilters }) {
+function NothingFound({ filters, room }: Pick<Props, "filters" | "room">) {
   const { t } = useTranslation();
   if (filters.seller) return <EmptyState title={t("shops.nothing")} />;
   const narrowed = [filters.minPrice, filters.maxPrice, filters.minRating].some((v) => v != null);
@@ -119,7 +120,7 @@ function NothingFound({ filters }: { filters: ProductFilters }) {
             : { to: "/products", label: t("catalog.seeAll") }
         }
       />
-      <KeepShopping />
+      <KeepShopping room={room} />
     </div>
   );
 }

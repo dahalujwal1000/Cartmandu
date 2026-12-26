@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { DeliveryEstimate, Offer, ProductDetail } from "../../api/client";
+import { fillRows, useColumns } from "../../hooks/useColumns";
 import { discountPercent, formatNpr } from "../../lib/money";
 import { moveTo } from "../../lib/moveTo";
 import { productName } from "../../lib/productName";
@@ -30,6 +31,9 @@ import { SellToo } from "./SellToo";
 import { ShareButton } from "./ShareButton";
 import { SizeGuide } from "./SizeGuide";
 import { isGarment, sizeChart } from "./sizeChart";
+
+/** Similar products below, before the last row is filled. */
+const SIMILAR = 8;
 
 type Estimates = Map<string, DeliveryEstimate> | undefined;
 
@@ -67,7 +71,10 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
     district,
     all.map((offer) => offer.id),
   );
-  const recommendations = useProductRecommendations(product.slug);
+  const recommendations = useProductRecommendations(
+    product.slug,
+    fillRows(SIMILAR, useColumns("reading")),
+  );
   const canBuy = useCanBuy();
 
   const choice = hasChoice(variants);

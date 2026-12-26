@@ -4,6 +4,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
 import { EmptyState } from "../../components/EmptyState";
 import { Box, Loading } from "../../components/Skeletons";
+import { usePageSize } from "../../hooks/useColumns";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { formatDay, kathmanduIsoDay } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -28,7 +29,7 @@ import { festivalWhen } from "../sales/festivalText";
 import { useGiftFestival, useShopFestival } from "../sales/shopLook";
 import {
   FIRST_DISTRICT,
-  GIFTS_PER_PAGE,
+  GIFTS,
   giftNote,
   PEOPLE,
   useFestivalGifts,
@@ -86,7 +87,8 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
 
   const { who, maxPaisa, set, clear } = useGiftFilters();
   const [chosen, setChosen] = useDeliveryDistrict();
-  const query: GiftQuery = { theme, district: chosen || FIRST_DISTRICT, who, maxPaisa };
+  const limit = usePageSize(GIFTS, "page");
+  const query: GiftQuery = { theme, district: chosen || FIRST_DISTRICT, who, maxPaisa, limit };
   // First what can be there in time. When that is nothing at all: every gift, with its own day.
   const by = festival.date && arriveBy(festival.date);
   const possible = !!by && by >= today;
@@ -140,7 +142,7 @@ function Gifts({ theme }: { theme: FestivalTheme }) {
       {gifts.isPending ? (
         <Loading className="space-y-5 sm:space-y-7">
           <Box className="h-32 rounded-xl sm:h-20" />
-          <SkeletonCards count={GIFTS_PER_PAGE} />
+          <SkeletonCards count={GIFTS} />
         </Loading>
       ) : gifts.isError ? (
         <div role="alert" className="surface flex flex-wrap items-center gap-3 p-5 text-stone-700">

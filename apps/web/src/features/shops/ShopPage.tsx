@@ -125,7 +125,7 @@ export function ShopPage() {
         <h2 id="shop-products" className="font-sans text-lg font-semibold tracking-normal">
           {t("shops.products")}
         </h2>
-        <ProductGrid filters={{ seller: slug, sort: "newest" }} />
+        <ProductGrid filters={{ seller: slug, sort: "newest" }} room="page" />
       </section>
     </div>
   );

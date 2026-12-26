@@ -2,9 +2,10 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Loading } from "../../components/Skeletons";
+import { usePageSize } from "../../hooks/useColumns";
 import { cartErrorKey } from "../cart/errors";
 import { CampaignLinks, OfferFilters } from "../sales/OfferFilters";
-import { useCategories, useDeals, useProducts, type DealSort } from "./api";
+import { PAGE_SIZE, useCategories, useDeals, useProducts, type DealSort } from "./api";
 import { CardGrid } from "./CardGrid";
 import { DealCard } from "./DealCard";
 import { ProductCard } from "./ProductCard";
@@ -25,8 +26,9 @@ export function DealsPage() {
   const [sort, setSort] = useState<DealSort>("discount");
   const categories = useCategories();
   const filters = { category: category || undefined, sort };
-  const deals = useDeals(filters);
-  const smaller = useDeals({ ...filters, drop: "small" });
+  const pageSize = usePageSize(PAGE_SIZE, "page");
+  const deals = useDeals(filters, pageSize);
+  const smaller = useDeals({ ...filters, drop: "small" }, pageSize);
   const items = deals.data?.pages.flatMap((p) => p.items) ?? [];
   const drops = smaller.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -99,7 +101,10 @@ function BelowPrintedPrice({
   shown: Set<string>;
 }) {
   const { t } = useTranslation();
-  const list = useProducts({ ...filters, minDiscount: LEAST_BELOW_PRINTED });
+  const list = useProducts(
+    { ...filters, minDiscount: LEAST_BELOW_PRINTED },
+    usePageSize(PAGE_SIZE, "page"),
+  );
   const products = list.data?.pages.flatMap((p) => p.items).filter((p) => !shown.has(p.id)) ?? [];
   if (!list.isPending && products.length === 0) return null;
   return (

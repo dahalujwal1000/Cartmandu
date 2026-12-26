@@ -7,6 +7,7 @@ import { festivalWhen } from "../features/sales/festivalText";
 import { festivalFor } from "../features/sales/festivalCalendar";
 import { json, mockApi, NO_ADS, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
+import { windowOf } from "./windowOf";
 
 /** The festival on the home page (ADR 0038): its greeting and day in the hero, and a shelf of
  * things for it that says until when to order. */
@@ -103,11 +104,7 @@ describe("the festival's greeting in the hero", () => {
   });
 
   it("shows real gifts with their prices, none of them on the shelf too", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("width >="),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    windowOf(1100);
     try {
       const photo = { url: "/p.jpg", thumb: "/p-thumb.jpg", alt: "", source: "own" };
       const items = Array.from({ length: 12 }, (_, n) => pick(`gift-${n}`)).map((g, n) => ({

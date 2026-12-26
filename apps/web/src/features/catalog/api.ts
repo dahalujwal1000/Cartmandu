@@ -5,6 +5,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
+import { usePageSize } from "../../hooks/useColumns";
 import categoryNames from "../../i18n/categoryNames.ne.json";
 
 import {
@@ -80,11 +81,12 @@ export function useProducts(filters: ProductFilters, limit = PAGE_SIZE, enabled 
   return useInfiniteQuery({ ...productsQuery(filters, limit), enabled });
 }
 
-/** The brands and sizes in these results. While the next results load the old ones stay, so that
+/** The brands and sizes in these results, from the same request as the list beside the filters
+ * (ProductGrid). While the next results load the old ones stay, so that
  * a filter does not vanish under the finger that pressed it. */
 export function useFacets(filters: ProductFilters): ProductPage | undefined {
   const query = useInfiniteQuery({
-    ...productsQuery(filters, PAGE_SIZE),
+    ...productsQuery(filters, usePageSize(PAGE_SIZE, "filtered")),
     placeholderData: keepPreviousData,
   });
   return query.data?.pages[0];

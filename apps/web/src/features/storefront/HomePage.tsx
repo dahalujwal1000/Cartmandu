@@ -14,8 +14,9 @@ import { CardGrid } from "../catalog/CardGrid";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
 import { CraftStory, useCraftStory } from "./CraftStory";
-import { FestivalShelf, SHELF_CARDS, useFestivalShelf } from "./FestivalShelf";
+import { FestivalShelf, SHELF_CARDS, SPARE_CARDS, useFestivalShelf } from "./FestivalShelf";
 import { HOME_DEALS, HomeHero } from "./HomeHero";
+import { fillRows, useColumns } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { SaleBanner } from "../sales/SaleBanner";
 import { useShopFestivals } from "../sales/shopLook";
@@ -26,11 +27,14 @@ import { Loading } from "../../components/Skeletons";
 import { isPersonal, recentlyViewed, useShopperRecommendations } from "../recommendations/api";
 import { onlyDifferent, useReason } from "../recommendations/RecommendationRow";
 
-const PICKED = 8;
+/** Products in a section and in the row of deals, before the last row is filled. */
+const PRODUCTS = 8;
 const DEALS = 4;
 const SPONSORED_AT = [0, 5]; // DESIGN.md 4: positions 1 and 6, at most 25% of the grid
-/** Asked for beyond what a section shows: some are already on the festival shelf or paid cards. */
-const SPARE = SHELF_CARDS + SPONSORED_AT.length;
+/** To ask for beyond what a section shows: some are on the festival shelf, in its banner or paid
+ * cards already. */
+const spare = (columns: number) =>
+  fillRows(SHELF_CARDS, columns) + SPARE_CARDS + SPONSORED_AT.length;
 
 /**
  * The home page (DESIGN.md, 2026-12 redesign; ADR 0032). The hero features a collection or sale.
@@ -157,11 +161,14 @@ interface Card {
  * products that are on the page already. */
 function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: boolean) {
   const { t } = useTranslation();
+  const columns = useColumns("page");
+  const count = fillRows(PRODUCTS, columns);
+  const limit = count + spare(columns);
   const me = useCurrentUser();
   const shopper = me.isSuccess && (!me.data || me.data.role === "buyer");
-  const recs = useShopperRecommendations(shopper, PICKED + SPARE);
+  const recs = useShopperRecommendations(shopper, limit);
   const fromRecs = shopper && !recs.isError;
-  const topRated = useProducts({ sort: "rating" }, PICKED + SPARE, !me.isPending && !fromRecs);
+  const topRated = useProducts({ sort: "rating" }, limit, !me.isPending && !fromRecs);
   const reason = useReason();
 
   const organic: Card[] = fromRecs
@@ -176,7 +183,7 @@ function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: b
     product: s.product,
     sponsored: { brand: s.brand, audience: s.audience, token: s.token },
   }));
-  const cards = organic.filter((c) => !taken.has(c.product.id)).slice(0, PICKED - paid.length);
+  const cards = organic.filter((c) => !taken.has(c.product.id)).slice(0, count - paid.length);
   const notes = onlyDifferent(cards.map((c) => c.note));
   cards.forEach((c, i) => (c.note = personal ? notes[i] : undefined));
   SPONSORED_AT.forEach((at, i) => {
@@ -196,9 +203,10 @@ function usePicked(sponsored: SponsoredProduct[], taken: Set<string>, waiting: b
 
 function useRealDeals(taken: Set<string>, waiting: boolean) {
   const deals = useDeals({}, HOME_DEALS);
+  const count = fillRows(DEALS, useColumns("page"));
   const items = waiting ? [] : (deals.data?.pages[0]?.items ?? []);
   return {
-    items: items.filter((d) => !taken.has(d.product.id)).slice(0, DEALS),
+    items: items.filter((d) => !taken.has(d.product.id)).slice(0, count),
     pending: waiting || deals.isPending,
   };
 }
@@ -220,8 +228,11 @@ function RealDeals({ items }: { items: DealItem[] }) {
 function NewArrivals({ shown, waiting }: { shown: Set<string>; waiting: boolean }) {
   const { t } = useTranslation();
   const compact = useMediaQuery("(width < 40rem)", false);
-  const query = useProducts({ sort: "varied" }, 16 + SPARE);
-  const count = compact ? 4 : 8;
+  const columns = useColumns("page");
+  const full = fillRows(PRODUCTS, columns);
+  // Twice as many: the rows above have some of them.
+  const query = useProducts({ sort: "varied" }, 2 * full + spare(columns));
+  const count = compact ? PRODUCTS / 2 : full;
   const items = (query.data?.pages[0]?.items ?? []).filter((p) => !shown.has(p.id)).slice(0, count);
   return (
     <ProductSection
@@ -244,7 +255,7 @@ function ProductSection({
   id,
   title,
   viewAll = "/products",
-  count = PICKED,
+  count = PRODUCTS,
   pending = false,
   error = false,
   onRetry,

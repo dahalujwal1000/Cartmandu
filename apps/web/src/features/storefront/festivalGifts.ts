@@ -13,7 +13,8 @@ export type Person = (typeof PEOPLE)[number];
 
 /** Where most orders go: the dates' district until the shopper names their own. */
 export const FIRST_DISTRICT = "Kathmandu";
-export const GIFTS_PER_PAGE = 12;
+/** Gifts on one page, before the last row is filled. */
+export const GIFTS = 12;
 
 export interface GiftQuery {
   theme: FestivalTheme;
@@ -22,26 +23,27 @@ export interface GiftQuery {
   district: string;
   who?: Person;
   maxPaisa?: number;
+  limit: number;
 }
 
 export function useFestivalGifts(
-  { theme, by, district, who, maxPaisa }: GiftQuery,
+  { theme, by, district, who, maxPaisa, limit }: GiftQuery,
   { enabled = true, ...options }: { enabled?: boolean; retry?: false } = {},
 ) {
   return useInfiniteQuery({
     enabled,
-    queryKey: ["festival", "gifts", theme, by, district, who, maxPaisa],
+    queryKey: ["festival", "gifts", theme, by, district, who, maxPaisa, limit],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const query = { theme, by, district, who, max_price: maxPaisa };
       const { data, error, response } = await api.GET("/api/v1/festival/gifts", {
-        params: { query: { ...query, offset: pageParam, limit: GIFTS_PER_PAGE } },
+        params: { query: { ...query, offset: pageParam, limit } },
       });
       if (!data) throw toApiError(error, response.status);
       return data;
     },
     getNextPageParam: (page, _pages, offset) =>
-      offset + GIFTS_PER_PAGE < page.total ? offset + GIFTS_PER_PAGE : undefined,
+      offset + limit < page.total ? offset + limit : undefined,
     // Another person, budget or district keeps the old cards until its own arrive.
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { DhakaBand } from "../../components/DhakaBand";
 import { Loading, TitleBox } from "../../components/Skeletons";
+import { fillRows, useColumns } from "../../hooks/useColumns";
 import { useCurrentUser } from "../auth/api";
 import { SkeletonCards } from "../catalog/SkeletonCards";
 import { isPersonal, useShopperRecommendations } from "../recommendations/api";
@@ -37,17 +38,23 @@ export function EmptyCart({ suggest }: { suggest: boolean }) {
   );
 }
 
+/** Before the last row is filled. */
+const SUGGESTED = 8;
+
 function Suggestions() {
   const { t } = useTranslation();
   const me = useCurrentUser();
   const shopper = me.isSuccess && (!me.data || me.data.role === "buyer");
-  const recommendations = useShopperRecommendations(shopper);
+  const recommendations = useShopperRecommendations(
+    shopper,
+    fillRows(SUGGESTED, useColumns("reading")),
+  );
 
   if (me.isPending || (shopper && recommendations.isPending)) {
     return (
       <Loading className="space-y-4">
         <TitleBox />
-        <SkeletonCards />
+        <SkeletonCards count={SUGGESTED} room="reading" />
       </Loading>
     );
   }

@@ -24,7 +24,7 @@ from app.modules.festival.shelves import PEOPLE, SHELVES, Person, gift_kinds, su
 
 LOOK_ENTITY_ID = LOOK_ID  # what the audit log points at
 DEFAULT_DISTRICT = "Kathmandu"  # until a shopper says where to deliver
-MAX_PICKS = 12
+MAX_PICKS = 20
 # Some of a kind may be too slow to arrive in time, so more are read than are shown.
 CANDIDATES_PER_KIND = 20
 # The gift page shows all of a kind, page by page; the limit keeps one request small.

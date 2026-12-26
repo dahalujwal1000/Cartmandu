@@ -1,18 +1,23 @@
 import { Box } from "../../components/Skeletons";
+import { fillRows, type Room, useColumns } from "../../hooks/useColumns";
 import { type CardRows, LoadingGrid } from "./CardGrid";
 
 type Props = {
+  /** At least this many: the last row is filled. */
   count?: number;
+  /** Where the cards will stand (hooks/useColumns.ts). */
+  room?: Room;
   rows?: CardRows;
   /** The cards end in a button (saved items). */
   action?: boolean;
 };
 
 /** Product cards that are still loading: the photo, then the name, price and sellers under it. */
-export function SkeletonCards({ count = 8, rows, action = false }: Props) {
+export function SkeletonCards({ count = 8, room = "page", rows, action = false }: Props) {
+  const shown = fillRows(count, useColumns(room));
   return (
     <LoadingGrid rows={rows}>
-      {Array.from({ length: count }, (_, i) => (
+      {Array.from({ length: shown }, (_, i) => (
         <div key={i}>
           <Box className="aspect-square rounded-xl" />
           <div className="h-34 space-y-2.5 pt-3 sm:h-40">

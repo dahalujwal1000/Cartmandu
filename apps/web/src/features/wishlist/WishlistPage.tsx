@@ -24,7 +24,7 @@ export function WishlistPage() {
       </div>
       {wishlist.isPending ? (
         <Loading>
-          <SkeletonCards action />
+          <SkeletonCards room="reading" action />
         </Loading>
       ) : wishlist.isError ? (
         <p role="alert" className="text-red-700">

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import { api, toApiError, type FestivalGift, type FestivalPick } from "../../api/client";
 import { Loading } from "../../components/Skeletons";
+import { fillRows, useColumns } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { formatDay, kathmanduIsoDay } from "../../lib/dates";
 import { CardGrid } from "../catalog/CardGrid";
@@ -23,12 +24,12 @@ import {
 import { FIRST_DISTRICT, giftNote, useFestivalGifts } from "./festivalGifts";
 
 export const SHELF_ID = "festival-ideas";
-/** Cards on the shelf: two rows on a computer and on a phone. */
+/** Cards on the shelf: two rows on a computer (before the last is filled) and on a phone. */
 export const SHELF_CARDS = 8;
 const PHONE_CARDS = 4;
 /** Asked for beyond the shelf: the banner's gifts, and what takes the place of a product that has
- * a paid place further down the page. The API gives at most 12. */
-const SPARE_CARDS = 4;
+ * a paid place further down the page. The API gives at most 20. */
+export const SPARE_CARDS = 4;
 /** Links to the gifts of the festivals that come after this one. */
 const NEXT_FESTIVALS = 2;
 
@@ -67,6 +68,8 @@ export function useFestivalShelf(
   paidPending: boolean,
 ): Shelf | undefined {
   const phone = useMediaQuery("(width < 40rem)", false);
+  const shelfCards = fillRows(SHELF_CARDS, useColumns("page"));
+  const limit = shelfCards + SPARE_CARDS;
   const [chosen, setChosen] = useDeliveryDistrict();
   const district = chosen || FIRST_DISTRICT;
   const { theme, date } = festivals[0] ?? {};
@@ -75,10 +78,10 @@ export function useFestivalShelf(
   const possible = !by || by >= today;
   const picks = useQuery({
     enabled: !!theme && possible,
-    queryKey: ["festival", "picks", theme, by, district],
+    queryKey: ["festival", "picks", theme, by, district, limit],
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/festival/picks", {
-        params: { query: { theme: theme!, by, district, limit: SHELF_CARDS + SPARE_CARDS } },
+        params: { query: { theme: theme!, by, district, limit } },
       });
       if (!data) throw toApiError(error, response.status);
       return data;
@@ -90,7 +93,7 @@ export function useFestivalShelf(
   });
   const late = !!by && (!possible || picks.data?.items.length === 0);
   const gifts = useFestivalGifts(
-    { theme: theme ?? "dashain", district },
+    { theme: theme ?? "dashain", district, limit },
     { enabled: !!theme && late, retry: false },
   );
   const source = late ? gifts : picks;
@@ -100,7 +103,7 @@ export function useFestivalShelf(
   const pending = source.isPending || paidPending;
   const found = pending ? [] : (answer?.items ?? []).filter((g) => !paid.has(g.product.id));
   if (!pending && !found.length) return undefined;
-  const cards = phone ? PHONE_CARDS : SHELF_CARDS;
+  const cards = phone ? PHONE_CARDS : shelfCards;
   const sameDay = festivals.slice(1).map((festival) => festival.theme);
   const next = festivalsAhead(today)
     .filter((f) => f.theme !== theme && !sameDay.includes(f.theme) && arriveBy(f) >= today)

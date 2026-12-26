@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError, type DealItem, type ProductSummary } from "../../api/client";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { fillRows, useColumns } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
@@ -159,26 +160,30 @@ function ListControls({ slug, name }: { slug: string; name: string }) {
   );
 }
 
-const ROW_SIZE = 8;
-const DEAL_COUNT = 4;
+/** Products in a section and in the row of deals, before the last row is filled. */
+const PRODUCTS = 8;
+const DEALS = 4;
 
 // Reserve enough candidates to fill each section after removing earlier products.
 function CategoryProducts({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const deals = useDeals({ category: slug }, DEAL_COUNT);
-  const rated = useProducts({ category: slug, sort: "rating" }, ROW_SIZE + DEAL_COUNT);
-  const newest = useProducts({ category: slug, sort: "varied" }, ROW_SIZE * 2 + DEAL_COUNT);
+  const columns = useColumns("filtered");
+  const count = fillRows(PRODUCTS, columns);
+  const dealCount = fillRows(DEALS, columns);
+  const deals = useDeals({ category: slug }, dealCount);
+  const rated = useProducts({ category: slug, sort: "rating" }, count + dealCount);
+  const newest = useProducts({ category: slug, sort: "varied" }, count * 2 + dealCount);
   const offers = deals.data?.pages[0]?.items ?? [];
   const shown = new Set(offers.map((offer) => offer.product.id));
   const top = (rated.data?.pages[0]?.items ?? [])
     .filter((p) => !shown.has(p.id))
-    .slice(0, ROW_SIZE - (offers.length < DEAL_COUNT ? offers.length : 0));
+    .slice(0, count - (offers.length < dealCount ? offers.length : 0));
   for (const product of top) shown.add(product.id);
   const fresh = (newest.data?.pages[0]?.items ?? [])
     .filter((p) => !shown.has(p.id))
-    .slice(0, ROW_SIZE);
-  // A row of one to three deals would leave empty places: they lead the category's own row instead.
-  const ownRow = offers.length === DEAL_COUNT || top.length === 0;
+    .slice(0, count);
+  // A row that is not full would leave empty places: they lead the category's own row instead.
+  const ownRow = offers.length === dealCount || top.length === 0;
   const leading = ownRow ? [] : offers;
   const hasRatings =
     !leading.length && top.every((p) => p.rating_count && p.rating_average != null);
@@ -236,7 +241,7 @@ function SectionBoxes() {
   return (
     <div className="space-y-3 sm:space-y-5">
       <Box className="h-8 w-44 rounded" />
-      <SkeletonCards count={4} />
+      <SkeletonCards count={DEALS} room="filtered" />
     </div>
   );
 }

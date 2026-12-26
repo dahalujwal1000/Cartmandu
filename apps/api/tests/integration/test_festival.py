@@ -262,6 +262,13 @@ def test_a_date_long_gone_leaves_the_shelf_empty(client: TestClient, db_session:
     assert picks(client, by="0001-01-01")["items"] == []
 
 
+def test_the_shelf_can_fill_two_rows_of_six_and_the_banner(
+    client: TestClient, db_session: Session
+) -> None:
+    stock(db_session, *[lights(f"LAMP{n}") for n in range(21)])
+    assert len(picks(client, limit=20)["items"]) == 20
+
+
 @pytest.mark.parametrize(
     "params",
     [
@@ -270,7 +277,7 @@ def test_a_date_long_gone_leaves_the_shelf_empty(client: TestClient, db_session:
         {"theme": "halloween"},
         {"theme": "tihar", "by": "soon"},
         {"theme": "tihar", "limit": 0},
-        {"theme": "tihar", "limit": 13},
+        {"theme": "tihar", "limit": 21},
     ],
 )
 def test_the_shelf_refuses_what_it_cannot_answer(

@@ -197,6 +197,13 @@ class TestForAShopper:
         assert body["fallback"] is False
         assert [reason for _, reason in shown(body)] == ["new_arrival"] * 3
 
+    @pytest.mark.parametrize(("limit", "status"), [(0, 422), (30, 200), (31, 422)])
+    def test_the_home_page_may_ask_for_thirty(
+        self, client: TestClient, shop: dict[str, uuid.UUID], limit: int, status: int
+    ) -> None:
+        response = client.get(f"{API}/recommendations", params={"limit": limit})
+        assert response.status_code == status
+
     def test_places_left_go_to_categories_that_are_not_in_the_row_yet(
         self, client: TestClient, shop: dict[str, uuid.UUID], recommender: Recommender
     ) -> None:

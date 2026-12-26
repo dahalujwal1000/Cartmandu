@@ -1883,7 +1883,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 12,
+              "maximum": 20,
               "minimum": 1,
               "default": 8,
               "title": "Limit"
@@ -8969,7 +8969,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 20,
+              "maximum": 30,
               "minimum": 1,
               "default": 10,
               "title": "Limit"

@@ -164,7 +164,7 @@ export function ProductListPage() {
             </>
           ) : null}
           <h2 className="sr-only">{t("catalog.results")}</h2>
-          <ProductGrid filters={filters} />
+          <ProductGrid filters={filters} room="filtered" />
         </div>
       </div>
     </div>
