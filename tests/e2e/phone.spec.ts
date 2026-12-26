@@ -233,3 +233,18 @@ test("the phone's own pages pass axe in both languages", async ({
     await page.context().close();
   }
 });
+
+test("English pages do not load the Nepali font for the footer's language link", async ({
+  browser,
+}) => {
+  const page = await open(browser, PHONES[2]);
+  const fonts: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "font") fonts.push(request.url());
+  });
+  await visit(page, "/products");
+  await expect(page.locator("footer [lang=ne]")).toHaveCount(1);
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((url) => url.includes("devanagari"))).toEqual([]);
+  await page.context().close();
+});

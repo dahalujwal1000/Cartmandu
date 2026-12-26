@@ -31,7 +31,8 @@ export function LanguageSwitcher() {
   );
 }
 
-/** The footer's, in words: on a phone some pages have no room for the button in the header. */
+/** The footer's, in words: on a phone some pages have no room for the button in the header. Nepali
+ * words stand in the device's own font: ours would be 34 KB on every English page, for two words. */
 export function LanguageLink({ className = "" }: { className?: string }) {
   const { next, label } = useOtherLanguage();
   return (
@@ -39,7 +40,7 @@ export function LanguageLink({ className = "" }: { className?: string }) {
       type="button"
       lang={next}
       onClick={() => void switchLanguage(next)}
-      className={`inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline ${className}`}
+      className={`inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline ${next === "ne" ? "[font-family:system-ui,sans-serif]" : ""} ${className}`}
     >
       <Icon name="globe" className="size-5" />
       {label}

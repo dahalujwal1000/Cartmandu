@@ -252,6 +252,16 @@ px). The goal was about 6; "Popular right now" alone takes two, and has to keep 
 
 ## Log
 
+- **2026-12-26, M1 to M8, not deployed.** 1,781 API tests, 1,096 web tests, 107 ML tests and 26 end-to-end
+  tests pass. The new `tests/e2e/phone.spec.ts` covers six screens from 320 px to a phone held
+  sideways, in English and Nepali.
+  - No database or API change and no new dependency. The first download grew from 233 to 234 KB.
+  - Production builds from before and after, on slow mobile internet with a slow processor: first text
+    after 1.9 seconds in both, main photo of a list or product after 3.3 to 3.7 seconds in both, no new
+    page jumps.
+  - The language link in the footer loaded a 34 KB Nepali font on every English page. It now uses the
+    device's own font.
+  - Not tested on a real phone yet: the keyboard, the feel of swiping and the screen edges.
 - **2026-12-26, everything up to W4 is live.** GitHub `main` and the live site run the same code; the
   entries below that say "not deployed" went live with it. 1,781 API, 1,049 web, 107 ML and 16
   end-to-end tests and all six CI jobs pass.
