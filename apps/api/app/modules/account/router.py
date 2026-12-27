@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.errors import NotAuthenticatedError
 from app.core.rate_limit import RateLimiter
@@ -16,7 +15,7 @@ from app.modules.account.schemas import (
     ProfileUpdate,
 )
 from app.modules.auth import service as auth_service
-from app.modules.auth.cookies import ACCESS_COOKIE, clear_session_cookies, set_session_cookies
+from app.modules.auth import transport
 from app.modules.auth.dependencies import CurrentUser, limit_per_user
 from app.modules.users.schemas import UserResponse
 
@@ -44,14 +43,17 @@ def change_password(
     session: DbSession,
     body: PasswordChange,
 ) -> UserResponse:
-    token = request.cookies.get(ACCESS_COOKIE)
+    token = transport.access_token(request)
     if not token:  # pragma: no cover - CurrentUser already needed it
         raise NotAuthenticatedError()
-    settings = get_settings()
     changed, tokens = auth_service.change_password(
-        session, token, body.current_password, body.new_password, settings
+        session,
+        token,
+        body.current_password,
+        body.new_password,
+        transport.session_settings(request),
     )
-    set_session_cookies(response, tokens, settings)
+    transport.send_session(request, response, tokens)
     return UserResponse.model_validate(changed)
 
 
@@ -86,7 +88,11 @@ def export(user: CurrentUser, session: DbSession, response: Response) -> Account
     summary="Delete my account: personal details are erased, orders and reviews stay anonymous",
 )
 def delete_me(
-    user: CurrentUser, session: DbSession, response: Response, body: DeleteAccount
+    request: Request,
+    response: Response,
+    user: CurrentUser,
+    session: DbSession,
+    body: DeleteAccount,
 ) -> None:
     service.delete_account(session, user, body)
-    clear_session_cookies(response, get_settings())
+    transport.end_session(request, response)

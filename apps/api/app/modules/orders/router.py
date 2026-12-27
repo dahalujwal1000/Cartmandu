@@ -6,11 +6,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi import status as codes
 
-from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
+from app.modules.auth.transport import send_cart_token
 from app.modules.checkout.schemas import PaymentRedirect
 from app.modules.delivery.schemas import DoorProblemRequest
 from app.modules.escrow.service import OrderStatus
@@ -133,11 +132,15 @@ def withdraw_door_problem(
     summary="Put a finished order's items back in the cart at today's offer",
 )
 def buy_again(
-    order_id: uuid.UUID, shopper: CurrentShopper, session: DbSession, response: Response
+    order_id: uuid.UUID,
+    shopper: CurrentShopper,
+    session: DbSession,
+    request: Request,
+    response: Response,
 ) -> BuyAgainResult:
     result, new_guest_token = service.buy_again(session, shopper, order_id)
     if new_guest_token:
-        set_cart_cookie(response, new_guest_token, get_settings())
+        send_cart_token(request, response, new_guest_token)
     return result
 
 

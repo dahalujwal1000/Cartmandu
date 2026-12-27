@@ -29,6 +29,9 @@ class Policies(BaseModel):
     cod_deposit_min_paisa: int
     platform_commission_percent: float
     delivery_zones: list[DeliveryZone]
+    app_oldest_version: int = Field(
+        description="The oldest Android app (version code) that still works; older ones must update"
+    )
 
 
 @router.get("/policies", summary="Return days, payment timeout, deposit and delivery rules")
@@ -44,4 +47,5 @@ def policies() -> Policies:
         cod_deposit_min_paisa=s.cod_deposit_min_paisa,
         platform_commission_percent=s.platform_commission_bps / 100,
         delivery_zones=[DeliveryZone(**z) for z in checkout_service.delivery_zones()],
+        app_oldest_version=s.app_oldest_version,
     )

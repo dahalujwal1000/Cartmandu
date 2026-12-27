@@ -14,15 +14,8 @@ from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.errors import NotAuthenticatedError, PermissionDeniedError, TooManyRequestsError
 from app.core.rate_limit import RateLimiter
-from app.core.security import tokens_match
 from app.modules.auth import service as auth_service
-from app.modules.auth.cookies import (
-    ACCESS_COOKIE,
-    CART_COOKIE,
-    CSRF_COOKIE,
-    CSRF_HEADER,
-    clear_cart_cookie,
-)
+from app.modules.auth import transport
 from app.modules.cart import service as cart_service
 from app.modules.users.service import User, UserRole
 
@@ -35,12 +28,12 @@ class CsrfError(PermissionDeniedError):
 
 
 def verify_csrf(request: Request) -> None:
-    if not tokens_match(request.cookies.get(CSRF_COOKIE), request.headers.get(CSRF_HEADER)):
+    if transport.has_csrf_problem(request):
         raise CsrfError()
 
 
 def get_current_user(request: Request, session: DbSession) -> User:
-    token = request.cookies.get(ACCESS_COOKIE)
+    token = transport.access_token(request)
     if not token:
         raise NotAuthenticatedError()
     user = auth_service.resolve_token(session, token, "access", get_settings())
@@ -61,12 +54,12 @@ def get_shopper(request: Request, response: Response, session: DbSession) -> car
     """For endpoints open to guests (cart, checkout quote). The ONLY other way past default deny.
 
     - Signed in: the same checks as `get_current_user` (token, CSRF), and the role must be buyer.
-      A guest cart left in this browser is merged into the buyer's cart and its cookie cleared.
-    - Not signed in: a guest, identified by the cart cookie if it has one.
+      A guest cart left in this browser is merged into the buyer's cart and its token dropped.
+    - Not signed in: a guest, identified by the cart token if it has one.
     `test_rbac.py` lists these routes in GUEST_ROUTES and checks they depend on this function.
     """
-    guest_token = request.cookies.get(CART_COOKIE)
-    if not request.cookies.get(ACCESS_COOKIE):
+    guest_token = transport.cart_token(request)
+    if not transport.access_token(request):
         return cart_service.Shopper(guest_token=guest_token)
 
     user = get_current_user(request, session)
@@ -74,7 +67,7 @@ def get_shopper(request: Request, response: Response, session: DbSession) -> car
         raise BuyersOnlyError()
     if guest_token:
         cart_service.merge_guest_cart(session, user.id, guest_token)
-        clear_cart_cookie(response, get_settings())
+        transport.forget_cart_token(request, response)
     return cart_service.Shopper(user_id=user.id)
 
 

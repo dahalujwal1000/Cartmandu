@@ -7,15 +7,9 @@ from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.errors import NotAuthenticatedError, TooManyRequestsError
 from app.core.rate_limit import RateLimiter
-from app.modules.auth import google
+from app.modules.auth import google, transport
 from app.modules.auth import service as auth_service
-from app.modules.auth.cookies import (
-    ACCESS_COOKIE,
-    CSRF_COOKIE,
-    REFRESH_COOKIE,
-    clear_session_cookies,
-    set_session_cookies,
-)
+from app.modules.auth.cookies import CSRF_COOKIE
 from app.modules.auth.dependencies import (
     CurrentUser,
     limit_per_user,
@@ -62,10 +56,11 @@ password_limiter = RateLimiter("password-reset", limit=5, window_seconds=600)
     dependencies=[Depends(register_limiter.dependency())],
     summary="Create a buyer or seller account and sign in",
 )
-def register(payload: RegisterRequest, response: Response, session: DbSession) -> UserResponse:
-    settings = get_settings()
-    user, tokens = auth_service.register(session, payload, settings)
-    set_session_cookies(response, tokens, settings)
+def register(
+    payload: RegisterRequest, request: Request, response: Response, session: DbSession
+) -> UserResponse:
+    user, tokens = auth_service.register(session, payload, transport.session_settings(request))
+    transport.send_session(request, response, tokens)
     return UserResponse.model_validate(user)
 
 
@@ -74,8 +69,9 @@ def register(payload: RegisterRequest, response: Response, session: DbSession) -
     dependencies=[Depends(login_limiter.dependency())],
     summary="Sign in with email and password",
 )
-def login(payload: LoginRequest, response: Response, session: DbSession) -> UserResponse:
-    settings = get_settings()
+def login(
+    payload: LoginRequest, request: Request, response: Response, session: DbSession
+) -> UserResponse:
     account = f"{account_limiter.name}:{str(payload.email).strip().lower()}"
     wait = account_limiter.retry_after(account)
     if wait is not None:
@@ -85,14 +81,14 @@ def login(payload: LoginRequest, response: Response, session: DbSession) -> User
             session,
             str(payload.email),
             payload.password,
-            settings,
+            transport.session_settings(request),
             remember=payload.remember,
             code=payload.code,
         )
     except (auth_service.InvalidCredentialsError, auth_service.TwoFactorInvalidError):
         account_limiter.hit(account)  # wrong codes count like wrong passwords (M10a)
         raise
-    set_session_cookies(response, tokens, settings)
+    transport.send_session(request, response, tokens)
     return UserResponse.model_validate(user)
 
 
@@ -113,18 +109,17 @@ def request_login_code(payload: LoginCodeRequest, session: DbSession) -> LoginCo
     summary="Sign in with the texted code; a new number becomes a buyer account",
 )
 def verify_login_code(
-    payload: LoginCodeVerify, response: Response, session: DbSession
+    payload: LoginCodeVerify, request: Request, response: Response, session: DbSession
 ) -> PhoneSignInResponse:
-    settings = get_settings()
     user, tokens, created = auth_service.verify_login_code(
         session,
         phone=payload.phone,
         code=payload.code,
         full_name=payload.full_name,
         remember=payload.remember,
-        settings=settings,
+        settings=transport.session_settings(request),
     )
-    set_session_cookies(response, tokens, settings)
+    transport.send_session(request, response, tokens)
     return PhoneSignInResponse(user=UserResponse.model_validate(user), is_new=created)
 
 
@@ -159,48 +154,46 @@ def google_config() -> GoogleConfig:
     summary="Sign in or sign up with a Google ID token (buyers and sellers)",
 )
 def google_sign_in(
-    payload: GoogleSignInRequest, response: Response, session: DbSession
+    payload: GoogleSignInRequest, request: Request, response: Response, session: DbSession
 ) -> GoogleSignInResponse:
-    settings = get_settings()
+    settings = transport.session_settings(request)
     identity = google.verify(payload.credential, settings.google_client_id.strip())
     user, tokens, created = auth_service.google_sign_in(session, identity, payload, settings)
-    set_session_cookies(response, tokens, settings)
+    transport.send_session(request, response, tokens)
     return GoogleSignInResponse(user=UserResponse.model_validate(user), created=created)
 
 
 @router.post(
     "/refresh",
     dependencies=[Depends(refresh_limiter.dependency())],
-    summary="Issue new session cookies from the refresh cookie",
+    summary="Go on with a session: new tokens, sent back the way the refresh token came",
 )
 def refresh(request: Request, response: Response, session: DbSession) -> UserResponse:
-    token = request.cookies.get(REFRESH_COOKIE)
+    token = transport.refresh_token(request)
     if not token:
         raise NotAuthenticatedError()
     verify_csrf(request)
-    settings = get_settings()
-    user, tokens = auth_service.refresh(session, token, settings)
-    set_session_cookies(response, tokens, settings)
+    user, tokens = auth_service.refresh(session, token, transport.session_settings(request))
+    transport.send_session(request, response, tokens)
     return UserResponse.model_validate(user)
 
 
 @router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Sign out: end this session and clear its cookies",
+    summary="Sign out: end this session (and clear its cookies)",
 )
 def logout(request: Request, response: Response, session: DbSession) -> None:
     # Only enforce CSRF when there is a session to protect; a stale tab can always sign out.
     if request.cookies.get(CSRF_COOKIE):
         verify_csrf(request)
-    settings = get_settings()
-    # Ends the session itself: copies of the cookies stop working too (ADR 0021).
+    # Ends the session itself: copies of the tokens stop working too (ADR 0021).
     auth_service.sign_out(
         session,
-        [request.cookies.get(ACCESS_COOKIE), request.cookies.get(REFRESH_COOKIE)],
-        settings,
+        [transport.access_token(request), transport.refresh_token(request)],
+        get_settings(),
     )
-    clear_session_cookies(response, settings)
+    transport.end_session(request, response)
 
 
 @router.get("/me", summary="The signed-in user")

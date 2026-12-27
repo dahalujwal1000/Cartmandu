@@ -183,7 +183,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Issue new session cookies from the refresh cookie */
+    /** Go on with a session: new tokens, sent back the way the refresh token came */
     post: operations["refresh_api_v1_auth_refresh_post"];
     delete?: never;
     options?: never;
@@ -200,7 +200,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Sign out: end this session and clear its cookies */
+    /** Sign out: end this session (and clear its cookies) */
     post: operations["logout_api_v1_auth_logout_post"];
     delete?: never;
     options?: never;
@@ -6647,6 +6647,11 @@ export interface components {
       platform_commission_percent: number;
       /** Delivery Zones */
       delivery_zones: components["schemas"]["DeliveryZone"][];
+      /**
+       * App Oldest Version
+       * @description The oldest Android app (version code) that still works; older ones must update
+       */
+      app_oldest_version: number;
     };
     /** PricePoint */
     PricePoint: {

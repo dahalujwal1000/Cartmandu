@@ -2,13 +2,12 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
-from app.modules.auth.cookies import set_cart_cookie
 from app.modules.auth.dependencies import CurrentShopper
+from app.modules.auth.transport import send_cart_token
 from app.modules.cart import service
 from app.modules.cart.schemas import AddItemRequest, CartResponse, UpdateItemRequest
 
@@ -31,13 +30,17 @@ def get_cart(shopper: CurrentShopper, session: DbSession) -> CartResponse:
     summary="Add an offer to the cart (adds to the quantity if already there), or buy it now",
 )
 def add_item(
-    payload: AddItemRequest, shopper: CurrentShopper, response: Response, session: DbSession
+    payload: AddItemRequest,
+    shopper: CurrentShopper,
+    request: Request,
+    response: Response,
+    session: DbSession,
 ) -> CartResponse:
     cart, new_guest_token = service.add_item(
         session, shopper, payload.offer_id, payload.quantity, buy_now=payload.buy_now
     )
     if new_guest_token:
-        set_cart_cookie(response, new_guest_token, get_settings())
+        send_cart_token(request, response, new_guest_token)
     return cart
 
 

@@ -58,6 +58,7 @@ const POLICIES = {
   cod_deposit_percent: 10,
   cod_deposit_min_paisa: 10000,
   platform_commission_percent: 5,
+  app_oldest_version: 1,
   delivery_zones: [],
 };
 

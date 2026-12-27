@@ -361,7 +361,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Issue new session cookies from the refresh cookie",
+        "summary": "Go on with a session: new tokens, sent back the way the refresh token came",
         "operationId": "refresh_api_v1_auth_refresh_post",
         "responses": {
           "200": {
@@ -382,7 +382,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Sign out: end this session and clear its cookies",
+        "summary": "Sign out: end this session (and clear its cookies)",
         "operationId": "logout_api_v1_auth_logout_post",
         "responses": {
           "204": {
@@ -17431,6 +17431,11 @@
             },
             "type": "array",
             "title": "Delivery Zones"
+          },
+          "app_oldest_version": {
+            "type": "integer",
+            "title": "App Oldest Version",
+            "description": "The oldest Android app (version code) that still works; older ones must update"
           }
         },
         "type": "object",
@@ -17443,7 +17448,8 @@
           "cod_deposit_percent",
           "cod_deposit_min_paisa",
           "platform_commission_percent",
-          "delivery_zones"
+          "delivery_zones",
+          "app_oldest_version"
         ],
         "title": "Policies"
       },

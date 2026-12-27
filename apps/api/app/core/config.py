@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     access_token_minutes: int = 30
     refresh_token_days: int = 7
+    app_refresh_token_days: int = 30  # the Android app, counted from its last use (ADR 0051)
+    # The oldest app (version code) that still works with this API; older ones ask for an update.
+    app_oldest_version: int = 1
     ml_service_url: str = "http://localhost:8001"
     ml_timeout_ms: int = 500  # COD risk (AGENTS.md 9.5)
     ml_recommend_timeout_ms: int = 300
