@@ -1,0 +1,157 @@
+package com.cartmandu.shop
+
+import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.Offer
+import com.cartmandu.shop.data.OfferSale
+import com.cartmandu.shop.data.Variant
+import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.rules.cheapestFirst
+import com.cartmandu.shop.rules.delivered
+import com.cartmandu.shop.rules.describeChoices
+import com.cartmandu.shop.rules.discountPercent
+import com.cartmandu.shop.rules.formatDate
+import com.cartmandu.shop.rules.formatDateTime
+import com.cartmandu.shop.rules.formatDay
+import com.cartmandu.shop.rules.formatNpr
+import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.rules.formatTime
+import com.cartmandu.shop.rules.hasChoice
+import com.cartmandu.shop.rules.kathmanduDay
+import com.cartmandu.shop.rules.nprInput
+import com.cartmandu.shop.rules.onePerSeller
+import com.cartmandu.shop.rules.parseNpr
+import com.cartmandu.shop.rules.productName
+import com.cartmandu.shop.texts.testTexts
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The same examples as apps/web/src/tests/sharedRules.test.ts: a price, a date or a name must not
+ *  look different in the app and on the website. */
+class SharedRulesTest {
+    private val examples = Project.json("tests/shared/shopRules.json")
+
+    private fun inBothLanguages(list: String, check: (JsonElement, Language, String) -> Unit) {
+        val all = examples.list(list)
+        assert(all.isNotEmpty())
+        for (example in all) {
+            for (language in Language.entries) check(example, language, language.code)
+        }
+    }
+
+    @Test
+    fun `writes money and numbers like the website`() {
+        inBothLanguages("money") { example, language, key ->
+            assertEquals(example.text(key), formatNpr(example.long("paisa"), language))
+        }
+        inBothLanguages("numbers") { example, language, key ->
+            assertEquals(example.text(key), formatNumber(example.long("value"), language))
+        }
+    }
+
+    @Test
+    fun `writes days and times like the website`() {
+        inBothLanguages("days") { example, language, key ->
+            assertEquals(example.text(key), formatDay(example.text("day"), language))
+            assertEquals(
+                example.part("withBs").text(key),
+                formatDay(example.text("day"), language, bs = true),
+            )
+        }
+        inBothLanguages("times") { example, language, key ->
+            val at = example.text("at")
+            assertEquals(example.text("isoDay"), kathmanduDay(at).toString())
+            assertEquals(example.part("time").text(key), formatTime(at, language))
+            assertEquals(example.part("date").text(key), formatDate(at, language))
+            assertEquals(example.part("dateTime").text(key), formatDateTime(at, language))
+            assertEquals(
+                example.part("dateTimeWithBs").text(key),
+                formatDateTime(at, language, bs = true),
+            )
+        }
+    }
+
+    @Test
+    fun `names products like the website`() {
+        inBothLanguages("names") { example, language, key ->
+            val name = productName(example.text("name_en"), example.textOrNull("name_ne"), language)
+            assertEquals(example.text(key), name)
+        }
+    }
+
+    @Test
+    fun `describes sizes and other choices like the website`() {
+        inBothLanguages("choices") { example, language, key ->
+            val variants = example.list("attributes").mapIndexed { i, attributes ->
+                Variant(
+                    id = "v$i",
+                    sku = "SKU-$i",
+                    attributes = attributes.jsonObject.mapValues { it.value.jsonPrimitive },
+                    offers = emptyList(),
+                )
+            }
+            assertEquals(example.truth("asks"), hasChoice(variants))
+            val said = describeChoices(variants, example.truth("garment"), testTexts(language))
+            assertEquals(example.part(key).text("heading"), said.heading)
+            assertEquals(
+                example.part(key).list("labels").map { it.jsonPrimitive.content },
+                said.labels,
+            )
+        }
+    }
+
+    @Test
+    fun `reads typed money and never a wrong amount`() {
+        for (example in examples.list("typedMoney")) {
+            assertEquals(example.longOrNull("paisa"), parseNpr(example.text("text")))
+        }
+        for (example in examples.list("inputMoney")) {
+            assertEquals(example.text("text"), nprInput(example.long("paisa")))
+        }
+    }
+
+    @Test
+    fun `names the same savings as the website`() {
+        for (example in examples.list("discounts")) {
+            val percent = discountPercent(example.long("price"), example.longOrNull("mrp"))
+            assertEquals(example.intOrNull("percent"), percent)
+        }
+    }
+
+    @Test
+    fun `asks the same price at the door as the website`() {
+        for (example in examples.list("atTheDoor")) {
+            val estimate = example.longOrNull("district_fee_paisa")?.let {
+                DeliveryEstimate("a", daysMin = 1, daysMax = 2, feePaisa = it, codAvailable = true)
+            }
+            assertEquals(
+                example.long("total"),
+                delivered(offer(example.part("offer")), estimate, example.int("quantity")),
+            )
+        }
+    }
+
+    @Test
+    fun `puts the sellers in the same order as the website`() {
+        val example = examples.part("offerOrder")
+        val offers = example.list("offers").map(::offer)
+        fun ids(key: String) = example.list(key).map { it.jsonPrimitive.content }
+        assertEquals(ids("cheapestFirst"), cheapestFirst(offers).map { it.id })
+        assertEquals(ids("onePerSeller"), onePerSeller(offers).map { it.id })
+    }
+
+    private fun offer(example: JsonElement) = Offer(
+        id = example.text("id"),
+        sellerId = example.text("seller_id"),
+        sellerName = "Shop",
+        pricePaisa = example.long("price_paisa"),
+        deliveryFeePaisa = example.long("delivery_fee_paisa"),
+        stock = example.int("stock"),
+        deliveryDaysMin = 1,
+        deliveryDaysMax = 2,
+        salePricePaisa = example.longOrNull("sale_price_paisa"),
+        sale = example.intOrNull("units_left")?.let { OfferSale("dashain", "Dashain", unitsLeft = it) },
+    )
+}

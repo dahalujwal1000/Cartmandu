@@ -1,0 +1,75 @@
+package com.cartmandu.shop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Corners
+import com.cartmandu.shop.ui.theme.Icons
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+
+val TAB_BAR_HEIGHT = 62.dp
+
+enum class Tab(val route: Route, val words: String, val icon: () -> ImageVector) {
+    HOME(Route.Home, "shopUI.home", { Icons.home }),
+    CATEGORIES(Route.Categories, "nav.categories", { Icons.layers }),
+    CART(Route.Cart, "shopUI.cart", { Icons.cart }),
+    ORDERS(Route.Orders, "nav.orders", { Icons.box }),
+    ACCOUNT(Route.Account, "auth.menu.label", { Icons.person }),
+}
+
+/** The five parts of the app, one short word each. */
+@Composable
+fun TabBar(current: Tab, onChoose: (Tab) -> Unit) {
+    Column(Modifier.background(Colours.white).navigationBarsPadding()) {
+        HorizontalDivider(color = Colours.rule)
+        Row(Modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).selectableGroup()) {
+            for (tab in Tab.entries) {
+                val on = tab == current
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.Tab) { onChoose(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val ground = if (on) Colours.navyWash else Color.Transparent
+                    Box(Modifier.size(width = 52.dp, height = 30.dp).background(ground, Corners.pill), Alignment.Center) {
+                        Icon(
+                            tab.icon(),
+                            contentDescription = null,
+                            tint = if (on) Colours.navyAction else Colours.inkSoft,
+                            modifier = Modifier.size(23.dp),
+                        )
+                    }
+                    Text(
+                        LocalTexts.current(tab.words),
+                        style = if (on) Shop.type.smallBold else Shop.type.small,
+                        color = if (on) Colours.navyDeep else Colours.inkSoft,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}

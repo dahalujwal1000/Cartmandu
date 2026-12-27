@@ -1,0 +1,120 @@
+package com.cartmandu.shop.ui.parts
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Corners
+import com.cartmandu.shop.ui.theme.Shop
+
+private val PADDING = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+
+/** The one thing to do on a screen: navy. */
+@Composable
+fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+        shape = Corners.small,
+        contentPadding = PADDING,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Colours.navyAction,
+            contentColor = Colours.white,
+            disabledContainerColor = Colours.creamShade,
+            disabledContentColor = Colours.inkSoft,
+        ),
+    ) { Text(text, style = Shop.type.label, textAlign = TextAlign.Center) }
+}
+
+/** Everything else that can be done: white with a line. */
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+        shape = Corners.small,
+        contentPadding = PADDING,
+        border = BorderStroke(1.dp, if (enabled) Colours.border else Colours.rule),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Colours.white,
+            contentColor = Colours.ink,
+        ),
+    ) { Text(text, style = Shop.type.label, textAlign = TextAlign.Center) }
+}
+
+/** A small icon in a finger-sized field. [name] is what a screen reader says. */
+@Composable
+fun RoundIcon(
+    icon: ImageVector,
+    name: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = Colours.ink,
+) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
+        Icon(icon, contentDescription = name, tint = tint, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** A choice in a row that scrolls sideways. Without [selected] it leads somewhere else. */
+@Composable
+fun Chip(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val on = selected == true
+    Surface(
+        onClick = onClick,
+        modifier = modifier.semantics {
+            role = Role.Button
+            if (selected != null) this.selected = selected
+        },
+        shape = Corners.pill,
+        color = if (on) Colours.navyDeep else Colours.white,
+        contentColor = if (on) Colours.white else Colours.ink,
+        border = if (on) null else BorderStroke(1.dp, Colours.rule),
+    ) {
+        Row(
+            modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 40.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun Chip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean? = null, icon: ImageVector? = null) {
+    Chip(onClick, modifier, selected) {
+        if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(text, style = Shop.type.label, maxLines = 1)
+    }
+}

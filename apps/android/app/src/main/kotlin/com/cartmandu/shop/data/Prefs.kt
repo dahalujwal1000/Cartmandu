@@ -1,0 +1,85 @@
+package com.cartmandu.shop.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import com.cartmandu.shop.rules.Language
+import java.util.Locale
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+
+private const val MAX_SEARCHES = 5
+
+/** The server takes at most 20 when it recommends. */
+private const val MAX_VIEWED = 20
+
+/** What this phone remembers for its owner. Nothing here leaves it, except the products looked at,
+ *  which go along when the shop is asked for recommendations and are not kept there. */
+class Prefs(context: Context) {
+    private val store = context.getSharedPreferences("shop", Context.MODE_PRIVATE)
+
+    private var languageNow by mutableStateOf(savedLanguage())
+    private var districtNow by mutableStateOf(store.getString(DISTRICT, null))
+    private var searchesNow by mutableStateOf(list(SEARCHES))
+    private var viewedNow = list(VIEWED)
+
+    /** A phone set to Nepali starts in Nepali, any other in English like the website. */
+    var language: Language
+        get() = languageNow
+        set(value) {
+            languageNow = value
+            store.edit { putString(LANGUAGE, value.code) }
+        }
+
+    /** Where to deliver, for prices with the right delivery fee. */
+    var district: String?
+        get() = districtNow
+        set(value) {
+            districtNow = value
+            store.edit { putString(DISTRICT, value) }
+        }
+
+    val searches: List<String> get() = searchesNow
+
+    /** The last products looked at, newest first. */
+    val viewed: List<String> get() = viewedNow
+
+    /** Only searches that were sent, never what was typed on the way. */
+    fun searched(q: String) {
+        val others = searchesNow.filterNot { it.equals(q, ignoreCase = true) }
+        searchesNow = (listOf(q) + others).take(MAX_SEARCHES)
+        save(SEARCHES, searchesNow)
+    }
+
+    fun forgetSearches() {
+        searchesNow = emptyList()
+        save(SEARCHES, searchesNow)
+    }
+
+    fun looked(slug: String) {
+        viewedNow = (listOf(slug) + (viewedNow - slug)).take(MAX_VIEWED)
+        save(VIEWED, viewedNow)
+    }
+
+    private fun savedLanguage(): Language {
+        val code = store.getString(LANGUAGE, null) ?: Locale.getDefault().language
+        return Language.entries.firstOrNull { it.code == code } ?: Language.EN
+    }
+
+    private fun list(key: String): List<String> =
+        store.getString(key, null)?.let { Json.decodeFromString(STRINGS, it) }.orEmpty()
+
+    private fun save(key: String, values: List<String>) =
+        store.edit { putString(key, Json.encodeToString(STRINGS, values)) }
+
+    private companion object {
+        const val LANGUAGE = "language"
+        const val DISTRICT = "district"
+        const val SEARCHES = "searches"
+        const val VIEWED = "viewed"
+        val STRINGS = ListSerializer(String.serializer())
+    }
+}

@@ -2,9 +2,11 @@ import java.util.Properties
 
 plugins {
     id("com.android.application") version "9.5.3"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
 }
 
-/** The live shop. The app shows it and nothing else; a new address needs a new version of the app. */
+/** The live shop, where the app gets its data. A new address needs a new version of the app. */
 val shop = "https://web-production-dbe50a69.up.railway.app"
 
 /** The throwaway shop of a developer, on their own computer (adb reverse tcp:5184 tcp:5184). */
@@ -14,25 +16,47 @@ val testShop = "http://localhost:5184"
 val releaseFingerprint = "F1:23:BF:F4:77:87:59:1F:6A:C4:E3:6D:D9:CF:3B:85:81:30:6E:20:6D:1B:46:2B:FD:37:0C:CB:64:CA:FB:CA"
 
 /** Where the release key and its password are: never in this repository (docs/android.md). */
-val signingFile =
-    file(System.getenv("CARTMANDU_ANDROID_SIGNING") ?: "${System.getProperty("user.home")}/.local/share/cartmandu/android/signing.properties")
+val signingFile = file(
+    System.getenv("CARTMANDU_ANDROID_SIGNING")
+        ?: "${System.getProperty("user.home")}/.local/share/cartmandu/android/signing.properties",
+)
 
 android {
     namespace = "com.cartmandu.shop"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.cartmandu.shop"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
-        resValue("string", "shop_url", "$shop/")
+        versionCode = 2
+        versionName = "2.0.0-preview"
+        buildConfigField("String", "SHOP", "\"$shop\"")
         resValue("string", "shop_host", shop.substringAfter("://"))
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
+        buildConfig = true
+        compose = true
         resValues = true
+    }
+
+    compileOptions {
+        // Dates (java.time) on Android 7, which doesn't have them yet.
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "/kotlin/**")
     }
 
     signingConfigs {
@@ -50,23 +74,112 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".test"
-            resValue("string", "shop_url", "$testShop/")
+            buildConfigField("String", "SHOP", "\"$testShop\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
 }
 
 dependencies {
-    // Shows a website as an app, with the phone's own Chrome (a "Trusted Web Activity").
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+
+    val compose = platform("androidx.compose:compose-bom:2026.12.00")
+    implementation(compose)
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.core:core-splashscreen:1.2.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("io.coil-kt.coil3:coil-compose:3.7.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+
+    testImplementation(compose)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    debugImplementation(compose)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-/** Without the key the release would be built unsigned, and no phone installs that. */
+/** The website's texts, so that both say the same (texts/Texts.kt), and the licences of the fonts,
+ *  which must go wherever the fonts go. */
+abstract class PackTexts : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val texts: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val licences: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        val folder = into.get().dir("texts").asFile.apply { deleteRecursively(); mkdirs() }
+        for (file in texts) {
+            // Without the line breaks and spaces that are there for people.
+            val json = groovy.json.JsonSlurper().parse(file)
+            val small = groovy.json.JsonGenerator.Options().disableUnicodeEscaping().build().toJson(json)
+            folder.resolve(file.name).writeText(small)
+        }
+        val fonts = into.get().dir("licences").asFile.apply { deleteRecursively(); mkdirs() }
+        for (file in licences) file.copyTo(fonts.resolve(file.name))
+    }
+}
+
+val packTexts = tasks.register<PackTexts>("packTexts") {
+    val web = rootProject.layout.projectDirectory.dir("../web/src/i18n")
+    texts.from(web.file("en.json"), web.file("ne.json"), web.file("categoryNames.ne.json"))
+    texts.from(layout.projectDirectory.files("src/main/texts/app.en.json", "src/main/texts/app.ne.json"))
+    licences.from(fileTree(web.dir("../assets/fonts")) { include("OFL-*.txt") })
+}
+
+androidComponents {
+    onVariants { it.sources.assets?.addGeneratedSourceDirectory(packTexts, PackTexts::into) }
+}
+
+// The examples that the website's tests check as well (tests/shared).
+tasks.withType<Test>().configureEach {
+    val project = rootProject.layout.projectDirectory.dir("../..")
+    systemProperty("cartmandu.project", project.asFile.canonicalPath)
+    inputs.dir(project.dir("tests/shared")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(project.file("docs/api/openapi.json")).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    maxParallelForks = 2
+    maxHeapSize = "1536m"
+}
+
+/** Reads all Kotlin files for style; with -Pfix it also corrects what it can. Rules: .editorconfig. */
+val style: Configuration = configurations.create("style")
+dependencies {
+    "style"("com.pinterest.ktlint:ktlint-cli:1.8.0") {
+        attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL)) }
+    }
+}
+tasks.register<JavaExec>("ktlint") {
+    group = "verification"
+    classpath = style
+    mainClass = "com.pinterest.ktlint.Main"
+    workingDir = rootProject.projectDir
+    args("app/src/**/*.kt", "**/*.gradle.kts", "!**/build/**")
+    if (project.hasProperty("fix")) args("--format")
+}
+
+// Without the key the release would be built unsigned, and no phone installs that.
 tasks.matching { it.name == "assembleRelease" }.configureEach {
     val file = signingFile
     doFirst {

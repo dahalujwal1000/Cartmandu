@@ -1,0 +1,169 @@
+package com.cartmandu.shop.ui.browse
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.Load
+import com.cartmandu.shop.data.ProductQuery
+import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.CardPage
+import com.cartmandu.shop.ui.parts.Chip
+import com.cartmandu.shop.ui.parts.EmptyState
+import com.cartmandu.shop.ui.parts.FailedState
+import com.cartmandu.shop.ui.parts.LoadMore
+import com.cartmandu.shop.ui.parts.MainButton
+import com.cartmandu.shop.ui.parts.ProductCard
+import com.cartmandu.shop.ui.parts.SIDE
+import com.cartmandu.shop.ui.parts.SearchBar
+import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.outOfMargin
+import com.cartmandu.shop.ui.parts.waitingCards
+import com.cartmandu.shop.ui.parts.wide
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Icons
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+
+private enum class Open { FILTERS, SORT }
+
+@Composable
+fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val state = rememberLazyGridState()
+    var open by rememberSaveable { mutableStateOf<Open?>(null) }
+    val query = model.query
+    // Another order or filter shows a new list: from its top.
+    LaunchedEffect(query) { if (state.firstVisibleItemIndex > 0) state.scrollToItem(0) }
+    Column {
+        SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q)
+        CardPage(model.products.refreshing, { model.products.load(keep = true) }, state = state) {
+            wide("title") { Title(model) }
+            wide("choices") { Choices(model, onOpen = { open = it }) }
+            when (val products = model.products.state) {
+                Load.Waiting -> waitingCards()
+                is Load.Failed -> wide("failed") { FailedState(products.error, model::retry) }
+                is Load.Ready -> {
+                    if (products.value.isEmpty()) wide("empty") { Nothing(model, go) }
+                    items(products.value, key = { it.id }, contentType = { "card" }) { product ->
+                        // One size was asked for: the page of the product has it chosen.
+                        val size = query.sizes.singleOrNull()
+                        ProductCard(product, { go(Route.Product(product.slug, size = size)) })
+                    }
+                    listEnd(model.products)
+                }
+            }
+        }
+    }
+    LoadMore(state, model.products)
+    when (open) {
+        Open.SORT -> SortSheet(
+            options = model.sorts.map { it to t("catalog.sort.$it") },
+            chosen = query.sort,
+            onChoose = { model.change(query.copy(sort = it)); open = null },
+            onClose = { open = null },
+        )
+        Open.FILTERS -> FilterSheet(query, model.first, { model.change(it); open = null }, { open = null })
+        null -> Unit
+    }
+}
+
+@Composable
+private fun Title(model: ProductsModel) {
+    val t = LocalTexts.current
+    val q = model.query.q
+    val category = model.place?.first
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            when {
+                q != null -> t("search.resultsFor", "q" to q)
+                category != null -> t.categoryName(category.nameEn, category.nameNe)
+                model.query.category != null -> "" // its name is on the way
+                else -> t("catalog.allProducts")
+            },
+            style = Shop.type.title,
+            modifier = Modifier.semantics { heading() },
+        )
+        val howWell = when (model.first?.match) {
+            "any" -> t("search.partialMatch")
+            "similar" -> t("search.similar", "q" to q.orEmpty())
+            else -> null
+        }
+        if (q != null && howWell != null) {
+            Text(
+                howWell,
+                style = Shop.type.lead,
+                color = Colours.inkSoft,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+/** One row from edge to edge: filters, order, and the parts of the category. */
+@Composable
+private fun Choices(model: ProductsModel, onOpen: (Open) -> Unit) {
+    val t = LocalTexts.current
+    val query = model.query
+    val on = query.filtersOn()
+    val (category, main) = model.place ?: (null to null)
+    Row(
+        Modifier.outOfMargin(SIDE).horizontalScroll(rememberScrollState()).padding(horizontal = SIDE),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val number = if (on > 0) " (${formatNumber(on.toLong(), t.language)})" else ""
+        Chip(t("catalog.filters") + number, { onOpen(Open.FILTERS) }, selected = on > 0, icon = Icons.filter)
+        Chip(t("catalog.sort.${query.sort}"), { onOpen(Open.SORT) }, icon = Icons.arrowDown)
+        if (main != null) {
+            Chip(
+                t("categoryPage.everythingShort"),
+                { model.change(query.copy(category = main.slug)) },
+                selected = category == main,
+            )
+            for (part in main.children) {
+                Chip(
+                    t.categoryName(part.nameEn, part.nameNe),
+                    { model.change(query.copy(category = part.slug)) },
+                    selected = part == category,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Nothing(model: ProductsModel, go: Go) {
+    val t = LocalTexts.current
+    val query = model.query
+    val q = query.q
+    when {
+        query.filtersOn() > 0 -> EmptyState(Icons.filter, t("catalog.empty")) {
+            MainButton(t("catalog.clearAll"), { model.change(query.withoutFilters()) })
+        }
+        q != null -> EmptyState(Icons.search, t("search.noResults", "q" to q), hint = t("search.noResultsHint")) {
+            MainButton(t("catalog.seeAll"), { go(Route.Products()) })
+        }
+        else -> EmptyState(Icons.layers, t("categoryPage.empty")) {
+            MainButton(t("catalog.seeAll"), { go(Route.Products()) })
+        }
+    }
+}

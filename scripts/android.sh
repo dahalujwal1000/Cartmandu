@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Android app of the shop (ADR 0049, docs/android.md) and checks what is inside before
+# Builds the Android app of the shop (ADR 0051, docs/android.md) and checks what is inside before
 # anybody gets it. Needs JDK 21, the Android SDK and the release key.
 set -euo pipefail
 
@@ -18,7 +18,7 @@ cd "$ROOT/apps/android"
 APK="app/build/outputs/apk/release/app-release.apk"
 TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
 
-# Signed with the key whose fingerprint the shop publishes? With any other, the address bar stays.
+# Signed with the key whose fingerprint the shop publishes? With any other, links open in the browser.
 plain() { tr -d ':\n ' | tr '[:upper:]' '[:lower:]'; }
 published="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' ../web/public/.well-known/assetlinks.json | plain)"
 signed="$("$TOOLS/apksigner" verify --print-certs "$APK" 2>/dev/null |
@@ -34,8 +34,12 @@ if grep -rlaiE 'localhost:|127\.0\.0\.1|192\.168\.|postgres|jwt_secret|storePass
   echo "The app holds a local address or a secret; see the files above." >&2
   exit 1
 fi
-if "$TOOLS/aapt2" dump permissions "$APK" | grep "uses-permission: name='android\."; then
-  echo "The app asks for a permission, and needs none." >&2
+
+# Every permission is one more thing that a buyer has to trust. The last one the app gives itself.
+allowed='android.permission.(INTERNET|ACCESS_NETWORK_STATE)|com.cartmandu.shop.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+asked="$("$TOOLS/aapt2" dump permissions "$APK" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p")"
+if grep -vxE "$allowed" <<<"$asked"; then
+  echo "The app asks for a permission that is not in the list above; see docs/android.md." >&2
   exit 1
 fi
 

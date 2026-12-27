@@ -1,0 +1,177 @@
+package com.cartmandu.shop.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.Load
+import com.cartmandu.shop.data.Recommendation
+import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.CardPage
+import com.cartmandu.shop.ui.parts.FailedState
+import com.cartmandu.shop.ui.parts.LoadMore
+import com.cartmandu.shop.ui.parts.ProductCard
+import com.cartmandu.shop.ui.parts.PromiseStrip
+import com.cartmandu.shop.ui.parts.SearchBar
+import com.cartmandu.shop.ui.parts.SectionTitle
+import com.cartmandu.shop.ui.parts.SwipeRow
+import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.cardWords
+import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.waitingCards
+import com.cartmandu.shop.ui.parts.wide
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Icons
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+
+@Composable
+fun HomeScreen(model: HomeModel, go: Go) {
+    val state = rememberLazyGridState()
+    Column {
+        SearchBar(onSearch = { go(Route.Search()) })
+        HomePage(model, state, go)
+    }
+    LoadMore(state, model.newest)
+}
+
+@Composable
+private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
+    val t = LocalTexts.current
+    val picked = model.picked.state
+    CardPage(model.refreshing, model::refresh, state = state, top = 12.dp) {
+        if (picked is Load.Failed) {
+            wide("failed") { FailedState(picked.error, onRetry = { model.picked.load(); model.refresh() }) }
+            return@CardPage
+        }
+        wide("banners") { Banners(model, go) }
+        wide("promise") { PromiseStrip() }
+        wide("shortcuts") { Shortcuts(go) }
+        when (picked) {
+            is Load.Ready -> picked(picked.value, go)
+            else -> waitingCards()
+        }
+        if (model.deals.isNotEmpty()) {
+            wide("deals") {
+                SwipeRow(
+                    title = t("home.hero.deals.title"),
+                    items = model.deals,
+                    key = { it.offerId },
+                    action = t("catalog.viewAll"),
+                    onAction = { go(Route.Deals) },
+                ) { deal, width ->
+                    ProductCard(deal.product, { go(Route.Product(deal.product.slug, deal.offerId)) }, width, cardWords(deal, t))
+                }
+            }
+        }
+        if (model.crafts.isNotEmpty()) {
+            wide("crafts") {
+                SwipeRow(
+                    title = t("home.crafts.title"),
+                    items = model.crafts,
+                    key = { it.id },
+                    action = t("catalog.viewAll"),
+                    onAction = { go(Route.Products(category = CRAFTS)) },
+                ) { product, width -> ProductCard(product, { go(Route.Product(product.slug)) }, width) }
+            }
+        }
+        val arrivals = model.arrivals
+        if (arrivals.isNotEmpty()) {
+            wide("new") { SectionTitle(t("catalog.newArrivals")) }
+            items(arrivals, key = { it.id }, contentType = { "card" }) { product ->
+                ProductCard(product, { go(Route.Product(product.slug)) })
+            }
+            listEnd(model.newest)
+        }
+    }
+}
+
+private fun LazyGridScope.picked(items: List<Recommendation>, go: Go) {
+    if (items.isEmpty()) return
+    val personal = isPersonal(items)
+    wide("picked") {
+        val t = LocalTexts.current
+        SectionTitle(
+            if (personal) t("home.picked") else t("home.popular"),
+            action = t("catalog.viewAll"),
+            onAction = { go(Route.Products(sort = "rating")) },
+        )
+    }
+    itemsIndexed(items, key = { _, it -> "picked-${it.product.id}" }, contentType = { _, _ -> "card" }) { i, item ->
+        val t = LocalTexts.current
+        val notes = remember(items, t) { onlyDifferent(items.map { reason(it, t) }) }
+        ProductCard(item.product, { go(Route.Product(item.product.slug)) }, note = notes[i].takeIf { personal })
+    }
+}
+
+/** Five ways into the shop in one row. */
+@Composable
+private fun Shortcuts(go: Go) {
+    val t = LocalTexts.current
+    fun category(slug: String) = { go(Route.Products(category = slug)) }
+    Tile {
+        Row(Modifier.padding(4.dp)) {
+            Shortcut(Icons.tag, t("nav.deals"), { go(Route.Deals) }, Modifier.weight(1f), tint = Colours.goldStar)
+            Shortcut(Icons.phone, t("home.tech"), category("electronic-devices"), Modifier.weight(1f))
+            Shortcut(Icons.shirt, t("home.women"), category("womens-fashion"), Modifier.weight(1f))
+            Shortcut(Icons.sofa, t("home.living"), category("home-lifestyle"), Modifier.weight(1f))
+            Shortcut(
+                Icons.layers,
+                t("catalog.all"),
+                { go(Route.Products()) },
+                Modifier.weight(1f),
+                spoken = t("catalog.allProducts"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Shortcut(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    tint: Color = Colours.navyDeep,
+    spoken: String = text,
+) {
+    Surface(onClick, modifier.semantics { contentDescription = spoken }, color = Colours.white) {
+        Column(
+            Modifier.heightIn(min = 60.dp).padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            Text(
+                text,
+                style = Shop.type.smallBold,
+                color = Colours.navyDeep,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-/** The Android app (apps/android, ADR 0049) shows the live shop without an address bar only if the
- * shop names exactly this app and its signing key. One wrong character, and the bar is back. */
+/** The Android app (apps/android, ADR 0051) opens links to the shop by itself only if the shop names
+ * exactly this app and its signing key. One wrong character, and they open in the browser. */
 const WEB = resolve(__dirname, "../..");
 const LINKS = resolve(WEB, "public/.well-known/assetlinks.json");
 const GRADLE = readFileSync(resolve(WEB, "../android/app/build.gradle.kts"), "utf8");
@@ -34,5 +34,17 @@ describe("the proof that the app and the shop belong together", () => {
       expect(existsSync(resolve(WEB, "../android", secret))).toBe(false);
       expect(existsSync(resolve(WEB, "../android/app", secret))).toBe(false);
     }
+  });
+});
+
+describe("what app and website look like", () => {
+  it("has the same colours", () => {
+    const theme = resolve(WEB, "../android/app/src/main/kotlin/com/cartmandu/shop/ui/theme");
+    const app = readFileSync(resolve(theme, "Colours.kt"), "utf8").matchAll(/0xFF([0-9A-F]{6})/g);
+    const website = readFileSync(resolve(WEB, "src/styles/index.css"), "utf8").toLowerCase();
+    const strange = [...app]
+      .map((c) => `#${c[1]!.toLowerCase()}`)
+      .filter((c) => !website.includes(c));
+    expect(strange).toEqual([]);
   });
 });

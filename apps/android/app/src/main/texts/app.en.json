@@ -1,0 +1,12 @@
+{
+  "app": {
+    "wakingUp": "The shop is waking up. This can take a moment.",
+    "website": "Open the website",
+    "version": "Version {{version}}",
+    "firstLook": {
+      "title": "This comes next",
+      "hint": "In this first look you can search, browse and compare. Cart, orders and sign-in come in the next version. Until then they are on the website.",
+      "buy": "Buy on the website"
+    }
+  }
+}

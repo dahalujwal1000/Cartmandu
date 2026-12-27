@@ -1,0 +1,157 @@
+package com.cartmandu.shop.ui.parts
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.Pager
+import com.cartmandu.shop.data.value
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+
+/** Two columns from 360 dp on, as on the website; more on wide screens. */
+private val CARD_LEAST = 152.dp
+private val CARD_IN_ROW = 160.dp
+val SIDE = 16.dp
+val GAP = 12.dp
+
+/** Ask for more when this many cards are still below the screen. */
+private const val BEFORE_THE_END = 6
+private const val WAITING_CARDS = 6
+
+/** The height of the bar with the tabs, which lies over the lists. */
+val LocalBottomSpace = compositionLocalOf { 0.dp }
+
+/** Says when the buyer taps the tab they are in already: the page goes back to its top. */
+val LocalToTop = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
+
+/** A page of cards that can be pulled down to load again. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CardPage(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    top: Dp = SIDE,
+    content: LazyGridScope.() -> Unit,
+) {
+    val toTop = LocalToTop.current
+    LaunchedEffect(toTop, state) { toTop.collect { state.animateScrollToItem(0) } }
+    PullToRefreshBox(refreshing, onRefresh, modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(CARD_LEAST),
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(SIDE, top, SIDE, SIDE + LocalBottomSpace.current),
+            horizontalArrangement = Arrangement.spacedBy(GAP),
+            verticalArrangement = Arrangement.spacedBy(GAP),
+            content = content,
+        )
+    }
+}
+
+/** Something as wide as the page, between the cards. */
+fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) {
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
+}
+
+fun LazyGridScope.waitingCards() {
+    wide("waiting-note") { WaitingNote() }
+    items(WAITING_CARDS, contentType = { "waiting" }) { WaitingCard() }
+}
+
+/** The end of a list that goes on: a wheel, or a button when it did not load. */
+fun LazyGridScope.listEnd(pager: Pager<*>) {
+    if (!pager.hasMore) return
+    wide("list-end") {
+        val t = LocalTexts.current
+        Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
+            if (pager.moreFailed) {
+                QuietButton(t("catalog.retry"), onClick = pager::more)
+            } else {
+                CircularProgressIndicator(color = Colours.navyAction)
+            }
+        }
+    }
+}
+
+/** Loads the next page a little before the buyer gets there. */
+@Composable
+fun LoadMore(state: LazyGridState, pager: Pager<*>) {
+    LaunchedEffect(state, pager) {
+        snapshotFlow {
+            val last = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            // The length too: a short page that doesn't fill the screen must ask again.
+            (last >= state.layoutInfo.totalItemsCount - BEFORE_THE_END) to pager.state.value?.size
+        }.distinctUntilChanged().collect { (near, size) -> if (near && size != null) pager.more() }
+    }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = Shop.type.section, modifier = Modifier.weight(1f).semantics { heading() })
+        if (action != null) {
+            TextButton(onAction, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(action, style = Shop.type.label, color = Colours.navyAction)
+            }
+        }
+    }
+}
+
+/** A heading and cards to swipe sideways. It reaches to both edges of the phone, although the page
+ *  around it keeps a margin. */
+@Composable
+fun <T> SwipeRow(
+    title: String,
+    items: List<T>,
+    key: (T) -> Any,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    card: @Composable (T, Modifier) -> Unit,
+) {
+    Column {
+        SectionTitle(title, action = action, onAction = onAction)
+        LazyRow(
+            modifier = Modifier.outOfMargin(SIDE),
+            contentPadding = PaddingValues(horizontal = SIDE, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(GAP),
+        ) {
+            items(items, key = key) { card(it, Modifier.width(CARD_IN_ROW)) }
+        }
+    }
+}

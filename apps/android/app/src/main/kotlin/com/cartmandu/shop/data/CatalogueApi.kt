@@ -1,0 +1,110 @@
+package com.cartmandu.shop.data
+
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
+
+/** As many as the website asks for at once. */
+const val PAGE_SIZE = 24
+private const val REVIEWS_AT_ONCE = 10
+
+/** The server takes this many offers at once. */
+private const val MAX_ESTIMATES = 100
+
+/** Which products, in which order. [sort]: relevance, newest, rating, price_asc, price_desc, name. */
+data class ProductQuery(
+    val q: String? = null,
+    val category: String? = null,
+    val sort: String? = null,
+    val minPricePaisa: Long? = null,
+    val maxPricePaisa: Long? = null,
+    val minRating: Int? = null,
+    val brands: List<String> = emptyList(),
+    val sizes: List<String> = emptyList(),
+    val minDiscount: Int? = null,
+    val seller: String? = null,
+)
+
+/** Everything a visitor can look at without an account. */
+class Catalogue(private val api: Api) {
+    private val categories = Once { api.get(ListSerializer(Category.serializer()), "/categories") }
+    private val locations = Once { api.get(Locations.serializer(), "/locations") }
+
+    /** Categories and districts hardly ever change: one request while the app is open. */
+    suspend fun categories(): List<Category> = categories.get()
+
+    suspend fun locations(): Locations = locations.get()
+
+    suspend fun products(query: ProductQuery, cursor: String? = null, limit: Int = PAGE_SIZE): ProductPage =
+        api.get(
+            ProductPage.serializer(),
+            "/products",
+            "q" to query.q,
+            "category" to query.category,
+            "sort" to query.sort,
+            "min_price" to query.minPricePaisa,
+            "max_price" to query.maxPricePaisa,
+            "min_rating" to query.minRating,
+            "brand" to query.brands,
+            "size" to query.sizes,
+            "min_discount" to query.minDiscount,
+            "seller" to query.seller,
+            "cursor" to cursor,
+            "limit" to limit,
+        )
+
+    suspend fun product(slug: String): ProductDetail =
+        api.get(ProductDetail.serializer(), "/products/$slug")
+
+    suspend fun similar(slug: String, limit: Int): Recommendations =
+        api.get(Recommendations.serializer(), "/products/$slug/recommendations", "limit" to limit)
+
+    /** For this visitor, from what was [seen] on this phone. The server doesn't keep the list. */
+    suspend fun recommended(seen: List<String>, limit: Int): Recommendations =
+        api.get(Recommendations.serializer(), "/recommendations", "seen" to seen, "limit" to limit)
+
+    suspend fun suggestions(q: String): Suggestions =
+        api.get(Suggestions.serializer(), "/search/suggest", "q" to q)
+
+    /** Real deals; with [small] the price drops that are too small to be called one. */
+    suspend fun deals(small: Boolean = false, cursor: String? = null, limit: Int = PAGE_SIZE): DealPage =
+        api.get(
+            DealPage.serializer(),
+            "/deals",
+            "drop" to "small".takeIf { small },
+            "cursor" to cursor,
+            "limit" to limit,
+        )
+
+    suspend fun sales(): List<SaleEvent> =
+        api.get(ListSerializer(SaleEvent.serializer()), "/sales/current")
+
+    suspend fun sale(slug: String): SalePage = api.get(SalePage.serializer(), "/sales/$slug")
+
+    /** Delivery to a district, by offer. */
+    suspend fun estimates(district: String, offers: List<String>): Map<String, DeliveryEstimate> =
+        api.get(
+            DeliveryEstimates.serializer(),
+            "/delivery/estimate",
+            "district" to district,
+            "offer_id" to offers.take(MAX_ESTIMATES),
+        ).estimates.associateBy { it.offerId }
+
+    suspend fun reviews(slug: String, sort: String, rating: Int?, offset: Int = 0): ReviewPage =
+        api.get(
+            ReviewPage.serializer(),
+            "/products/$slug/reviews",
+            "sort" to sort,
+            "rating" to rating,
+            "limit" to REVIEWS_AT_ONCE,
+            "offset" to offset,
+        )
+}
+
+/** Asks once and keeps the answer. After a failure the next one asks again. */
+private class Once<T : Any>(private val ask: suspend () -> T) {
+    private val turn = Mutex()
+    private var answer: T? = null
+
+    suspend fun get(): T = turn.withLock { answer ?: ask().also { answer = it } }
+}

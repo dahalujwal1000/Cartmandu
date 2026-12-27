@@ -1,0 +1,91 @@
+package com.cartmandu.shop.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.DealItem
+import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.Page
+import com.cartmandu.shop.data.Pager
+import com.cartmandu.shop.data.ProductQuery
+import com.cartmandu.shop.data.ProductSummary
+import com.cartmandu.shop.data.Recommendation
+import com.cartmandu.shop.data.value
+
+private const val PICKED = 8
+
+/** A row to swipe, and some more, because products of the rows above are left out. */
+private const val ROW = 8
+private const val ASKED_FOR_ROW = 16
+const val CRAFTS = "nepali-handicrafts"
+
+/** The banners, in their order: the category and the words for it ("home.hero.devices.title"). */
+val COLLECTIONS = listOf(
+    CRAFTS to "home.hero",
+    "electronic-devices" to "home.hero.devices",
+    "womens-fashion" to "home.hero.fashion",
+    "home-lifestyle" to "home.hero.home",
+)
+
+class HomeModel(shop: ShopContainer) : ViewModel() {
+    private val catalogue = shop.catalogue
+
+    val picked = Loader(viewModelScope) { catalogue.recommended(shop.prefs.viewed, PICKED).items }.load()
+
+    private val dealsAnswer = Loader(viewModelScope) {
+        catalogue.deals(limit = ASKED_FOR_ROW).items.filter { it.product.inStock }
+    }.load()
+
+    /** For the first banner and for the row "Made in Nepal". */
+    private val craftsAnswer = collection(CRAFTS)
+    private val others = COLLECTIONS.drop(1).associate { (slug, _) -> slug to collection(slug) }
+
+    val sale = Loader(viewModelScope) {
+        catalogue.sales().firstOrNull { it.status == "running" }
+    }.load()
+
+    val newest = Pager(viewModelScope, ProductSummary::id) { cursor ->
+        val page = catalogue.products(ProductQuery(sort = "newest"), cursor)
+        Page(page.items, page.nextCursor)
+    }.load()
+
+    /** No product comes twice on the page: the first row that has it keeps it. */
+    val deals: List<DealItem>
+        get() {
+            val above = ids(picked.value.orEmpty().map(Recommendation::product))
+            return dealsAnswer.value.orEmpty().filter { it.product.id !in above }.take(ROW)
+        }
+
+    val crafts: List<ProductSummary>
+        get() {
+            val above = ids(picked.value.orEmpty().map(Recommendation::product)) + ids(deals.map(DealItem::product))
+            return craftsAnswer.value.orEmpty().filter { it.id !in above }.take(ROW)
+        }
+
+    val arrivals: List<ProductSummary>
+        get() {
+            val above = ids(picked.value.orEmpty().map(Recommendation::product)) +
+                ids(deals.map(DealItem::product)) + ids(crafts)
+            return newest.state.value.orEmpty().filter { it.id !in above }
+        }
+
+    val refreshing: Boolean get() = picked.refreshing
+
+    fun photos(collection: String): List<ProductSummary> =
+        (if (collection == CRAFTS) craftsAnswer else others.getValue(collection)).value.orEmpty()
+
+    fun refresh() {
+        picked.refresh()
+        dealsAnswer.refresh()
+        craftsAnswer.refresh()
+        sale.refresh()
+        newest.load(keep = true)
+    }
+
+    private fun collection(slug: String) = Loader(viewModelScope) {
+        catalogue.products(ProductQuery(category = slug, sort = "rating"), limit = ASKED_FOR_ROW).items
+            .filter { it.inStock && it.image != null }
+    }.load()
+
+    private fun ids(products: List<ProductSummary>) = products.mapTo(mutableSetOf()) { it.id }
+}

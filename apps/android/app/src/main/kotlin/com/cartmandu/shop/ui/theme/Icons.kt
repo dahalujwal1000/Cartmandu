@@ -1,0 +1,65 @@
+package com.cartmandu.shop.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** The website's small line icons (apps/web/src/components/icons.tsx): one stroke, a grid of 24. */
+object Icons {
+    val home by icon("M3 10l9-7 9 7v11h-7v-7h-4v7H3z")
+    val layers by icon("m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5")
+    val cart by icon(
+        "M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M8.25 19.5a1.25 1.25 0 1 0 2.5 0 " +
+            "1.25 1.25 0 1 0-2.5 0M15.75 19.5a1.25 1.25 0 1 0 2.5 0 1.25 1.25 0 1 0-2.5 0",
+    )
+    val box by icon("M21 8 12 3 3 8m18 0v8l-9 5m9-13-9 5m0 8-9-5V8m9 13v-8M3 8l9 5")
+    val person by icon("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0")
+    val search by icon("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4.5 4.5")
+    val back by icon("M20 12H4m6-6-6 6 6 6")
+    val chevron by icon("m9 6 6 6-6 6")
+    val cross by icon("M6 6l12 12M18 6 6 18")
+    val check by icon("m5 12.5 4.5 4.5L19 7.5")
+    val heart by icon(
+        "M20.8 5.8a5.4 5.4 0 0 0-7.6 0L12 7l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z",
+    )
+    val share by icon("M12 15V3m-4 4 4-4 4 4M5 12v9h14v-9")
+    val tag by icon("M3 12V4h8l10 10-8 8L3 12Zm5-4h.01")
+    val shield by icon("M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6L12 3Zm-3 9 2 2 4-4")
+    val pin by icon("M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z")
+    val globe by icon("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20")
+    val clock by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4.5l3 2")
+    val filter by icon("M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5")
+    val photo by icon(
+        "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" +
+            "M7 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M21 16l-5-5-9 9",
+    )
+    val phone by icon("M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 17h2")
+    val shirt by icon("M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0Z")
+    val sofa by icon("M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v7H3zM6 18v2m12-2v2")
+    val arrowDown by icon("M12 5v14m0 0 5-5m-5 5-5-5")
+    val star = filled(
+        "M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z",
+        grid = 20f,
+    )
+
+    private fun icon(path: String) = lazy(LazyThreadSafetyMode.NONE) {
+        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(
+                pathData = addPathNodes(path),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.75f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            .build()
+    }
+
+    private fun filled(path: String, grid: Float) =
+        ImageVector.Builder(defaultWidth = 20.dp, defaultHeight = 20.dp, viewportWidth = grid, viewportHeight = grid)
+            .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
+            .build()
+}

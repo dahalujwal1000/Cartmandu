@@ -1,0 +1,111 @@
+package com.cartmandu.shop
+
+import com.cartmandu.shop.data.Category
+import com.cartmandu.shop.data.CategoryRef
+import com.cartmandu.shop.data.DealItem
+import com.cartmandu.shop.data.DealPage
+import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.DeliveryEstimates
+import com.cartmandu.shop.data.Locations
+import com.cartmandu.shop.data.Offer
+import com.cartmandu.shop.data.PricePoint
+import com.cartmandu.shop.data.ProductDetail
+import com.cartmandu.shop.data.ProductPage
+import com.cartmandu.shop.data.ProductSummary
+import com.cartmandu.shop.data.Province
+import com.cartmandu.shop.data.RatingSummary
+import com.cartmandu.shop.data.Recommendation
+import com.cartmandu.shop.data.Recommendations
+import com.cartmandu.shop.data.ReviewPage
+import com.cartmandu.shop.data.SizeGroup
+import com.cartmandu.shop.data.SuggestProduct
+import com.cartmandu.shop.data.Suggestions
+import com.cartmandu.shop.data.Variant
+import com.cartmandu.shop.data.shopJson
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.serialization.json.JsonPrimitive
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+
+/** A small shop that answers like the real server, for the tests of the screens. */
+class FakeShop : Dispatcher() {
+    val server = MockWebServer().also { it.dispatcher = this }
+    val asked = CopyOnWriteArrayList<String>()
+
+    /** Answers instead of the usual ones, by the start of the path. */
+    val instead = mutableMapOf<String, () -> MockResponse>()
+
+    val footwear = CategoryRef("mens-footwear", "Men's Footwear", "पुरुष जुत्ता")
+    val shoes = summary("goldstar-032", "Goldstar 032 Shoes", "गोल्डस्टार जुत्ता", 169_000)
+    val khukuri = summary("khukuri", "Khukuri", "खुकुरी", 383_000)
+    private val categories = listOf(
+        Category("mens-fashion", "Men's Fashion", "पुरुष फेसन", listOf(Category("mens-footwear", "Men's Footwear", "पुरुष जुत्ता"))),
+        Category("nepali-handicrafts", "Nepali Handicrafts", "नेपाली हस्तकला"),
+    )
+
+    var detail = ProductDetail(
+        id = shoes.id,
+        slug = shoes.slug,
+        nameEn = shoes.nameEn,
+        nameNe = shoes.nameNe,
+        brand = "Goldstar",
+        description = "Light sole\nMade for long walks",
+        category = footwear,
+        parentCategory = CategoryRef("mens-fashion", "Men's Fashion"),
+        bestPricePaisa = 169_000,
+        images = emptyList(),
+        variants = listOf(
+            size("41", offer("o-41-asha", "Asha Store", 159_000), offer("o-41-bina", "Bina Traders", 175_000)),
+            size("42", offer("o-42-bina", "Bina Traders", 180_000)),
+            size("43", offer("o-43-asha", "Asha Store", 159_000, stock = 0)),
+        ),
+        priceHistory = listOf(PricePoint("2026-12-01", 165_000), PricePoint("2026-12-27", 159_000)),
+    )
+
+    override fun dispatch(request: RecordedRequest): MockResponse {
+        val path = request.url.encodedPath.removePrefix("/api/v1")
+        asked += path + request.url.query?.let { "?$it" }.orEmpty()
+        instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
+        return when {
+            path == "/categories" -> json(categories)
+            path == "/products" -> json(
+                ProductPage(listOf(shoes, khukuri), sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))),
+            )
+            path == "/search/suggest" -> json(
+                Suggestions("shoe", listOf(footwear), listOf(SuggestProduct(shoes.slug, shoes.nameEn, shoes.nameNe, 169_000))),
+            )
+            path == "/products/${shoes.slug}" -> json(detail)
+            path.startsWith("/products/") && path.endsWith("/recommendations") -> json(
+                Recommendations(listOf(Recommendation(khukuri, "chosen_together"))),
+            )
+            path.endsWith("/reviews") -> json(ReviewPage(RatingSummary(0, null, List(5) { 0 }), emptyList(), 0))
+            path == "/recommendations" -> json(Recommendations(listOf(Recommendation(khukuri, "popular"))))
+            path == "/deals" -> json(DealPage(listOf(DealItem(khukuri, "o-k", "Asha Store", 380_000, 3_000, 450_000, 15))))
+            path == "/sales/current" -> MockResponse(body = "[]")
+            path == "/locations" -> json(Locations(listOf(Province("Bagmati", "बागमती", listOf("Kathmandu", "Lalitpur")))))
+            path == "/delivery/estimate" -> json(
+                DeliveryEstimates(
+                    detail.variants.flatMap { it.offers }.map { DeliveryEstimate(it.id, 1, 2, 5_000, true) },
+                ),
+            )
+            else -> MockResponse(code = 404, body = "{}")
+        }
+    }
+
+    private inline fun <reified T> json(answer: T) = MockResponse(body = shopJson.encodeToString(answer))
+
+    private fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(
+        id = "id-$slug", slug = slug, nameEn = nameEn, nameNe = nameNe, category = footwear,
+        bestPricePaisa = price, offerCount = 2, inStock = true, codAvailable = true,
+    )
+
+    private fun size(name: String, vararg offers: Offer) =
+        Variant("v-$name", "SKU-$name", mapOf("size" to JsonPrimitive("EU $name")), offers.toList())
+
+    private fun offer(id: String, seller: String, price: Long, stock: Int = 5) = Offer(
+        id = id, sellerId = seller, sellerName = seller, pricePaisa = price, deliveryFeePaisa = 10_000,
+        stock = stock, deliveryDaysMin = 2, deliveryDaysMax = 4,
+    )
+}
