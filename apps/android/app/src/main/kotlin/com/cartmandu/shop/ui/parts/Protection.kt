@@ -71,21 +71,9 @@ private fun ProtectionSheet(onClose: () -> Unit) {
         t("protection.late") to t("protection.lateNote"),
     )
     Sheet(t("protection.title"), onClose) {
-        Column(
+        NumberedSteps(
+            steps,
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            steps.forEachIndexed { i, (what, why) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(32.dp).background(Colours.goldWash, CircleShape), Alignment.Center) {
-                        Text(formatNumber(i + 1L, t.language), style = Shop.type.label, color = Colours.goldInk)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(what, style = Shop.type.bodyBold)
-                        Text(why, style = Shop.type.lead, color = Colours.inkSoft)
-                    }
-                }
-            }
-        }
+        )
     }
 }

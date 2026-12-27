@@ -5,8 +5,23 @@
     "version": "Version {{version}}",
     "firstLook": {
       "title": "This comes next",
-      "hint": "In this first look you can search, browse and compare. Cart, orders and sign-in come in the next version. Until then they are on the website.",
-      "buy": "Buy on the website"
-    }
+      "hint": "Orders come in the next version. Until then they are on the website."
+    },
+    "fewer": "One less",
+    "more": "One more",
+    "staff": "This account is not a buyer's. Sellers, riders and admins sign in on the website.",
+    "signedIn": "You are signed in, {{name}}.",
+    "signedOut": "You are signed out.",
+    "yourOrders_one": "Your order number",
+    "yourOrders_other": "Your order numbers",
+    "keepNumbers_one": "Keep this number: with it and your mobile number you find the order on any phone.",
+    "keepNumbers_other": "Keep these numbers: with one of them and your mobile number you find the order on any phone.",
+    "onlineOnly": "This order has to be paid online. The app takes cash on delivery only.",
+    "update": {
+      "title": "This app is too old",
+      "hint": "The shop needs a newer version. Ask whoever gave you this app for the newest file. Until then you can shop on the website."
+    },
+    "findDistrict": "Find a district",
+    "noDistrict": "No district has this name."
   }
 }

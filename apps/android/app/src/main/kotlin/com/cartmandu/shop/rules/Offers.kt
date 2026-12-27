@@ -4,6 +4,7 @@ import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.texts.Texts
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The server's rule (ADR 0034): the sale price holds only if the whole line fits in the sale. */
 fun fitsSale(offer: Offer, quantity: Int): Boolean =
@@ -64,6 +65,10 @@ fun optionName(key: String, t: Texts): String = when (key) {
     "colour" -> t("options.colour")
     else -> key
 }
+
+/** "Size: EU 41", as the cart and the order show it. */
+fun optionText(attributes: Map<String, JsonPrimitive>, t: Texts): String =
+    attributes.entries.joinToString(" · ") { (key, value) -> "${optionName(key, t)}: ${value.content}" }
 
 /** Which offers a product page shows. [cheapest] of those with stock; [requested]: the one that was
  *  tapped on a sale card, in the size that is chosen now; [linked]: that card's own offer, while its

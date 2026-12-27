@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -21,8 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -41,7 +47,7 @@ enum class Tab(val route: Route, val words: String, val icon: () -> ImageVector)
 
 /** The five parts of the app, one short word each. */
 @Composable
-fun TabBar(current: Tab, onChoose: (Tab) -> Unit) {
+fun TabBar(current: Tab, inCart: Int, onChoose: (Tab) -> Unit) {
     Column(Modifier.background(Colours.white).navigationBarsPadding()) {
         HorizontalDivider(color = Colours.rule)
         Row(Modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).selectableGroup()) {
@@ -60,6 +66,7 @@ fun TabBar(current: Tab, onChoose: (Tab) -> Unit) {
                             tint = if (on) Colours.navyAction else Colours.inkSoft,
                             modifier = Modifier.size(23.dp),
                         )
+                        if (tab == Tab.CART && inCart > 0) CartCount(inCart, Modifier.align(Alignment.TopEnd))
                     }
                     Text(
                         LocalTexts.current(tab.words),
@@ -72,4 +79,22 @@ fun TabBar(current: Tab, onChoose: (Tab) -> Unit) {
             }
         }
     }
+}
+
+private const val MOST_SHOWN = 99
+
+/** How many things are in the cart, on its icon. */
+@Composable
+private fun CartCount(count: Int, modifier: Modifier) {
+    val t = LocalTexts.current
+    val spoken = t("cart.itemCount", "count" to count)
+    val shown = formatNumber(count.coerceAtMost(MOST_SHOWN).toLong(), t.language)
+    Text(
+        shown,
+        style = Shop.type.smallBold,
+        color = Colours.navyShell,
+        textAlign = TextAlign.Center,
+        modifier = modifier.defaultMinSize(minWidth = 20.dp).background(Colours.gold, Corners.pill)
+            .padding(horizontal = 5.dp).semantics { contentDescription = spoken },
+    )
 }

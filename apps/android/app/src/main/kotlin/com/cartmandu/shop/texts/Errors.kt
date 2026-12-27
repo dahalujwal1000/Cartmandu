@@ -1,0 +1,50 @@
+package com.cartmandu.shop.texts
+
+import com.cartmandu.shop.data.NotABuyer
+import com.cartmandu.shop.data.Refused
+import java.io.IOException
+
+// The server's reasons in words. The website has the same ones (cart/errors.ts, auth/errorMessage.ts);
+// ErrorsTest compares them.
+
+val CART_WORDS = mapOf(
+    "insufficient_stock" to "cart.errors.stock",
+    "offer_unavailable" to "cart.errors.unavailable",
+    "quantity_limit" to "cart.errors.quantityLimit",
+    "cart_full" to "cart.errors.full",
+    "cart_item_not_found" to "cart.errors.itemGone",
+    "saved_item_not_found" to "cart.errors.savedGone",
+    "buyers_only" to "cart.errors.buyersOnly",
+    "rate_limited" to "cart.errors.rateLimited",
+    "cart_not_ready" to "checkout.errors.cartNotReady",
+    "address_not_found" to "checkout.errors.addressGone",
+    "address_limit" to "checkout.errors.addressLimit",
+    "validation_error" to "checkout.errors.validation",
+    "price_changed" to "checkout.errors.priceChanged",
+    "coupon_not_applicable" to "checkout.errors.couponGone",
+    "deposit_method_required" to "checkout.errors.depositMethod",
+    "payment_method_unavailable" to "checkout.errors.paymentUnavailable",
+    "idempotency_key_reused" to "checkout.errors.alreadySent",
+    "sale_sold_out" to "checkout.errors.saleSoldOut",
+)
+
+val SIGN_IN_WORDS = mapOf(
+    "invalid_credentials" to "auth.errors.invalidCredentials",
+    "email_taken" to "auth.errors.emailTaken",
+    "rate_limited" to "auth.errors.rateLimited",
+    "validation_error" to "auth.errors.validation",
+    "code_invalid" to "auth.errors.codeInvalid",
+    "code_attempts_exceeded" to "auth.errors.codeAttempts",
+    "account_unavailable" to "auth.errors.accountUnavailable",
+    "weak_password" to "auth.errors.weakPassword",
+)
+
+/** The key of the text for something that went wrong with the cart or an order. */
+fun cartProblem(error: IOException): String =
+    if (error is Refused) CART_WORDS[error.code] ?: "cart.errors.generic" else "cart.errors.network"
+
+fun signInProblem(error: IOException): String = when (error) {
+    is NotABuyer -> "app.staff"
+    is Refused -> SIGN_IN_WORDS[error.code] ?: "auth.errors.generic"
+    else -> "auth.errors.network"
+}

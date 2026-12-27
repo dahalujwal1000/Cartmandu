@@ -41,6 +41,7 @@ class ApiModelsTest {
         "UserResponse" to User.serializer(),
         "LoginCodeSent" to CodeSent.serializer(),
         "PhoneSignInResponse" to CodeSignedIn.serializer(),
+        "Policies" to Policies.serializer(),
     )
 
     /** What the app sends. The server refuses what it does not know or misses. */
@@ -68,7 +69,8 @@ class ApiModelsTest {
             assertEquals("$name knows", emptyList<String>(), fields - schema.part("properties").keys)
             assertEquals("$name needs", emptyList<String>(), required - fields.toSet())
             fields.forEachIndexed { i, field ->
-                compareType(ours.getElementDescriptor(i), schema.part("properties").part(field), "$name.$field", mutableSetOf("AddressInput"))
+                val theirs = schema.part("properties").part(field)
+                compareType(ours.getElementDescriptor(i), theirs, "$name.$field", mutableSetOf("AddressInput"))
             }
         }
         assertEquals("", problems.joinToString("\n"))

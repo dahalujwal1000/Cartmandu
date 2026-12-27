@@ -1,8 +1,5 @@
 package com.cartmandu.shop.ui
 
-import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,87 +7,22 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
-import androidx.test.core.app.ApplicationProvider
-import com.cartmandu.shop.FakeShop
-import com.cartmandu.shop.LocalShop
-import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.rules.Language
-import com.cartmandu.shop.ui.theme.ShopTheme
 import mockwebserver3.MockResponse
-import okhttp3.OkHttpClient
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
-@RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w412dp-h915dp-xhdpi")
-class AppTest {
-    @get:Rule
-    val screen = createComposeRule()
-    private val fake = FakeShop()
-    private lateinit var shop: ShopContainer
-    private lateinit var nav: NavHostController
-
-    @Before
-    fun open() {
-        fake.server.start()
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        shop = ShopContainer(context, fake.server.url("/").toString().trimEnd('/'), OkHttpClient())
-    }
-
-    @After
-    fun close() = fake.server.close()
-
-    private fun start(link: String? = null) {
-        screen.setContent {
-            val language = shop.prefs.language
-            CompositionLocalProvider(LocalShop provides shop) {
-                ShopTheme(remember(language) { shop.texts(language) }) {
-                    nav = rememberNavController()
-                    AppFrame(nav)
-                }
-            }
-        }
-        if (link != null) screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
-    }
-
-    private fun sees(text: String) {
-        screen.waitUntil("\"$text\" on the screen", WAIT_MS) {
-            screen.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    private fun tap(text: String) {
-        sees(text)
-        screen.onAllNodesWithText(text).onFirst().performClick()
-    }
-
-    private fun scrollTo(text: String) {
-        screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(text, substring = true))
-    }
-
+class AppTest : ScreenTest() {
     @Test
     fun `home shows products with the price at the door`() {
         start()
@@ -105,7 +37,7 @@ class AppTest {
         tap("Categories")
         tap("Men's Footwear")
         tap("Goldstar 032 Shoes")
-        sees("Buy on the website")
+        sees("Add to cart")
         screen.onNodeWithContentDescription("Back").performClick()
         sees("Khukuri")
         assertTrue(fake.asked.any { it.startsWith("/products?") && "category=mens-footwear" in it })
@@ -216,9 +148,5 @@ class AppTest {
                 node.config.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty()
         }
         assertEquals(0, screen.onAllNodes(nameless).fetchSemanticsNodes().size)
-    }
-
-    private companion object {
-        const val WAIT_MS = 8_000L
     }
 }

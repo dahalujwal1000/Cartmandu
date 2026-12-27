@@ -60,14 +60,25 @@ class Session(
     suspend fun signIn(phone: String, code: String, name: String?) =
         enter(api.send(CodeSignedIn.serializer(), "POST", "/auth/otp/verify", CodeSignIn(phone, code, name)).user)
 
-    /** Without internet the phone forgets the session too, and the server's half runs out. */
+    /** Goes on when the screen with the button is left. */
+    fun leave() {
+        scope.launch { signOut() }
+    }
+
+    /** The guest's cart goes too: the phone may be in other hands next. */
     suspend fun signOut() {
+        end { Tokens() }
+        become(null)
+    }
+
+    /** Without internet the phone forgets the session too, and the server's half runs out. */
+    private suspend fun end(what: (Tokens) -> Tokens) {
         try {
             api.change(Unit.serializer(), "POST", "/auth/logout")
         } catch (e: IOException) {
             Log.i("Session", "The server was not told: ${e.message}")
         }
-        forget()
+        withContext(Dispatchers.IO) { box.change(what) }
     }
 
     /** The server has ended it: a new password, or 30 days without a visit. Any thread. */
@@ -77,15 +88,10 @@ class Session(
 
     private suspend fun enter(user: User) {
         if (user.role != BUYER) {
-            signOut()
+            end { Tokens(cart = it.cart) }
             throw NotABuyer(user.role)
         }
         become(user)
-    }
-
-    private suspend fun forget() {
-        withContext(Dispatchers.IO) { box.change { Tokens() } }
-        become(null)
     }
 
     private suspend fun become(next: User?) {

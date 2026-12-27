@@ -53,7 +53,13 @@ fun Options(model: ProductModel, product: ProductDetail) {
                 Key(variant, choices.labels[i], variant == chosen) { model.choose(variant) }
             }
         }
-        if (chosen == null) Text(t("options.choose"), style = Shop.type.lead, color = Colours.inkSoft)
+        if (chosen == null) {
+            Text(
+                t("options.choose"),
+                style = if (model.choiceMissing) Shop.type.label else Shop.type.lead,
+                color = if (model.choiceMissing) Colours.madder else Colours.inkSoft,
+            )
+        }
         product.fit?.let { Fit(it) }
     }
 }

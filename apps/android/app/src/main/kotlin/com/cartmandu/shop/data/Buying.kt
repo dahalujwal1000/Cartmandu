@@ -5,6 +5,10 @@ import kotlinx.serialization.json.JsonPrimitive
 
 // What the server says about the cart, addresses and checkout (docs/api/openapi.json).
 
+/** Rules of the shop. An older server doesn't name the oldest app that it still works with. */
+@Serializable
+data class Policies(val appOldestVersion: Int = 0)
+
 /** [issue]: unavailable, out_of_stock or exceeds_stock. Only lines that are [selected] are bought. */
 @Serializable
 data class CartItem(
@@ -190,5 +194,9 @@ data class OrderRequest(
     val giftMessage: String?,
 )
 
+/** [orders] has one for every seller. */
 @Serializable
-data class PlacedOrder(val number: String, val paymentMethod: String, val totalPaisa: Long)
+data class PlacedOrder(val number: String, val paymentMethod: String, val totalPaisa: Long, val orders: List<SellersOrder>)
+
+@Serializable
+data class SellersOrder(val id: String, val number: String, val sellerName: String, val totalPaisa: Long)

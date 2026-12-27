@@ -22,6 +22,8 @@ object Icons {
     val back by icon("M20 12H4m6-6-6 6 6 6")
     val chevron by icon("m9 6 6 6-6 6")
     val cross by icon("M6 6l12 12M18 6 6 18")
+    val plus by icon("M12 5v14M5 12h14")
+    val minus by icon("M5 12h14")
     val check by icon("m5 12.5 4.5 4.5L19 7.5")
     val heart by icon(
         "M20.8 5.8a5.4 5.4 0 0 0-7.6 0L12 7l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z",

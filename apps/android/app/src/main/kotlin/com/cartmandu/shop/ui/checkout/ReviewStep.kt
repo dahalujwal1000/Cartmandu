@@ -1,0 +1,166 @@
+package com.cartmandu.shop.ui.checkout
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.Cart
+import com.cartmandu.shop.data.Quote
+import com.cartmandu.shop.data.Refused
+import com.cartmandu.shop.data.Shipment
+import com.cartmandu.shop.rules.formatDay
+import com.cartmandu.shop.rules.formatNpr
+import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.rules.optionText
+import com.cartmandu.shop.texts.Texts
+import com.cartmandu.shop.texts.cartProblem
+import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.ActionBar
+import com.cartmandu.shop.ui.parts.AmountRow
+import com.cartmandu.shop.ui.parts.GAP
+import com.cartmandu.shop.ui.parts.InLine
+import com.cartmandu.shop.ui.parts.Note
+import com.cartmandu.shop.ui.parts.NumberedSteps
+import com.cartmandu.shop.ui.parts.SIDE
+import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.Tone
+import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+
+/** What the buyer can only put right in the cart. */
+private val FIX_IN_CART = setOf("insufficient_stock", "offer_unavailable", "cart_not_ready")
+
+/** A last look at everything, and the button that orders. */
+@Composable
+fun ReviewStep(model: CheckoutModel, quote: Quote, cart: Cart, go: Go) {
+    val t = LocalTexts.current
+    var gift by rememberSaveable { mutableStateOf(false) }
+    var message by rememberSaveable { mutableStateOf("") }
+    val total = formatNpr(quote.totalPaisa, t.language)
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(SIDE),
+            Arrangement.spacedBy(GAP),
+        ) {
+            Block(t("checkout.deliveringTo")) {
+                AddressWords(quote.address, t)
+                if (quote.address.pickupPoint == null) HelpTheRider(quote.address.qualityFlags)
+                WordButton(t("auth.panel.change"), model::backToAddress, InLine)
+            }
+            if (quote.deliveryFeePaisa != cart.deliveryFeePaisa) {
+                val before = formatNpr(cart.deliveryFeePaisa, t.language)
+                val after = formatNpr(quote.deliveryFeePaisa, t.language)
+                Note(t("checkout.changedFee", "before" to before, "after" to after), Tone.LOOK)
+            }
+            Block(t("checkout.pickup.legend")) { DoorOrCounter(model, quote) }
+            quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t) }
+            Block(t("checkout.paymentStep")) { Payment(model) }
+            Block { Gift(gift, { gift = it }, message, { message = it }, total) }
+            Block { Coupon(model) }
+            Block(t("cart.summary")) { Sum(quote, t) }
+            if (model.canPay) Block(t("checkout.next.title")) { WhatNext(total, t) }
+            Text(t("checkout.codNote"), style = Shop.type.lead, color = Colours.inkSoft)
+        }
+        InTheWay(model, go)
+        ActionBar(
+            t("cart.total"),
+            quote.totalPaisa,
+            t(if (model.placing.running) "checkout.placing" else "checkout.placeOrder"),
+            { model.order(gift, message) },
+            enabled = model.canOrder && !model.placing.running,
+        )
+    }
+}
+
+/** Right above the button, wherever the page is scrolled to. */
+@Composable
+private fun InTheWay(model: CheckoutModel, go: Go) {
+    val t = LocalTexts.current
+    val error = model.placing.error ?: model.pricing.error
+    if (error == null && !model.counterMissing) return
+    Column(Modifier.padding(horizontal = SIDE, vertical = 8.dp)) {
+        if (error == null) {
+            Note(t("checkout.pickup.choose"), Tone.LOOK)
+            return@Column
+        }
+        Note(t(cartProblem(error)), Tone.BAD)
+        if ((error as? Refused)?.code in FIX_IN_CART) WordButton(t("checkout.backToCart"), { go(Route.Cart) })
+    }
+}
+
+@Composable
+private fun Block(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Tile {
+        Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = Shop.type.bodyBold, modifier = Modifier.semantics { heading() })
+            content()
+        }
+    }
+}
+
+/** What one seller sends, and when it is there. */
+@Composable
+private fun Parcel(number: Int, shipment: Shipment, t: Texts) {
+    Block(t("checkout.shipment", "n" to number, "seller" to shipment.sellerName)) {
+        Text(arrival(shipment, t), style = Shop.type.label, color = Colours.juniper)
+        for (item in shipment.items) {
+            val name = t.productName(item.nameEn, item.nameNe)
+            Column {
+                AmountRow("$name × ${formatNumber(item.quantity.toLong(), t.language)}", item.lineTotalPaisa)
+                val options = optionText(item.variantAttributes, t)
+                if (options.isNotEmpty()) Text(options, style = Shop.type.small, color = Colours.inkSoft)
+            }
+        }
+        HorizontalDivider(color = Colours.rule)
+        AmountRow(
+            t("checkout.deliveryFrom", "district" to shipment.shipsFromDistrict),
+            shipment.deliveryFeePaisa,
+            colour = Colours.inkSoft,
+        )
+    }
+}
+
+private fun arrival(shipment: Shipment, t: Texts): String {
+    val from = formatDay(shipment.earliestDate, t.language, bs = true)
+    val to = formatDay(shipment.latestDate, t.language, bs = true)
+    return if (from == to) t("checkout.arrivesOn", "date" to from) else t("checkout.arrivesBetween", "from" to from, "to" to to)
+}
+
+@Composable
+private fun Sum(quote: Quote, t: Texts) {
+    AmountRow(t("cart.subtotal"), quote.subtotalPaisa)
+    AmountRow(t("cart.delivery"), quote.deliveryFeePaisa)
+    val coupon = quote.coupon
+    if (coupon != null && coupon.applied && quote.discountPaisa > 0) {
+        AmountRow(t("checkout.coupon.row", "code" to coupon.code), quote.discountPaisa, colour = Colours.juniper, off = true)
+    }
+    HorizontalDivider(color = Colours.rule)
+    AmountRow(t("cart.total"), quote.totalPaisa, strong = true)
+}
+
+/** Before the buyer orders: when the money changes hands. */
+@Composable
+private fun WhatNext(total: String, t: Texts) = NumberedSteps(
+    listOf(
+        t("checkout.next.place") to t("checkout.next.codPlace"),
+        t("checkout.next.door") to t("checkout.next.doorDetail"),
+        t("checkout.next.code") to t("checkout.next.codCode", "amount" to total),
+    ),
+)

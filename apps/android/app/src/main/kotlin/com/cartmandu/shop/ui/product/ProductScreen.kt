@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,11 +16,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +42,6 @@ import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.home.reason
-import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.MainButton
@@ -61,8 +59,12 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import kotlinx.coroutines.launch
 
 private const val GONE = 404
+
+/** Photos, price and name come before the sizes. */
+private const val OPTIONS_AT = 3
 
 @Composable
 fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
@@ -82,12 +84,14 @@ private fun ProductPage(model: ProductModel, product: ProductDetail, go: Go, mod
     val t = LocalTexts.current
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     val picked = model.offers(product)
-    LazyColumn(modifier, rememberLazyListState(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    LazyColumn(modifier, list, contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "photos") { Gallery(product.images, onOpen = { viewing = it }) }
         part("price") { PriceBlock(model, product) }
         part("name") { Names(product, low = isLow(model, product)) }
         if (hasChoice(product.variants)) part("options") { Options(model, product) }
-        part("offer") { BestOffer(model, picked, go) }
+        part("offer") { BestOffer(model, product, picked, go) }
         section("about") { About(product, model.chosen(product)) }
         if (picked.offers.isNotEmpty()) section("sellers") { Sellers(model, picked) }
         if (product.priceHistory.isNotEmpty()) section("prices") { PriceHistory(product.priceHistory) }
@@ -111,7 +115,7 @@ private fun ProductPage(model: ProductModel, product: ProductDetail, go: Go, mod
             )
         }
     }
-    BuyBar(product, model)
+    BuyBar(product, model, go, onChoiceMissing = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } })
     viewing?.let { PhotoViewer(product.images, start = it, onClose = { viewing = null }) }
 }
 
@@ -193,25 +197,6 @@ private fun Names(product: ProductDetail, low: Boolean) {
                 }
             }
         }
-    }
-}
-
-/** Always within reach of the thumb. */
-@Composable
-private fun BuyBar(product: ProductDetail, model: ProductModel) {
-    val t = LocalTexts.current
-    val context = LocalContext.current
-    val shop = LocalShop.current
-    Surface(color = Colours.white, shadowElevation = 8.dp) {
-        MainButton(
-            t("app.firstLook.buy"),
-            {
-                val variant = model.chosen(product)?.id?.let { "?variant=$it" }.orEmpty()
-                openWebsite(context, shop.api.address("/products/${product.slug}$variant"))
-            },
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = SIDE, vertical = 10.dp),
-            enabled = model.offers(product).best != null,
-        )
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -109,6 +110,16 @@ fun ShopTheme(texts: Texts, content: @Composable () -> Unit) {
     val type = Type(texts.language)
     MaterialTheme(
         colorScheme = colours,
+        // For Material's own words, like the label in a field.
+        typography = Typography(
+            titleLarge = type.title,
+            bodyLarge = type.body,
+            bodyMedium = type.lead,
+            bodySmall = type.small,
+            labelLarge = type.label,
+            labelMedium = type.smallBold,
+            labelSmall = type.smallBold,
+        ),
         shapes = Shapes(small = Corners.small, medium = Corners.card, large = Corners.card),
     ) {
         CompositionLocalProvider(

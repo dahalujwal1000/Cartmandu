@@ -1,0 +1,140 @@
+package com.cartmandu.shop.ui
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.cartmandu.shop.data.ChangeItem
+import com.cartmandu.shop.refusal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CartTest : ScreenTest() {
+    private fun startWithShoes() {
+        start("/products/goldstar-032?variant=v-41")
+        tap("Add to cart")
+        sees("Added to your cart.")
+    }
+
+    @Test
+    fun `a button that needs a size asks for it and adds nothing`() {
+        start("/products/goldstar-032")
+        tap("Add to cart")
+        tap("Buy now")
+        sees("Choose a size first")
+        assertFalse(fake.asked.any { it == "/cart/items" })
+    }
+
+    @Test
+    fun `from the product to the cart and back`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Your cart (1 item)")
+        sees("Size: EU 41")
+        sees("Rs. 1,690")
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("Add to cart")
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("Popular right now")
+        screen.onNodeWithContentDescription("(1 item)").assertExists("the tab shows how many")
+    }
+
+    @Test
+    fun `adding the same again says how many there are`() {
+        startWithShoes()
+        tap("Add to cart")
+        sees("You have 2 of these")
+    }
+
+    @Test
+    fun `several taps on one more are one change`() {
+        startWithShoes()
+        tap("View cart")
+        repeat(3) { screen.onNodeWithContentDescription("One more").performClick() }
+        sees("Rs. 6,460")
+        assertEquals(listOf(ChangeItem(quantity = 4)), fake.till.changes)
+        screen.onNodeWithContentDescription("Quantity: 4").assertExists()
+    }
+
+    @Test
+    fun `a tap while the last change is on its way counts too`() {
+        startWithShoes()
+        tap("View cart")
+        fake.till.changeMs = 900
+        screen.onNodeWithContentDescription("One more").performClick()
+        until("the first change on its way") { fake.till.changes.size == 1 }
+        screen.onNodeWithContentDescription("One more").performClick()
+        sees("Rs. 4,870")
+        assertEquals(listOf(2, 3), fake.till.changes.map { it.quantity })
+        until("a total that is right") {
+            screen.onAllNodes(hasText("Proceed to checkout") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `a new visitor has an empty cart without asking for it`() {
+        start()
+        tap("Cart")
+        sees("Your cart is empty.")
+        assertFalse(fake.asked.any { it == "/cart" })
+    }
+
+    @Test
+    fun `what was removed comes back with undo, as it was`() {
+        startWithShoes()
+        fake.till.items = fake.till.items.map { it.copy(quantity = 2, selected = false) }
+        tap("View cart")
+        sees("Tick at least one item")
+        tap("Remove")
+        sees("Your cart is empty.")
+        tap("Undo")
+        sees("Size: EU 41")
+        val line = fake.till.items.single()
+        assertEquals(2 to false, line.quantity to line.selected)
+    }
+
+    @Test
+    fun `without a ticked item there is no checkout`() {
+        startWithShoes()
+        tap("View cart")
+        screen.onNodeWithText("Proceed to checkout").assertIsEnabled()
+        screen.onNodeWithContentDescription("Include Goldstar 032 Shoes in checkout").performClick()
+        sees("Tick at least one item")
+        screen.onNodeWithText("Proceed to checkout").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an item can wait and come back`() {
+        startWithShoes()
+        tap("View cart")
+        tap("Save for later")
+        sees("Saved for later (1)")
+        tap("Move to cart")
+        sees("Your cart (1 item)")
+        seesNot("Saved for later (1)")
+    }
+
+    @Test
+    fun `says why something could not be added`() {
+        fake.instead["/cart/items"] = { refusal(409, "insufficient_stock") }
+        start("/products/goldstar-032?variant=v-41")
+        tap("Add to cart")
+        sees("Not enough stock for that quantity.")
+    }
+
+    @Test
+    fun `an empty cart leads on`() {
+        start()
+        tap("Cart")
+        sees("Your cart is empty.")
+        sees("Khukuri")
+        tap("Browse products")
+        sees("Goldstar 032 Shoes")
+        assertTrue(fake.till.changes.isEmpty())
+    }
+}

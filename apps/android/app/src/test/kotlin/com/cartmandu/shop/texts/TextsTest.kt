@@ -77,10 +77,16 @@ class TextsTest {
     @Test
     fun `every text that a screen asks for exists`() {
         val sources = Project.file("apps/android/app/src/main/kotlin").walk().filter { it.extension == "kt" }
+        // Also the ones that are kept in a list first, like the messages for errors.
+        val parts = en.keys.map { it.substringBefore(".") }.toSet()
         val asked = sources.flatMap { file ->
-            Regex("""(?:\bt|LocalTexts\.current)\(\s*"([\w.]+)"""").findAll(file.readText()).map { it.groupValues[1] }
-        }.toSet()
-        val missing = asked.filter { key -> key !in en.keys && "${key}_other" !in en.keys }
+            Regex(""""(\w+(?:\.\w+)+)"""").findAll(file.readText()).map { it.groupValues[1] }
+        }.filter { it.substringBefore(".") in parts }.toSet()
+        assertTrue("found only ${asked.size}", asked.size > 200)
+        // "checkout.nothing" is the first half of a key: a screen adds ".title" and ".hint".
+        val missing = asked.filter { key ->
+            en.keys.none { it == key || it == "${key}_other" || it.startsWith("$key.") }
+        }
         assertEquals(emptyList<String>(), missing)
     }
 }

@@ -23,17 +23,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.BuildConfig
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.Session
+import com.cartmandu.shop.data.User
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.digits
+import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
+import com.cartmandu.shop.ui.parts.LocalNotices
+import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.PromiseStrip
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.TitleBar
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -60,8 +67,9 @@ private fun NextNote(icon: ImageVector, page: String) {
 }
 
 @Composable
-fun AccountScreen() {
+fun AccountScreen(go: Go) {
     val t = LocalTexts.current
+    val session = LocalShop.current.session
     Column(Modifier.fillMaxSize()) {
         TitleBar(t("auth.menu.label"))
         Column(
@@ -69,13 +77,49 @@ fun AccountScreen() {
                 .padding(start = SIDE, end = SIDE, top = SIDE, bottom = SIDE + LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
+            // Until the phone has looked, it says neither.
+            val user = session.user
+            if (user != null) {
+                Person(user, session)
+            } else if (session.known) {
+                Visitor(go)
+            }
             Text(t("language.label"), style = Shop.type.section)
             Languages()
             PromiseStrip()
-            NextNote(Icons.person, "/login")
             Text(t("app.demoNote"), style = Shop.type.small, color = Colours.inkSoft)
             val version = digits(BuildConfig.VERSION_NAME, t.language)
             Text(t("app.version", "version" to version), style = Shop.type.small, color = Colours.inkSoft)
+        }
+    }
+}
+
+@Composable
+private fun Person(user: User, session: Session) {
+    val t = LocalTexts.current
+    val notices = LocalNotices.current
+    Tile {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(2.dp)) {
+            Text(t("auth.menu.hi", "name" to user.fullName), style = Shop.type.section)
+            for (contact in listOfNotNull(user.email, user.phone)) Text(contact, style = Shop.type.lead, color = Colours.inkSoft)
+        }
+        HorizontalDivider(color = Colours.rule)
+        WordButton(
+            t("auth.logout"),
+            { session.leave(); notices.say(t("app.signedOut")) },
+            Modifier.padding(horizontal = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun Visitor(go: Go) {
+    val t = LocalTexts.current
+    Tile {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            Text(t("auth.panel.title"), style = Shop.type.section)
+            Text(t("auth.panel.subtitle"), style = Shop.type.lead, color = Colours.inkSoft)
+            MainButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
         }
     }
 }

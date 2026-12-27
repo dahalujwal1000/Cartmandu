@@ -64,10 +64,14 @@ class FakeShop : Dispatcher() {
         priceHistory = listOf(PricePoint("2026-12-01", 165_000), PricePoint("2026-12-27", 159_000)),
     )
 
+    /** Cart, orders and accounts. */
+    val till = FakeTill(this)
+
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
         asked += path + request.url.query?.let { "?$it" }.orEmpty()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
+        till.answer(path, request)?.let { return it }
         return when {
             path == "/categories" -> json(categories)
             path == "/products" -> json(
@@ -94,8 +98,6 @@ class FakeShop : Dispatcher() {
         }
     }
 
-    private inline fun <reified T> json(answer: T) = MockResponse(body = shopJson.encodeToString(answer))
-
     private fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(
         id = "id-$slug", slug = slug, nameEn = nameEn, nameNe = nameNe, category = footwear,
         bestPricePaisa = price, offerCount = 2, inStock = true, codAvailable = true,
@@ -109,3 +111,7 @@ class FakeShop : Dispatcher() {
         stock = stock, deliveryDaysMin = 2, deliveryDaysMax = 4,
     )
 }
+
+inline fun <reified T> json(answer: T, code: Int = 200) = MockResponse(code = code, body = shopJson.encodeToString(answer))
+
+fun refusal(status: Int, code: String) = MockResponse(code = status, body = """{"status": $status, "code": "$code"}""")

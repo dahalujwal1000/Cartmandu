@@ -16,7 +16,9 @@ import com.cartmandu.shop.data.Api
 import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
+import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Pass
+import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.TokenBox
@@ -60,7 +62,7 @@ class ShopContainer(
     val prefs = Prefs(context)
     val api = Api(signed, address)
     val catalogue = Catalogue(api)
-    val cart = CartKeeper(api, scope)
+    val cart = CartKeeper(api, box, scope)
     val checkout = Checkout(api)
     val session: Session = Session(api, box, vault, scope) { user ->
         // What somebody looked for and at is not for the next one on this phone.
@@ -68,7 +70,12 @@ class ShopContainer(
         cart.startOver()
     }
 
+    /** The shop can say that this version no longer works with it. Without an answer it does. */
+    private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }
+    val tooOld: Boolean get() = (policies.value?.appOldestVersion ?: 0) > BuildConfig.VERSION_CODE
+
     init {
+        policies.load()
         cart.load()
         session.start()
     }

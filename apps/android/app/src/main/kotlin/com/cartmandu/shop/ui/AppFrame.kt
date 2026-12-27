@@ -1,9 +1,6 @@
 package com.cartmandu.shop.ui
 
-import android.content.Intent
 import android.net.Uri
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -12,19 +9,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.core.util.Consumer
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -41,6 +41,8 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.ui.account.AccountScreen
 import com.cartmandu.shop.ui.account.ComesNext
+import com.cartmandu.shop.ui.account.SignInModel
+import com.cartmandu.shop.ui.account.SignInScreen
 import com.cartmandu.shop.ui.browse.CategoriesModel
 import com.cartmandu.shop.ui.browse.CategoriesScreen
 import com.cartmandu.shop.ui.browse.DealsModel
@@ -49,10 +51,18 @@ import com.cartmandu.shop.ui.browse.ProductsModel
 import com.cartmandu.shop.ui.browse.ProductsScreen
 import com.cartmandu.shop.ui.browse.SaleModel
 import com.cartmandu.shop.ui.browse.SaleScreen
+import com.cartmandu.shop.ui.cart.CartModel
+import com.cartmandu.shop.ui.cart.CartScreen
+import com.cartmandu.shop.ui.checkout.CheckoutModel
+import com.cartmandu.shop.ui.checkout.CheckoutScreen
+import com.cartmandu.shop.ui.checkout.ThanksScreen
 import com.cartmandu.shop.ui.home.HomeModel
 import com.cartmandu.shop.ui.home.HomeScreen
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
+import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
+import com.cartmandu.shop.ui.parts.NoticePlace
+import com.cartmandu.shop.ui.parts.Notices
 import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
 import com.cartmandu.shop.ui.search.SearchModel
@@ -60,16 +70,28 @@ import com.cartmandu.shop.ui.search.SearchScreen
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.MutableSharedFlow
+
+/** Screens that take the whole phone: one thing to do, with its own button at the bottom. */
+private val WITHOUT_TABS = listOf(
+    Route.Product::class,
+    Route.Search::class,
+    Route.CartNow::class,
+    Route.Checkout::class,
+    Route.Thanks::class,
+    Route.SignIn::class,
+)
 
 /** All screens, and the tabs over them. */
 @Composable
-fun AppFrame(nav: NavHostController = rememberNavController()) {
+fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavController()) {
     val shop = LocalShop.current
     val entry by nav.currentBackStackEntryAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     LaunchedEffect(entry) { tabOf(entry)?.let { tab = it } }
-    val tabsShown = entry?.destination?.let { !it.hasRoute<Route.Product>() && !it.hasRoute<Route.Search>() } ?: true
+    val tabsShown = entry?.destination?.let { here -> WITHOUT_TABS.none { here.hasRoute(it) } } ?: true
+    val notices = rememberNotices()
     val space = TAB_BAR_HEIGHT + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val toTop = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -78,8 +100,13 @@ fun AppFrame(nav: NavHostController = rememberNavController()) {
         if (here) toTop.tryEmit(Unit) else open(nav, chosen, again = chosen == tab)
     }
 
-    LinksWhileOpen(nav)
-    CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop) {
+    if (shop.tooOld) {
+        UpdateScreen()
+        return
+    }
+    // At the start NavHost takes the link itself; one that comes later is ours to open.
+    LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
+    CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
         Box(Modifier.fillMaxSize().background(Colours.cream)) {
             Screens(nav, shop)
             AnimatedVisibility(
@@ -87,19 +114,9 @@ fun AppFrame(nav: NavHostController = rememberNavController()) {
                 enter = slideInVertically(slide()) { it },
                 exit = slideOutVertically(slide()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { TabBar(tab, ::choose) }
+            ) { TabBar(tab, shop.cart.count, ::choose) }
+            NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + 6.dp).imePadding())
         }
-    }
-}
-
-/** At the start NavHost takes the link itself; one that comes later is ours to open. */
-@Composable
-private fun LinksWhileOpen(nav: NavHostController) {
-    val activity = LocalActivity.current as? ComponentActivity ?: return
-    DisposableEffect(activity, nav) {
-        val listener = Consumer<Intent> { intent -> intent.data?.let { openLink(nav, it) } }
-        activity.addOnNewIntentListener(listener)
-        onDispose { activity.removeOnNewIntentListener(listener) }
     }
 }
 
@@ -122,7 +139,9 @@ private fun open(nav: NavHostController, tab: Tab, again: Boolean) {
 
 @Composable
 private fun Screens(nav: NavHostController, shop: ShopContainer) {
-    val go: Go = { route ->
+    val go: Go = go@{ route ->
+        // A tab is not one more page on top: it starts at its first screen.
+        Tab.entries.firstOrNull { it.route == route }?.let { return@go open(nav, it, again = true) }
         nav.navigate(route) {
             // From the search a result takes its place: Back leads to where the search was opened.
             if (nav.currentDestination?.hasRoute<Route.Search>() == true) popUpTo<Route.Search> { inclusive = true }
@@ -139,6 +158,7 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
     ) {
         tabs(shop, go)
         lists(shop, go, back)
+        buying(shop, nav, go, back)
         composable<Route.Product>(
             deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
         ) {
@@ -157,9 +177,9 @@ private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
     composable<Route.Categories>(
         deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/categories" }),
     ) { CategoriesScreen(viewModel { CategoriesModel(shop) }, go) }
-    composable<Route.Cart> { ComesNext(LocalTexts.current("shopUI.cart"), Icons.cart, "/cart") }
+    composable<Route.Cart> { CartScreen(viewModel { CartModel(shop) }, go) }
     composable<Route.Orders> { ComesNext(LocalTexts.current("nav.orders"), Icons.box, "/orders") }
-    composable<Route.Account> { AccountScreen() }
+    composable<Route.Account> { AccountScreen(go) }
 }
 
 private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: () -> Unit) {
@@ -179,4 +199,28 @@ private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: () -> Unit)
         val route = it.toRoute<Route.Sale>()
         SaleScreen(viewModel { SaleModel(shop, route.slug) }, go, back)
     }
+}
+
+private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: () -> Unit) {
+    composable<Route.CartNow> {
+        // There are no tabs below it.
+        CompositionLocalProvider(LocalBottomSpace provides 0.dp) { CartScreen(viewModel { CartModel(shop) }, go, back) }
+    }
+    composable<Route.Checkout> {
+        val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
+        CheckoutScreen(model, go, back) { order ->
+            // Back must not lead to an order that is already placed.
+            nav.navigate(Route.Thanks(order.number, order.orders.map { it.number })) {
+                popUpTo<Route.Checkout> { inclusive = true }
+            }
+        }
+    }
+    composable<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
+    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, back) }
+}
+
+@Composable
+private fun rememberNotices(): Notices {
+    val scope = rememberCoroutineScope()
+    return remember { Notices(scope) }
 }

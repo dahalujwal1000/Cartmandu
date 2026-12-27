@@ -1,0 +1,116 @@
+package com.cartmandu.shop.ui
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.core.net.toUri
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.cartmandu.shop.FakeShop
+import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Vault
+import com.cartmandu.shop.testKey
+import com.cartmandu.shop.ui.theme.ShopTheme
+import kotlinx.coroutines.channels.Channel
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w412dp-h915dp-xhdpi")
+abstract class ScreenTest {
+    @get:Rule
+    val screen = createComposeRule()
+    protected val fake = FakeShop()
+    protected lateinit var shop: ShopContainer
+    protected lateinit var nav: NavHostController
+
+    @Before
+    fun open() {
+        fake.server.start()
+        openShop()
+    }
+
+    @After
+    fun close() = fake.server.close()
+
+    /** Also a second time, like an app that was closed. */
+    protected fun openShop() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val address = fake.server.url("/").toString().trimEnd('/')
+        shop = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey))
+    }
+
+    protected fun start(link: String? = null) {
+        screen.setContent {
+            val language = shop.prefs.language
+            CompositionLocalProvider(LocalShop provides shop) {
+                ShopTheme(remember(language) { shop.texts(language) }) {
+                    nav = rememberNavController()
+                    AppFrame(remember { Channel() }, nav)
+                }
+            }
+        }
+        if (link != null) screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
+    }
+
+    protected fun until(what: String, so: () -> Boolean) = screen.waitUntil(what, WAIT_MS) {
+        screen.waitForIdle() // the app does its work on the same thread as this test
+        so()
+    }
+
+    protected fun sees(text: String) = until("\"$text\" on the screen") {
+        screen.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    protected fun seesNot(text: String) = until("no \"$text\" on the screen") {
+        screen.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
+    }
+
+    protected fun tap(text: String) {
+        sees(text)
+        // A page's title can have the same words as its button.
+        inView(screen.onAllNodes(hasText(text) and hasClickAction()).onFirst()).performClick()
+    }
+
+    private fun inView(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
+
+    /** In a page that scrolls as a whole, not as a list. */
+    protected fun reach(text: String) {
+        sees(text)
+        screen.onAllNodesWithText(text, substring = true).onFirst().performScrollTo()
+    }
+
+    protected fun type(field: String, words: String) {
+        sees(field)
+        inView(screen.onNode(hasText(field) and hasSetTextAction())).performTextReplacement(words)
+    }
+
+    protected fun scrollTo(text: String) {
+        screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+    }
+
+    private companion object {
+        const val WAIT_MS = 8_000L
+    }
+}

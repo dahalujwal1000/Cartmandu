@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
+import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.SellerRecord
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.digits
@@ -32,6 +33,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.DistrictSheet
 import com.cartmandu.shop.ui.parts.PromiseStrip
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
@@ -46,7 +48,7 @@ private const val WEAK_PERCENT = 80
 
 /** Who sells it at this price, how that shop's orders went, and when it comes. */
 @Composable
-fun BestOffer(model: ProductModel, picked: PickedOffers, go: Go) {
+fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers, go: Go) {
     val t = LocalTexts.current
     val offer = picked.best ?: return
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -70,13 +72,17 @@ fun BestOffer(model: ProductModel, picked: PickedOffers, go: Go) {
             }
             HorizontalDivider(color = Colours.rule)
             DeliverTo(model.district, model.estimates[offer.id], offer) { choosing = true }
+            if (offer.stock > 0) {
+                HorizontalDivider(color = Colours.rule)
+                HowMany(product, model, offer)
+            }
         }
         PromiseStrip()
     }
     if (choosing) {
         DistrictSheet(
             chosen = model.district,
-            onChoose = { model.deliverTo(it); choosing = false },
+            onChoose = { _, district -> model.deliverTo(district); choosing = false },
             onClose = { choosing = false },
         )
     }

@@ -33,6 +33,20 @@ sealed interface Route {
         val size: String? = null,
     ) : Route
 
+    /** The cart opened from a product: Back leads there. */
+    @Serializable
+    data object CartNow : Route
+
+    @Serializable
+    data object Checkout : Route
+
+    /** The order is placed. [numbers]: one for every seller. */
+    @Serializable
+    data class Thanks(val number: String, val numbers: List<String>) : Route
+
+    @Serializable
+    data object SignIn : Route
+
     @Serializable
     data class Search(val q: String? = null) : Route
 

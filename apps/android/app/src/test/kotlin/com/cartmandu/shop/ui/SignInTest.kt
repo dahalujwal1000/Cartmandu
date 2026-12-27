@@ -1,0 +1,112 @@
+package com.cartmandu.shop.ui
+
+import com.cartmandu.shop.refusal
+import mockwebserver3.MockResponse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SignInTest : ScreenTest() {
+    private fun startSigningIn() {
+        start()
+        tap("Account")
+        tap("Sign in")
+        sees("Forgot password?")
+    }
+
+    private fun byPhone(number: String) {
+        startSigningIn()
+        tap("Mobile number")
+        type("Mobile number", number)
+    }
+
+    private fun byEmail(password: String) {
+        startSigningIn()
+        type("Email address", " asha@example.com ")
+        type("Password", password)
+        tap("Sign in")
+    }
+
+    @Test
+    fun `a new number needs a code and a name`() {
+        byPhone("+977 980-000 0009")
+        tap("Send code")
+        sees("Resend in 0:")
+        type("Enter the 6-digit code", "111111")
+        sees("That code didn't match.")
+        type("Enter the 6-digit code", "123456")
+        sees("has no account yet")
+        type("Full name", "  Bina   Shrestha ")
+        tap("Create account & sign in")
+        sees("Hi, Bina Shrestha")
+    }
+
+    @Test
+    fun `a wrong number is not sent`() {
+        byPhone("98123")
+        tap("Send code")
+        sees("Enter a valid 10-digit mobile number")
+        assertEquals(0, fake.asked.count { it.startsWith("/auth/otp") })
+    }
+
+    @Test
+    fun `signs in by email, is still there after a restart, and signs out`() {
+        byEmail("right-words")
+        sees("Hi, Asha Rai")
+        openShop()
+        until("the kept session") { shop.session.user?.fullName == "Asha Rai" }
+        tap("Sign out")
+        sees("You are signed out.")
+        sees("Sign in to Cartmandu")
+    }
+
+    @Test
+    fun `a wrong password says so`() {
+        byEmail("wrong-words")
+        sees("Email or password is incorrect.")
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `a seller is sent to the website`() {
+        fake.till.role = "seller"
+        byEmail("right-words")
+        sees("Sellers, riders and admins sign in on the website.")
+        sees("Open the website")
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `without a connection it says that`() {
+        byPhone("9812345678")
+        fake.server.close()
+        tap("Send code")
+        sees("Could not reach the server.")
+    }
+
+    @Test
+    fun `a new account checks its fields first`() {
+        startSigningIn()
+        tap("Create an account")
+        type("Email address", "asha")
+        type("Password", "short")
+        tap("Create account")
+        sees("Enter your full name")
+        sees("Enter a valid email address")
+        type("Full name", "Asha Rai")
+        type("Email address", "asha@example.com")
+        type("Password", "a few unrelated words")
+        fake.instead["/auth/register"] = { refusal(409, "email_taken") }
+        tap("Create account")
+        sees("An account with this email already exists.")
+    }
+
+    @Test
+    fun `a version that the shop no longer knows asks for the next one`() {
+        fake.instead["/site/policies"] = { MockResponse(body = """{"app_oldest_version": 999}""") }
+        openShop()
+        start()
+        sees("This app is too old")
+        sees("Open the website")
+    }
+}

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
@@ -15,6 +16,7 @@ import com.cartmandu.shop.data.Pager
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.RatingSummary
 import com.cartmandu.shop.data.Review
+import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.delivered
@@ -27,6 +29,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val SIMILAR = 8
+
+/** The server's limit for one line of the cart. */
+private const val MAX_QUANTITY = 10
 
 class ProductModel(private val shop: ShopContainer, private val route: Route.Product) : ViewModel() {
     /** Delivery to the chosen district by offer; nothing until a district is chosen. */
@@ -73,6 +78,42 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     fun choose(variant: Variant) {
         chosenId = variant.id
         size = null
+        choiceMissing = false
+        adding.forgetError()
+    }
+
+    /** Pieces to buy. Another size can have less in stock, so ask [quantity] what counts. */
+    private var wanted by mutableStateOf(1)
+
+    fun most(product: ProductDetail): Int {
+        val stock = offers(product).best?.stock ?: 0
+        // Before a size is chosen nobody knows its stock.
+        return if (needsChoice(product)) MAX_QUANTITY else stock.coerceIn(1, MAX_QUANTITY)
+    }
+
+    fun quantity(product: ProductDetail): Int = wanted.coerceAtMost(most(product))
+
+    fun want(quantity: Int) {
+        wanted = quantity
+    }
+
+    fun needsChoice(product: ProductDetail): Boolean = hasChoice(product.variants) && chosen(product) == null
+
+    /** Set by a tap on a button that needs a size first. */
+    var choiceMissing by mutableStateOf(false)
+        private set
+
+    fun askForChoice() {
+        choiceMissing = true
+    }
+
+    val adding = Task(viewModelScope)
+
+    /** [buyNow]: this line gets the quantity and is the only one ticked for checkout. */
+    fun add(product: ProductDetail, buyNow: Boolean, onDone: (Cart, Offer) -> Unit) {
+        val offer = offers(product).best ?: return
+        val quantity = quantity(product)
+        adding.start { onDone(shop.cart.add(offer.id, quantity, buyNow), offer) }
     }
 
     fun price(offer: Offer): Long = delivered(offer, estimates[offer.id])

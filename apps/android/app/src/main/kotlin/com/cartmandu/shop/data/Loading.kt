@@ -43,6 +43,13 @@ class Loader<T>(private val scope: CoroutineScope, private val ask: suspend () -
         start()
     }
 
+    /** An answer that came with something else, such as a list after a change to it. */
+    fun put(value: T) {
+        job?.cancel()
+        refreshing = false
+        state = Load.Ready(value)
+    }
+
     private fun start() {
         job?.cancel()
         job = scope.launch {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -16,12 +17,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -76,10 +79,32 @@ fun RoundIcon(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = Colours.ink,
+    enabled: Boolean = true,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
-        Icon(icon, contentDescription = name, tint = tint, modifier = Modifier.size(24.dp))
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp), enabled = enabled) {
+        Icon(
+            icon,
+            contentDescription = name,
+            tint = if (enabled) tint else Colours.border.copy(alpha = 0.5f),
+            modifier = Modifier.size(24.dp),
+        )
     }
+}
+
+private val WORD_SIDE = 8.dp
+
+/** Brings the words of a [WordButton] in line with the text above it. */
+val InLine = Modifier.offset(x = -WORD_SIDE)
+
+/** A small thing to do beside others: only words. [spoken] says more to a screen reader. */
+@Composable
+fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, spoken: String? = null, enabled: Boolean = true) {
+    TextButton(
+        onClick,
+        modifier.heightIn(min = 48.dp).semantics { if (spoken != null) contentDescription = spoken },
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = WORD_SIDE),
+    ) { Text(text, style = Shop.type.label) }
 }
 
 /** A choice in a row that scrolls sideways. Without [selected] it leads somewhere else. */

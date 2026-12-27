@@ -5,16 +5,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The cart, the same one on every screen. The server keeps it and sends it back whole after every
  *  change. A change goes on when its screen is left, and they go one after the other: two at once
  *  could come back in the wrong order. */
-class CartKeeper(private val api: Api, private val scope: CoroutineScope) {
+class CartKeeper(private val api: Api, private val box: TokenBox, private val scope: CoroutineScope) {
     var state: Load<Cart> by mutableStateOf(Load.Waiting)
         private set
     var refreshing by mutableStateOf(false)
@@ -46,12 +48,18 @@ class CartKeeper(private val api: Api, private val scope: CoroutineScope) {
         reading?.cancel()
         reading = scope.launch {
             try {
-                turn.withLock { state = Load.Ready(api.get(Cart.serializer(), "/cart")) }
+                turn.withLock { state = Load.Ready(ask()) }
             } catch (e: IOException) {
                 if (state !is Load.Ready) state = Load.Failed(e)
             }
             refreshing = false
         }
+    }
+
+    /** A new visitor has no cart at the server yet, so there is nothing to wait for. */
+    private suspend fun ask(): Cart {
+        val stranger = withContext(Dispatchers.IO) { box.now == Tokens() }
+        return if (stranger) Cart() else api.get(Cart.serializer(), "/cart")
     }
 
     /** With [buyNow] the line gets this quantity and is the only one ticked for checkout. */

@@ -219,6 +219,21 @@ class SessionTest {
     }
 
     @Test
+    fun `trying a seller's account leaves the guest's cart where it was`() = runBlocking {
+        val shop = shop()
+        shop.cart.add("offer-1", 1)
+        role = "seller"
+        assertTrue(runCatching { shop.session.signIn("asha@example.com", "secret-words") }.isFailure)
+        requests()
+
+        shop.cart.add("offer-1", 1)
+
+        val headers = requests().last().headers
+        assertEquals("guest-1", headers["X-Cart-Token"])
+        assertNull(headers["Authorization"])
+    }
+
+    @Test
     fun `a guest's cart goes along until it is part of the account`() = runBlocking {
         val shop = shop()
         until { shop.cart.state is Load.Ready }
