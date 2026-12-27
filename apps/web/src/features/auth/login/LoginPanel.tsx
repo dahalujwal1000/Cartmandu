@@ -11,6 +11,7 @@ import {
   useRequestCode,
   useVerifyCode,
 } from "../api";
+import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { authErrorKey } from "../errorMessage";
 import { GoogleButton } from "../GoogleButton";
 import { CODE_LENGTH, OtpInput } from "./OtpInput";
@@ -374,7 +375,9 @@ function EmailSignIn({
   const { t } = useTranslation();
   const login = useLogin();
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  // A phone with the shop as an app belongs to one person; a browser may be on a shared computer.
+  const asApp = useMediaQuery("(display-mode: standalone)", false);
+  const [remember, setRemember] = useState(asApp);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   // Admins with two-step sign-in (M10a): the API asks for the app code after the password.

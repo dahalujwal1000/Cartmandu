@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
@@ -72,6 +72,22 @@ describe("sign in page", () => {
     expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
     const login = requests.find((r) => r.url.endsWith("/auth/login"))!;
     expect(await login.json()).toMatchObject({ remember: false });
+  });
+
+  it("keeps people signed in unless they say otherwise when the shop runs as an app", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(display-mode: standalone)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    mockApi();
+
+    renderApp("/login");
+    await userEvent.setup().click(await screen.findByRole("radio", { name: "Email" }));
+
+    expect(
+      screen.getByRole("checkbox", { name: "Keep me signed in on this device" }),
+    ).toBeChecked();
   });
 
   it("validates the email form before calling the API", async () => {
