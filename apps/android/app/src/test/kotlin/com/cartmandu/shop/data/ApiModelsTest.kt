@@ -48,6 +48,7 @@ class ApiModelsTest {
         "DeliveryCode" to DeliveryCode.serializer(),
         "TrackedOrder" to TrackedOrder.serializer(),
         "BuyAgainResult" to BuyAgainResult.serializer(),
+        "WishlistOut" to Wishlist.serializer(),
     )
 
     /** What the app sends. The server refuses what it does not know or misses. */
@@ -58,6 +59,7 @@ class ApiModelsTest {
         "QuoteRequest" to QuoteRequest.serializer(),
         "PlaceOrderRequest" to OrderRequest.serializer(),
         "LoginRequest" to EmailSignIn.serializer(),
+        "WishlistChanges" to WishlistChange.serializer(),
         "RegisterRequest" to NewAccount.serializer(),
         "LoginCodeRequest" to CodeRequest.serializer(),
         "LoginCodeVerify" to CodeSignIn.serializer(),

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.NotABuyer
 import com.cartmandu.shop.rules.digits
+import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.texts.signInProblem
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.Field
@@ -47,15 +48,17 @@ import com.cartmandu.shop.ui.theme.Shop
 
 private const val MINUTE = 60
 
-/** Opened from the account or from checkout. When it worked, it goes back there. */
+/** Opened from the account, from checkout or by a heart. When it worked, it goes back there. */
 @Composable
-fun SignInScreen(model: SignInModel, onBack: () -> Unit) {
+fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
     val t = LocalTexts.current
-    val user = LocalShop.current.session.user
+    val shop = LocalShop.current
+    val user = shop.session.user
     val notices = LocalNotices.current
     LaunchedEffect(user) {
         if (user == null) return@LaunchedEffect
         notices.say(t("app.signedIn", "name" to user.fullName))
+        if (save != null) shop.wishes.save(save, saved = true) { notices.say(t(cartProblem(it))) }
         onBack()
     }
     val new = model.way == Way.REGISTER

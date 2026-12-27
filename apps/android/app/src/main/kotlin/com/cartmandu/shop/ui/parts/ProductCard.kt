@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,9 +38,13 @@ import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import com.cartmandu.shop.ui.wishlist.SaveOnPhoto
 
 /** From this percentage on a saving is worth the red label; less is said in plain words. */
 private const val RED_LABEL_FROM = 10
+
+/** How much of a card is left when its product is no longer on the list. */
+private const val FADED = 0.5f
 
 /** What it cost before, and how much is saved. [label] is "MRP"; a seller's own usual price needs
  *  no name. */
@@ -86,7 +92,8 @@ fun cardWords(item: SaleItem, t: Texts): CardWords {
     )
 }
 
-/** A product in a list. The whole card opens it, and a screen reader reads it as one thing. */
+/** A product in a list, with its heart. The whole card opens it, and a screen reader reads it as one
+ *  thing. [footer] is under it, for something to do with this product. */
 @Composable
 fun ProductCard(
     product: ProductSummary,
@@ -94,39 +101,54 @@ fun ProductCard(
     modifier: Modifier = Modifier,
     words: CardWords = cardWords(product, LocalTexts.current),
     note: String? = null,
+    faded: Boolean = false,
+    footer: (@Composable () -> Unit)? = null,
 ) {
+    val name = LocalTexts.current.productName(product.nameEn, product.nameNe)
+    Column(modifier) {
+        val look = if (faded) Modifier.alpha(FADED) else Modifier
+        Column(look.clip(Corners.card).clickable(onClick = onOpen).padding(bottom = 8.dp)) {
+            Box {
+                Photo(
+                    product.image,
+                    Modifier.fillMaxWidth().aspectRatio(1f).clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
+                )
+                SaveOnPhoto(product.slug, name, Modifier.align(Alignment.TopEnd))
+            }
+            About(product, name, words, note)
+        }
+        footer?.invoke()
+    }
+}
+
+@Composable
+private fun About(product: ProductSummary, name: String, words: CardWords, note: String?) {
     val t = LocalTexts.current
-    Column(modifier.clip(Corners.card).clickable(onClick = onOpen).padding(bottom = 8.dp)) {
-        Photo(
-            product.image,
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
+    Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            name,
+            style = Shop.type.bodyBold,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp),
         )
-        Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                t.productName(product.nameEn, product.nameNe),
-                style = Shop.type.bodyBold,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            if (words.pricePaisa == null) {
-                Text(t("catalog.unavailable"), style = Shop.type.small, color = Colours.inkSoft)
-            } else {
-                Price(words.pricePaisa, words.before)
-            }
-            Rating(product.ratingAverage, product.ratingCount)
-            Text(
-                words.line,
-                style = Shop.type.small,
-                color = Colours.inkSoft,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            words.left?.let { Text(it, style = Shop.type.smallBold, color = Colours.madder) }
-            note?.let {
-                Text(it, style = Shop.type.smallBold, color = Colours.navyAction, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+        if (words.pricePaisa == null) {
+            Text(t("catalog.unavailable"), style = Shop.type.small, color = Colours.inkSoft)
+        } else {
+            Price(words.pricePaisa, words.before)
+        }
+        Rating(product.ratingAverage, product.ratingCount)
+        Text(
+            words.line,
+            style = Shop.type.small,
+            color = Colours.inkSoft,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        words.left?.let { Text(it, style = Shop.type.smallBold, color = Colours.madder) }
+        note?.let {
+            Text(it, style = Shop.type.smallBold, color = Colours.navyAction, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

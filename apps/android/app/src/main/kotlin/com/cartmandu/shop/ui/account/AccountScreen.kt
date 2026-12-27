@@ -25,13 +25,16 @@ import com.cartmandu.shop.BuildConfig
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.User
+import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.digits
+import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.GAP
+import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
@@ -60,7 +63,7 @@ fun AccountScreen(go: Go) {
             // Until the phone has looked, it says neither.
             val user = session.user
             if (user != null) {
-                Person(user, session)
+                Person(user, session, go)
             } else if (session.known) {
                 Visitor(go)
             }
@@ -75,7 +78,7 @@ fun AccountScreen(go: Go) {
 }
 
 @Composable
-private fun Person(user: User, session: Session) {
+private fun Person(user: User, session: Session, go: Go) {
     val t = LocalTexts.current
     val notices = LocalNotices.current
     Tile {
@@ -83,6 +86,15 @@ private fun Person(user: User, session: Session) {
             Text(t("auth.menu.hi", "name" to user.fullName), style = Shop.type.section)
             for (contact in listOfNotNull(user.email, user.phone)) Text(contact, style = Shop.type.lead, color = Colours.inkSoft)
         }
+        HorizontalDivider(color = Colours.rule)
+        val saved = LocalShop.current.wishes.state.value?.items?.size
+        LinkRow(
+            t("wishlist.title"),
+            { go(Route.Wishlist) },
+            Modifier.padding(horizontal = 16.dp),
+            Icons.heart,
+            end = saved?.let { formatNumber(it.toLong(), t.language) },
+        )
         HorizontalDivider(color = Colours.rule)
         WordButton(
             t("auth.logout"),
@@ -99,7 +111,7 @@ private fun Visitor(go: Go) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
             Text(t("auth.panel.title"), style = Shop.type.section)
             Text(t("auth.panel.subtitle"), style = Shop.type.lead, color = Colours.inkSoft)
-            MainButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
+            MainButton(t("auth.login.submit"), { go(Route.SignIn()) }, Modifier.fillMaxWidth())
         }
     }
 }

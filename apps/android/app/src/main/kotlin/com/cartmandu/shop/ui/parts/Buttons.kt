@@ -1,11 +1,13 @@
 package com.cartmandu.shop.ui.parts
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
+import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.Shop
 
 private val PADDING = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
@@ -105,6 +108,21 @@ fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         enabled = enabled,
         contentPadding = PaddingValues(horizontal = WORD_SIDE),
     ) { Text(text, style = Shop.type.label) }
+}
+
+/** Leads to another page, as one line of a list. [end]: how many there are. */
+@Composable
+fun LinkRow(words: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, end: String? = null) {
+    Row(
+        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        icon?.let { Icon(it, contentDescription = null, tint = Colours.inkSoft, modifier = Modifier.size(22.dp)) }
+        Text(words, style = Shop.type.label, color = Colours.navyAction, modifier = Modifier.weight(1f))
+        end?.let { Text(it, style = Shop.type.lead, color = Colours.inkSoft) }
+        Icon(Icons.chevron, contentDescription = null, tint = Colours.inkSoft, modifier = Modifier.size(20.dp))
+    }
 }
 
 /** A choice in a row that scrolls sideways. Without [selected] it leads somewhere else. */

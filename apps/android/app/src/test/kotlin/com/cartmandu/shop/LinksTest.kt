@@ -26,7 +26,8 @@ class LinksTest {
     @Test
     fun `pages with a screen open in the app`() {
         val here = listOf(
-            "/products", "/products/goldstar-032", "/c/shoes", "/sale/dashain", "/deals", "/categories", "/orders", ORDER, "/track",
+            "/products", "/products/goldstar-032", "/c/shoes", "/sale/dashain", "/deals", "/categories",
+            "/orders", ORDER, "/track", "/wishlist",
         )
         assertEquals(here, here.filter(::opensHere))
     }

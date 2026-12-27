@@ -36,6 +36,7 @@ import com.cartmandu.shop.ui.checkout.AddressWords
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.ItemRow
+import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.QuietButton
@@ -186,17 +187,7 @@ fun OnTheWebsite(order: OrderDetail) {
     Part(t("app.onWebsite")) {
         Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
         Column {
-            for ((words, page) in pages) {
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { openWebsite(context, shop.api.address(page)) }
-                        .heightIn(min = 48.dp),
-                    Arrangement.spacedBy(12.dp),
-                    Alignment.CenterVertically,
-                ) {
-                    Text(words, style = Shop.type.label, color = Colours.navyAction, modifier = Modifier.weight(1f))
-                    Icon(Icons.chevron, contentDescription = null, tint = Colours.inkSoft, modifier = Modifier.size(20.dp))
-                }
-            }
+            for ((words, page) in pages) LinkRow(words, { openWebsite(context, shop.api.address(page)) })
         }
     }
 }

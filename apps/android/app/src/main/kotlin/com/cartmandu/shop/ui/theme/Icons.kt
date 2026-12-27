@@ -28,6 +28,10 @@ object Icons {
     val heart by icon(
         "M20.8 5.8a5.4 5.4 0 0 0-7.6 0L12 7l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z",
     )
+    val heartFull = filled(
+        "M20.8 5.8a5.4 5.4 0 0 0-7.6 0L12 7l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z",
+        grid = 24f,
+    )
     val share by icon("M12 15V3m-4 4 4-4 4 4M5 12v9h14v-9")
     val tag by icon("M3 12V4h8l10 10-8 8L3 12Zm5-4h.01")
     val shield by icon("M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6L12 3Zm-3 9 2 2 4-4")

@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.serialization.Serializable
 
 /** The screens of the app. What is in the brackets also comes from links to the shop (AppFrame.kt). */
@@ -52,7 +53,11 @@ sealed interface Route {
     data object Track : Route
 
     @Serializable
-    data object SignIn : Route
+    data object Wishlist : Route
+
+    /** [save]: the product whose heart was tapped. It is saved once somebody is signed in. */
+    @Serializable
+    data class SignIn(val save: String? = null) : Route
 
     @Serializable
     data class Search(val q: String? = null) : Route
@@ -66,3 +71,6 @@ sealed interface Route {
 
 /** Opens a screen. */
 typealias Go = (Route) -> Unit
+
+/** For a small part on many screens, such as the heart on every card. */
+val LocalGo = staticCompositionLocalOf<Go> { error("No screens") }

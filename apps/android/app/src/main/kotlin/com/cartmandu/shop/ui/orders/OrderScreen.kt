@@ -188,7 +188,7 @@ private fun Failed(state: Load.Failed, model: OrderModel, go: Go) {
     val guest = LocalShop.current.session.user == null
     EmptyState(Icons.box, t("orders.errors.notFound"), hint = if (guest) t("orders.guestSignIn") else null) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (guest) MainButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
+            if (guest) MainButton(t("auth.login.submit"), { go(Route.SignIn()) }, Modifier.fillMaxWidth())
             QuietButton(t("orders.back"), { go(Route.Orders) }, Modifier.fillMaxWidth())
             QuietButton(t("track.link"), { go(Route.Track) }, Modifier.fillMaxWidth())
         }

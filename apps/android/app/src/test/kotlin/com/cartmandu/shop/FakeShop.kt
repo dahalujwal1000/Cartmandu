@@ -66,12 +66,13 @@ class FakeShop : Dispatcher() {
 
     /** Cart, orders and accounts. */
     val till = FakeTill(this)
+    val wishes = FakeWishes(this)
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
         asked += path + request.url.query?.let { "?$it" }.orEmpty()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
-        till.answer(path, request)?.let { return it }
+        (wishes.answer(path, request) ?: till.answer(path, request))?.let { return it }
         return when {
             path == "/categories" -> json(categories)
             path == "/products" -> json(

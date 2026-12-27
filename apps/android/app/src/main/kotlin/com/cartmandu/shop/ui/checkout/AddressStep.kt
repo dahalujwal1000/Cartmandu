@@ -93,7 +93,7 @@ private fun Guest(go: Go) {
     val t = LocalTexts.current
     Column {
         Text(t("checkout.guestNote"), style = Shop.type.lead, color = Colours.inkSoft)
-        WordButton(t("checkout.signIn"), { go(Route.SignIn) }, InLine)
+        WordButton(t("checkout.signIn"), { go(Route.SignIn()) }, InLine)
     }
 }
 

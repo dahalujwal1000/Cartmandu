@@ -205,7 +205,7 @@ private fun Empty(guest: Boolean, go: Go) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MainButton(t("orders.startShopping"), { go(Route.Home) }, Modifier.fillMaxWidth())
             if (!guest) return@Column
-            QuietButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
+            QuietButton(t("auth.login.submit"), { go(Route.SignIn()) }, Modifier.fillMaxWidth())
             QuietButton(t("track.link"), { go(Route.Track) }, Modifier.fillMaxWidth())
         }
     }

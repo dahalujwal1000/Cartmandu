@@ -44,6 +44,7 @@
                 <!-- One order, whose id has 36 characters. Its receipt and slip are longer, and on the website. -->
                 <data android:pathPattern="/orders/...................................." />
                 <data android:path="/track" />
+                <data android:path="/wishlist" />
             </intent-filter>
         </activity>
     </application>

@@ -76,6 +76,8 @@ import com.cartmandu.shop.ui.search.SearchScreen
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.wishlist.WishlistModel
+import com.cartmandu.shop.ui.wishlist.WishlistScreen
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -156,27 +158,29 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
         }
     }
     val back: () -> Unit = { nav.popBackStack() }
-    NavHost(
-        navController = nav,
-        startDestination = Route.Home,
-        enterTransition = { comeOver() },
-        exitTransition = { goUnder() },
-        popEnterTransition = { comeBack() },
-        popExitTransition = { leave() },
-    ) {
-        tabs(shop, go)
-        lists(shop, go, back)
-        buying(shop, nav, go, back)
-        orders(shop, go, back)
-        composable<Route.Product>(
-            deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
+    CompositionLocalProvider(LocalGo provides go) {
+        NavHost(
+            navController = nav,
+            startDestination = Route.Home,
+            enterTransition = { comeOver() },
+            exitTransition = { goUnder() },
+            popEnterTransition = { comeBack() },
+            popExitTransition = { leave() },
         ) {
-            val route = it.toRoute<Route.Product>()
-            ProductScreen(viewModel { ProductModel(shop, route) }, go, back)
-        }
-        composable<Route.Search> {
-            val route = it.toRoute<Route.Search>()
-            SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back)
+            tabs(shop, go)
+            lists(shop, go, back)
+            buying(shop, nav, go, back)
+            own(shop, go, back)
+            composable<Route.Product>(
+                deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
+            ) {
+                val route = it.toRoute<Route.Product>()
+                ProductScreen(viewModel { ProductModel(shop, route) }, go, back)
+            }
+            composable<Route.Search> {
+                val route = it.toRoute<Route.Search>()
+                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back)
+            }
         }
     }
 }
@@ -224,16 +228,19 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
         }
     }
     composable<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
-    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, back) }
+    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back) }
 }
 
-private fun NavGraphBuilder.orders(shop: ShopContainer, go: Go, back: () -> Unit) {
+private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: () -> Unit) {
     composable<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
         if (shop.session.known) OrdersScreen(own(shop) { OrdersModel(shop) }, go)
     }
     composable<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
         if (shop.session.known) OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back)
+    }
+    composable<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
+        if (shop.session.known) WishlistScreen(own(shop) { WishlistModel(shop) }, go, back)
     }
     composable<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
         TrackScreen(viewModel { TrackModel(shop) }, go, back)

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.rules.formatNumber
@@ -80,14 +81,20 @@ fun ChoiceBox(
 
 /** A box to tick, with its words. Both can be tapped. */
 @Composable
-fun TickRow(words: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun TickRow(
+    words: String,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Shop.type.body,
+) {
     Row(
         modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Checkbox(on, onCheckedChange = null)
-        Text(words, style = Shop.type.body, modifier = Modifier.weight(1f))
+        Text(words, style = style, modifier = Modifier.weight(1f))
     }
 }
 

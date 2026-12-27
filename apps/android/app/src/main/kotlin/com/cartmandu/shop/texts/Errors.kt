@@ -10,6 +10,7 @@ import java.io.IOException
 
 val CART_WORDS = mapOf(
     "insufficient_stock" to "cart.errors.stock",
+    "wishlist_full" to "wishlist.full",
     "offer_unavailable" to "cart.errors.unavailable",
     "quantity_limit" to "cart.errors.quantityLimit",
     "cart_full" to "cart.errors.full",

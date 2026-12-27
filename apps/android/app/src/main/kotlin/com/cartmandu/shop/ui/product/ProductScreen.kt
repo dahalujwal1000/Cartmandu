@@ -59,6 +59,7 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import com.cartmandu.shop.ui.wishlist.SaveInBar
 import kotlinx.coroutines.launch
 
 private const val GONE = 404
@@ -70,7 +71,10 @@ private const val OPTIONS_AT = 3
 fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
     val product = model.product.state.value
     Column(Modifier.fillMaxSize()) {
-        SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = { ShareButton(product) })
+        SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = {
+            if (product != null) SaveInBar(product.slug, LocalTexts.current.productName(product.nameEn, product.nameNe))
+            ShareButton(product)
+        })
         when (val state = model.product.state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> Failed(state, model::retry, go)

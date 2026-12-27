@@ -24,6 +24,7 @@ import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.TokenBox
 import com.cartmandu.shop.data.Vault
+import com.cartmandu.shop.data.WishKeeper
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
@@ -66,10 +67,12 @@ class ShopContainer(
     val cart = CartKeeper(api, box, scope)
     val checkout = Checkout(api)
     val orders = OrderDesk(api, box)
+    val wishes = WishKeeper(api, scope)
     val session: Session = Session(api, box, vault, scope) { user ->
         // What somebody looked for and at is not for the next one on this phone.
         if (user == null) prefs.forgetPerson()
         cart.startOver()
+        wishes.startOver(signedIn = user != null)
     }
 
     /** The shop can say that this version no longer works with it. Without an answer it does. */

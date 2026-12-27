@@ -127,7 +127,7 @@ private fun NotFound(error: IOException, go: Go) {
     Note(t(if (missing) "track.notFound" else cartProblem(error)), Tone.BAD)
     if (!missing || LocalShop.current.session.user != null) return
     Text(t("track.account"), style = Shop.type.lead)
-    QuietButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
+    QuietButton(t("auth.login.submit"), { go(Route.SignIn()) }, Modifier.fillMaxWidth())
 }
 
 /** Only to look at: whoever knows both numbers is not proven to be the buyer (ADR 0046). */
