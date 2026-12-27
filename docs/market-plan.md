@@ -298,9 +298,12 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
     migration file.
   - Checked live by looking only: nine pages on phone and computer size, the server log, and the app in the
     emulator without Chrome. Not checked by us on the live site: creating an account and ordering.
-  - Open: Android hasn't confirmed the shop's links for the app in the emulator yet, although the proof file
-    is served. Until then a product link can open in the browser. "Continue with Google" and order messages
-    in the app wait for the owner's entries at Google (`docs/android.md`).
+  - Android confirmed the shop's links for the app about ten minutes after the deploy, so product links open
+    in the app.
+  - "Continue with Google" is on in the app: the owner made the Android entry at Google, and `GOOGLE_ANDROID`
+    is `true` at Railway. In the emulator the button opens Google's page. A complete sign-in with a real
+    account is open.
+  - Order messages wait for the owner's Firebase project (`docs/android.md`).
 - **2026-12-28, the app is complete on this computer (N5 to N7), not deployed.** 207 app tests, 1,832 API
   tests and 1,117 web tests pass. So do the
   27 end-to-end tests.
