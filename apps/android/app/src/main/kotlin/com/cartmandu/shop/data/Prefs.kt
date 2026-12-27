@@ -42,6 +42,11 @@ class Prefs(context: Context) {
             store.edit { putString(DISTRICT, value) }
         }
 
+    /** Whether account and orders ask for the fingerprint (Lock.kt). */
+    var lock: Boolean
+        get() = store.getBoolean(LOCK, false)
+        set(value) = store.edit { putBoolean(LOCK, value) }
+
     val searches: List<String> get() = searchesNow
 
     /** The last products looked at, newest first. */
@@ -84,6 +89,7 @@ class Prefs(context: Context) {
     private companion object {
         const val LANGUAGE = "language"
         const val DISTRICT = "district"
+        const val LOCK = "lock"
         const val SEARCHES = "searches"
         const val VIEWED = "viewed"
         val STRINGS = ListSerializer(String.serializer())

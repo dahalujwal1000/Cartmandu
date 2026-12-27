@@ -1,6 +1,7 @@
 package com.cartmandu.shop
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -18,6 +19,7 @@ import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.Lock
 import com.cartmandu.shop.data.Net
 import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
@@ -68,6 +70,7 @@ class ShopContainer(
         .addInterceptor(Pass(box, address, onOver = { session.over() })).build()
 
     val prefs = Prefs(context)
+    val lock = Lock(prefs, { context.getSystemService(KeyguardManager::class.java).isDeviceSecure })
     val shelf = Shelf(context.cacheDir.resolve("pages"), vault)
     val net = Net(context, onBack = { scope.launch { catchUp() } })
     val api = Api(signed, address, shelf, net)
@@ -77,10 +80,19 @@ class ShopContainer(
     val orders = OrderDesk(api, box)
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
-    val session: Session = Session(api, box, vault, scope) { user ->
-        // What somebody read, looked for and looked at is not for the next one on this phone.
-        withContext(Dispatchers.IO) { shelf.belongsTo(user?.id) }
-        if (user == null) prefs.forgetPerson()
+    val session: Session = Session(
+        api,
+        box,
+        vault,
+        scope,
+        // What somebody read is not for the next one on this phone.
+        makeWay = { user -> withContext(Dispatchers.IO) { shelf.belongsTo(user?.id) } },
+    ) { user ->
+        // Nor what they looked for and looked at.
+        if (user == null) {
+            prefs.forgetPerson()
+            lock.set(false)
+        }
         cart.startOver()
         wishes.startOver(signedIn = user != null)
         news.startOver(signedIn = user != null)

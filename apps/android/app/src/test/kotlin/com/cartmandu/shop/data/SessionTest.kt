@@ -268,4 +268,29 @@ class SessionTest {
         const val CART = """{"groups": [], "item_count": 0, "subtotal_paisa": 0, "delivery_fee_paisa": 0,
             "total_paisa": 0, "can_checkout": false, "saved": []}"""
     }
+
+    /** The screens draw themselves anew when the user changes. Offline they would find the old pages. */
+    @Test
+    fun `what was read is gone before the screens hear that somebody signed out`() {
+        val vault = Vault(context, ::testKey)
+        val steps = mutableListOf<String>()
+        lateinit var session: Session
+        session = Session(
+            Api(OkHttpClient(), server.url("/").toString().trimEnd('/')),
+            TokenBox(vault),
+            vault,
+            scope,
+            makeWay = { steps += "way for ${it?.id}, screens still show ${session.user?.id}" },
+        ) { steps += "now ${session.user?.id}" }
+
+        runBlocking {
+            session.signIn("asha@example.com", "right-words")
+            session.signOut()
+        }
+
+        assertEquals(
+            listOf("way for u1, screens still show null", "now u1", "way for null, screens still show u1", "now null"),
+            steps,
+        )
+    }
 }

@@ -29,6 +29,15 @@
     "newsSettings": "Notification settings",
     "licences": "Licences",
     "licencesHint": "The app uses these fonts and libraries. Tap one to read its licence.",
-    "offline": "You're offline. You can read what you opened before."
+    "offline": "You're offline. You can read what you opened before.",
+    "lock": {
+      "title": "Locked",
+      "hint": "Use the fingerprint, face or PIN of this phone to see your account and orders.",
+      "open": "Unlock",
+      "switch": "Fingerprint lock",
+      "switchHint": "Asks for the fingerprint, face or PIN of this phone before your account and orders open.",
+      "none": "First set a screen lock in the settings of this phone.",
+      "ask": "Is it you?"
+    }
   }
 }

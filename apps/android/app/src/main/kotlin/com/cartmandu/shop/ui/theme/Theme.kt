@@ -98,6 +98,7 @@ private val colours = lightColorScheme(
     surfaceContainerLow = Colours.white,
     surfaceContainer = Colours.white,
     surfaceContainerHigh = Colours.white,
+    surfaceContainerHighest = Colours.creamShade,
     outline = Colours.border,
     outlineVariant = Colours.rule,
     error = Colours.madder,

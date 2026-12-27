@@ -19,13 +19,15 @@ private const val BUYER = "buyer"
 /** Sellers, riders and admins do their work on the website. */
 class NotABuyer(val role: String) : IOException("This account is a $role's")
 
-/** Who is signed in on this phone. [onChange] runs whenever that is somebody else, or nobody. */
+/** Who is signed in on this phone. When that is somebody else, or nobody, [makeWay] runs first, while
+ *  the screens still show the last one, and [onChange] when they know. */
 class Session(
     private val api: Api,
     private val box: TokenBox,
     private val vault: Vault,
     private val scope: CoroutineScope,
-    private val onChange: suspend (User?) -> Unit,
+    private val makeWay: suspend (User?) -> Unit,
+    private val onChange: (User?) -> Unit,
 ) {
     /** False for the first moment, while the phone is still looking. */
     var known by mutableStateOf(false)
@@ -106,7 +108,10 @@ class Session(
     private suspend fun become(next: User?) {
         if (next == user) return
         val other = next?.id != user?.id
-        if (other) turn++
+        if (other) {
+            makeWay(next)
+            turn++
+        }
         user = next
         withContext(Dispatchers.IO) { vault.write(KEPT, next?.let { Json.encodeToString(it) }) }
         if (other) onChange(next)

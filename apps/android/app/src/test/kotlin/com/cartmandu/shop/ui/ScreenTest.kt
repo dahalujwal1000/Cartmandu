@@ -29,6 +29,7 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.testKey
+import com.cartmandu.shop.ui.parts.LocalAsk
 import com.cartmandu.shop.ui.theme.ShopTheme
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.channels.Channel
@@ -42,6 +43,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/** Whoever holds the phone: their finger is the [right] one, or not. */
+class FakeFinger {
+    var right = true
+    var asked = 0
+
+    fun ask(words: String, onRight: () -> Unit) {
+        check(words.isNotEmpty())
+        asked++
+        if (right) onRight()
+    }
+}
+
 /** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
@@ -52,6 +65,7 @@ abstract class ScreenTest {
     private val opened = mutableStateOf<ShopContainer?>(null)
     protected val shop: ShopContainer get() = checkNotNull(opened.value)
     protected lateinit var nav: NavHostController
+    protected val finger = FakeFinger()
 
     @Before
     fun open() {
@@ -80,7 +94,7 @@ abstract class ScreenTest {
         screen.setContent {
             key(shop) {
                 val language = shop.prefs.language
-                CompositionLocalProvider(LocalShop provides shop) {
+                CompositionLocalProvider(LocalShop provides shop, LocalAsk provides finger::ask) {
                     ShopTheme(remember(language) { shop.texts(language) }) {
                         nav = rememberNavController()
                         AppFrame(remember { Channel() }, nav)
@@ -91,7 +105,7 @@ abstract class ScreenTest {
         if (link != null) follow(link)
     }
 
-    private fun follow(link: String) = screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
+    protected fun follow(link: String) = screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
 
     /** The app was closed, and is opened with a link. */
     protected fun reopen(link: String) {

@@ -84,9 +84,11 @@ import com.cartmandu.shop.ui.orders.TrackScreen
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
+import com.cartmandu.shop.ui.parts.Locked
 import com.cartmandu.shop.ui.parts.NoticePlace
 import com.cartmandu.shop.ui.parts.Notices
 import com.cartmandu.shop.ui.parts.UnderStrip
+import com.cartmandu.shop.ui.parts.WatchLock
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.isOffline
 import com.cartmandu.shop.ui.product.ProductModel
@@ -142,6 +144,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
     // Every time that the app is in front again, and when the account opens.
     WhileShown(tab == Tab.ACCOUNT) { shop.news.look() }
+    WatchLock(shop.lock)
     val offline = isOffline(shop.net)
     CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
         UnderStrip(offline) {
@@ -224,7 +227,7 @@ private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
         deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/categories" }),
     ) { CategoriesScreen(viewModel { CategoriesModel(shop) }, go) }
     composable<Route.Cart> { CartScreen(viewModel { CartModel(shop) }, go) }
-    composable<Route.Account> { AccountScreen(go) }
+    composable<Route.Account> { Locked { AccountScreen(go) } }
 }
 
 private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
@@ -253,10 +256,13 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
     }
     composable<Route.Checkout> {
         val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
-        CheckoutScreen(model, go, back(it)) { order ->
-            // Back must not lead to an order that is already placed.
-            nav.navigate(Route.Thanks(order.number, order.orders.map { it.number })) {
-                popUpTo<Route.Checkout> { inclusive = true }
+        // It shows where the buyer lives.
+        Locked(back(it)) {
+            CheckoutScreen(model, go, back(it)) { order ->
+                // Back must not lead to an order that is already placed.
+                nav.navigate(Route.Thanks(order.number, order.orders.map { it.number })) {
+                    popUpTo<Route.Checkout> { inclusive = true }
+                }
             }
         }
     }
@@ -266,17 +272,17 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
 
 private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     composable<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
-        if (shop.session.known) OrdersScreen(own(shop) { OrdersModel(shop) }, go)
+        Own(shop) { OrdersScreen(own(shop) { OrdersModel(shop) }, go) }
     }
     composable<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
-        if (shop.session.known) OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it))
+        Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it)) }
     }
     composable<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
-        if (shop.session.known) WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it))
+        Own(shop, back(it)) { WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it)) }
     }
     composable<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
-        if (shop.session.known) NewsScreen(own(shop) { NewsModel(shop) }, go, back(it))
+        Own(shop, back(it)) { NewsScreen(own(shop) { NewsModel(shop) }, go, back(it)) }
     }
     composable<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
         TrackScreen(viewModel { TrackModel(shop) }, go, back(it))
@@ -285,20 +291,27 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
 
 /** What a buyer can change about their account. */
 private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
-    composable<Route.Details> { if (shop.session.known) DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) }
-    composable<Route.Password> { if (shop.session.known) PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) }
+    composable<Route.Details> { Own(shop, back(it)) { DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) } }
+    composable<Route.Password> { Own(shop, back(it)) { PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) } }
     composable<Route.NewsSettings> {
-        if (shop.session.known) NewsSettingsScreen(own(shop) { NewsSettingsModel(shop) }, go, back(it))
+        Own(shop, back(it)) { NewsSettingsScreen(own(shop) { NewsSettingsModel(shop) }, go, back(it)) }
     }
     composable<Route.Addresses> {
-        if (shop.session.known) AddressBookScreen(own(shop) { AddressBookModel(shop) }, go, back(it))
+        Own(shop, back(it)) { AddressBookScreen(own(shop) { AddressBookModel(shop) }, go, back(it)) }
     }
     composable<Route.AddressEdit> {
         val route = it.toRoute<Route.AddressEdit>()
-        if (!shop.session.known) return@composable
-        AddressEditScreen(own(shop) { AddressEditModel(shop, route, createSavedStateHandle()) }, go, back(it))
+        Own(shop, back(it)) {
+            AddressEditScreen(own(shop) { AddressEditModel(shop, route, createSavedStateHandle()) }, go, back(it))
+        }
     }
     composable<Route.Licences> { LicencesScreen(back(it)) }
+}
+
+/** A screen with somebody's own things: once the phone knows who is there, and behind their lock. */
+@Composable
+private fun Own(shop: ShopContainer, onBack: (() -> Unit)? = null, screen: @Composable () -> Unit) {
+    if (shop.session.known) Locked(onBack, screen)
 }
 
 /** For screens with somebody's own things. They stay in the memory of a tab when that person signs
