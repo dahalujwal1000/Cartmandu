@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, type CheckoutQuote, type PickupPointSnapshot, toApiError } from "../../api/client";
@@ -25,16 +25,19 @@ export function usePickupPoints(district: string, enabled = true) {
 export function DeliveryChoice({
   quote,
   busy,
+  collecting,
+  onCollecting,
   onChoose,
 }: {
   quote: CheckoutQuote;
   busy: boolean;
+  collecting: boolean;
+  onCollecting: (collecting: boolean) => void;
   onChoose: (pointId: string | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const chosen = quote.address.pickup_point ?? null;
-  const [mode, setMode] = useState<"door" | "pickup">(chosen ? "pickup" : "door");
-  const points = usePickupPoints(quote.address.district, mode === "pickup");
+  const points = usePickupPoints(quote.address.district, collecting);
   const selectId = useId();
   const items = points.data?.items ?? [];
 
@@ -47,10 +50,10 @@ export function DeliveryChoice({
         <input
           type="radio"
           name="receive"
-          checked={mode === "door"}
+          checked={!collecting}
           disabled={busy}
           onChange={() => {
-            setMode("door");
+            onCollecting(false);
             if (chosen) onChoose(null);
           }}
         />
@@ -60,13 +63,13 @@ export function DeliveryChoice({
         <input
           type="radio"
           name="receive"
-          checked={mode === "pickup"}
+          checked={collecting}
           disabled={busy}
-          onChange={() => setMode("pickup")}
+          onChange={() => onCollecting(true)}
         />
         <span className="font-medium">{t("checkout.pickup.collect")}</span>
       </label>
-      {mode === "pickup" && (
+      {collecting && (
         <div className="space-y-2 rounded-lg bg-stone-50 p-3.5">
           {points.data && (
             <p className="text-sm text-juniper-800">

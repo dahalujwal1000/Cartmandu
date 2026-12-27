@@ -523,6 +523,9 @@ function Review({
       setDepositMethod(gateways[0]?.method ?? "");
   }, [quote, firstAvailable, method, depositMethod, gateways]);
   const [gift, setGift] = useState<GiftState>({ gift: false, message: "" });
+  const [collecting, setCollecting] = useState(Boolean(quote.address.pickup_point));
+  // Without a chosen point the order would go to the door, which is not what the buyer asked for.
+  const pointMissing = collecting && !quote.address.pickup_point;
   const heading = useRef<HTMLHeadingElement>(null);
 
   // A new quote means the buyer just pressed Continue: bring the review into view (on a phone
@@ -559,7 +562,13 @@ function Review({
           })}
         </p>
       )}
-      <DeliveryChoice quote={quote} busy={busy} onChoose={onPickup} />
+      <DeliveryChoice
+        quote={quote}
+        busy={busy}
+        collecting={collecting}
+        onCollecting={setCollecting}
+        onChoose={onPickup}
+      />
       {quote.address.pickup_point && (
         <PickupSummary point={quote.address.pickup_point} heading={t("checkout.pickup.at")} />
       )}
@@ -727,6 +736,7 @@ function Review({
           type="button"
           disabled={
             busy ||
+            pointMissing ||
             !quote.payment_options.some((option) => option.method === method && option.available) ||
             (needsDeposit && !gateways.some((option) => option.method === depositMethod)) ||
             place.isPending ||
@@ -779,13 +789,15 @@ function Review({
         <p id="place-order-note" className="text-center text-sm text-pretty text-stone-600">
           {busy
             ? t("checkout.coupon.checking")
-            : needsDeposit
-              ? null
-              : method === "cod"
-                ? t("checkout.codNote")
-                : method
-                  ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
-                  : null}
+            : pointMissing
+              ? t("checkout.pickup.choose")
+              : needsDeposit
+                ? null
+                : method === "cod"
+                  ? t("checkout.codNote")
+                  : method
+                    ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
+                    : null}
         </p>
         <div className="text-center">
           <BuyerProtection />
