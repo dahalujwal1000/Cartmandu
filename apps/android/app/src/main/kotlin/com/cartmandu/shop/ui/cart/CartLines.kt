@@ -33,7 +33,8 @@ import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.InLine
-import com.cartmandu.shop.ui.parts.Photo
+import com.cartmandu.shop.ui.parts.ItemRow
+import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Stepper
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.WordButton
@@ -96,7 +97,7 @@ private fun CartLine(model: CartModel, item: CartItem, go: Go, onRemoved: (CartI
             val spoken = t("cart.include", "name" to name)
             Checkbox(ticked, { model.tick(item, it) }, Modifier.semantics { contentDescription = spoken })
         }) {
-            Options(optionText(item.variantAttributes, t))
+            OptionWords(item.variantAttributes)
             val cash = if (item.codAvailable) " · " + t("catalog.cod") else ""
             Text(formatNpr(item.unitPricePaisa, t.language) + cash, style = Shop.type.small, color = Colours.inkSoft)
             item.issue?.let { issue ->
@@ -155,7 +156,7 @@ fun SavedList(model: CartModel, saved: List<SavedItem>, go: Go) {
                 { go(Route.Product(item.productSlug)) },
                 Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
             ) {
-                Options(optionText(item.variantAttributes, t))
+                OptionWords(item.variantAttributes)
                 Text(
                     t("cart.savedLine", "price" to formatNpr(item.unitPricePaisa, t.language), "n" to item.quantity),
                     style = Shop.type.small,
@@ -180,38 +181,6 @@ fun SavedList(model: CartModel, saved: List<SavedItem>, go: Go) {
             }
         }
     }
-}
-
-/** A small photo, the name, and what there is to say about it. Photo and name open the product. */
-@Composable
-private fun ItemRow(
-    name: String,
-    image: ProductImage?,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    before: @Composable RowScope.() -> Unit = {},
-    about: @Composable ColumnScope.() -> Unit,
-) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        before()
-        // The name beside it opens the same page: a screen reader needs only one of them.
-        Photo(image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.clickable(onClick = onOpen))
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(
-                name,
-                style = Shop.type.bodyBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable(onClick = onOpen),
-            )
-            about()
-        }
-    }
-}
-
-@Composable
-private fun Options(words: String) {
-    if (words.isNotEmpty()) Text(words, style = Shop.type.label)
 }
 
 @Composable

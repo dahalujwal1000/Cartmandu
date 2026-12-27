@@ -40,6 +40,10 @@
                 <data android:pathPrefix="/sale/" />
                 <data android:path="/deals" />
                 <data android:path="/categories" />
+                <data android:path="/orders" />
+                <!-- One order, whose id has 36 characters. Its receipt and slip are longer, and on the website. -->
+                <data android:pathPattern="/orders/...................................." />
+                <data android:path="/track" />
             </intent-filter>
         </activity>
     </application>

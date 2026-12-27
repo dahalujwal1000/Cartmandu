@@ -8,6 +8,8 @@ import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.data.shopJson
 import com.cartmandu.shop.rules.AddressField
 import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.rules.OrderStep
+import com.cartmandu.shop.rules.OrderThread
 import com.cartmandu.shop.rules.TypedAddress
 import com.cartmandu.shop.rules.cheapestFirst
 import com.cartmandu.shop.rules.delivered
@@ -24,8 +26,10 @@ import com.cartmandu.shop.rules.kathmanduDay
 import com.cartmandu.shop.rules.missingHelp
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.onePerSeller
+import com.cartmandu.shop.rules.orderRank
 import com.cartmandu.shop.rules.parseNpr
 import com.cartmandu.shop.rules.productName
+import com.cartmandu.shop.rules.threadOf
 import com.cartmandu.shop.rules.toAddress
 import com.cartmandu.shop.rules.wrongFields
 import com.cartmandu.shop.texts.testTexts
@@ -164,6 +168,21 @@ class SharedRulesTest {
                 val right = shopJson.decodeFromJsonElement<AddressInput>(example.part("address"))
                 assertEquals(right, toAddress(typed))
             }
+        }
+    }
+
+    @Test
+    fun `puts an order at the same step as the website, and in the same place of the list`() {
+        val keys = OrderStep.entries.associateBy { it.words.removePrefix("orders.steps.") }
+        for (example in examples.list("orders")) {
+            val status = example.text("status")
+            val history = example.list("history").map { it.jsonPrimitive.content }
+            val steps = example.list("steps").map { keys.getValue(it.jsonPrimitive.content) }
+            assertEquals(
+                OrderThread(steps, example.int("current")),
+                threadOf(status, history, example.text("payment_method")),
+            )
+            assertEquals(example.int("rank"), orderRank(status))
         }
     }
 

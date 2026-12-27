@@ -1007,5 +1007,108 @@
         "landmark": "address.validation.tooLong"
       }
     }
+  ],
+  "orders": [
+    {
+      "status": "COD_PENDING",
+      "history": ["PLACED", "COD_PENDING"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 0,
+      "rank": 1
+    },
+    {
+      "status": "PAYMENT_PENDING",
+      "history": ["PLACED", "PAYMENT_PENDING"],
+      "payment_method": "esewa",
+      "steps": ["placed", "paid", "shipped", "atDoor", "delivered"],
+      "current": 0,
+      "rank": 1
+    },
+    {
+      "status": "PAID_HELD",
+      "history": ["PLACED", "PAYMENT_PENDING", "PAID_HELD"],
+      "payment_method": "esewa",
+      "steps": ["placed", "paid", "shipped", "atDoor", "delivered"],
+      "current": 1,
+      "rank": 1
+    },
+    {
+      "status": "SHIPPED",
+      "history": ["PLACED", "COD_PENDING", "SHIPPED"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 1,
+      "rank": 1
+    },
+    {
+      "status": "FAILED_DELIVERY",
+      "history": ["PLACED", "COD_PENDING", "SHIPPED", "FAILED_DELIVERY"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 1,
+      "rank": 2
+    },
+    {
+      "status": "DELIVERED_AWAITING_OTP",
+      "history": ["PLACED", "PAID_HELD", "SHIPPED", "DELIVERED_AWAITING_OTP"],
+      "payment_method": "khalti",
+      "steps": ["placed", "paid", "shipped", "atDoor", "delivered"],
+      "current": 3,
+      "rank": 0
+    },
+    {
+      "status": "COMPLETED",
+      "history": [
+        "PLACED",
+        "COD_PENDING",
+        "SHIPPED",
+        "DELIVERED_AWAITING_OTP",
+        "COMPLETED"
+      ],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 3,
+      "rank": 2
+    },
+    {
+      "status": "RETURN_REQUESTED",
+      "history": [
+        "PLACED",
+        "COD_PENDING",
+        "SHIPPED",
+        "DELIVERED_AWAITING_OTP",
+        "COMPLETED",
+        "RETURN_REQUESTED"
+      ],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 3,
+      "rank": 2
+    },
+    {
+      "status": "DISPUTED",
+      "history": ["PLACED", "COD_PENDING", "SHIPPED", "DISPUTED"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 1,
+      "rank": 2
+    },
+    {
+      "status": "DISPUTED",
+      "history": ["DISPUTED"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": -1,
+      "rank": 2
+    },
+    {
+      "status": "CANCELLED",
+      "history": ["PLACED", "COD_PENDING", "CANCELLED"],
+      "payment_method": "cod",
+      "steps": ["placed", "shipped", "atDoor", "delivered"],
+      "current": 0,
+      "rank": 2
+    }
   ]
 }

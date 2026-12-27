@@ -87,6 +87,13 @@ class CartKeeper(private val api: Api, private val box: TokenBox, private val sc
     suspend fun remove(item: SavedItem): Cart =
         change { api.change(Cart.serializer(), "DELETE", "/cart/saved/${item.id}") }
 
-    private suspend fun change(ask: suspend () -> Cart): Cart =
-        scope.async { turn.withLock { ask().also { state = Load.Ready(it) } } }.await()
+    /** What was in a finished order, at today's prices, as far as it can still be had. */
+    suspend fun buyAgain(orderId: String): BuyAgainResult = change(BuyAgainResult::cart) {
+        api.change(BuyAgainResult.serializer(), "POST", "/orders/$orderId/buy-again")
+    }
+
+    private suspend fun change(ask: suspend () -> Cart): Cart = change({ it }, ask)
+
+    private suspend fun <T> change(cart: (T) -> Cart, ask: suspend () -> T): T =
+        scope.async { turn.withLock { ask().also { state = Load.Ready(cart(it)) } } }.await()
 }

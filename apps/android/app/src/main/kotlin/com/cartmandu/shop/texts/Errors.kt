@@ -4,7 +4,8 @@ import com.cartmandu.shop.data.NotABuyer
 import com.cartmandu.shop.data.Refused
 import java.io.IOException
 
-// The server's reasons in words. The website has the same ones (cart/errors.ts, auth/errorMessage.ts);
+// The server's reasons in words. The website has the same ones (cart/errors.ts,
+// orders/IssueForm.tsx, auth/errorMessage.ts);
 // ErrorsTest compares them.
 
 val CART_WORDS = mapOf(
@@ -26,6 +27,17 @@ val CART_WORDS = mapOf(
     "payment_method_unavailable" to "checkout.errors.paymentUnavailable",
     "idempotency_key_reused" to "checkout.errors.alreadySent",
     "sale_sold_out" to "checkout.errors.saleSoldOut",
+    "order_not_found" to "orders.errors.notFound",
+    "not_at_the_door" to "orders.errors.notAtTheDoor",
+    "illegal_transition" to "orders.errors.cannotCancel",
+    "transition_guard_failed" to "orders.errors.cannotCancel",
+)
+
+/** For a return or a report. Other reasons have the words above. */
+val ISSUE_WORDS = mapOf(
+    "transition_guard_failed" to "orders.after.windowClosed",
+    "issue_exists" to "orders.after.alreadySent",
+    "illegal_transition" to "orders.after.notNow",
 )
 
 val SIGN_IN_WORDS = mapOf(
@@ -42,6 +54,9 @@ val SIGN_IN_WORDS = mapOf(
 /** The key of the text for something that went wrong with the cart or an order. */
 fun cartProblem(error: IOException): String =
     if (error is Refused) CART_WORDS[error.code] ?: "cart.errors.generic" else "cart.errors.network"
+
+fun issueProblem(error: IOException): String =
+    (error as? Refused)?.let { ISSUE_WORDS[it.code] } ?: cartProblem(error)
 
 fun signInProblem(error: IOException): String = when (error) {
     is NotABuyer -> "app.staff"

@@ -119,9 +119,6 @@ fun PasswordField(
 
 @Composable
 private fun fieldColours() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = Colours.white,
-    focusedContainerColor = Colours.white,
-    errorContainerColor = Colours.white,
     unfocusedBorderColor = Colours.border,
     unfocusedPlaceholderColor = Colours.inkSoft,
     focusedPlaceholderColor = Colours.inkSoft,

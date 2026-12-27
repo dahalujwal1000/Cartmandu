@@ -41,14 +41,21 @@ function stepOf(order: Travelling): Step | undefined {
   return states.map((status) => REACHED[status]).find((step) => step !== undefined);
 }
 
+/** The steps of an order, and which of them it has reached (-1: none). The Android app has the same
+ * rule (tests/shared/shopRules.json). */
+export function threadOf(order: Travelling): { steps: Step[]; current: number } {
+  const steps = order.payment_method === "cod" ? CASH_STEPS : PREPAID_STEPS;
+  const step = stepOf(order);
+  return { steps, current: step ? steps.indexOf(step) : -1 };
+}
+
 /** How far the order has come, as a thread with a knot for each step. */
 export function OrderThread({ order }: { order: Travelling }) {
   const { t } = useTranslation();
-  const steps = order.payment_method === "cod" ? CASH_STEPS : PREPAID_STEPS;
-  const step = stepOf(order);
+  const { steps, current } = threadOf(order);
   return (
     <MoneyThread
-      current={step ? steps.indexOf(step) : -1}
+      current={current}
       steps={steps.map((key) => ({ key, label: t(`orders.steps.${key}`) }))}
     />
   );

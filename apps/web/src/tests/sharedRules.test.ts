@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { DeliveryEstimate, Offer } from "../api/client";
+import type { DeliveryEstimate, Offer, OrderDetail, OrderStatus } from "../api/client";
 import { describeChoices, hasChoice, onePerSeller, type Variant } from "../features/catalog/choice";
 import { cheapestFirst, delivered } from "../features/catalog/offers";
 import { priceTicks } from "../features/catalog/priceTicks";
@@ -13,6 +13,8 @@ import {
   type AddressFormValues,
   qualityFlags,
 } from "../features/checkout/addressSchema";
+import { orderPriority } from "../features/orders/api";
+import { threadOf } from "../features/orders/OrderProgress";
 import i18n, { switchLanguage } from "../i18n";
 import { formatDate, formatDateTime, formatDay, formatTime, kathmanduIsoDay } from "../lib/dates";
 import { discountPercent, formatNpr, formatNumber, nprInput, parseNpr } from "../lib/money";
@@ -69,6 +71,14 @@ interface Examples {
     asks: boolean;
   } & Both<{ heading: string; labels: string[] }>)[];
   priceAxis: { prices: number[]; ticks: number[] }[];
+  orders: {
+    status: OrderStatus;
+    history: OrderStatus[];
+    payment_method: OrderDetail["payment_method"];
+    steps: string[];
+    current: number;
+    rank: number;
+  }[];
 }
 
 const examples = JSON.parse(
@@ -153,6 +163,14 @@ describe("the sums that app and website share", () => {
 
   it("draws the price history on the same scale", () => {
     for (const { prices, ticks } of examples.priceAxis) expect(priceTicks(prices)).toEqual(ticks);
+  });
+
+  it("puts an order at the same step, and in the same place of the list", () => {
+    for (const { status, history, payment_method, steps, current, rank } of examples.orders) {
+      const events = history.map((at) => ({ status: at })) as OrderDetail["events"];
+      expect(threadOf({ status, events, payment_method })).toEqual({ steps, current });
+      expect(orderPriority(status)).toBe(rank);
+    }
   });
 
   it("checks a typed address", () => {

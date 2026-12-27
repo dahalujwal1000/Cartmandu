@@ -1,0 +1,150 @@
+package com.cartmandu.shop.ui
+
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import com.cartmandu.shop.data.PaymentDue
+import com.cartmandu.shop.order
+import com.cartmandu.shop.refusal
+import com.cartmandu.shop.rules.OrderStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OrdersTest : ScreenTest() {
+    private val orders get() = fake.till.placed
+
+    private fun threeOrders() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP", "COMPLETED")
+        orders.all += order("1002", "PLACED", "COD_PENDING", "SHIPPED")
+        orders.all += order("1003", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP")
+    }
+
+    private fun asked(what: String) = fake.asked.count { it.startsWith(what) }
+
+    @Test
+    fun `a new visitor has no orders without asking for them, and can find one by its number`() {
+        start()
+        tap("Orders")
+        sees("No orders on this device")
+        sees("Ordered with your account?")
+        assertEquals(0, asked("/orders"))
+        tap("Find an order by its number")
+        sees("For orders placed without an account")
+        screen.onNodeWithContentDescription("Back").performClick()
+        tap("Start shopping")
+        sees("Popular right now")
+    }
+
+    @Test
+    fun `a rider at the door comes first, then what is on its way`() {
+        threeOrders()
+        signedIn()
+        start()
+        tap("Orders")
+        sees("My orders")
+        sees("Rider at your door")
+        sees("On the way")
+        val shown = listOf("CM-001003-1", "CM-001002-1", "CM-001001-1")
+        assertEquals(shown, texts("CM-00").map { Regex("CM-[0-9-]+").find(it)!!.value })
+        tap("Order CM-001002-1")
+        sees("Pay Rs. 1,690 in cash when it arrives.")
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("My orders")
+    }
+
+    @Test
+    fun `finds an order by what is typed and by its state`() {
+        threeOrders()
+        signedIn()
+        start("/orders")
+        type("Order number, seller or product", "1002")
+        seesNot("CM-001003-1")
+        sees("CM-001002-1")
+        assertEquals("one request, not one for every letter", 1, fake.asked.count { "q=1002" in it })
+        type("Order number, seller or product", "")
+        sees("CM-001003-1")
+        tap("All statuses")
+        tap("Cancelled")
+        sees("Matching orders shown · 0")
+        assertTrue(fake.asked.any { "status=CANCELLED" in it })
+    }
+
+    @Test
+    fun `an order that waits for its payment says until when, and is paid on the website`() {
+        orders.all += order("1001", "PLACED", "PAYMENT_PENDING") {
+            copy(paymentMethod = "esewa", paymentDue = PaymentDue("esewa", "2026-12-27T06:45:00Z"))
+        }
+        signedIn()
+        start("/orders")
+        sees("Pay with eSewa before 12:30, or the order is cancelled.")
+        tap("Order CM-001001-1")
+        sees("or the order is cancelled and its items go back in your cart.")
+        sees("Open the website")
+    }
+
+    @Test
+    fun `shows without internet what is the matter, and tries again`() {
+        threeOrders()
+        signedIn()
+        fake.instead["/orders"] = { refusal(500, "internal") }
+        start("/orders")
+        sees("Something went wrong")
+        fake.instead.clear()
+        tap("Try again")
+        sees("CM-001002-1")
+    }
+
+    @Test
+    fun `the last person's orders are gone after signing out`() {
+        threeOrders()
+        signedIn()
+        start("/orders")
+        tap("Order CM-001002-1")
+        sees("Pay Rs. 1,690 in cash when it arrives.")
+        orders.all.clear()
+        screen.runOnIdle { shop.session.leave() }
+        sees("We could not find that order.")
+        seesNot("Asha Rai")
+        assertFalse(shop.session.known && shop.session.user != null)
+    }
+
+    @Test
+    fun `a tab that opens where it was left is the marked one`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING")
+        signedIn()
+        start()
+        tap("Orders")
+        tap("Order CM-001001-1")
+        sees("Pay Rs. 1,690 in cash when it arrives.")
+        tap("Account")
+        sees("Hi, Asha Rai")
+        tap("Orders")
+        sees("Pay Rs. 1,690 in cash when it arrives.")
+        screen.onNode(hasText("Orders") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun `finds an order that was placed without an account`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP")
+        start("/track")
+        tap("Find my order")
+        sees("Enter the order number.")
+        sees("Enter the mobile number.")
+        type("Order number", " CM-001001-1 ")
+        type("Mobile number", "9800000000")
+        tap("Find my order")
+        sees("No order has this number and mobile number.")
+        sees("Were you signed in when you ordered?")
+        type("Mobile number", "9812345678")
+        tap("Find my order")
+        sees("Order CM-001001-1")
+        sees("The rider is there. The delivery code is not shown here")
+        reach("Goldstar 032 Shoes")
+        reach("Here you can only look.")
+        assertEquals(OrderStatus.AT_DOOR, orders.all.single().status)
+    }
+}

@@ -12,9 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,6 +91,19 @@ fun TickRow(words: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: M
     }
 }
 
+/** One of a few things to choose, in a list. */
+@Composable
+fun RadioRow(words: String, on: Boolean, onChoose: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onChoose).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(on, onClick = null)
+        Text(words, style = Shop.type.body, modifier = Modifier.weight(1f))
+    }
+}
+
 /** How many: one less, the number, one more. */
 @Composable
 fun Stepper(value: Int, most: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -139,6 +157,37 @@ fun NumberedSteps(steps: List<Pair<String, String>>, modifier: Modifier = Modifi
                 Column(Modifier.weight(1f)) {
                     Text(what, style = Shop.type.bodyBold)
                     Text(why, style = Shop.type.lead, color = Colours.inkSoft)
+                }
+            }
+        }
+    }
+}
+
+/** One of several things from a sheet. [options]: what the server calls it, and the words for it. */
+@Composable
+fun <T> ChoiceSheet(
+    title: String,
+    options: List<Pair<T, String>>,
+    chosen: T,
+    onChoose: (T) -> Unit,
+    onClose: () -> Unit,
+) {
+    Sheet(title, onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup().padding(bottom = 12.dp)) {
+            for ((value, words) in options) {
+                val on = value == chosen
+                Row(
+                    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { onChoose(value) }
+                        .heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        words,
+                        style = if (on) Shop.type.bodyBold else Shop.type.body,
+                        color = if (on) Colours.navyAction else Colours.ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (on) Icon(Icons.check, contentDescription = null, tint = Colours.navyAction)
                 }
             }
         }

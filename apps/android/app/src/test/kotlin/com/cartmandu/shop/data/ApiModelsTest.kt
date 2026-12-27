@@ -2,6 +2,7 @@ package com.cartmandu.shop.data
 
 import com.cartmandu.shop.Project
 import com.cartmandu.shop.part
+import com.cartmandu.shop.rules.OrderStatus
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -42,6 +43,11 @@ class ApiModelsTest {
         "LoginCodeSent" to CodeSent.serializer(),
         "PhoneSignInResponse" to CodeSignedIn.serializer(),
         "Policies" to Policies.serializer(),
+        "OrderList" to OrderList.serializer(),
+        "OrderDetail" to OrderDetail.serializer(),
+        "DeliveryCode" to DeliveryCode.serializer(),
+        "TrackedOrder" to TrackedOrder.serializer(),
+        "BuyAgainResult" to BuyAgainResult.serializer(),
     )
 
     /** What the app sends. The server refuses what it does not know or misses. */
@@ -55,6 +61,10 @@ class ApiModelsTest {
         "RegisterRequest" to NewAccount.serializer(),
         "LoginCodeRequest" to CodeRequest.serializer(),
         "LoginCodeVerify" to CodeSignIn.serializer(),
+        "DoorProblemRequest" to DoorProblemReport.serializer(),
+        "CancelRequest" to CancelOrder.serializer(),
+        "IssueRequest" to IssueReport.serializer(),
+        "OrderLookup" to OrderLookup.serializer(),
     )
 
     @Test
@@ -80,6 +90,12 @@ class ApiModelsTest {
     fun `every field that the app reads is what the server sends`() {
         for ((name, serializer) in answers) compare(serializer.descriptor, name, mutableSetOf())
         assertEquals("", problems.joinToString("\n"))
+    }
+
+    @Test
+    fun `the app knows every status that an order can have`() {
+        val theirs = schemas.part("OrderStatus").getValue("enum").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(theirs, OrderStatus.ALL)
     }
 
     private fun compare(ours: SerialDescriptor, name: String, seen: MutableSet<String>) {

@@ -1,8 +1,10 @@
 package com.cartmandu.shop.ui
 
 import android.content.Context
+import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -26,13 +28,16 @@ import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.testKey
 import com.cartmandu.shop.ui.theme.ShopTheme
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
@@ -61,6 +66,13 @@ abstract class ScreenTest {
         shop = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey))
     }
 
+    /** Asha Rai is signed in already when the app opens. */
+    protected fun signedIn() {
+        // First the phone has to look who was here before.
+        while (!shop.session.known) shadowOf(Looper.getMainLooper()).idleFor(LOOK_MS, TimeUnit.MILLISECONDS)
+        runBlocking { shop.session.signIn("asha@example.com", "right-words") }
+    }
+
     protected fun start(link: String? = null) {
         screen.setContent {
             val language = shop.prefs.language
@@ -87,6 +99,12 @@ abstract class ScreenTest {
         screen.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
     }
 
+    /** Everything on the screen that has [part] in it, from top to bottom. */
+    protected fun texts(part: String): List<String> =
+        screen.onAllNodesWithText(part, substring = true).fetchSemanticsNodes().map {
+            it.config[SemanticsProperties.Text].joinToString(" ")
+        }
+
     protected fun tap(text: String) {
         sees(text)
         // A page's title can have the same words as its button.
@@ -106,11 +124,18 @@ abstract class ScreenTest {
         inView(screen.onNode(hasText(field) and hasSetTextAction())).performTextReplacement(words)
     }
 
-    protected fun scrollTo(text: String) {
-        screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+    /** In a list. What is looked for may still be on its way from the server. */
+    protected fun scrollTo(text: String) = until("\"$text\" in the list") {
+        try {
+            screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+            true
+        } catch (_: AssertionError) {
+            false
+        }
     }
 
     private companion object {
         const val WAIT_MS = 8_000L
+        const val LOOK_MS = 10L
     }
 }

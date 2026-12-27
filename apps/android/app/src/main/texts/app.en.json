@@ -3,10 +3,6 @@
     "wakingUp": "The shop is waking up. This can take a moment.",
     "website": "Open the website",
     "version": "Version {{version}}",
-    "firstLook": {
-      "title": "This comes next",
-      "hint": "Orders come in the next version. Until then they are on the website."
-    },
     "fewer": "One less",
     "more": "One more",
     "staff": "This account is not a buyer's. Sellers, riders and admins sign in on the website.",
@@ -22,6 +18,9 @@
       "hint": "The shop needs a newer version. Ask whoever gave you this app for the newest file. Until then you can shop on the website."
     },
     "findDistrict": "Find a district",
-    "noDistrict": "No district has this name."
+    "noDistrict": "No district has this name.",
+    "onWebsite": "More on the website",
+    "onWebsiteHint": "You sign in there once more.",
+    "photosOnWebsite": "Photos can be added when you send this on the website."
   }
 }

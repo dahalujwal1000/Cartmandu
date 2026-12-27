@@ -1,0 +1,157 @@
+package com.cartmandu.shop.ui.orders
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Refused
+import com.cartmandu.shop.data.Task
+import com.cartmandu.shop.data.TrackedOrder
+import com.cartmandu.shop.rules.OrderStatus
+import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.rules.threadOf
+import com.cartmandu.shop.texts.cartProblem
+import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.Field
+import com.cartmandu.shop.ui.parts.GAP
+import com.cartmandu.shop.ui.parts.ItemRow
+import com.cartmandu.shop.ui.parts.LocalBottomSpace
+import com.cartmandu.shop.ui.parts.MainButton
+import com.cartmandu.shop.ui.parts.Note
+import com.cartmandu.shop.ui.parts.OptionWords
+import com.cartmandu.shop.ui.parts.Part
+import com.cartmandu.shop.ui.parts.QuietButton
+import com.cartmandu.shop.ui.parts.SIDE
+import com.cartmandu.shop.ui.parts.TitleBar
+import com.cartmandu.shop.ui.parts.Tone
+import com.cartmandu.shop.ui.parts.aboveTabs
+import com.cartmandu.shop.ui.parts.keys
+import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+import java.io.IOException
+
+private const val MOST_LETTERS = 40
+
+class TrackModel(private val shop: ShopContainer) : ViewModel() {
+    val finding = Task(viewModelScope)
+    var found by mutableStateOf<TrackedOrder?>(null)
+        private set
+
+    fun find(number: String, phone: String) = finding.start { found = shop.orders.find(number, phone) }
+
+    fun another() {
+        found = null
+    }
+}
+
+/** An order that was placed without an account, by its number and the mobile number of the address. */
+@Composable
+fun TrackScreen(model: TrackModel, go: Go, onBack: () -> Unit) {
+    val t = LocalTexts.current
+    val found = model.found
+    BackHandler(enabled = found != null, onBack = model::another)
+    Column(Modifier.fillMaxSize()) {
+        TitleBar(
+            if (found == null) t("track.title") else t("orders.number", "number" to found.number),
+            if (found == null) onBack else model::another,
+        )
+        Column(
+            Modifier.weight(1f).aboveTabs().imePadding().verticalScroll(rememberScrollState()).padding(SIDE),
+            Arrangement.spacedBy(GAP),
+        ) {
+            if (found == null) Ask(model, go) else Found(model, found, go)
+        }
+    }
+}
+
+@Composable
+private fun Ask(model: TrackModel, go: Go) {
+    val t = LocalTexts.current
+    val focus = LocalFocusManager.current
+    var number by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val task = model.finding
+    fun find() {
+        asked = true
+        if (number.isBlank() || phone.isBlank()) return
+        focus.clearFocus()
+        model.find(number.trim(), phone.trim())
+    }
+    Text(t("track.intro"), style = Shop.type.body)
+    Field(
+        t("track.number"),
+        number,
+        { number = it.take(MOST_LETTERS) },
+        error = if (asked && number.isBlank()) t("track.numberMissing") else null,
+        hint = t("track.numberHint"),
+    )
+    Field(
+        t("track.phone"),
+        phone,
+        { phone = it.take(MOST_LETTERS) },
+        error = if (asked && phone.isBlank()) t("track.phoneMissing") else null,
+        hint = t("track.phoneHint"),
+        keyboard = keys(KeyboardType.Phone, done = true),
+        onDone = ::find,
+    )
+    task.error?.let { NotFound(it, go) }
+    MainButton(t(if (task.running) "track.finding" else "track.find"), ::find, Modifier.fillMaxWidth(), enabled = !task.running)
+}
+
+@Composable
+private fun NotFound(error: IOException, go: Go) {
+    val t = LocalTexts.current
+    val missing = (error as? Refused)?.code == "order_not_found"
+    Note(t(if (missing) "track.notFound" else cartProblem(error)), Tone.BAD)
+    if (!missing || LocalShop.current.session.user != null) return
+    Text(t("track.account"), style = Shop.type.lead)
+    QuietButton(t("auth.login.submit"), { go(Route.SignIn) }, Modifier.fillMaxWidth())
+}
+
+/** Only to look at: whoever knows both numbers is not proven to be the buyer (ADR 0046). */
+@Composable
+private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
+    val t = LocalTexts.current
+    PlacedLine(order.status, order.placedAt, order.sellerName)
+    if (order.status !in OrderStatus.CLOSED) {
+        Part(title = null) {
+            Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod))
+            if (order.status in OrderStatus.ON_ITS_WAY) Arrival(order.earliestDate, order.latestDate, canCancel = false)
+            if (order.status == OrderStatus.AT_DOOR) Text(t("track.code"), style = Shop.type.label)
+        }
+    }
+    Part(t("orders.items")) {
+        order.items.forEachIndexed { i, item ->
+            if (i > 0) HorizontalDivider(color = Colours.rule)
+            ItemRow(t.productName(item.nameEn, item.nameNe), item.image, { go(Route.Product(item.productSlug)) }) {
+                OptionWords(item.variantAttributes)
+                Text("× ${formatNumber(item.quantity.toLong(), t.language)}", style = Shop.type.lead, color = Colours.inkSoft)
+            }
+        }
+    }
+    History(order.events.map { Happened(it.status, it.at) })
+    Text(t("track.onlyLook"), style = Shop.type.lead, color = Colours.inkSoft)
+    QuietButton(t("track.link"), model::another, Modifier.fillMaxWidth())
+}

@@ -45,6 +45,13 @@ sealed interface Route {
     data class Thanks(val number: String, val numbers: List<String>) : Route
 
     @Serializable
+    data class Order(val id: String) : Route
+
+    /** Finds an order by its number, for somebody without an account. */
+    @Serializable
+    data object Track : Route
+
+    @Serializable
     data object SignIn : Route
 
     @Serializable

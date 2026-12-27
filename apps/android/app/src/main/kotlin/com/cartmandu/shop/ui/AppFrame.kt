@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -40,7 +41,6 @@ import androidx.navigation.toRoute
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.ui.account.AccountScreen
-import com.cartmandu.shop.ui.account.ComesNext
 import com.cartmandu.shop.ui.account.SignInModel
 import com.cartmandu.shop.ui.account.SignInScreen
 import com.cartmandu.shop.ui.browse.CategoriesModel
@@ -58,6 +58,12 @@ import com.cartmandu.shop.ui.checkout.CheckoutScreen
 import com.cartmandu.shop.ui.checkout.ThanksScreen
 import com.cartmandu.shop.ui.home.HomeModel
 import com.cartmandu.shop.ui.home.HomeScreen
+import com.cartmandu.shop.ui.orders.OrderModel
+import com.cartmandu.shop.ui.orders.OrderScreen
+import com.cartmandu.shop.ui.orders.OrdersModel
+import com.cartmandu.shop.ui.orders.OrdersScreen
+import com.cartmandu.shop.ui.orders.TrackModel
+import com.cartmandu.shop.ui.orders.TrackScreen
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
@@ -98,6 +104,8 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     fun choose(chosen: Tab) {
         val here = nav.currentDestination?.hasRoute(chosen.route::class) == true
         if (here) toTop.tryEmit(Unit) else open(nav, chosen, again = chosen == tab)
+        // It may open in the middle, at a page that doesn't say which tab it is in.
+        tab = chosen
     }
 
     if (shop.tooOld) {
@@ -159,6 +167,7 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
         tabs(shop, go)
         lists(shop, go, back)
         buying(shop, nav, go, back)
+        orders(shop, go, back)
         composable<Route.Product>(
             deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
         ) {
@@ -178,7 +187,6 @@ private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
         deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/categories" }),
     ) { CategoriesScreen(viewModel { CategoriesModel(shop) }, go) }
     composable<Route.Cart> { CartScreen(viewModel { CartModel(shop) }, go) }
-    composable<Route.Orders> { ComesNext(LocalTexts.current("nav.orders"), Icons.box, "/orders") }
     composable<Route.Account> { AccountScreen(go) }
 }
 
@@ -218,6 +226,25 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
     composable<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
     composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, back) }
 }
+
+private fun NavGraphBuilder.orders(shop: ShopContainer, go: Go, back: () -> Unit) {
+    composable<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
+        if (shop.session.known) OrdersScreen(own(shop) { OrdersModel(shop) }, go)
+    }
+    composable<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
+        val route = it.toRoute<Route.Order>()
+        if (shop.session.known) OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back)
+    }
+    composable<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
+        TrackScreen(viewModel { TrackModel(shop) }, go, back)
+    }
+}
+
+/** For screens with somebody's own things. They stay in the memory of a tab when that person signs
+ *  out, so the next one gets a new model and never sees what was there. */
+@Composable
+private inline fun <reified M : ViewModel> own(shop: ShopContainer, noinline make: () -> M): M =
+    viewModel(key = "person ${shop.session.turn}") { make() }
 
 @Composable
 private fun rememberNotices(): Notices {

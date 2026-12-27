@@ -46,37 +46,6 @@ import com.cartmandu.shop.ui.theme.Shop
 private const val GOOD_RATING = 4
 private const val MOST_BRANDS = 20
 
-/** One of several orders; the choice closes the sheet. [options]: what the server calls it, and
- *  the words for it. */
-@Composable
-fun SortSheet(
-    options: List<Pair<String, String>>,
-    chosen: String?,
-    onChoose: (String) -> Unit,
-    onClose: () -> Unit,
-) {
-    Sheet(LocalTexts.current("catalog.sortBy"), onClose) {
-        Column(Modifier.selectableGroup().padding(bottom = 12.dp)) {
-            for ((value, words) in options) {
-                val on = value == chosen
-                Row(
-                    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { onChoose(value) }
-                        .heightIn(min = 52.dp).padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        words,
-                        style = if (on) Shop.type.bodyBold else Shop.type.body,
-                        color = if (on) Colours.navyAction else Colours.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (on) Icon(Icons.check, contentDescription = null, tint = Colours.navyAction)
-                }
-            }
-        }
-    }
-}
-
 /** Price, stars, sizes and brands. Nothing changes in the list before "Show results". */
 @Composable
 fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery) -> Unit, onClose: () -> Unit) {

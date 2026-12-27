@@ -2,6 +2,7 @@ package com.cartmandu.shop.data
 
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.IOException
@@ -30,6 +31,11 @@ class Session(
     var known by mutableStateOf(false)
         private set
     var user by mutableStateOf<User?>(null)
+        private set
+
+    /** Counts the people at this phone since the app was opened. A screen with somebody's own things
+     *  is made anew for the next one. */
+    var turn by mutableIntStateOf(0)
         private set
 
     /** What the phone remembers counts at once; then the server is asked whether it is still so. */
@@ -97,6 +103,7 @@ class Session(
     private suspend fun become(next: User?) {
         if (next == user) return
         val other = next?.id != user?.id
+        if (other) turn++
         user = next
         withContext(Dispatchers.IO) { vault.write(KEPT, next?.let { Json.encodeToString(it) }) }
         if (other) onChange(next)

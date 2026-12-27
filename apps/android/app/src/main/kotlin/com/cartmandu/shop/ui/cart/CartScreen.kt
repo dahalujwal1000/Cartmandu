@@ -49,6 +49,7 @@ import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.aboveTabs
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -142,9 +143,7 @@ private fun Sum(cart: Cart) {
 @Composable
 private fun CheckoutBar(model: CartModel, cart: Cart, go: Go) {
     val t = LocalTexts.current
-    // The tabs below already keep clear of the phone's own bottom edge.
-    val tabs = LocalBottomSpace.current
-    Column(Modifier.padding(bottom = tabs).consumeWindowInsets(PaddingValues(bottom = tabs))) {
+    Column(Modifier.aboveTabs()) {
         if (!cart.canCheckout && model.settled) {
             val none = cart.items.none { it.selected }
             Note(t(if (none) "cart.tickOne" else "cart.fixIssues"), Tone.LOOK, Modifier.padding(horizontal = SIDE, vertical = 8.dp))

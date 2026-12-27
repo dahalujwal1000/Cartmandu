@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.parts
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,17 @@ fun Tile(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
         contentColor = Colours.ink,
         border = BorderStroke(1.dp, Colours.rule),
     ) { Column(content = content) }
+}
+
+/** A part of a page: a heading in a box, and what belongs to it. */
+@Composable
+fun Part(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Tile(modifier) {
+        Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = Shop.type.bodyBold, modifier = Modifier.semantics { heading() })
+            content()
+        }
+    }
 }
 
 /** A sheet that slides up from the bottom. Back, a swipe down or a tap beside it closes it. */

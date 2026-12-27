@@ -46,26 +46,6 @@ import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-/** For the first look only: what this tab will hold, and where it is until then. */
-@Composable
-fun ComesNext(title: String, icon: ImageVector, page: String) {
-    val t = LocalTexts.current
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(title)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = LocalBottomSpace.current)) { NextNote(icon, page) }
-    }
-}
-
-@Composable
-private fun NextNote(icon: ImageVector, page: String) {
-    val t = LocalTexts.current
-    val context = LocalContext.current
-    val shop = LocalShop.current
-    EmptyState(icon, t("app.firstLook.title"), hint = t("app.firstLook.hint")) {
-        QuietButton(t("app.website"), { openWebsite(context, shop.api.address(page)) })
-    }
-}
-
 @Composable
 fun AccountScreen(go: Go) {
     val t = LocalTexts.current

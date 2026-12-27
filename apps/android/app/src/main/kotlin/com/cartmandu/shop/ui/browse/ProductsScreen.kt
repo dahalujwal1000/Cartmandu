@@ -28,6 +28,7 @@ import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.Chip
+import com.cartmandu.shop.ui.parts.ChoiceSheet
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.LoadMore
@@ -76,7 +77,8 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
     }
     LoadMore(state, model.products)
     when (open) {
-        Open.SORT -> SortSheet(
+        Open.SORT -> ChoiceSheet(
+            title = t("catalog.sortBy"),
             options = model.sorts.map { it to t("catalog.sort.$it") },
             chosen = query.sort,
             onChoose = { model.change(query.copy(sort = it)); open = null },

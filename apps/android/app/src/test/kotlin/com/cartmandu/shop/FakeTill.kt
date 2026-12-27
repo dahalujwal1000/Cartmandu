@@ -52,6 +52,7 @@ class FakeTill(private val shop: FakeShop) {
     /** What was changed and ordered, as it was sent. */
     val changes = CopyOnWriteArrayList<ChangeItem>()
     val orders = CopyOnWriteArrayList<Pair<String, OrderRequest>>()
+    val placed = FakeOrders()
     val point = PickupPoint("p1", "New Road counter", "Kathmandu", "New Road 5", "10-18", "9800000001")
 
     fun answer(path: String, request: RecordedRequest): MockResponse? {
@@ -72,7 +73,7 @@ class FakeTill(private val shop: FakeShop) {
             path == "/auth/otp/verify" -> verify(shopJson.decodeFromString(body))
             path == "/auth/logout" -> MockResponse(code = 204)
             path == "/auth/me" -> json(user("Asha Rai"))
-            else -> null
+            else -> placed.answer(path, request, ::cart)
         }
     }
 

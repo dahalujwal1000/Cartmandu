@@ -25,6 +25,9 @@ private fun kathmandu(timestamp: String): LocalDateTime =
 /** The day in Nepal at this moment. */
 fun kathmanduDay(timestamp: String): LocalDate = kathmandu(timestamp).toLocalDate()
 
+/** Today in Nepal, which can be another day than on the phone. */
+fun kathmanduToday(): LocalDate = LocalDate.now(KATHMANDU)
+
 private fun dayAndMonth(date: LocalDate, language: Language) = when (language) {
     Language.EN -> "${date.dayOfMonth} ${MONTHS_EN[date.monthValue - 1]}"
     Language.NE -> digits("${MONTHS_NE[date.monthValue - 1]} ${date.dayOfMonth}", language)

@@ -1,0 +1,56 @@
+package com.cartmandu.shop.ui.parts
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.ProductImage
+import com.cartmandu.shop.rules.optionText
+import com.cartmandu.shop.ui.theme.Corners
+import com.cartmandu.shop.ui.theme.LocalTexts
+import com.cartmandu.shop.ui.theme.Shop
+import kotlinx.serialization.json.JsonPrimitive
+
+/** A small photo, the name, and what there is to say about it. Photo and name open the product. */
+@Composable
+fun ItemRow(
+    name: String,
+    image: ProductImage?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    before: @Composable RowScope.() -> Unit = {},
+    about: @Composable ColumnScope.() -> Unit,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        before()
+        // The name beside it opens the same page: a screen reader needs only one of them.
+        Photo(image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.clickable(onClick = onOpen))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(
+                name,
+                style = Shop.type.bodyBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(onClick = onOpen),
+            )
+            about()
+        }
+    }
+}
+
+/** "Size: EU 41", or nothing. */
+@Composable
+fun OptionWords(attributes: Map<String, JsonPrimitive>) {
+    val words = optionText(attributes, LocalTexts.current)
+    if (words.isNotEmpty()) Text(words, style = Shop.type.label)
+}

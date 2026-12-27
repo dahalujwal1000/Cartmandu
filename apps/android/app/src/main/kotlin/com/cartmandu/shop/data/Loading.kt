@@ -1,5 +1,6 @@
 package com.cartmandu.shop.data
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,6 +42,12 @@ class Loader<T>(private val scope: CoroutineScope, private val ask: suspend () -
     fun refresh() {
         refreshing = true
         start()
+    }
+
+    /** Without a sign of it: the screen is in front again, or something may have happened. One that
+     *  is on its way already will do. */
+    fun lookAgain() {
+        if (job?.isActive != true) load()
     }
 
     /** An answer that came with something else, such as a list after a change to it. */
@@ -101,6 +108,27 @@ class Pager<T>(
             refreshing = false
         }
         return this
+    }
+
+    /** The top of the list again, without a sign of it. What came after the first page stays, so that
+     *  the buyer keeps their place. */
+    fun lookAgain() {
+        if (job?.isActive == true) return
+        val before = state.value
+        if (before == null) {
+            load()
+            return
+        }
+        job = scope.launch {
+            try {
+                val page = ask(null)
+                val longer = page.next != null && before.size > page.items.size
+                state = Load.Ready((if (longer) page.items + before else page.items).distinctBy(id))
+                if (!longer) goOn(page)
+            } catch (e: IOException) {
+                Log.i("Pager", "The old list stays: ${e.message}")
+            }
+        }
     }
 
     /** The end of the list is near. */

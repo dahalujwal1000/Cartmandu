@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -55,6 +57,14 @@ private const val WAITING_CARDS = 6
 /** The height of the bar with the tabs, which lies over the lists. */
 val LocalBottomSpace = compositionLocalOf { 0.dp }
 
+/** For a page that scrolls as a whole: it ends where the tabs begin. Whatever the phone or a screen
+ *  reader scrolls into view is then really in view, and not under them. */
+@Composable
+fun Modifier.aboveTabs(): Modifier {
+    val tabs = LocalBottomSpace.current
+    return padding(bottom = tabs).consumeWindowInsets(PaddingValues(bottom = tabs))
+}
+
 /** Says when the buyer taps the tab they are in already: the page goes back to its top. */
 val LocalToTop = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
 
@@ -97,14 +107,25 @@ fun LazyGridScope.waitingCards() {
 /** The end of a list that goes on: a wheel, or a button when it did not load. */
 fun LazyGridScope.listEnd(pager: Pager<*>) {
     if (!pager.hasMore) return
-    wide("list-end") {
-        val t = LocalTexts.current
-        Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
-            if (pager.moreFailed) {
-                QuietButton(t("catalog.retry"), onClick = pager::more)
-            } else {
-                CircularProgressIndicator(color = Colours.navyAction)
-            }
+    wide("list-end") { ListEnd(pager) }
+}
+
+/** In a list of rows the next page is asked for when the end comes in sight. */
+fun LazyListScope.listEnd(pager: Pager<*>) {
+    if (!pager.hasMore) return
+    item(key = "list-end") {
+        LaunchedEffect(pager.state.value?.size) { pager.more() }
+        ListEnd(pager)
+    }
+}
+
+@Composable
+private fun ListEnd(pager: Pager<*>) {
+    Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
+        if (pager.moreFailed) {
+            QuietButton(LocalTexts.current("catalog.retry"), onClick = pager::more)
+        } else {
+            CircularProgressIndicator(color = Colours.navyAction)
         }
     }
 }

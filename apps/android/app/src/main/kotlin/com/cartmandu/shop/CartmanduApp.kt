@@ -17,6 +17,7 @@ import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
@@ -64,6 +65,7 @@ class ShopContainer(
     val catalogue = Catalogue(api)
     val cart = CartKeeper(api, box, scope)
     val checkout = Checkout(api)
+    val orders = OrderDesk(api, box)
     val session: Session = Session(api, box, vault, scope) { user ->
         // What somebody looked for and at is not for the next one on this phone.
         if (user == null) prefs.forgetPerson()
