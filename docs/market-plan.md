@@ -279,7 +279,7 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 | N1 | First look: home, categories, search, product. The owner has the APK | **Done**, waits for their opinion |
 | N2 | The API takes the app's session in a header, beside the website's cookies | **Done** |
 | N3 | Cart, checkout with cash on delivery, sign-in by email and mobile number | **Done** |
-| N4 | Orders, wishlist, account, notifications | In progress |
+| N4 | Orders, wishlist, account, notifications | Done, local |
 | N5 | The four extras | Open. Needs the owner's Firebase project and Google entry |
 | N6 | Tests in CI, the check of the finished APK | Open |
 | N7 | ADR 0051, requirement R89, guides | Open |
@@ -287,6 +287,15 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 | N9 | Hand over `Cartmandu-2.0.0.apk` | After N8 |
 
 ## Log
+
+- **2026-12-27, orders, wishlist and account in the app (N4), not deployed.** 156 app tests pass.
+  - In the app now: order list and progress, delivery code, cancel, return, buy again, finding an order
+    by its number; wishlist; notifications, name and number, password, addresses, settings, licences.
+  - Different from the plan: a return or a problem can be reported in the app itself, in words and
+    without photos, because a guest's order from the app cannot be opened on the website.
+  - Still to look at in the emulator: the account pages in Nepali and with large text; the forms for
+    details, password and a new address; the licences page. The full web test suite has not run since the
+    pickup fix (`5bf7332`), only the tests around it.
 
 - **2026-12-27, the app sells (N1 to N3), not deployed.** 1,804 API tests and 89 app tests pass. In the
   emulator, against a throwaway shop: an order as a guest, a new account by mobile number, an order with
