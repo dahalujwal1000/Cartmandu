@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: android demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -99,6 +99,9 @@ backup: ## Take a database backup now in the production-style stack (kept with t
 
 worker: ## Run every background job in the foreground, as the worker container does (Ctrl+C stops)
 	cd $(API_DIR) && DATABASE_URL="$$(python3 ../../scripts/dev_secrets.py host-url)" uv run python -m app.jobs.worker
+
+android: ## Build the signed Android app of the shop (docs/android.md)
+	./scripts/android.sh
 
 load-test: ## Load test the key endpoints on the throwaway e2e database (run `make e2e` first)
 	./scripts/load_test_stack.sh --orders 8

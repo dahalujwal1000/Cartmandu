@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cartmandu.shop",
+      "sha256_cert_fingerprints": [
+        "F1:23:BF:F4:77:87:59:1F:6A:C4:E3:6D:D9:CF:3B:85:81:30:6E:20:6D:1B:46:2B:FD:37:0C:CB:64:CA:FB:CA"
+      ]
+    }
+  }
+]

@@ -1,0 +1,11 @@
+# Build output, this computer's paths, and anything that signs the app.
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+signing.properties

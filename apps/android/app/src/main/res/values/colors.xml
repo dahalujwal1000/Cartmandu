@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From apps/web: the header's navy (theme-color in index.html), the icon's navy, the tab bar's white. -->
+<resources>
+    <color name="navy">#1D1E47</color>
+    <color name="icon_navy">#1F1F4E</color>
+    <color name="bar">#FFFFFF</color>
+</resources>
