@@ -58,6 +58,10 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
 
   const review = buyer.getByRole("region", { name: "2. Review your order" });
   await expect(review).toBeVisible();
+  // Chrome on Android draws any outline of a radio button as a square around the circle.
+  await expect(
+    review.getByRole("radio", { name: "Collect from a pickup point" }),
+  ).toHaveCSS("outline-style", "none");
   await review.getByRole("radio", { name: /Cash on delivery/ }).check();
   await review.getByRole("button", { name: "Place order" }).click();
   await expect(

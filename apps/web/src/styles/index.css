@@ -200,16 +200,6 @@
     height: 1.125rem;
   }
 
-  :where(input[type="checkbox"], input[type="radio"]):not(:checked):not(:focus-visible):not(
-      .sr-only
-    ) {
-    outline: 1px solid var(--color-control);
-    outline-offset: -1px;
-  }
-  input[type="radio"] {
-    border-radius: 50%;
-  }
-
   /* One keyboard focus ring everywhere; mouse clicks do not show it. */
   :focus-visible {
     outline: 2px solid var(--color-brand-600);
