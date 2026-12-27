@@ -29,10 +29,12 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 
 ## The Android app
 
-The app shows the same shop as the website: the same products, account, cart and orders. It needs
-Android 7 or newer, Chrome, and an internet connection, by Wi-Fi or mobile data.
+An app for buyers with its own screens, in English and Nepali. It uses the same products, account, cart
+and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
+data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-1.0.0.apk`. It is not in Google Play.
+**Install it.** You get a file, `Cartmandu-2.0.0.apk`. It is not in Google Play. It replaces the first
+app (1.0.0); you don't have to remove that one.
 
 1. Open the file on the phone, from the chat or from Files, Downloads.
 2. The first time, the phone asks whether this source may install apps. Tap **Settings**, switch on
@@ -40,15 +42,31 @@ Android 7 or newer, Chrome, and an internet connection, by Wi-Fi or mobile data.
 3. Tap **Install**. If Play Protect offers to scan the app, let it. Then tap **Open**.
 4. Switch the permission from step 2 off again; the app doesn't need it.
 
-**Use it.** Everything works as in this guide. You stay signed in after closing the app, unless you
-untick "Keep me signed in on this device". Changes to the shop appear by themselves. After a quiet
-time the first page can take longer, because the server sleeps.
+**Shop.** Five tabs: Home, Categories, Cart, Orders and Account. You can order without an account and
+pay in cash when the parcel comes. Keep the order number: with it and your mobile number you find the
+order under **Orders** on any phone. **EN** or **ने** at the top changes the language.
 
-**Remove it** like any app. Orders and account stay in the shop.
+**Sign in** by email or mobile number, or with Google when the button is there. You stay signed in until
+you haven't opened the app for 30 days.
 
-- "You're offline": check the connection. The shop comes back by itself.
-- An address bar at the top: the phone has no Chrome, or could not check the app yet. The shop works
-  all the same. Update Chrome and open the app again.
+**Order messages.** After an order the app offers to tell you when something happens to it, also while
+it is closed. You can switch this on and off under Account, **Notification settings**.
+
+**Fingerprint lock.** Account, **Password & security**. The app then asks for your fingerprint, face or
+the phone's PIN before your account and orders open. The shop itself stays open.
+
+**Without internet** you can read the pages that you opened in the last 7 days. For buying you need a
+connection.
+
+**On the website.** Complaints, messages to sellers, help, terms, downloading your data and deleting the
+account open in the browser. For the personal ones you sign in there once more. A return can be asked for
+in the app; add photos to it on the website.
+
+- After a quiet time the first page can take up to half a minute, because the server sleeps.
+- "This app is too old": ask whoever gave you the app for the newest file. New products, prices and sales
+  need no new file.
+- Signing out removes your searches, the products you looked at and the saved pages from the phone. To
+  remove the app, do it like with any other; orders and account stay in the shop.
 - It is a demo with sample data and no real money. Do not enter real personal details.
 
 ## Buyer

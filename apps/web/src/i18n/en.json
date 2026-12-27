@@ -1531,7 +1531,9 @@
       "rights": "You can correct your details, choose which messages reach your email or phone, download your data, or delete your account from your account page:",
       "cookiesTitle": "Cookies",
       "cookies": "Cartmandu uses cookies to keep you signed in, protect forms, remember a guest cart, and one anonymous cookie that limits how often you see the same ad (see About ads). No other company's advertising or tracking runs here. Mobile search also saves up to five submitted searches in this browser. Use Clear under Recent searches or sign out to remove them.",
-      "shops": "The name, PAN/VAT number and district of a verified shop are public on its shop page."
+      "shops": "The name, PAN/VAT number and district of a verified shop are public on its shop page.",
+      "appTitle": "The Android app",
+      "app": "The app keeps your sign-in, your last searches, the products you looked at and the pages you opened on your phone, the pages for up to 7 days. Signing out removes them; only your language and district stay. The app sends messages about orders to your phone only after you turn them on. Google's service Firebase delivers them. It gets a number for the app on your phone, the order number and what happened, but not your name, address, the price or the delivery code. Turn them off or sign out, and they stop."
     },
     "contact": {
       "title": "Contact",

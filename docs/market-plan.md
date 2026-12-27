@@ -279,23 +279,42 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 | N1 | First look: home, categories, search, product. The owner has the APK | **Done**, waits for their opinion |
 | N2 | The API takes the app's session in a header, beside the website's cookies | **Done** |
 | N3 | Cart, checkout with cash on delivery, sign-in by email and mobile number | **Done** |
-| N4 | Orders, wishlist, account, notifications | Done, local |
-| N5 | The four extras | Open. Needs the owner's Firebase project and Google entry |
-| N6 | Tests in CI, the check of the finished APK | Open |
-| N7 | ADR 0051, requirement R89, guides | Open |
+| N4 | Orders, wishlist, account, notifications | **Done** |
+| N5 | The four extras | **Done**. Order messages and Google sign-in appear when the owner has made the entries at Google (`docs/android.md`) |
+| N6 | Tests in CI, the check of the finished APK | **Done**. The CI job runs for the first time with the push |
+| N7 | ADR 0051, requirement R89, guides, privacy page | **Done** |
 | N8 | Put it live, together with the phone view (A6) | Only after the owner's yes |
 | N9 | Hand over `Cartmandu-2.0.0.apk` | After N8 |
 
 ## Log
+
+- **2026-12-28, the app is complete on this computer (N5 to N7), not deployed.** 207 app tests, 1,832 API
+  tests and 1,117 web tests pass. So do the
+  27 end-to-end tests.
+  - Measured with the release build and the live shop's products in the emulator: 3.1 MB (3.5 MB with
+    Firebase's settings), first picture after 0.2 to 0.4 seconds, 68 MB of memory on average while
+    scrolling. The goals were under 10 MB and under 150 MB.
+  - Different from the plan: the phone's number for messages is a column of the session instead of a table
+    of its own, so messages end with the session (migration `e3a5c7d9f1b4`). Messages are off until the
+    buyer turns them on, and follow the same choices as emails. The app offers them after an order.
+  - The lock is a gate in front of account and orders, not a second encryption.
+  - Found and fixed: an answer that came late could bring the name back after signing out; an old number
+    of unread news could replace a newer one; large text cut "Categories" and broke "EN" in two; screen
+    readers heard "Close sheet" in English in the Nepali app.
+  - Tried in the emulator with Chrome switched off: a message while the app is closed, handed over inside
+    the test phone; the lock with a wrong and the right finger; reading without internet.
+  - Not tested, because it needs the owner's entries or a real phone: a message that really comes through
+    Google, and signing in with Google.
+  - For the deploy: one new column. Older code runs with it, but going back needs
+    `alembic downgrade d2f4b6c8e0a3` first.
 
 - **2026-12-27, orders, wishlist and account in the app (N4), not deployed.** 156 app tests pass.
   - In the app now: order list and progress, delivery code, cancel, return, buy again, finding an order
     by its number; wishlist; notifications, name and number, password, addresses, settings, licences.
   - Different from the plan: a return or a problem can be reported in the app itself, in words and
     without photos, because a guest's order from the app cannot be opened on the website.
-  - Still to look at in the emulator: the account pages in Nepali and with large text; the forms for
-    details, password and a new address; the licences page. The full web test suite has not run since the
-    pickup fix (`5bf7332`), only the tests around it.
+  - Looked at afterwards in the emulator: the account pages, forms and licences, also in Nepali and with
+    large text.
 
 - **2026-12-27, the app sells (N1 to N3), not deployed.** 1,804 API tests and 89 app tests pass. In the
   emulator, against a throwaway shop: an order as a guest, a new account by mobile number, an order with

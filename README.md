@@ -207,6 +207,8 @@ for your PostgreSQL and a random `JWT_SECRET`:
 | `make e2e` | The buy-flow test in real browsers against a throwaway stack (needs `make test-db`; first run: `cd tests/e2e && npm ci && npx playwright install chromium`) |
 | `make notifications` | The latest order notifications the email/SMS stub "sent" |
 | `make lint` | ruff, mypy, eslint, prettier, tsc |
+| `make test-android` | Style, lint and tests of the Android app (needs JDK 21 and the Android SDK) |
+| `make android` | Build, sign and check the Android app (needs the release key too) |
 | `make openapi` | Export OpenAPI and regenerate frontend types |
 | `make migrate` | Apply database migrations |
 | `make seed` | Load or refresh the synthetic catalogue (safe to re-run) |
@@ -221,6 +223,7 @@ for your PostgreSQL and a random `JWT_SECRET`:
 ```
 apps/api       FastAPI backend (modules per domain)
 apps/web       React + TypeScript frontend
+apps/android   The buyers' Android app (Kotlin, Jetpack Compose)
 services/ml    ML inference service and offline training
 data/          Dataset docs, catalogue, synthetic data
 docs/          Architecture, ERD, state machines, ADRs, API, ML model cards, report
@@ -237,7 +240,8 @@ scripts/       Seeding, synthetic data, OpenAPI export
 - [Buyer fixes](docs/buyer-fixes-plan.md): what is being fixed for shoppers, with the status of each
   fix
 - [Deployment guide](docs/deployment.md) and [Railway notes](docs/railway.md)
-- [Android app](docs/android.md): how the app is built and signed
+- [Android app](docs/android.md): how it is built, signed and tested, and the steps for order messages
+  and Google sign-in
 - [AGENTS.md](AGENTS.md): operating manual and phase plan
 - [docs/architecture.md](docs/architecture.md)
 - [docs/state-machines.md](docs/state-machines.md)

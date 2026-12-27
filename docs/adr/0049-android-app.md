@@ -1,6 +1,6 @@
 # ADR 0049: An Android app that shows the live shop
 
-Status: accepted (2026-12-27, approved by the owner)
+Status: replaced by ADR 0051 (2026-12-27). The proof that app and website belong together (`assetlinks.json`), the app's id and its signing key stay as described here.
 
 ## Context
 

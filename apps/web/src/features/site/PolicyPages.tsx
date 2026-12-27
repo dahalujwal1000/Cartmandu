@@ -264,6 +264,8 @@ export function PrivacyPage() {
           </p>
           <h2>{t("site.privacy.cookiesTitle")}</h2>
           <Para k="site.privacy.cookies" />
+          <h2>{t("site.privacy.appTitle")}</h2>
+          <Para k="site.privacy.app" />
         </>
       )}
     </Page>

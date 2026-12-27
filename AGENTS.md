@@ -53,13 +53,14 @@ A multi-seller ecommerce platform for Nepali buyers and sellers. Payment is held
 | Layer | Choice | Notes |
 | --- | --- | --- |
 | Frontend | React 18, TypeScript (strict), Vite | TanStack Query for server state, React Router, Tailwind CSS, `react-i18next` (en, ne) |
+| Android app (buyers) | Kotlin, Jetpack Compose, Material 3 | ADR 0051; texts and rules shared with the website, OkHttp, no DI or database library |
 | Frontend tests | Vitest, Testing Library, Playwright | Playwright only for the e2e buy flow |
 | Backend API | Python 3.12, FastAPI, Pydantic v2 | REST under `/api/v1`, OpenAPI is the contract |
 | ORM and migrations | SQLAlchemy 2.0, Alembic | Every schema change is a migration |
 | Database | PostgreSQL 16 | `pg_trgm` for fuzzy search, UTC timestamps |
 | ML service | Python 3.12, FastAPI, scikit-learn, pandas, numpy, scipy, `surprise` or `implicit` for SVD/CF, joblib | Separate service, called over HTTP |
 | Explainability | Feature contributions, SHAP if time allows | Reasons returned with each score |
-| Auth | Argon2 password hashing, JWT in httpOnly cookies, role claims | Roles: `buyer`, `seller`, `rider`, `admin` |
+| Auth | Argon2 password hashing, JWT in httpOnly cookies (in headers for the Android app, ADR 0051), role claims | Roles: `buyer`, `seller`, `rider`, `admin` |
 | Quality tools | `ruff`, `mypy`, `pytest`, `pytest-cov`, `eslint`, `prettier`, `pre-commit` | Enforced in CI |
 | Packaging | Docker, Docker Compose | One command brings up the whole stack |
 | CI | GitHub Actions | Lint, type-check, tests, image build |
@@ -91,7 +92,7 @@ Wishlist price alerts, loyalty points, referral codes, English/Nepali toggle pol
 
 ### Out of scope (list as future work in the report, do not build)
 
-Real money movement, real courier integration, native mobile apps (one exception, decided by the owner: the small Android app that shows the live website, ADR 0049), voice call assistant, group buying, rider route optimisation, fraud ring detection, visual search, live rider map.
+Real money movement, real courier integration, native mobile apps (one exception, decided by the owner: the Android app for buyers, ADR 0051), voice call assistant, group buying, rider route optimisation, fraud ring detection, visual search, live rider map.
 
 ---
 
@@ -142,7 +143,7 @@ trusted-commerce-nepal/
 │   │       ├── integration/
 │   │       ├── factories/
 │   │       └── conftest.py
-│   ├── android/                  # The live shop as an Android app: one manifest, no code (docs/android.md)
+│   ├── android/                  # The buyers' Android app: Kotlin, Jetpack Compose (docs/android.md)
 │   └── web/                      # React frontend
 │       ├── package.json
 │       ├── vite.config.ts
@@ -609,6 +610,7 @@ then CI enforces them.
 | `make test` | Run API, ML and web unit and integration tests |
 | `make e2e` | Run the buy-flow end-to-end test against a fresh stack |
 | `make android` | Build, sign and check the Android app; needs the owner's release key |
+| `make test-android` | Style, lint and tests of the Android app; needs JDK 21 and the Android SDK, but no phone and no key |
 | `make lint` | `ruff`, `mypy`, `eslint`, `prettier --check` |
 | `make train` | Train all ML models and write reports and artifacts |
 | `make openapi` | Export OpenAPI and regenerate the frontend client |

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.text.TextLayoutResult
 import com.cartmandu.shop.rules.Language
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
@@ -31,7 +32,7 @@ class LargeTextTest : ScreenTest() {
         assertEquals("all are there", words.toSet(), nodes.flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }.toSet())
         return nodes.flatMap { node ->
             val drawn = mutableListOf<TextLayoutResult>()
-            checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(drawn)
+            assertTrue(checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(drawn))
             drawn.filter { it.lineCount > 1 || it.isLineEllipsized(0) || it.multiParagraph.height > it.size.height }
                 .map { it.layoutInput.text.text }
         }

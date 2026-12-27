@@ -57,6 +57,8 @@ headers, missing assets and all four models. It removes its own pod on exit.
 | JOBS_ON_VISIT | Leave unset (true): a visit runs the jobs that are due. false turns every job off |
 | SEED_DEMO_PASSWORD | Private random value of at least 20 characters for initial demo seeding only |
 | GOOGLE_SITE_VERIFICATION | Optional: the `content` value of Google Search Console's HTML-tag verification; added to every page's head |
+| GOOGLE_ANDROID | true once Google Cloud Console has the app's entry ([steps](android.md#continue-with-google)); shows Google sign-in in the Android app |
+| FIREBASE_SERVICE_ACCOUNT | **Secret.** The whole key file of the Firebase service account ([steps](android.md#order-messages)); empty sends no messages to phones |
 | SEO_INDEX_CATALOGUE | Leave unset (false): search engines see only `/` and `/about`. Set true only when the catalogue is real |
 
 On a fresh demo database run `python start.py seed` once in the web service, then
