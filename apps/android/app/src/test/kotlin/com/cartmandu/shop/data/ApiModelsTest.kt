@@ -33,7 +33,46 @@ class ApiModelsTest {
         "DeliveryEstimateResponse" to DeliveryEstimates.serializer(),
         "LocationsResponse" to Locations.serializer(),
         "ReviewPage" to ReviewPage.serializer(),
+        "CartResponse" to Cart.serializer(),
+        "AddressResponse" to Address.serializer(),
+        "PickupPointList" to PickupPoints.serializer(),
+        "CheckoutQuote" to Quote.serializer(),
+        "PlaceOrderResponse" to PlacedOrder.serializer(),
+        "UserResponse" to User.serializer(),
+        "LoginCodeSent" to CodeSent.serializer(),
+        "PhoneSignInResponse" to CodeSignedIn.serializer(),
     )
+
+    /** What the app sends. The server refuses what it does not know or misses. */
+    private val questions: Map<String, KSerializer<*>> = mapOf(
+        "AddItemRequest" to AddItem.serializer(),
+        "UpdateItemRequest" to ChangeItem.serializer(),
+        "SaveAddressRequest" to AddressInput.serializer(),
+        "QuoteRequest" to QuoteRequest.serializer(),
+        "PlaceOrderRequest" to OrderRequest.serializer(),
+        "LoginRequest" to EmailSignIn.serializer(),
+        "RegisterRequest" to NewAccount.serializer(),
+        "LoginCodeRequest" to CodeRequest.serializer(),
+        "LoginCodeVerify" to CodeSignIn.serializer(),
+    )
+
+    @Test
+    fun `everything that the app sends is what the server takes`() {
+        for ((name, serializer) in questions) {
+            val ours = serializer.descriptor
+            val fields = (0 until ours.elementsCount).map {
+                JsonNamingStrategy.SnakeCase.serialNameForJson(ours, it, ours.getElementName(it))
+            }
+            val schema = schemas.part(name)
+            val required = schema["required"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+            assertEquals("$name knows", emptyList<String>(), fields - schema.part("properties").keys)
+            assertEquals("$name needs", emptyList<String>(), required - fields.toSet())
+            fields.forEachIndexed { i, field ->
+                compareType(ours.getElementDescriptor(i), schema.part("properties").part(field), "$name.$field", mutableSetOf("AddressInput"))
+            }
+        }
+        assertEquals("", problems.joinToString("\n"))
+    }
 
     @Test
     fun `every field that the app reads is what the server sends`() {

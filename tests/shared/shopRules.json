@@ -891,5 +891,121 @@
       "prices": [100],
       "ticks": [0, 100, 200]
     }
+  ],
+  "addresses": [
+    {
+      "typed": {
+        "recipient_name": "Sita Rai",
+        "phone": "9812345678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": "4",
+        "tole": "Baluwatar",
+        "landmark": "Opposite Bhatbhateni"
+      },
+      "wrong": {},
+      "address": {
+        "recipient_name": "Sita Rai",
+        "phone": "9812345678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": 4,
+        "tole": "Baluwatar",
+        "landmark": "Opposite Bhatbhateni"
+      },
+      "flags": []
+    },
+    {
+      "typed": {
+        "recipient_name": "  Sita Rai ",
+        "phone": "+977 981-234 5678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": "",
+        "tole": "  Near   the  chowk ",
+        "landmark": " "
+      },
+      "wrong": {},
+      "address": {
+        "recipient_name": "Sita Rai",
+        "phone": "9812345678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": null,
+        "tole": "Near the chowk",
+        "landmark": null
+      },
+      "flags": ["missing_ward", "missing_landmark"]
+    },
+    {
+      "typed": {
+        "recipient_name": "Sita Rai",
+        "phone": "977 9812345678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": " 35 ",
+        "tole": "",
+        "landmark": "Gate"
+      },
+      "wrong": {},
+      "address": {
+        "recipient_name": "Sita Rai",
+        "phone": "9812345678",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": 35,
+        "tole": null,
+        "landmark": "Gate"
+      },
+      "flags": ["missing_tole", "short_landmark"]
+    },
+    {
+      "typed": {
+        "recipient_name": "S",
+        "phone": "014567890",
+        "province": "",
+        "district": "",
+        "municipality": "K",
+        "ward": "36",
+        "tole": "Baluwatar",
+        "landmark": "Opposite Bhatbhateni"
+      },
+      "address": null,
+      "flags": [],
+      "wrong": {
+        "recipient_name": "address.validation.name",
+        "phone": "address.validation.phone",
+        "province": "address.validation.province",
+        "district": "address.validation.district",
+        "municipality": "address.validation.municipality",
+        "ward": "address.validation.ward"
+      }
+    },
+    {
+      "typed": {
+        "recipient_name": "Sita Rai",
+        "phone": "98123456789",
+        "province": "Bagmati",
+        "district": "Kathmandu",
+        "municipality": "Kathmandu Metropolitan City",
+        "ward": "0",
+        "tole": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "landmark": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "address": null,
+      "flags": [],
+      "wrong": {
+        "phone": "address.validation.phone",
+        "ward": "address.validation.ward",
+        "tole": "address.validation.tooLong",
+        "landmark": "address.validation.tooLong"
+      }
+    }
   ]
 }

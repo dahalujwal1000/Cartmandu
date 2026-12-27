@@ -1,10 +1,14 @@
 package com.cartmandu.shop
 
+import com.cartmandu.shop.data.AddressInput
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.OfferSale
 import com.cartmandu.shop.data.Variant
+import com.cartmandu.shop.data.shopJson
+import com.cartmandu.shop.rules.AddressField
 import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.rules.TypedAddress
 import com.cartmandu.shop.rules.cheapestFirst
 import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.describeChoices
@@ -17,12 +21,16 @@ import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatTime
 import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.rules.kathmanduDay
+import com.cartmandu.shop.rules.missingHelp
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.onePerSeller
 import com.cartmandu.shop.rules.parseNpr
 import com.cartmandu.shop.rules.productName
+import com.cartmandu.shop.rules.toAddress
+import com.cartmandu.shop.rules.wrongFields
 import com.cartmandu.shop.texts.testTexts
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -140,6 +148,23 @@ class SharedRulesTest {
         fun ids(key: String) = example.list(key).map { it.jsonPrimitive.content }
         assertEquals(ids("cheapestFirst"), cheapestFirst(offers).map { it.id })
         assertEquals(ids("onePerSeller"), onePerSeller(offers).map { it.id })
+    }
+
+    @Test
+    fun `checks a typed address like the website`() {
+        val names = AddressField.entries.zip(
+            listOf("recipient_name", "phone", "province", "district", "municipality", "ward", "tole", "landmark"),
+        ).toMap()
+        for (example in examples.list("addresses")) {
+            val typed = shopJson.decodeFromJsonElement<TypedAddress>(example.part("typed"))
+            val wrong = wrongFields(typed).mapKeys { names.getValue(it.key) }
+            assertEquals(example.part("wrong").mapValues { it.value.jsonPrimitive.content }, wrong)
+            assertEquals(example.list("flags").map { it.jsonPrimitive.content }, missingHelp(typed))
+            if (wrong.isEmpty()) {
+                val right = shopJson.decodeFromJsonElement<AddressInput>(example.part("address"))
+                assertEquals(right, toAddress(typed))
+            }
+        }
     }
 
     private fun offer(example: JsonElement) = Offer(

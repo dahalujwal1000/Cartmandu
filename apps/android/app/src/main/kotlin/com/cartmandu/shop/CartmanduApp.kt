@@ -13,12 +13,21 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.cartmandu.shop.data.Api
+import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
+import com.cartmandu.shop.data.Checkout
+import com.cartmandu.shop.data.Pass
 import com.cartmandu.shop.data.Prefs
+import com.cartmandu.shop.data.Session
+import com.cartmandu.shop.data.TokenBox
+import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -38,10 +47,31 @@ class ShopContainer(
     private val context: Context,
     address: String = BuildConfig.SHOP,
     val http: OkHttpClient = shopClient(),
+    vault: Vault = Vault(context),
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
+    private val box = TokenBox(vault)
+
+    /** Only what is sent to the shop's server says who is asking, never a photo. The server never
+     *  sends a request elsewhere, and if one did, the session must not go along. */
+    private val signed = http.newBuilder().followRedirects(false)
+        .addInterceptor(Pass(box, address, onOver = { session.over() })).build()
+
     val prefs = Prefs(context)
-    val api = Api(http, address)
+    val api = Api(signed, address)
     val catalogue = Catalogue(api)
+    val cart = CartKeeper(api, scope)
+    val checkout = Checkout(api)
+    val session: Session = Session(api, box, vault, scope) { user ->
+        // What somebody looked for and at is not for the next one on this phone.
+        if (user == null) prefs.forgetPerson()
+        cart.startOver()
+    }
+
+    init {
+        cart.load()
+        session.start()
+    }
 
     private val english by lazy { words(Language.EN) }
 

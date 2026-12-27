@@ -1,0 +1,98 @@
+package com.cartmandu.shop.data
+
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+
+private const val KEPT = "user"
+private const val BUYER = "buyer"
+
+/** Sellers, riders and admins do their work on the website. */
+class NotABuyer(val role: String) : IOException("This account is a $role's")
+
+/** Who is signed in on this phone. [onChange] runs whenever that is somebody else, or nobody. */
+class Session(
+    private val api: Api,
+    private val box: TokenBox,
+    private val vault: Vault,
+    private val scope: CoroutineScope,
+    private val onChange: (User?) -> Unit,
+) {
+    /** False for the first moment, while the phone is still looking. */
+    var known by mutableStateOf(false)
+        private set
+    var user by mutableStateOf<User?>(null)
+        private set
+
+    /** What the phone remembers counts at once; then the server is asked whether it is still so. */
+    fun start() = scope.launch {
+        val kept = withContext(Dispatchers.IO) {
+            vault.read(KEPT)?.takeIf { box.now.refresh != null }?.let { Json.decodeFromString<User>(it) }
+        }
+        become(kept)
+        known = true
+        if (kept == null) return@launch
+        try {
+            become(api.get(User.serializer(), "/auth/me"))
+        } catch (e: IOException) {
+            Log.i("Session", "Not checked: ${e.message}") // over() has run if the session has ended
+        }
+    }
+
+    suspend fun signIn(email: String, password: String) =
+        enter(api.send(User.serializer(), "POST", "/auth/login", EmailSignIn(email, password)))
+
+    suspend fun register(name: String, email: String, password: String) =
+        enter(api.send(User.serializer(), "POST", "/auth/register", NewAccount(email, password, name)))
+
+    /** Seconds until the next code can be sent. */
+    suspend fun sendCode(phone: String): Int =
+        api.send(CodeSent.serializer(), "POST", "/auth/otp/request", CodeRequest(phone)).resendAfter
+
+    suspend fun signIn(phone: String, code: String, name: String?) =
+        enter(api.send(CodeSignedIn.serializer(), "POST", "/auth/otp/verify", CodeSignIn(phone, code, name)).user)
+
+    /** Without internet the phone forgets the session too, and the server's half runs out. */
+    suspend fun signOut() {
+        try {
+            api.change(Unit.serializer(), "POST", "/auth/logout")
+        } catch (e: IOException) {
+            Log.i("Session", "The server was not told: ${e.message}")
+        }
+        forget()
+    }
+
+    /** The server has ended it: a new password, or 30 days without a visit. Any thread. */
+    fun over() {
+        scope.launch { become(null) }
+    }
+
+    private suspend fun enter(user: User) {
+        if (user.role != BUYER) {
+            signOut()
+            throw NotABuyer(user.role)
+        }
+        become(user)
+    }
+
+    private suspend fun forget() {
+        withContext(Dispatchers.IO) { box.change { Tokens() } }
+        become(null)
+    }
+
+    private suspend fun become(next: User?) {
+        if (next == user) return
+        val other = next?.id != user?.id
+        user = next
+        withContext(Dispatchers.IO) { vault.write(KEPT, next?.let { Json.encodeToString(it) }) }
+        if (other) onChange(next)
+    }
+}

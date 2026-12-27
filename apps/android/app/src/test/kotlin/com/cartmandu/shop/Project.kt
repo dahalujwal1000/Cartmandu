@@ -1,6 +1,9 @@
 package com.cartmandu.shop
 
 import java.io.File
+import java.security.MessageDigest
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -41,3 +44,7 @@ fun JsonElement.list(key: String): JsonArray = jsonObject.getValue(key).jsonArra
 fun JsonElement.part(key: String): JsonObject = jsonObject.getValue(key).jsonObject
 
 private fun JsonElement.present(key: String) = jsonObject[key].takeUnless { it is JsonNull }
+
+/** The phone's key store is not there in tests. */
+fun testKey(words: String = "a key for tests"): SecretKey =
+    SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(words.toByteArray()), "AES")

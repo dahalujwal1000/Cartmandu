@@ -64,6 +64,12 @@ class Prefs(context: Context) {
         save(VIEWED, viewedNow)
     }
 
+    fun forgetPerson() {
+        forgetSearches()
+        viewedNow = emptyList()
+        save(VIEWED, viewedNow)
+    }
+
     private fun savedLanguage(): Language {
         val code = store.getString(LANGUAGE, null) ?: Locale.getDefault().language
         return Language.entries.firstOrNull { it.code == code } ?: Language.EN

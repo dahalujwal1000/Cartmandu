@@ -1,0 +1,256 @@
+package com.cartmandu.shop.data
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.testKey
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.Headers.Companion.headersOf
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The app's half of apps/api/tests/integration/test_app_session.py. */
+@RunWith(RobolectricTestRunner::class)
+class SessionTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val server = MockWebServer()
+
+    /** What the server takes as right, and how it answers when it is asked for a new one. */
+    @Volatile private var access = "access-1"
+
+    @Volatile private var renewal = 200
+
+    @Volatile private var role = "buyer"
+
+    @Before
+    fun start() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = answer(request)
+        }
+        server.start()
+    }
+
+    @After
+    fun stop() {
+        scope.cancel()
+        server.close()
+    }
+
+    private fun answer(request: RecordedRequest): MockResponse {
+        val sent = request.headers["Authorization"]
+        val user = """{"id": "u1", "email": "asha@example.com", "full_name": "Asha", "role": "$role"}"""
+        return when (request.url.encodedPath.removePrefix("/api/v1")) {
+            "/auth/login" -> tokens(user)
+            "/auth/refresh" -> {
+                if (renewal != 200) return MockResponse(code = renewal, body = OUT_OF_DATE)
+                if (sent != "Bearer refresh-1") return MockResponse(code = 401, body = OUT_OF_DATE)
+                access = "access-2"
+                tokens(user)
+            }
+            "/auth/me" -> if (sent == "Bearer $access") MockResponse(body = user) else MockResponse(code = 401, body = OUT_OF_DATE)
+            "/auth/logout" -> MockResponse(code = 204)
+            "/cart" -> if (sent == null || sent == "Bearer $access") {
+                MockResponse(headers = headersOf("X-Cart-Token", ""), body = CART)
+            } else {
+                MockResponse(code = 401, body = OUT_OF_DATE)
+            }
+            "/cart/items" -> MockResponse(headers = headersOf("X-Cart-Token", "guest-1"), body = CART)
+            else -> MockResponse(code = 404)
+        }
+    }
+
+    private fun tokens(user: String) =
+        MockResponse(headers = headersOf("X-Access-Token", access, "X-Refresh-Token", "refresh-1"), body = user)
+
+    private fun shop() = ShopContainer(
+        context,
+        server.url("/").toString().trimEnd('/'),
+        OkHttpClient(),
+        Vault(context, ::testKey),
+        scope,
+    ).also { shop -> until { shop.session.known } }
+
+    private fun until(so: () -> Boolean) = runBlocking {
+        withTimeout(10_000) { while (!so()) delay(10) }
+    }
+
+    private fun requests(): List<RecordedRequest> =
+        generateSequence { server.takeRequest(200, TimeUnit.MILLISECONDS) }.toList()
+
+    @Test
+    fun `is still signed in after the app was closed, and what is kept can't be read`() = runBlocking {
+        shop().session.signIn("asha@example.com", "secret-words")
+
+        val again = shop()
+
+        assertEquals("Asha", again.session.user?.fullName)
+        val kept = context.getSharedPreferences("vault", Context.MODE_PRIVATE).all.values.joinToString()
+        assertTrue(kept.isNotEmpty())
+        for (word in listOf("access-1", "refresh-1", "asha")) assertFalse(word, word in kept)
+    }
+
+    @Test
+    fun `says with every request who is asking, but not with a photo`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        requests()
+
+        shop.api.get(User.serializer(), "/auth/me")
+        shop.http.newCall(okhttp3.Request.Builder().url("${shop.api.shop}/catalogue/a.webp").build()).execute().close()
+
+        val sent = requests().filter { it.url.encodedPath != "/api/v1/cart" }
+        assertEquals("Bearer access-1", sent[0].headers["Authorization"])
+        assertEquals("header", sent[0].headers["X-Session"])
+        assertNull(sent[1].headers["Authorization"])
+        assertNull(sent[1].headers["X-Session"])
+    }
+
+    @Test
+    fun `several requests with an old token ask for one new one`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        until { shop.cart.state is Load.Ready }
+        requests()
+        access = "something newer"
+
+        val users = List(4) { async(Dispatchers.IO) { shop.api.get(User.serializer(), "/auth/me") } }.awaitAll()
+
+        assertEquals(4, users.size)
+        assertEquals(1, requests().count { it.url.encodedPath.endsWith("/refresh") })
+    }
+
+    @Test
+    fun `a session that has ended leaves a guest, not an error`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        access = "none"
+        renewal = 401
+
+        val cart = shop.api.get(Cart.serializer(), "/cart")
+
+        assertEquals(0, cart.itemCount)
+        until { shop.session.user == null }
+        assertNull(shop().session.user)
+    }
+
+    @Test
+    fun `a busy server signs nobody out`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        access = "none"
+        renewal = 503
+
+        val failed = runCatching { shop.api.get(User.serializer(), "/auth/me") }.exceptionOrNull()
+
+        assertTrue(failed is IOException)
+        assertEquals("Asha", shop.session.user?.fullName)
+    }
+
+    @Test
+    fun `a wrong password is only that`() = runBlocking {
+        val shop = shop()
+        val before = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse(code = 401, body = """{"code": "invalid_credentials"}""")
+        }
+        val failed = runCatching { shop.session.signIn("asha@example.com", "wrong") }.exceptionOrNull()
+        server.dispatcher = before
+        assertEquals("invalid_credentials", (failed as Refused).code)
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `signing out tells the server and leaves nothing on the phone`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        shop.prefs.searched("jutta")
+        shop.prefs.looked("goldstar")
+        requests()
+
+        shop.session.signOut()
+
+        assertEquals("Bearer access-1", requests().first { it.url.encodedPath.endsWith("/logout") }.headers["Authorization"])
+        assertNull(shop.session.user)
+        assertEquals(emptyList<String>(), shop.prefs.searches + shop.prefs.viewed)
+        val kept = context.getSharedPreferences("vault", Context.MODE_PRIVATE).all
+        assertEquals(emptyMap<String, Any>(), kept)
+    }
+
+    @Test
+    fun `signs out without internet too`() = runBlocking {
+        val shop = shop()
+        shop.session.signIn("asha@example.com", "secret-words")
+        server.close()
+        shop.session.signOut()
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `sellers, riders and admins are not signed in here`() = runBlocking {
+        role = "seller"
+        val shop = shop()
+        val failed = runCatching { shop.session.signIn("asha@example.com", "secret-words") }.exceptionOrNull()
+        assertEquals("seller", (failed as NotABuyer).role)
+        assertNull(shop.session.user)
+        assertTrue(requests().any { it.url.encodedPath.endsWith("/logout") })
+    }
+
+    @Test
+    fun `a guest's cart goes along until it is part of the account`() = runBlocking {
+        val shop = shop()
+        until { shop.cart.state is Load.Ready }
+        shop.cart.add("offer-1", 1)
+        requests()
+
+        shop.session.signIn("asha@example.com", "secret-words")
+        until { shop.cart.state is Load.Ready }
+        shop.cart.load()
+
+        val asked = requests().filter { it.url.encodedPath.endsWith("/cart") }
+        assertEquals("guest-1", asked[0].headers["X-Cart-Token"])
+        assertEquals("Bearer access-1", asked[0].headers["Authorization"])
+        assertNull(asked[1].headers["X-Cart-Token"])
+    }
+
+    @Test
+    fun `what was damaged or locked with another key counts as not there`() {
+        val vault = Vault(context, ::testKey)
+        vault.write("tokens", "value")
+        assertEquals("value", vault.read("tokens"))
+        assertNull(Vault(context) { testKey("another") }.read("tokens"))
+        val store = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
+        store.edit().putString("user", store.getString("tokens", "")).commit()
+        assertNull("moved to another name", vault.read("user"))
+        store.edit().putString("tokens", "AAAA").commit()
+        assertNull(vault.read("tokens"))
+    }
+
+    private companion object {
+        const val OUT_OF_DATE = """{"code": "not_authenticated", "status": 401}"""
+        const val CART = """{"groups": [], "item_count": 0, "subtotal_paisa": 0, "delivery_fee_paisa": 0,
+            "total_paisa": 0, "can_checkout": false, "saved": []}"""
+    }
+}

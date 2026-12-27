@@ -7,6 +7,12 @@ import type { DeliveryEstimate, Offer } from "../api/client";
 import { describeChoices, hasChoice, onePerSeller, type Variant } from "../features/catalog/choice";
 import { cheapestFirst, delivered } from "../features/catalog/offers";
 import { priceTicks } from "../features/catalog/priceTicks";
+import { fieldErrors } from "../features/auth/schemas";
+import {
+  addressSchema,
+  type AddressFormValues,
+  qualityFlags,
+} from "../features/checkout/addressSchema";
 import i18n, { switchLanguage } from "../i18n";
 import { formatDate, formatDateTime, formatDay, formatTime, kathmanduIsoDay } from "../lib/dates";
 import { discountPercent, formatNpr, formatNumber, nprInput, parseNpr } from "../lib/money";
@@ -29,6 +35,12 @@ interface OfferExample {
   units_left: number | null;
 }
 interface Examples {
+  addresses: {
+    typed: AddressFormValues;
+    wrong: Partial<AddressFormValues>;
+    address: object | null;
+    flags: string[];
+  }[];
   money: ({ paisa: number } & Both)[];
   numbers: ({ value: number } & Both)[];
   typedMoney: { text: string; paisa: number | null }[];
@@ -141,5 +153,14 @@ describe("the sums that app and website share", () => {
 
   it("draws the price history on the same scale", () => {
     for (const { prices, ticks } of examples.priceAxis) expect(priceTicks(prices)).toEqual(ticks);
+  });
+
+  it("checks a typed address", () => {
+    for (const { typed, wrong, address, flags } of examples.addresses) {
+      const checked = addressSchema.safeParse(typed);
+      expect(checked.data ?? null).toEqual(address);
+      expect(checked.error ? fieldErrors(checked.error) : {}).toEqual(wrong);
+      expect(qualityFlags(typed)).toEqual(flags);
+    }
   });
 });
