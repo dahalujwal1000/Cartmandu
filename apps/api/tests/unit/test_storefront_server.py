@@ -92,3 +92,19 @@ def test_photos_stay_in_the_browser_for_a_month_and_pages_are_checked_each_time(
     assert page["content-type"].startswith("text/html")
     assert "content-security-policy" in page
     assert missing["status"] == 404
+
+
+def test_the_android_app_gets_its_proof_as_json_and_never_a_page(site: Path) -> None:
+    # Without it the app shows an address bar (ADR 0049). The folder's name starts with a dot,
+    # which some file servers hide.
+    proof = REPO / "apps/web/public/.well-known/assetlinks.json"
+    shutil.copytree(proof.parent, site / "public/.well-known")
+
+    sent, missing = ask(
+        site, ("/.well-known/assetlinks.json", "gzip"), ("/.well-known/other.json", "gzip")
+    )
+
+    assert sent["status"] == 200
+    assert sent["content-type"] == "application/json"
+    assert json.loads(sent["body"]) == json.loads(proof.read_text())
+    assert missing["status"] == 404

@@ -43,6 +43,9 @@ for path in ["/", "/products/demo", "/robots.txt", "/sitemap.xml", "/sw.js"]:
             assert r.headers.get("Content-Security-Policy")
             shop = r.read()
             assert b"<!doctype html" in shop.lower()
+with urlopen(base + "/.well-known/assetlinks.json", timeout=10) as r:
+    assert r.headers["Content-Type"] == "application/json"
+    print("Android app", json.load(r)[0]["target"]["package_name"])
 script = re.search(rb"/assets/index-[^\"]+\.js", shop).group().decode()
 with urlopen(Request(base + script, headers={"Accept-Encoding": "br"}), timeout=10) as r:
     assert r.headers["Content-Encoding"] == "br"
