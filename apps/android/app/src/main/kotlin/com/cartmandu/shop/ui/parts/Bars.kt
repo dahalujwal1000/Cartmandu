@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
@@ -126,9 +127,12 @@ fun LanguageButton() {
         if (prefs.language == Language.EN) "EN" else "ने",
         style = Shop.type.label,
         color = Colours.white,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier.clip(Corners.small)
             .clickable(role = Role.Button) { prefs.language = other }
             .semantics { contentDescription = t("language.switchTo.${other.code}") }
-            .padding(horizontal = 14.dp, vertical = 14.dp).width(24.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp).widthIn(min = 24.dp),
     )
 }
