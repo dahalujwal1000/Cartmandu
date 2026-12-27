@@ -265,10 +265,35 @@ people, after the phone test and the deploy. ADR 0049, branch `feat/android-app`
 | A4 | The app in the emulator: a throwaway shop, and the live shop without buying | **Done**, once more after the deploy |
 | A5 | Decision, requirement R88, guides and this list | **Done** |
 | A6 | Phone view and proof go live | Needs the owner's test and yes |
-| A7 | Hand over `Cartmandu-1.0.0.apk` | After A6 |
+| A7 | Hand over `Cartmandu-1.0.0.apk` | Replaced by N9 |
+
+### A real app with its own screens (N0 to N9)
+
+The owner installed the first app and saw what it is: the website in a window. They chose a real Android
+app in Kotlin with the whole buying path and four extras: order messages, Google sign-in, looking
+around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on this computer only.
+
+| # | What | Status |
+|---|---|---|
+| N0 | The local shop is closed to the Wi-Fi again | **Done** |
+| N1 | First look: home, categories, search, product. The owner has the APK | **Done**, waits for their opinion |
+| N2 | The API takes the app's session in a header, beside the website's cookies | **Done** |
+| N3 | Cart, checkout with cash on delivery, sign-in by email and mobile number | **Done** |
+| N4 | Orders, wishlist, account, notifications | In progress |
+| N5 | The four extras | Open. Needs the owner's Firebase project and Google entry |
+| N6 | Tests in CI, the check of the finished APK | Open |
+| N7 | ADR 0051, requirement R89, guides | Open |
+| N8 | Put it live, together with the phone view (A6) | Only after the owner's yes |
+| N9 | Hand over `Cartmandu-2.0.0.apk` | After N8 |
 
 ## Log
 
+- **2026-12-27, the app sells (N1 to N3), not deployed.** 1,804 API tests and 89 app tests pass. In the
+  emulator, against a throwaway shop: an order as a guest, a new account by mobile number, an order with
+  a pickup point, in English and in Nepali with large text.
+  - Found on the way, and fixed on the website too: with "Collect from a pickup point" chosen but no
+    point picked, the order went to the door.
+  - A link did not open its page when Android had closed the app in the background.
 - **2026-12-27, the phone view in the emulator and the Android app (A1 to A5), not deployed.**
   1,782 API tests, 1,100 web tests, 107 ML tests and 27 end-to-end tests pass.
   - Real Chrome for Android found what computers do not show: the keyboard's "next" key sent the address
