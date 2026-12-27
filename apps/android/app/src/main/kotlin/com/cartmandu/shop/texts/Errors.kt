@@ -5,7 +5,7 @@ import com.cartmandu.shop.data.Refused
 import java.io.IOException
 
 // The server's reasons in words. The website has the same ones (cart/errors.ts,
-// orders/IssueForm.tsx, auth/errorMessage.ts);
+// orders/IssueForm.tsx, account/AccountSettings.tsx, auth/errorMessage.ts);
 // ErrorsTest compares them.
 
 val CART_WORDS = mapOf(
@@ -52,12 +52,22 @@ val SIGN_IN_WORDS = mapOf(
     "weak_password" to "auth.errors.weakPassword",
 )
 
+/** For the account's own pages. Other reasons have the words of the cart. */
+val ACCOUNT_WORDS = mapOf(
+    "wrong_password" to "account.errors.wrongPassword",
+    "weak_password" to "account.errors.weakPassword",
+    "no_password" to "account.errors.noPassword",
+)
+
 /** The key of the text for something that went wrong with the cart or an order. */
 fun cartProblem(error: IOException): String =
     if (error is Refused) CART_WORDS[error.code] ?: "cart.errors.generic" else "cart.errors.network"
 
 fun issueProblem(error: IOException): String =
     (error as? Refused)?.let { ISSUE_WORDS[it.code] } ?: cartProblem(error)
+
+fun accountProblem(error: IOException): String =
+    (error as? Refused)?.let { ACCOUNT_WORDS[it.code] } ?: cartProblem(error)
 
 fun signInProblem(error: IOException): String = when (error) {
     is NotABuyer -> "app.staff"

@@ -47,6 +47,15 @@ object Icons {
     val shirt by icon("M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0Z")
     val sofa by icon("M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v7H3zM6 18v2m12-2v2")
     val arrowDown by icon("M12 5v14m0 0 5-5m-5 5-5-5")
+    val bell by icon("M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20a2.5 2.5 0 0 0 4 0")
+    val undo by icon("M9 4 3 10l6 6M3 10h12a6 6 0 0 1 6 6v4")
+    val lock by icon("M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3")
+    val scooter by icon(
+        "M3 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0m14 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18h10M15 6h2l2.5 10M4 14h6l3 4",
+    )
+    val money by icon("M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6.5 10v4M17.5 10v4")
+    val megaphone by icon("M4 10v4h3l7 4V6L7 10H4Zm14-1a4 4 0 0 1 0 6M7 14l1 5h3l-1-4")
+    val chat by icon("M4 5h16v11H9l-5 4V5Z")
     val star = filled(
         "M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z",
         grid = 20f,

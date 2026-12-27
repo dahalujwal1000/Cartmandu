@@ -3,6 +3,7 @@ package com.cartmandu.shop.ui.parts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.OutlinedSecureTextField
@@ -84,7 +85,8 @@ fun Field(
 fun PasswordField(
     onChange: (String) -> Unit,
     fills: ContentType,
-    onDone: () -> Unit,
+    onDone: (() -> Unit)?,
+    label: String = LocalTexts.current("auth.fields.password"),
     error: String? = null,
     hint: String? = null,
 ) {
@@ -100,7 +102,7 @@ fun PasswordField(
             contentType = fills
         },
         textStyle = Shop.type.body,
-        label = { Text(t("auth.fields.password")) },
+        label = { Text(label) },
         trailingIcon = {
             val spoken = t(if (shown) "auth.panel.hidePassword" else "auth.panel.showPassword")
             TextButton({ shown = !shown }, Modifier.semantics { contentDescription = spoken }) {
@@ -110,8 +112,8 @@ fun PasswordField(
         supportingText = below?.let { { Text(it, style = Shop.type.small) } },
         isError = error != null,
         textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-        keyboardOptions = keys(KeyboardType.Password, done = true),
-        onKeyboardAction = { onDone() },
+        keyboardOptions = keys(KeyboardType.Password, done = onDone != null),
+        onKeyboardAction = onDone?.let { KeyboardActionHandler { _ -> it() } },
         shape = Corners.small,
         colors = fieldColours(),
     )

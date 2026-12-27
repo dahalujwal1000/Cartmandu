@@ -9,7 +9,10 @@ import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Task
+import com.cartmandu.shop.rules.PASSWORD_LENGTH
+import com.cartmandu.shop.rules.isMobile
 import com.cartmandu.shop.rules.plainPhone
+import com.cartmandu.shop.rules.wholeName
 import com.cartmandu.shop.texts.signInProblem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,9 +21,6 @@ import kotlinx.coroutines.launch
 const val CODE_LENGTH = 6
 private const val SECOND_MS = 1_000L
 private const val PHONE_LENGTH = 10
-private const val SHORTEST_NAME = 2
-private val PASSWORD_LENGTH = 8..128
-private val PHONE = Regex("9\\d{9}")
 private val EMAIL = Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
 
 enum class Way { PHONE, EMAIL, REGISTER }
@@ -80,7 +80,7 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
     }
 
     fun sendCode() {
-        if (!PHONE.matches(phone)) {
+        if (!isMobile(phone)) {
             wrong = mapOf(Box.PHONE to "auth.panel.phoneError")
             return
         }
@@ -112,7 +112,7 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
     }
 
     fun enterName() {
-        val whole = wholeName() ?: return
+        val whole = nameOrWrong() ?: return
         verify(whole)
     }
 
@@ -144,7 +144,7 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
     }
 
     fun register() {
-        val whole = wholeName()
+        val whole = nameOrWrong()
         wrong = buildMap {
             if (whole == null) put(Box.NAME, "auth.validation.fullName")
             if (!EMAIL.matches(email.trim())) put(Box.EMAIL, "auth.validation.email")
@@ -161,12 +161,8 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
         }
     }
 
-    private fun wholeName(): String? {
-        val whole = name.trim().replace(Regex("\\s+"), " ")
-        if (whole.length >= SHORTEST_NAME) return whole
-        wrong = mapOf(Box.NAME to "auth.validation.fullName")
-        return null
-    }
+    private fun nameOrWrong(): String? =
+        wholeName(name).also { if (it == null) wrong = mapOf(Box.NAME to "auth.validation.fullName") }
 
     /** A refusal is said under the field at [place]. Everything else stays with the [task]. */
     private fun trying(place: Box, unknown: String = "auth.errors.generic", what: suspend () -> Unit) = task.start {

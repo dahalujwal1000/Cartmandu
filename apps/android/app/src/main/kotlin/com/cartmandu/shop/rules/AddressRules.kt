@@ -10,7 +10,6 @@ private const val SHORT_TEXT = 80
 private const val LANDMARK_TEXT = 120
 private const val SHORT_LANDMARK = 5
 private val WARDS = 1..35
-private val PHONE = Regex("9\\d{9}")
 private val NAME_LENGTH = 2..SHORT_TEXT
 
 /** The form keeps every field as text. */
@@ -34,7 +33,7 @@ fun wrongFields(typed: TypedAddress): Map<AddressField, String> = buildMap {
         if (!right) put(field, words)
     }
     check(AddressField.NAME, "address.validation.name", typed.recipientName.trim().length in NAME_LENGTH)
-    check(AddressField.PHONE, "address.validation.phone", PHONE.matches(plainPhone(typed.phone)))
+    check(AddressField.PHONE, "address.validation.phone", isMobile(plainPhone(typed.phone)))
     check(AddressField.PROVINCE, "address.validation.province", typed.province.isNotEmpty())
     check(AddressField.DISTRICT, "address.validation.district", typed.district.isNotEmpty())
     check(AddressField.MUNICIPALITY, "address.validation.municipality", typed.municipality.trim().length in NAME_LENGTH)

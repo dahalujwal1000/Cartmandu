@@ -114,8 +114,8 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-/** The website's texts, so that both say the same (texts/Texts.kt), and the licences of the fonts,
- *  which must go wherever the fonts go. */
+/** The website's texts, so that both say the same (texts/Texts.kt), and the licences of fonts and
+ *  libraries, which must go wherever those go. */
 abstract class PackTexts : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
@@ -146,7 +146,12 @@ val packTexts = tasks.register<PackTexts>("packTexts") {
     val web = rootProject.layout.projectDirectory.dir("../web/src/i18n")
     texts.from(web.file("en.json"), web.file("ne.json"), web.file("categoryNames.ne.json"))
     texts.from(layout.projectDirectory.files("src/main/texts/app.en.json", "src/main/texts/app.ne.json"))
-    licences.from(fileTree(web.dir("../assets/fonts")) { include("OFL-*.txt") })
+    licences.from(
+        fileTree(web.dir("../assets/fonts")) {
+            include("OFL-*.txt")
+        },
+        layout.projectDirectory.file("src/main/texts/Apache-2.0.txt")
+    )
 }
 
 androidComponents {

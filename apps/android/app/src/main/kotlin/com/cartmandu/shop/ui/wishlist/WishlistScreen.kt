@@ -1,7 +1,5 @@
 package com.cartmandu.shop.ui.wishlist
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
@@ -9,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.WishlistItem
 import com.cartmandu.shop.rules.formatNpr
@@ -20,10 +17,10 @@ import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.MainButton
+import com.cartmandu.shop.ui.parts.OwnPage
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.TickRow
-import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
@@ -35,15 +32,7 @@ import com.cartmandu.shop.ui.theme.Shop
 @Composable
 fun WishlistScreen(model: WishlistModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
-    val signedIn = LocalShop.current.session.user != null
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("wishlist.title"), onBack)
-        if (!signedIn) {
-            EmptyState(Icons.heart, t("auth.panel.title"), hint = t("app.wishlistInAccount")) {
-                MainButton(t("auth.login.submit"), { go(Route.SignIn()) }, Modifier.fillMaxWidth())
-            }
-            return@Column
-        }
+    OwnPage(t("wishlist.title"), onBack, Icons.heart, t("app.wishlistInAccount"), go) {
         WhileShown(model) { model.follow() }
         CardPage(model.wishes.refreshing, model::refresh, Modifier.weight(1f)) {
             when (val state = model.wishes.state) {

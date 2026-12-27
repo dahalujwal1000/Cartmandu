@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -41,6 +42,17 @@ import androidx.navigation.toRoute
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.ui.account.AccountScreen
+import com.cartmandu.shop.ui.account.AddressBookModel
+import com.cartmandu.shop.ui.account.AddressBookScreen
+import com.cartmandu.shop.ui.account.AddressEditModel
+import com.cartmandu.shop.ui.account.AddressEditScreen
+import com.cartmandu.shop.ui.account.DetailsModel
+import com.cartmandu.shop.ui.account.DetailsScreen
+import com.cartmandu.shop.ui.account.LicencesScreen
+import com.cartmandu.shop.ui.account.NewsSettingsModel
+import com.cartmandu.shop.ui.account.NewsSettingsScreen
+import com.cartmandu.shop.ui.account.PasswordModel
+import com.cartmandu.shop.ui.account.PasswordScreen
 import com.cartmandu.shop.ui.account.SignInModel
 import com.cartmandu.shop.ui.account.SignInScreen
 import com.cartmandu.shop.ui.browse.CategoriesModel
@@ -58,6 +70,8 @@ import com.cartmandu.shop.ui.checkout.CheckoutScreen
 import com.cartmandu.shop.ui.checkout.ThanksScreen
 import com.cartmandu.shop.ui.home.HomeModel
 import com.cartmandu.shop.ui.home.HomeScreen
+import com.cartmandu.shop.ui.news.NewsModel
+import com.cartmandu.shop.ui.news.NewsScreen
 import com.cartmandu.shop.ui.orders.OrderModel
 import com.cartmandu.shop.ui.orders.OrderScreen
 import com.cartmandu.shop.ui.orders.OrdersModel
@@ -69,6 +83,7 @@ import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
 import com.cartmandu.shop.ui.parts.NoticePlace
 import com.cartmandu.shop.ui.parts.Notices
+import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
 import com.cartmandu.shop.ui.search.SearchModel
@@ -89,6 +104,10 @@ private val WITHOUT_TABS = listOf(
     Route.Checkout::class,
     Route.Thanks::class,
     Route.SignIn::class,
+    Route.Details::class,
+    Route.Password::class,
+    Route.AddressEdit::class,
+    Route.NewsSettings::class,
 )
 
 /** All screens, and the tabs over them. */
@@ -116,6 +135,8 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     }
     // At the start NavHost takes the link itself; one that comes later is ours to open.
     LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
+    // Every time that the app is in front again, and when the account opens.
+    WhileShown(tab == Tab.ACCOUNT) { shop.news.look() }
     CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
         Box(Modifier.fillMaxSize().background(Colours.cream)) {
             Screens(nav, shop)
@@ -124,7 +145,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
                 enter = slideInVertically(slide()) { it },
                 exit = slideOutVertically(slide()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { TabBar(tab, shop.cart.count, ::choose) }
+            ) { TabBar(tab, shop.cart.count, shop.news.unread, ::choose) }
             NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + 6.dp).imePadding())
         }
     }
@@ -157,7 +178,9 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
             if (nav.currentDestination?.hasRoute<Route.Search>() == true) popUpTo<Route.Search> { inclusive = true }
         }
     }
-    val back: () -> Unit = { nav.popBackStack() }
+    // A page closes only itself: a second tap, or an answer that comes while it is leaving, must not
+    // close the one behind it as well.
+    val back: Back = { page -> { if (nav.currentBackStackEntry?.id == page.id) nav.popBackStack() } }
     CompositionLocalProvider(LocalGo provides go) {
         NavHost(
             navController = nav,
@@ -171,19 +194,23 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
             lists(shop, go, back)
             buying(shop, nav, go, back)
             own(shop, go, back)
+            account(shop, go, back)
             composable<Route.Product>(
                 deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
             ) {
                 val route = it.toRoute<Route.Product>()
-                ProductScreen(viewModel { ProductModel(shop, route) }, go, back)
+                ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
             }
             composable<Route.Search> {
                 val route = it.toRoute<Route.Search>()
-                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back)
+                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
             }
         }
     }
 }
+
+/** How the given page closes. */
+private typealias Back = (NavBackStackEntry) -> () -> Unit
 
 private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
     composable<Route.Home> { HomeScreen(viewModel { HomeModel(shop) }, go) }
@@ -194,7 +221,7 @@ private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
     composable<Route.Account> { AccountScreen(go) }
 }
 
-private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: () -> Unit) {
+private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
     composable<Route.Products>(
         deepLinks = listOf(
             navDeepLink<Route.Products>(basePath = "${shop.api.shop}/products"),
@@ -202,25 +229,25 @@ private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: () -> Unit)
         ),
     ) {
         val route = it.toRoute<Route.Products>()
-        ProductsScreen(viewModel { ProductsModel(shop, route) }, go, back)
+        ProductsScreen(viewModel { ProductsModel(shop, route) }, go, back(it))
     }
     composable<Route.Deals>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/deals" })) {
-        DealsScreen(viewModel { DealsModel(shop) }, go, back)
+        DealsScreen(viewModel { DealsModel(shop) }, go, back(it))
     }
     composable<Route.Sale>(deepLinks = listOf(navDeepLink<Route.Sale>(basePath = "${shop.api.shop}/sale"))) {
         val route = it.toRoute<Route.Sale>()
-        SaleScreen(viewModel { SaleModel(shop, route.slug) }, go, back)
+        SaleScreen(viewModel { SaleModel(shop, route.slug) }, go, back(it))
     }
 }
 
-private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: () -> Unit) {
+private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: Back) {
     composable<Route.CartNow> {
         // There are no tabs below it.
-        CompositionLocalProvider(LocalBottomSpace provides 0.dp) { CartScreen(viewModel { CartModel(shop) }, go, back) }
+        CompositionLocalProvider(LocalBottomSpace provides 0.dp) { CartScreen(viewModel { CartModel(shop) }, go, back(it)) }
     }
     composable<Route.Checkout> {
         val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
-        CheckoutScreen(model, go, back) { order ->
+        CheckoutScreen(model, go, back(it)) { order ->
             // Back must not lead to an order that is already placed.
             nav.navigate(Route.Thanks(order.number, order.orders.map { it.number })) {
                 popUpTo<Route.Checkout> { inclusive = true }
@@ -228,29 +255,50 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
         }
     }
     composable<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
-    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back) }
+    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back(it)) }
 }
 
-private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: () -> Unit) {
+private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     composable<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
         if (shop.session.known) OrdersScreen(own(shop) { OrdersModel(shop) }, go)
     }
     composable<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
-        if (shop.session.known) OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back)
+        if (shop.session.known) OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it))
     }
     composable<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
-        if (shop.session.known) WishlistScreen(own(shop) { WishlistModel(shop) }, go, back)
+        if (shop.session.known) WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it))
+    }
+    composable<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
+        if (shop.session.known) NewsScreen(own(shop) { NewsModel(shop) }, go, back(it))
     }
     composable<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
-        TrackScreen(viewModel { TrackModel(shop) }, go, back)
+        TrackScreen(viewModel { TrackModel(shop) }, go, back(it))
     }
+}
+
+/** What a buyer can change about their account. */
+private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
+    composable<Route.Details> { if (shop.session.known) DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) }
+    composable<Route.Password> { if (shop.session.known) PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) }
+    composable<Route.NewsSettings> {
+        if (shop.session.known) NewsSettingsScreen(own(shop) { NewsSettingsModel(shop) }, go, back(it))
+    }
+    composable<Route.Addresses> {
+        if (shop.session.known) AddressBookScreen(own(shop) { AddressBookModel(shop) }, go, back(it))
+    }
+    composable<Route.AddressEdit> {
+        val route = it.toRoute<Route.AddressEdit>()
+        if (!shop.session.known) return@composable
+        AddressEditScreen(own(shop) { AddressEditModel(shop, route, createSavedStateHandle()) }, go, back(it))
+    }
+    composable<Route.Licences> { LicencesScreen(back(it)) }
 }
 
 /** For screens with somebody's own things. They stay in the memory of a tab when that person signs
  *  out, so the next one gets a new model and never sees what was there. */
 @Composable
-private inline fun <reified M : ViewModel> own(shop: ShopContainer, noinline make: () -> M): M =
+private inline fun <reified M : ViewModel> own(shop: ShopContainer, noinline make: CreationExtras.() -> M): M =
     viewModel(key = "person ${shop.session.turn}") { make() }
 
 @Composable

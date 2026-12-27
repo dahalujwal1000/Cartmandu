@@ -45,6 +45,7 @@
                 <data android:pathPattern="/orders/...................................." />
                 <data android:path="/track" />
                 <data android:path="/wishlist" />
+                <data android:path="/notifications" />
             </intent-filter>
         </activity>
     </application>

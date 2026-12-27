@@ -114,10 +114,11 @@ class WishlistTest : ScreenTest() {
     fun `without a choice it goes into the cart, with one the product page opens`() {
         wishes.items += wishes.item("goldstar-032")
         openList()
+        seesHeart(SHOES)
         screen.onNodeWithContentDescription("Add to cart: Goldstar 032 Shoes").performClick()
         sees("Choose a size first")
         screen.onNodeWithContentDescription("Back").performClick()
-        sees("Wishlist")
+        sees("Products you saved.")
         fake.detail = fake.detail.copy(variants = fake.detail.variants.take(1).map { it.copy(attributes = emptyMap()) })
         screen.onNodeWithContentDescription("Add to cart: Goldstar 032 Shoes").performClick()
         tap("View cart")

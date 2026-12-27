@@ -65,6 +65,7 @@ class FakeTill(private val shop: FakeShop) {
             path == "/cart" -> json(cart())
             path == "/addresses" && request.method == "POST" -> json(keep(shopJson.decodeFromString(body)), 201)
             path == "/addresses" -> json(addresses.toList())
+            path.startsWith("/addresses/") -> change(path.removePrefix("/addresses/"), request.method, body)
             path == "/pickup-points" -> json(PickupPoints(listOf(point), 5_000))
             path == "/checkout/quote" -> json(quote(shopJson.decodeFromString(body)))
             path == "/checkout" -> order(request.headers["Idempotency-Key"].orEmpty(), shopJson.decodeFromString(body))
@@ -141,6 +142,18 @@ class FakeTill(private val shop: FakeShop) {
         "a${addresses.size + 1}", it.recipientName, it.phone, it.province, it.district, it.municipality, it.ward,
         it.tole, it.landmark, it.isDefault == true, emptyList(),
     ).also(addresses::add)
+
+    private fun change(id: String, method: String, body: String): MockResponse {
+        val at = addresses.indexOfFirst { it.id == id }
+        if (method == "DELETE") {
+            addresses.removeAt(at)
+            return MockResponse(code = 204)
+        }
+        val next = shopJson.decodeFromString<AddressInput>(body)
+        if (next.isDefault == true) addresses.replaceAll { it.copy(isDefault = false) }
+        keep(next).also(addresses::remove).let { addresses[at] = it.copy(id = id) }
+        return json(addresses[at])
+    }
 
     private fun quote(asked: QuoteRequest): Quote {
         val kept = addresses.firstOrNull { it.id == asked.addressId }

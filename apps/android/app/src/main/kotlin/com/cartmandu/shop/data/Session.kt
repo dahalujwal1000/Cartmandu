@@ -66,6 +66,9 @@ class Session(
     suspend fun signIn(phone: String, code: String, name: String?) =
         enter(api.send(CodeSignedIn.serializer(), "POST", "/auth/otp/verify", CodeSignIn(phone, code, name)).user)
 
+    /** The same person with another name or number. */
+    suspend fun renew(user: User) = become(user)
+
     /** Goes on when the screen with the button is left. */
     fun leave() {
         scope.launch { signOut() }

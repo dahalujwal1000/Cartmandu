@@ -1,7 +1,10 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.cartmandu.shop.data.Address
+import com.cartmandu.shop.rules.typed
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** The screens of the app. What is in the brackets also comes from links to the shop (AppFrame.kt). */
 @Serializable
@@ -54,6 +57,31 @@ sealed interface Route {
 
     @Serializable
     data object Wishlist : Route
+
+    @Serializable
+    data object News : Route
+
+    @Serializable
+    data object NewsSettings : Route
+
+    @Serializable
+    data object Details : Route
+
+    @Serializable
+    data object Password : Route
+
+    @Serializable
+    data object Addresses : Route
+
+    /** Without an [id] a new address. [typed]: the fields of an old one as JSON, so that the form is
+     *  filled in at once. */
+    @Serializable
+    data class AddressEdit(val id: String? = null, val typed: String? = null, val isDefault: Boolean? = null) : Route {
+        constructor(address: Address) : this(address.id, Json.encodeToString(typed(address)), address.isDefault)
+    }
+
+    @Serializable
+    data object Licences : Route
 
     /** [save]: the product whose heart was tapped. It is saved once somebody is signed in. */
     @Serializable

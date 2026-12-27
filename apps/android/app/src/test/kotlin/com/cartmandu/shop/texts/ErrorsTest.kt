@@ -17,13 +17,15 @@ class ErrorsTest {
             .findAll(Project.file("apps/web/src/features/orders/IssueForm.tsx").readText())
             .associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals(ISSUE_WORDS.mapValues { issue[it.key] }, ISSUE_WORDS)
+        val account = websites("account/AccountSettings.tsx")
+        assertEquals(ACCOUNT_WORDS.mapValues { account[it.key] }, ACCOUNT_WORDS)
         val signIn = websites("auth/errorMessage.ts")
         assertEquals(SIGN_IN_WORDS.mapValues { signIn[it.key] }, SIGN_IN_WORDS)
     }
 
     @Test
     fun `all of them exist in both languages`() {
-        for (key in CART_WORDS.values + ISSUE_WORDS.values + SIGN_IN_WORDS.values) {
+        for (key in CART_WORDS.values + ISSUE_WORDS.values + ACCOUNT_WORDS.values + SIGN_IN_WORDS.values) {
             for (language in com.cartmandu.shop.rules.Language.entries) assert(testTexts(language).has(key)) { key }
         }
     }

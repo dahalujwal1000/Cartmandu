@@ -22,6 +22,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -95,6 +96,23 @@ fun TickRow(
     ) {
         Checkbox(on, onCheckedChange = null)
         Text(words, style = style, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Something that is on or off, with what it means under it. The whole row can be tapped. */
+@Composable
+fun SwitchRow(title: String, hint: String?, on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onValueChange = onChange)
+            .heightIn(min = 56.dp).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Shop.type.label)
+            if (hint != null) Text(hint, style = Shop.type.small, color = Colours.inkSoft)
+        }
+        Switch(on, onCheckedChange = null, enabled = enabled)
     }
 }
 

@@ -12,11 +12,13 @@ import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.cartmandu.shop.data.AccountDesk
 import com.cartmandu.shop.data.Api
 import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
 import com.cartmandu.shop.data.Policies
@@ -52,7 +54,7 @@ class ShopContainer(
     address: String = BuildConfig.SHOP,
     val http: OkHttpClient = shopClient(),
     vault: Vault = Vault(context),
-    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val box = TokenBox(vault)
 
@@ -68,12 +70,16 @@ class ShopContainer(
     val checkout = Checkout(api)
     val orders = OrderDesk(api, box)
     val wishes = WishKeeper(api, scope)
+    val news = NewsDesk(api, scope)
     val session: Session = Session(api, box, vault, scope) { user ->
         // What somebody looked for and at is not for the next one on this phone.
         if (user == null) prefs.forgetPerson()
         cart.startOver()
         wishes.startOver(signedIn = user != null)
+        news.startOver(signedIn = user != null)
     }
+
+    val account = AccountDesk(api, session)
 
     /** The shop can say that this version no longer works with it. Without an answer it does. */
     private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }

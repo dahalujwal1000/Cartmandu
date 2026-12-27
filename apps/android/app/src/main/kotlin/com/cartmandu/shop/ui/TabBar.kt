@@ -47,7 +47,7 @@ enum class Tab(val route: Route, val words: String, val icon: () -> ImageVector)
 
 /** The five parts of the app, one short word each. */
 @Composable
-fun TabBar(current: Tab, inCart: Int, onChoose: (Tab) -> Unit) {
+fun TabBar(current: Tab, inCart: Int, news: Int, onChoose: (Tab) -> Unit) {
     Column(Modifier.background(Colours.white).navigationBarsPadding()) {
         HorizontalDivider(color = Colours.rule)
         Row(Modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).selectableGroup()) {
@@ -66,7 +66,9 @@ fun TabBar(current: Tab, inCart: Int, onChoose: (Tab) -> Unit) {
                             tint = if (on) Colours.navyAction else Colours.inkSoft,
                             modifier = Modifier.size(23.dp),
                         )
-                        if (tab == Tab.CART && inCart > 0) CartCount(inCart, Modifier.align(Alignment.TopEnd))
+                        val corner = Modifier.align(Alignment.TopEnd)
+                        if (tab == Tab.CART) Count(inCart, "cart.itemCount", corner)
+                        if (tab == Tab.ACCOUNT) Count(news, "notifications.bell", corner)
                     }
                     Text(
                         LocalTexts.current(tab.words),
@@ -83,11 +85,12 @@ fun TabBar(current: Tab, inCart: Int, onChoose: (Tab) -> Unit) {
 
 private const val MOST_SHOWN = 99
 
-/** How many things are in the cart, on its icon. */
+/** How many there are, on the icon. [words] say it to a screen reader. */
 @Composable
-private fun CartCount(count: Int, modifier: Modifier) {
+private fun Count(count: Int, words: String, modifier: Modifier) {
+    if (count <= 0) return
     val t = LocalTexts.current
-    val spoken = t("cart.itemCount", "count" to count)
+    val spoken = t(words, "count" to count)
     val shown = formatNumber(count.coerceAtMost(MOST_SHOWN).toLong(), t.language)
     Text(
         shown,
