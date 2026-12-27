@@ -208,20 +208,22 @@ describe("guest checkout", () => {
     expect(screen.getAllByText("Your other items stay in your cart.")[0]).toBeInTheDocument();
   });
 
-  it("tells the phone how to fill each field in, and what its Enter key does", async () => {
+  it('tells the phone how to fill each field in, and leaves its "next" key alone', async () => {
+    // Chrome for Android goes to the next field by itself. With enterkeyhint="next" the key looks
+    // the same but sends the form, and every field still to come turns red.
     mockApi({ "GET /api/v1/cart": () => json(READY_CART) });
     renderApp("/checkout");
     const keys = async (label: RegExp) => {
       const field = await screen.findByLabelText(label);
       return [field.getAttribute("autocomplete"), field.getAttribute("enterkeyhint")];
     };
-    expect(await keys(/^Recipient/)).toEqual(["name", "next"]);
-    expect(await keys(/^Mobile|^Phone/)).toEqual(["tel-national", "next"]);
+    expect(await keys(/^Recipient/)).toEqual(["name", null]);
+    expect(await keys(/^Mobile|^Phone/)).toEqual(["tel-national", null]);
     expect(await keys(/^Province/)).toEqual(["address-level1", null]);
     expect(await keys(/^District/)).toEqual(["address-level2", null]);
-    expect(await keys(/^Municipality/)).toEqual(["address-level3", "next"]);
-    expect(await keys(/^Ward/)).toEqual(["off", "next"]);
-    expect(await keys(/^Tole/)).toEqual(["address-line1", "next"]);
+    expect(await keys(/^Municipality/)).toEqual(["address-level3", null]);
+    expect(await keys(/^Ward/)).toEqual(["off", null]);
+    expect(await keys(/^Tole/)).toEqual(["address-line1", null]);
     expect(await keys(/^Landmark|^Nearest/)).toEqual(["address-line2", "done"]);
   });
 

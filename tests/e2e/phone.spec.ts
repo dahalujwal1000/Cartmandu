@@ -221,6 +221,35 @@ test("the bars at the bottom never cover each other or what was just said", asyn
   await page.context().close();
 });
 
+test("the number on the cart tab never covers its word", async ({
+  browser,
+}) => {
+  for (const phone of [PHONES[0], PHONES[4], PHONES[5]]) {
+    const page = await open(browser, phone);
+    await page.route("**/api/v1/cart", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), item_count: 120 },
+      });
+    });
+    await visit(page, "/");
+    const tab = page.locator('.phone-tabs a[href="/cart"]');
+    const number = (await tab.locator("span[aria-hidden]").boundingBox())!;
+    const word = await tab.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNode(link.firstChild!);
+      return range.getBoundingClientRect().toJSON() as DOMRect;
+    });
+    const apart =
+      number.x + number.width <= word.left ||
+      number.y + number.height <= word.top ||
+      number.x >= word.right;
+    expect(apart, phone.name).toBe(true);
+    await page.context().close();
+  }
+});
+
 test("the phone's own pages pass axe in both languages", async ({
   browser,
 }) => {

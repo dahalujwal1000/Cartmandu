@@ -152,6 +152,10 @@
   .phone-tabs > a {
     @apply flex-row gap-2;
   }
+  /* The cart's number goes to the other side of its icon, or it would cover the word. */
+  .phone-tabs > a [aria-hidden="true"].absolute {
+    @apply right-3 left-auto;
+  }
 }
 
 /* What a shopper does on this page (add to the cart, go to checkout), above the tabs. */

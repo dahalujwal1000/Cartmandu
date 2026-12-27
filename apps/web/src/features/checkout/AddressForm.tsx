@@ -92,7 +92,6 @@ export function AddressForm({
         <FormField
           label={t("address.fields.recipient")}
           autoComplete="name"
-          enterKeyHint="next"
           {...text("recipient_name")}
         />
         <FormField
@@ -100,7 +99,6 @@ export function AddressForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
-          enterKeyHint="next"
           placeholder="98XXXXXXXX"
           {...text("phone")}
         />
@@ -157,7 +155,6 @@ export function AddressForm({
           label={t("address.fields.municipality")}
           hint={t("address.hints.municipality")}
           autoComplete="address-level3"
-          enterKeyHint="next"
           {...text("municipality")}
         />
         <FormField
@@ -167,14 +164,12 @@ export function AddressForm({
           min={1}
           max={35}
           autoComplete="off"
-          enterKeyHint="next"
           {...text("ward")}
         />
         <FormField
           label={t("address.fields.tole")}
           hint={t("address.hints.tole")}
           autoComplete="address-line1"
-          enterKeyHint="next"
           {...text("tole")}
         />
         <FormField
