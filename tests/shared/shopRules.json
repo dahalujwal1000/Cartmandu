@@ -1,0 +1,895 @@
+{
+  "about": "Checked by the website's tests (apps/web/src/tests/sharedRules.test.ts) and the Android app's (apps/android, SharedRulesTest.kt), so that both show the same price, date and name.",
+  "money": [
+    {
+      "paisa": 0,
+      "en": "Rs. 0",
+      "ne": "रु. ०"
+    },
+    {
+      "paisa": 5,
+      "en": "Rs. 0.05",
+      "ne": "रु. ०.०५"
+    },
+    {
+      "paisa": 50,
+      "en": "Rs. 0.50",
+      "ne": "रु. ०.५०"
+    },
+    {
+      "paisa": 100,
+      "en": "Rs. 1",
+      "ne": "रु. १"
+    },
+    {
+      "paisa": 33000,
+      "en": "Rs. 330",
+      "ne": "रु. ३३०"
+    },
+    {
+      "paisa": 31350,
+      "en": "Rs. 313.50",
+      "ne": "रु. ३१३.५०"
+    },
+    {
+      "paisa": 99999,
+      "en": "Rs. 999.99",
+      "ne": "रु. ९९९.९९"
+    },
+    {
+      "paisa": 100000,
+      "en": "Rs. 1,000",
+      "ne": "रु. १,०००"
+    },
+    {
+      "paisa": 12500000,
+      "en": "Rs. 1,25,000",
+      "ne": "रु. १,२५,०००"
+    },
+    {
+      "paisa": 12737550,
+      "en": "Rs. 1,27,375.50",
+      "ne": "रु. १,२७,३७५.५०"
+    },
+    {
+      "paisa": 100000000000,
+      "en": "Rs. 1,00,00,00,000",
+      "ne": "रु. १,००,००,००,०००"
+    }
+  ],
+  "numbers": [
+    {
+      "value": 0,
+      "en": "0",
+      "ne": "०"
+    },
+    {
+      "value": 7,
+      "en": "7",
+      "ne": "७"
+    },
+    {
+      "value": 24,
+      "en": "24",
+      "ne": "२४"
+    },
+    {
+      "value": 999,
+      "en": "999",
+      "ne": "९९९"
+    },
+    {
+      "value": 1000,
+      "en": "1,000",
+      "ne": "१,०००"
+    },
+    {
+      "value": 127375,
+      "en": "1,27,375",
+      "ne": "१,२७,३७५"
+    },
+    {
+      "value": 10000000,
+      "en": "1,00,00,000",
+      "ne": "१,००,००,०००"
+    }
+  ],
+  "typedMoney": [
+    {
+      "text": "1250",
+      "paisa": 125000
+    },
+    {
+      "text": "1,250.50",
+      "paisa": 125050
+    },
+    {
+      "text": " 99.5 ",
+      "paisa": 9950
+    },
+    {
+      "text": "0",
+      "paisa": 0
+    },
+    {
+      "text": "1.234",
+      "paisa": null
+    },
+    {
+      "text": "-5",
+      "paisa": null
+    },
+    {
+      "text": "abc",
+      "paisa": null
+    },
+    {
+      "text": "",
+      "paisa": null
+    },
+    {
+      "text": "1234567890",
+      "paisa": null
+    },
+    {
+      "text": "12.",
+      "paisa": null
+    }
+  ],
+  "inputMoney": [
+    {
+      "paisa": 199950,
+      "text": "1999.50"
+    },
+    {
+      "paisa": 125000,
+      "text": "1250"
+    },
+    {
+      "paisa": 5,
+      "text": "0.05"
+    },
+    {
+      "paisa": 0,
+      "text": "0"
+    }
+  ],
+  "discounts": [
+    {
+      "price": 90000,
+      "mrp": 100000,
+      "percent": 10
+    },
+    {
+      "price": 95000,
+      "mrp": 100000,
+      "percent": 5
+    },
+    {
+      "price": 95001,
+      "mrp": 100000,
+      "percent": null
+    },
+    {
+      "price": 100000,
+      "mrp": 100000,
+      "percent": null
+    },
+    {
+      "price": 120000,
+      "mrp": 100000,
+      "percent": null
+    },
+    {
+      "price": 66667,
+      "mrp": 100000,
+      "percent": 33
+    },
+    {
+      "price": 50000,
+      "mrp": null,
+      "percent": null
+    },
+    {
+      "price": 50000,
+      "mrp": 0,
+      "percent": null
+    }
+  ],
+  "days": [
+    {
+      "day": "2026-01-01",
+      "en": "Thu 1 Jan",
+      "ne": "जनवरी १, बिहि",
+      "withBs": {
+        "en": "Thu 1 Jan (17 Poush 2082 BS)",
+        "ne": "१७ पुस २०८२ (जनवरी १, बिहि)"
+      }
+    },
+    {
+      "day": "2026-02-28",
+      "en": "Sat 28 Feb",
+      "ne": "फेब्रुअरी २८, शनि",
+      "withBs": {
+        "en": "Sat 28 Feb (16 Falgun 2082 BS)",
+        "ne": "१६ फागुन २०८२ (फेब्रुअरी २८, शनि)"
+      }
+    },
+    {
+      "day": "2026-03-15",
+      "en": "Sun 15 Mar",
+      "ne": "मार्च १५, आइत",
+      "withBs": {
+        "en": "Sun 15 Mar (1 Chaitra 2082 BS)",
+        "ne": "१ चैत २०८२ (मार्च १५, आइत)"
+      }
+    },
+    {
+      "day": "2026-04-13",
+      "en": "Mon 13 Apr",
+      "ne": "अप्रिल १३, सोम",
+      "withBs": {
+        "en": "Mon 13 Apr (30 Chaitra 2082 BS)",
+        "ne": "३० चैत २०८२ (अप्रिल १३, सोम)"
+      }
+    },
+    {
+      "day": "2026-04-14",
+      "en": "Tue 14 Apr",
+      "ne": "अप्रिल १४, मङ्गल",
+      "withBs": {
+        "en": "Tue 14 Apr (1 Baisakh 2083 BS)",
+        "ne": "१ बैशाख २०८३ (अप्रिल १४, मङ्गल)"
+      }
+    },
+    {
+      "day": "2026-05-02",
+      "en": "Sat 2 May",
+      "ne": "मे २, शनि",
+      "withBs": {
+        "en": "Sat 2 May (19 Baisakh 2083 BS)",
+        "ne": "१९ बैशाख २०८३ (मे २, शनि)"
+      }
+    },
+    {
+      "day": "2026-06-30",
+      "en": "Tue 30 Jun",
+      "ne": "जुन ३०, मङ्गल",
+      "withBs": {
+        "en": "Tue 30 Jun (16 Asar 2083 BS)",
+        "ne": "१६ असार २०८३ (जुन ३०, मङ्गल)"
+      }
+    },
+    {
+      "day": "2026-07-17",
+      "en": "Fri 17 Jul",
+      "ne": "जुलाई १७, शुक्र",
+      "withBs": {
+        "en": "Fri 17 Jul (1 Shrawan 2083 BS)",
+        "ne": "१ साउन २०८३ (जुलाई १७, शुक्र)"
+      }
+    },
+    {
+      "day": "2026-08-09",
+      "en": "Sun 9 Aug",
+      "ne": "अगस्ट ९, आइत",
+      "withBs": {
+        "en": "Sun 9 Aug (24 Shrawan 2083 BS)",
+        "ne": "२४ साउन २०८३ (अगस्ट ९, आइत)"
+      }
+    },
+    {
+      "day": "2026-09-05",
+      "en": "Sat 5 Sept",
+      "ne": "सेप्टेम्बर ५, शनि",
+      "withBs": {
+        "en": "Sat 5 Sept (20 Bhadra 2083 BS)",
+        "ne": "२० भदौ २०८३ (सेप्टेम्बर ५, शनि)"
+      }
+    },
+    {
+      "day": "2026-10-20",
+      "en": "Tue 20 Oct",
+      "ne": "अक्टोबर २०, मङ्गल",
+      "withBs": {
+        "en": "Tue 20 Oct (3 Kartik 2083 BS)",
+        "ne": "३ कात्तिक २०८३ (अक्टोबर २०, मङ्गल)"
+      }
+    },
+    {
+      "day": "2026-11-08",
+      "en": "Sun 8 Nov",
+      "ne": "नोभेम्बर ८, आइत",
+      "withBs": {
+        "en": "Sun 8 Nov (22 Kartik 2083 BS)",
+        "ne": "२२ कात्तिक २०८३ (नोभेम्बर ८, आइत)"
+      }
+    },
+    {
+      "day": "2026-12-27",
+      "en": "Sun 27 Dec",
+      "ne": "डिसेम्बर २७, आइत",
+      "withBs": {
+        "en": "Sun 27 Dec (12 Poush 2083 BS)",
+        "ne": "१२ पुस २०८३ (डिसेम्बर २७, आइत)"
+      }
+    },
+    {
+      "day": "2028-02-29",
+      "en": "Tue 29 Feb",
+      "ne": "फेब्रुअरी २९, मङ्गल",
+      "withBs": {
+        "en": "Tue 29 Feb (17 Falgun 2084 BS)",
+        "ne": "१७ फागुन २०८४ (फेब्रुअरी २९, मङ्गल)"
+      }
+    },
+    {
+      "day": "2013-04-13",
+      "en": "Sat 13 Apr",
+      "ne": "अप्रिल १३, शनि",
+      "withBs": {
+        "en": "Sat 13 Apr",
+        "ne": "अप्रिल १३, शनि"
+      }
+    },
+    {
+      "day": "2013-04-14",
+      "en": "Sun 14 Apr",
+      "ne": "अप्रिल १४, आइत",
+      "withBs": {
+        "en": "Sun 14 Apr (1 Baisakh 2070 BS)",
+        "ne": "१ बैशाख २०७० (अप्रिल १४, आइत)"
+      }
+    },
+    {
+      "day": "2034-04-13",
+      "en": "Thu 13 Apr",
+      "ne": "अप्रिल १३, बिहि",
+      "withBs": {
+        "en": "Thu 13 Apr (30 Chaitra 2090 BS)",
+        "ne": "३० चैत २०९० (अप्रिल १३, बिहि)"
+      }
+    },
+    {
+      "day": "2034-04-14",
+      "en": "Fri 14 Apr",
+      "ne": "अप्रिल १४, शुक्र",
+      "withBs": {
+        "en": "Fri 14 Apr",
+        "ne": "अप्रिल १४, शुक्र"
+      }
+    }
+  ],
+  "times": [
+    {
+      "at": "2026-12-27T14:30:00Z",
+      "isoDay": "2026-12-27",
+      "time": {
+        "en": "20:15",
+        "ne": "२०:१५"
+      },
+      "dateTime": {
+        "en": "27 Dec, 20:15",
+        "ne": "डिसेम्बर २७, २०:१५"
+      },
+      "dateTimeWithBs": {
+        "en": "27 Dec, 20:15 (12 Poush 2083 BS)",
+        "ne": "१२ पुस २०८३, २०:१५"
+      },
+      "date": {
+        "en": "27 Dec 2026",
+        "ne": "२०२६ डिसेम्बर २७"
+      }
+    },
+    {
+      "at": "2026-12-27T18:14:59Z",
+      "isoDay": "2026-12-27",
+      "time": {
+        "en": "23:59",
+        "ne": "२३:५९"
+      },
+      "dateTime": {
+        "en": "27 Dec, 23:59",
+        "ne": "डिसेम्बर २७, २३:५९"
+      },
+      "dateTimeWithBs": {
+        "en": "27 Dec, 23:59 (12 Poush 2083 BS)",
+        "ne": "१२ पुस २०८३, २३:५९"
+      },
+      "date": {
+        "en": "27 Dec 2026",
+        "ne": "२०२६ डिसेम्बर २७"
+      }
+    },
+    {
+      "at": "2026-12-27T18:15:00Z",
+      "isoDay": "2026-12-28",
+      "time": {
+        "en": "0:00",
+        "ne": "०:००"
+      },
+      "dateTime": {
+        "en": "28 Dec, 0:00",
+        "ne": "डिसेम्बर २८, ०:००"
+      },
+      "dateTimeWithBs": {
+        "en": "28 Dec, 0:00 (13 Poush 2083 BS)",
+        "ne": "१३ पुस २०८३, ०:००"
+      },
+      "date": {
+        "en": "28 Dec 2026",
+        "ne": "२०२६ डिसेम्बर २८"
+      }
+    },
+    {
+      "at": "2026-09-04T02:20:00Z",
+      "isoDay": "2026-09-04",
+      "time": {
+        "en": "8:05",
+        "ne": "८:०५"
+      },
+      "dateTime": {
+        "en": "4 Sept, 8:05",
+        "ne": "सेप्टेम्बर ४, ८:०५"
+      },
+      "dateTimeWithBs": {
+        "en": "4 Sept, 8:05 (19 Bhadra 2083 BS)",
+        "ne": "१९ भदौ २०८३, ८:०५"
+      },
+      "date": {
+        "en": "4 Sept 2026",
+        "ne": "२०२६ सेप्टेम्बर ४"
+      }
+    },
+    {
+      "at": "2026-12-31T20:00:00Z",
+      "isoDay": "2027-01-01",
+      "time": {
+        "en": "1:45",
+        "ne": "१:४५"
+      },
+      "dateTime": {
+        "en": "1 Jan, 1:45",
+        "ne": "जनवरी १, १:४५"
+      },
+      "dateTimeWithBs": {
+        "en": "1 Jan, 1:45 (17 Poush 2083 BS)",
+        "ne": "१७ पुस २०८३, १:४५"
+      },
+      "date": {
+        "en": "1 Jan 2027",
+        "ne": "२०२७ जनवरी १"
+      }
+    },
+    {
+      "at": "2026-04-13T18:30:00+00:00",
+      "isoDay": "2026-04-14",
+      "time": {
+        "en": "0:15",
+        "ne": "०:१५"
+      },
+      "dateTime": {
+        "en": "14 Apr, 0:15",
+        "ne": "अप्रिल १४, ०:१५"
+      },
+      "dateTimeWithBs": {
+        "en": "14 Apr, 0:15 (1 Baisakh 2083 BS)",
+        "ne": "१ बैशाख २०८३, ०:१५"
+      },
+      "date": {
+        "en": "14 Apr 2026",
+        "ne": "२०२६ अप्रिल १४"
+      }
+    },
+    {
+      "at": "2026-07-01T23:59:59.123456Z",
+      "isoDay": "2026-07-02",
+      "time": {
+        "en": "5:44",
+        "ne": "५:४४"
+      },
+      "dateTime": {
+        "en": "2 Jul, 5:44",
+        "ne": "जुलाई २, ५:४४"
+      },
+      "dateTimeWithBs": {
+        "en": "2 Jul, 5:44 (18 Asar 2083 BS)",
+        "ne": "१८ असार २०८३, ५:४४"
+      },
+      "date": {
+        "en": "2 Jul 2026",
+        "ne": "२०२६ जुलाई २"
+      }
+    }
+  ],
+  "names": [
+    {
+      "name_en": "Goldstar Shoe G10",
+      "name_ne": "गोल्डस्टार जुत्ता",
+      "en": "Goldstar Shoe G10",
+      "ne": "गोल्डस्टार जुत्ता · Goldstar Shoe G10"
+    },
+    {
+      "name_en": "Goldstar Shoe G10",
+      "name_ne": "गोल्डस्टार हिमाल दौडने जुत्ता",
+      "en": "Goldstar Shoe G10",
+      "ne": "गोल्डस्टार हिमाल दौडने जुत्ता"
+    },
+    {
+      "name_en": "Wai Wai",
+      "name_ne": "Wai Wai चाउचाउ",
+      "en": "Wai Wai",
+      "ne": "Wai Wai चाउचाउ"
+    },
+    {
+      "name_en": "Lamp",
+      "name_ne": null,
+      "en": "Lamp",
+      "ne": "Lamp"
+    },
+    {
+      "name_en": "Lamp",
+      "name_ne": "  ",
+      "en": "Lamp",
+      "ne": "Lamp"
+    },
+    {
+      "name_en": "Rug 8x10",
+      "name_ne": "नरम गलैंचा - 8x10",
+      "en": "Rug 8x10",
+      "ne": "नरम गलैंचा - 8x10"
+    },
+    {
+      "name_en": "Pot",
+      "name_ne": "भाँडो - / ·",
+      "en": "Pot",
+      "ne": "भाँडो - / · · Pot"
+    }
+  ],
+  "atTheDoor": [
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 3,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      "quantity": 1,
+      "district_fee_paisa": null,
+      "total": 140000
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 3,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      "quantity": 2,
+      "district_fee_paisa": null,
+      "total": 265000
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 3,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      "quantity": 2,
+      "district_fee_paisa": 25000,
+      "total": 275000
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 9,
+        "sale_price_paisa": 99900,
+        "units_left": 2
+      },
+      "quantity": 2,
+      "district_fee_paisa": null,
+      "total": 214800
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 9,
+        "sale_price_paisa": 99900,
+        "units_left": 2
+      },
+      "quantity": 3,
+      "district_fee_paisa": null,
+      "total": 390000
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 0,
+        "stock": 9,
+        "sale_price_paisa": 99900,
+        "units_left": 1
+      },
+      "quantity": 1,
+      "district_fee_paisa": 12550,
+      "total": 112450
+    },
+    {
+      "offer": {
+        "id": "a",
+        "seller_id": "s1",
+        "price_paisa": 125000,
+        "delivery_fee_paisa": 15000,
+        "stock": 3,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      "quantity": 1,
+      "district_fee_paisa": 0,
+      "total": 125000
+    }
+  ],
+  "offerOrder": {
+    "offers": [
+      {
+        "id": "costly",
+        "seller_id": "s1",
+        "price_paisa": 200000,
+        "delivery_fee_paisa": 0,
+        "stock": 5,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      {
+        "id": "sold-out",
+        "seller_id": "s2",
+        "price_paisa": 50000,
+        "delivery_fee_paisa": 0,
+        "stock": 0,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      {
+        "id": "fee",
+        "seller_id": "s3",
+        "price_paisa": 100000,
+        "delivery_fee_paisa": 30000,
+        "stock": 1,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      {
+        "id": "sale",
+        "seller_id": "s4",
+        "price_paisa": 190000,
+        "delivery_fee_paisa": 10000,
+        "stock": 4,
+        "sale_price_paisa": 110000,
+        "units_left": 2
+      },
+      {
+        "id": "same-seller",
+        "seller_id": "s3",
+        "price_paisa": 140000,
+        "delivery_fee_paisa": 30000,
+        "stock": 8,
+        "sale_price_paisa": null,
+        "units_left": null
+      },
+      {
+        "id": "tie",
+        "seller_id": "s5",
+        "price_paisa": 120000,
+        "delivery_fee_paisa": 0,
+        "stock": 2,
+        "sale_price_paisa": null,
+        "units_left": null
+      }
+    ],
+    "cheapestFirst": [
+      "sale",
+      "tie",
+      "fee",
+      "same-seller",
+      "costly",
+      "sold-out"
+    ],
+    "onePerSeller": ["sale", "tie", "fee", "costly", "sold-out"]
+  },
+  "choices": [
+    {
+      "garment": false,
+      "attributes": [{}],
+      "asks": false,
+      "en": {
+        "heading": "Option",
+        "labels": [""]
+      },
+      "ne": {
+        "heading": "विकल्प",
+        "labels": [""]
+      }
+    },
+    {
+      "garment": false,
+      "attributes": [
+        {
+          "size": "EU 40"
+        },
+        {
+          "size": "EU 41"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Size (EU)",
+        "labels": ["40", "41"]
+      },
+      "ne": {
+        "heading": "साइज (EU)",
+        "labels": ["40", "41"]
+      }
+    },
+    {
+      "garment": true,
+      "attributes": [
+        {
+          "size": "30"
+        },
+        {
+          "size": "32"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Size (waist in inches)",
+        "labels": ["30", "32"]
+      },
+      "ne": {
+        "heading": "साइज (कम्मर, इन्चमा)",
+        "labels": ["30", "32"]
+      }
+    },
+    {
+      "garment": false,
+      "attributes": [
+        {
+          "size": "30"
+        },
+        {
+          "size": "32"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Size",
+        "labels": ["30", "32"]
+      },
+      "ne": {
+        "heading": "साइज",
+        "labels": ["30", "32"]
+      }
+    },
+    {
+      "garment": true,
+      "attributes": [
+        {
+          "size": "S"
+        },
+        {
+          "size": "M"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Size",
+        "labels": ["S", "M"]
+      },
+      "ne": {
+        "heading": "साइज",
+        "labels": ["S", "M"]
+      }
+    },
+    {
+      "garment": true,
+      "attributes": [
+        {
+          "size": "S",
+          "colour": "Red"
+        },
+        {
+          "size": "M",
+          "colour": "Red"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Option",
+        "labels": ["S · Red", "M · Red"]
+      },
+      "ne": {
+        "heading": "विकल्प",
+        "labels": ["S · Red", "M · Red"]
+      }
+    },
+    {
+      "garment": false,
+      "attributes": [
+        {
+          "colour": "Red"
+        },
+        {
+          "colour": "Blue"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Colour",
+        "labels": ["Red", "Blue"]
+      },
+      "ne": {
+        "heading": "रङ",
+        "labels": ["Red", "Blue"]
+      }
+    },
+    {
+      "garment": false,
+      "attributes": [
+        {
+          "Capacity": "1 L"
+        },
+        {
+          "Capacity": "2 L"
+        }
+      ],
+      "asks": true,
+      "en": {
+        "heading": "Capacity",
+        "labels": ["1 L", "2 L"]
+      },
+      "ne": {
+        "heading": "Capacity",
+        "labels": ["1 L", "2 L"]
+      }
+    }
+  ],
+  "priceAxis": [
+    {
+      "prices": [33000],
+      "ticks": [20000, 30000, 40000]
+    },
+    {
+      "prices": [125000, 119900, 125000],
+      "ticks": [90000, 120000, 150000]
+    },
+    {
+      "prices": [1198000, 1470000],
+      "ticks": [800000, 1200000, 1600000]
+    },
+    {
+      "prices": [5000, 25000, 9900],
+      "ticks": [0, 20000, 40000]
+    },
+    {
+      "prices": [100],
+      "ticks": [0, 100, 200]
+    }
+  ]
+}
