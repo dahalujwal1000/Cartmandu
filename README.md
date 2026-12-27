@@ -237,6 +237,7 @@ scripts/       Seeding, synthetic data, OpenAPI export
 - [Buyer fixes](docs/buyer-fixes-plan.md): what is being fixed for shoppers, with the status of each
   fix
 - [Deployment guide](docs/deployment.md) and [Railway notes](docs/railway.md)
+- [Android app](docs/android.md): how the app is built and signed
 - [AGENTS.md](AGENTS.md): operating manual and phase plan
 - [docs/architecture.md](docs/architecture.md)
 - [docs/state-machines.md](docs/state-machines.md)

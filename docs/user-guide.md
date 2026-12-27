@@ -27,6 +27,30 @@ there too.
 Sellers, riders and admins can return to their overview by selecting the panel name beside the logo.
 **All categories**, on a phone the **Categories** tab, opens the complete list. On a computer, the row beside it marks the category you are in.
 
+## The Android app
+
+The app shows the same shop as the website: the same products, account, cart and orders. It needs
+Android 7 or newer, Chrome, and an internet connection, by Wi-Fi or mobile data.
+
+**Install it.** You get a file, `Cartmandu-1.0.0.apk`. It is not in Google Play.
+
+1. Open the file on the phone, from the chat or from Files, Downloads.
+2. The first time, the phone asks whether this source may install apps. Tap **Settings**, switch on
+   **Allow from this source** and go back.
+3. Tap **Install**. If Play Protect offers to scan the app, let it. Then tap **Open**.
+4. Switch the permission from step 2 off again; the app doesn't need it.
+
+**Use it.** Everything works as in this guide. You stay signed in after closing the app, unless you
+untick "Keep me signed in on this device". Changes to the shop appear by themselves. After a quiet
+time the first page can take longer, because the server sleeps.
+
+**Remove it** like any app. Orders and account stay in the shop.
+
+- "You're offline": check the connection. The shop comes back by itself.
+- An address bar at the top: the phone has no Chrome, or could not check the app yet. The shop works
+  all the same. Update Chrome and open the app again.
+- It is a demo with sample data and no real money. Do not enter real personal details.
+
 ## Buyer
 
 1. **Find a product.** Type in the search box in English, Romanized Nepali or Devanagari:

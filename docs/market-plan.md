@@ -245,13 +245,42 @@ Android phone. Branch `feat/phone-shop`, on this computer only. No database or A
 | M6 | A shorter home page with rows to swipe | **Done** |
 | M7 | Cart and checkout: nothing covered, the keyboard says what comes next | **Done** |
 | M8 | Design rules, requirement R87, user guide and this list | **Done** |
+| | Test in the Android emulator with real Chrome | **Done** 2026-12-27: three flaws found and corrected, see the log |
 | | The owner's test on an Android phone | Open |
 
 The home page went from 8.8 to 7.2 screens on a festival day and to 6.3 on an ordinary day (360 × 640
 px). The goal was about 6; "Popular right now" alone takes two, and has to keep its eight cards.
 
+## Android app, from 2026-12-27
+
+The owner asked for a buyer app that works from anywhere with the live data, and chose: a file sent to
+people, after the phone test and the deploy. ADR 0049, branch `feat/android-app`, on this computer only.
+
+| # | What | Status |
+|---|---|---|
+| A1 | The phone view in the Android emulator, and what it found | **Done** |
+| | The owner's test on an Android phone | Open |
+| A2 | The app: `apps/android`, `make android` | **Done** |
+| A3 | The website's proof that the app belongs to it | **Done** |
+| A4 | The app in the emulator: a throwaway shop, and the live shop without buying | **Done**, once more after the deploy |
+| A5 | Decision, requirement R88, guides and this list | **Done** |
+| A6 | Phone view and proof go live | Needs the owner's test and yes |
+| A7 | Hand over `Cartmandu-1.0.0.apk` | After A6 |
+
 ## Log
 
+- **2026-12-27, the phone view in the emulator and the Android app (A1 to A5), not deployed.**
+  1,782 API tests, 1,100 web tests, 107 ML tests and 27 end-to-end tests pass.
+  - Real Chrome for Android found what computers do not show: the keyboard's "next" key sent the address
+    form instead of going to the next field (a mistake from M7); on a phone held sideways the cart's
+    number covered the word "Cart"; and an empty round choice had a square around it.
+  - Signing in with email did not survive closing the app, because "Keep me signed in on this device"
+    starts unticked. In the app it now starts ticked.
+  - The app is 228 KB, asks for no permission and holds nothing secret. In the emulator: a purchase with
+    cash on delivery, signing in, a photo from the gallery, closing and reopening, a link that opens the
+    app, and no internet.
+  - Until the deploy the app shows an address bar over the live shop. Not tested yet: a real phone, and
+    signing in with Google inside the app.
 - **2026-12-26, M1 to M8, not deployed.** 1,781 API tests, 1,096 web tests, 107 ML tests and 26 end-to-end
   tests pass. The new `tests/e2e/phone.spec.ts` covers six screens from 320 px to a phone held
   sideways, in English and Nepali.

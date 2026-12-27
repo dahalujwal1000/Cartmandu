@@ -91,7 +91,7 @@ Wishlist price alerts, loyalty points, referral codes, English/Nepali toggle pol
 
 ### Out of scope (list as future work in the report, do not build)
 
-Real money movement, real courier integration, native mobile apps, voice call assistant, group buying, rider route optimisation, fraud ring detection, visual search, live rider map.
+Real money movement, real courier integration, native mobile apps (one exception, decided by the owner: the small Android app that shows the live website, ADR 0049), voice call assistant, group buying, rider route optimisation, fraud ring detection, visual search, live rider map.
 
 ---
 
@@ -142,6 +142,7 @@ trusted-commerce-nepal/
 │   │       ├── integration/
 │   │       ├── factories/
 │   │       └── conftest.py
+│   ├── android/                  # The live shop as an Android app: one manifest, no code (docs/android.md)
 │   └── web/                      # React frontend
 │       ├── package.json
 │       ├── vite.config.ts
@@ -607,6 +608,7 @@ then CI enforces them.
 | `make demo-history YES=1` | Add twelve weeks of synthetic, finished orders; they cannot be deleted again |
 | `make test` | Run API, ML and web unit and integration tests |
 | `make e2e` | Run the buy-flow end-to-end test against a fresh stack |
+| `make android` | Build, sign and check the Android app; needs the owner's release key |
 | `make lint` | `ruff`, `mypy`, `eslint`, `prettier --check` |
 | `make train` | Train all ML models and write reports and artifacts |
 | `make openapi` | Export OpenAPI and regenerate the frontend client |
