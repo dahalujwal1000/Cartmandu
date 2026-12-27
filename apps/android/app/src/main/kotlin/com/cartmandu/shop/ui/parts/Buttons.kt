@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.parts
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +61,13 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** Everything else that can be done: white with a line. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun QuietButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    picture: Painter? = null,
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
@@ -71,7 +79,10 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             containerColor = Colours.white,
             contentColor = Colours.ink,
         ),
-    ) { Text(text, style = Shop.type.label, textAlign = TextAlign.Center) }
+    ) {
+        picture?.let { Image(it, contentDescription = null, Modifier.padding(end = 10.dp).size(20.dp)) }
+        Text(text, style = Shop.type.label, textAlign = TextAlign.Center)
+    }
 }
 
 /** A small icon in a finger-sized field. [name] is what a screen reader says. */

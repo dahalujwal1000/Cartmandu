@@ -38,6 +38,8 @@
       "switchHint": "Asks for the fingerprint, face or PIN of this phone before your account and orders open.",
       "none": "First set a screen lock in the settings of this phone.",
       "ask": "Is it you?"
-    }
+    },
+    "google": "Continue with Google",
+    "or": "or"
   }
 }

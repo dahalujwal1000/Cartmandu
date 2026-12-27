@@ -18,12 +18,15 @@ import com.cartmandu.shop.data.Api
 import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
+import com.cartmandu.shop.data.GoogleConfig
+import com.cartmandu.shop.data.GoogleWindow
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Lock
 import com.cartmandu.shop.data.Net
 import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
+import com.cartmandu.shop.data.PhonesGoogle
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.Session
@@ -61,6 +64,7 @@ class ShopContainer(
     val http: OkHttpClient = shopClient(),
     vault: Vault = Vault(context),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    val google: GoogleWindow = PhonesGoogle(context),
 ) {
     private val box = TokenBox(vault)
 
@@ -92,6 +96,7 @@ class ShopContainer(
         if (user == null) {
             prefs.forgetPerson()
             lock.set(false)
+            scope.launch { google.forget() }
         }
         cart.startOver()
         wishes.startOver(signedIn = user != null)
@@ -103,6 +108,11 @@ class ShopContainer(
     /** The shop can say that this version no longer works with it. Without an answer it does. */
     private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }
     val tooOld: Boolean get() = (policies.value?.appOldestVersion ?: 0) > BuildConfig.VERSION_CODE
+
+    private val googleConfig = Loader(scope) { api.get(GoogleConfig.serializer(), "/auth/google/config") }
+
+    /** Null while the shop hasn't set up Google for the app. */
+    val googleClient: String? get() = googleConfig.value?.takeIf { it.android }?.clientId
 
     /** Asks for something small, to hear whether the shop is there again. */
     fun knock() = policies.lookAgain()
@@ -116,6 +126,7 @@ class ShopContainer(
 
     init {
         policies.load()
+        googleConfig.load()
         cart.load()
         session.start()
     }

@@ -1,5 +1,7 @@
 package com.cartmandu.shop.ui
 
+import com.cartmandu.shop.data.GoogleConfig
+import com.cartmandu.shop.data.NoGoogle
 import com.cartmandu.shop.refusal
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
@@ -109,5 +111,53 @@ class SignInTest : ScreenTest() {
         start()
         sees("This app is too old")
         sees("Open the website")
+    }
+
+    /** The app asks for it when it is opened. */
+    private fun shopHas(config: GoogleConfig) {
+        fake.till.google = config
+        fake.asked.clear()
+        openShop()
+    }
+
+    private fun withGoogle() {
+        shopHas(GoogleConfig("client-1", android = true))
+        startSigningIn()
+        tap("Continue with Google")
+    }
+
+    @Test
+    fun `signs in with Google, which asks again after signing out`() {
+        withGoogle()
+        sees("Hi, Asha Rai")
+        tap("Sign out")
+        until("Google was told") { google.forgotten == 1 }
+    }
+
+    @Test
+    fun `has no button for Google before the shop has set it up for the app`() {
+        shopHas(GoogleConfig("client-1", android = false))
+        startSigningIn()
+        until("the shop was asked") { "/auth/google/config" in fake.asked }
+        seesNot("Continue with Google")
+    }
+
+    @Test
+    fun `closing Google's window changes nothing`() {
+        google.answer = { null }
+        withGoogle()
+        sees("Forgot password?")
+        seesNot("Google sign-in could not")
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `a phone without Google, or a wrong token, says to use the email`() {
+        google.answer = { throw NoGoogle(IllegalStateException("no Play services")) }
+        withGoogle()
+        sees("Google sign-in could not load. Use your email instead")
+        google.answer = { "a token for somebody else" }
+        tap("Continue with Google")
+        sees("Google sign-in could not be confirmed.")
     }
 }

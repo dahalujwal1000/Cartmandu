@@ -12,6 +12,9 @@ import com.cartmandu.shop.data.CodeSignedIn
 import com.cartmandu.shop.data.CouponResult
 import com.cartmandu.shop.data.DeliveryAddress
 import com.cartmandu.shop.data.EmailSignIn
+import com.cartmandu.shop.data.GoogleConfig
+import com.cartmandu.shop.data.GoogleSignIn
+import com.cartmandu.shop.data.GoogleSignedIn
 import com.cartmandu.shop.data.OrderRequest
 import com.cartmandu.shop.data.PaymentOption
 import com.cartmandu.shop.data.PickupPoint
@@ -41,6 +44,8 @@ class FakeTill(private val shop: FakeShop) {
     @Volatile var cash = PaymentOption("cod", available = true)
 
     @Volatile var role = "buyer"
+
+    @Volatile var google = GoogleConfig()
 
     /** How long a change of the cart takes. */
     @Volatile var changeMs = 0L
@@ -72,6 +77,8 @@ class FakeTill(private val shop: FakeShop) {
             path == "/auth/login" -> login(shopJson.decodeFromString(body))
             path == "/auth/otp/request" -> MockResponse(body = """{"resend_after": 60}""")
             path == "/auth/otp/verify" -> verify(shopJson.decodeFromString(body))
+            path == "/auth/google/config" -> json(google)
+            path == "/auth/google" -> withGoogle(shopJson.decodeFromString(body))
             path == "/auth/logout" -> MockResponse(code = 204)
             path == "/auth/me" -> json(user("Asha Rai"))
             else -> placed.answer(path, request, ::cart)
@@ -199,6 +206,9 @@ class FakeTill(private val shop: FakeShop) {
         val name = if (asked.phone == "9800000009") asked.fullName else "Asha Rai"
         return if (name == null) refusal(422, "name_required") else signedIn(json(CodeSignedIn(user(name))))
     }
+
+    private fun withGoogle(asked: GoogleSignIn) =
+        if ("Asha" in asked.credential) signedIn(json(GoogleSignedIn(user("Asha Rai")))) else refusal(401, "google_token_invalid")
 
     private fun user(name: String) = User("u1", "asha@example.com", name, "9812345678", role)
 

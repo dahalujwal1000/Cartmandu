@@ -27,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.FakeShop
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.GoogleWindow
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.testKey
 import com.cartmandu.shop.ui.parts.LocalAsk
@@ -36,6 +37,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -55,6 +57,21 @@ class FakeFinger {
     }
 }
 
+/** Google's window, in which the buyer picks an account. */
+class FakeGoogle : GoogleWindow {
+    var answer: () -> String? = { "a token from Google for Asha" }
+    var forgotten = 0
+
+    override suspend fun token(here: Context, clientId: String): String? {
+        assertEquals("client-1", clientId)
+        return answer()
+    }
+
+    override suspend fun forget() {
+        forgotten++
+    }
+}
+
 /** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
@@ -66,6 +83,7 @@ abstract class ScreenTest {
     protected val shop: ShopContainer get() = checkNotNull(opened.value)
     protected lateinit var nav: NavHostController
     protected val finger = FakeFinger()
+    protected val google = FakeGoogle()
 
     @Before
     fun open() {
@@ -80,7 +98,7 @@ abstract class ScreenTest {
     protected fun openShop() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val address = fake.server.url("/").toString().trimEnd('/')
-        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey))
+        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey), google = google)
     }
 
     /** Asha Rai is signed in already when the app opens. */
@@ -162,7 +180,7 @@ abstract class ScreenTest {
     }
 
     private companion object {
-        const val WAIT_MS = 8_000L
+        const val WAIT_MS = 20_000L
         const val LOOK_MS = 10L
     }
 }

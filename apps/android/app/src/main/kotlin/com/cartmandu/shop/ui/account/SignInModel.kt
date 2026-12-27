@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.account
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ enum class Box { PHONE, CODE, EMAIL, PASSWORD, NAME }
 /** Signing in, or a new account. The session itself is in data/Session.kt. */
 class SignInModel(shop: ShopContainer) : ViewModel() {
     private val session = shop.session
+    private val google = shop.google
     val task = Task(viewModelScope)
 
     /** Email first: in this demo no SMS is sent, so a code never reaches a phone. */
@@ -141,6 +143,12 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
             if (password.isEmpty()) put(Box.PASSWORD, "auth.panel.passwordRequired")
         }
         if (wrong.isEmpty()) trying(Box.PASSWORD) { session.signIn(email.trim(), password) }
+    }
+
+    /** [here]: the window over which Google opens its own. */
+    fun withGoogle(here: Context, clientId: String) {
+        wrong = emptyMap()
+        task.start { google.token(here, clientId)?.let { session.signInWithGoogle(it) } }
     }
 
     fun register() {

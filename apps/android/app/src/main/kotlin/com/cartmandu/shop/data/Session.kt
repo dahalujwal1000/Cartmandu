@@ -9,6 +9,8 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -29,6 +31,9 @@ class Session(
     private val makeWay: suspend (User?) -> Unit,
     private val onChange: (User?) -> Unit,
 ) {
+    /** One change after the other: a session can end while the phone is still looking who was here. */
+    private val door = Mutex()
+
     /** False for the first moment, while the phone is still looking. */
     var known by mutableStateOf(false)
         private set
@@ -42,10 +47,13 @@ class Session(
 
     /** What the phone remembers counts at once; then the server is asked whether it is still so. */
     fun start() = scope.launch {
-        val kept = withContext(Dispatchers.IO) {
-            vault.read(KEPT)?.takeIf { box.now.refresh != null }?.let { Json.decodeFromString<User>(it) }
+        val kept = door.withLock {
+            val last = withContext(Dispatchers.IO) { vault.read(KEPT)?.let { Json.decodeFromString<User>(it) } }
+            val goesOn = withContext(Dispatchers.IO) { box.now.refresh != null }
+            // Without the session nothing of that person stays either.
+            if (last != null) put(last.takeIf { goesOn }, other = true)
+            user
         }
-        become(kept)
         known = true
         if (kept == null) return@launch
         try {
@@ -67,6 +75,10 @@ class Session(
 
     suspend fun signIn(phone: String, code: String, name: String?) =
         enter(api.send(CodeSignedIn.serializer(), "POST", "/auth/otp/verify", CodeSignIn(phone, code, name)).user)
+
+    /** With the proof from Google's window. */
+    suspend fun signInWithGoogle(token: String) =
+        enter(api.send(GoogleSignedIn.serializer(), "POST", "/auth/google", GoogleSignIn(token)).user)
 
     /** The same person with another name or number. */
     suspend fun renew(user: User) = become(user)
@@ -105,9 +117,13 @@ class Session(
         become(user)
     }
 
-    private suspend fun become(next: User?) {
-        if (next == user) return
-        val other = next?.id != user?.id
+    private suspend fun become(next: User?) = door.withLock { change(next) }
+
+    private suspend fun change(next: User?) {
+        if (next != user) put(next, other = next?.id != user?.id)
+    }
+
+    private suspend fun put(next: User?, other: Boolean) {
         if (other) {
             makeWay(next)
             turn++

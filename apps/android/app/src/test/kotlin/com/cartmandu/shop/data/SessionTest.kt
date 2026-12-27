@@ -293,4 +293,42 @@ class SessionTest {
             steps,
         )
     }
+
+    @Test
+    fun `a session that turns out to be over while the app opens is not shown`() {
+        shop().also { runBlocking { it.session.signIn("asha@example.com", "right-words") } }
+        val vault = Vault(context, ::testKey)
+        val box = TokenBox(vault)
+        lateinit var session: Session
+        // Another screen has asked for something, and the server took neither of the tokens.
+        val refused: suspend (User?) -> Unit = { next ->
+            if (next != null) {
+                box.change { Tokens() }
+                session.over()
+                delay(50)
+            }
+        }
+        session = Session(Api(OkHttpClient(), server.url("/").toString().trimEnd('/')), box, vault, scope, refused) {}
+
+        runBlocking { session.start().join() }
+
+        until { session.user == null }
+        assertNull(vault.read("user"))
+    }
+
+    @Test
+    fun `what is left of a session that is gone is cleared at the next start`() {
+        shop().also {
+            runBlocking { it.session.signIn("asha@example.com", "right-words") }
+            it.shelf.put("/orders", "{}", it.shelf.owner)
+        }
+        val vault = Vault(context, ::testKey)
+        TokenBox(vault).change { Tokens() }
+
+        val next = shop()
+
+        until { next.shelf.size == 0 }
+        assertNull(next.session.user)
+        until { vault.read("user") == null }
+    }
 }

@@ -1,5 +1,6 @@
 package com.cartmandu.shop.texts
 
+import com.cartmandu.shop.data.NoGoogle
 import com.cartmandu.shop.data.NotABuyer
 import com.cartmandu.shop.data.Refused
 import java.io.IOException
@@ -50,6 +51,11 @@ val SIGN_IN_WORDS = mapOf(
     "code_attempts_exceeded" to "auth.errors.codeAttempts",
     "account_unavailable" to "auth.errors.accountUnavailable",
     "weak_password" to "auth.errors.weakPassword",
+    "google_not_allowed" to "auth.errors.googleNotAllowed",
+    "google_token_invalid" to "auth.errors.googleInvalid",
+    "google_email_unverified" to "auth.errors.googleUnverified",
+    "google_unavailable" to "auth.errors.googleUnavailable",
+    "google_not_configured" to "auth.errors.googleNotConfigured",
 )
 
 /** For the account's own pages. Other reasons have the words of the cart. */
@@ -71,6 +77,7 @@ fun accountProblem(error: IOException): String =
 
 fun signInProblem(error: IOException): String = when (error) {
     is NotABuyer -> "app.staff"
+    is NoGoogle -> "auth.google.loadFailed"
     is Refused -> SIGN_IN_WORDS[error.code] ?: "auth.errors.generic"
     else -> "auth.errors.network"
 }

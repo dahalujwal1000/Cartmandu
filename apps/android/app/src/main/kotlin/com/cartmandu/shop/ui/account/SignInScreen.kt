@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -20,11 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.R
 import com.cartmandu.shop.data.NotABuyer
 import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.texts.cartProblem
@@ -69,6 +72,7 @@ fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
             Arrangement.spacedBy(14.dp),
         ) {
             Text(t(if (new) "auth.register.subtitle" else "auth.panel.subtitle"), style = Shop.type.body)
+            WithGoogle(model)
             if (!new) Ways(model)
             when (model.way) {
                 Way.PHONE -> ByPhone(model)
@@ -84,6 +88,25 @@ fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun WithGoogle(model: SignInModel) {
+    val t = LocalTexts.current
+    val here = LocalContext.current
+    val client = LocalShop.current.googleClient ?: return
+    QuietButton(
+        t("app.google"),
+        { model.withGoogle(here, client) },
+        Modifier.fillMaxWidth(),
+        enabled = !model.task.running,
+        picture = painterResource(R.drawable.google),
+    )
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), color = Colours.rule)
+        Text(t("app.or"), style = Shop.type.small, color = Colours.inkSoft)
+        HorizontalDivider(Modifier.weight(1f), color = Colours.rule)
     }
 }
 
