@@ -2,4 +2,6 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/navy" />
     <foreground android:drawable="@drawable/icon_front" />
+    <!-- Android 13 and newer draw it in the colours of the buyer's own theme, if they want that. -->
+    <monochrome android:drawable="@drawable/icon_front" />
 </adaptive-icon>

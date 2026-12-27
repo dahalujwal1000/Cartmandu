@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: android demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: android test-android demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -102,6 +102,9 @@ worker: ## Run every background job in the foreground, as the worker container d
 
 android: ## Build the signed Android app of the shop (docs/android.md)
 	./scripts/android.sh
+
+test-android: ## Style, lint and tests of the Android app (JDK 21 and the Android SDK, no phone)
+	cd apps/android && ./gradlew ktlint lintDebug testDebugUnitTest
 
 load-test: ## Load test the key endpoints on the throwaway e2e database (run `make e2e` first)
 	./scripts/load_test_stack.sh --orders 8

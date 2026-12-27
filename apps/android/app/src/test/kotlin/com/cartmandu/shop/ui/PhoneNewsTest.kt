@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 private const val SWITCH = "Messages on this phone"
 
@@ -98,6 +99,7 @@ class PhoneNewsTest : ScreenTest() {
     }
 
     @Test
+    @Config(sdk = [OLDEST, USUAL])
     fun `a message says what happened, and a tap opens the order`() {
         turnedOn()
         arrives("buyer.order_shipped")
@@ -158,6 +160,7 @@ class PhoneNewsTest : ScreenTest() {
     }
 
     @Test
+    @Config(sdk = [OLDEST, USUAL])
     fun `says so when Android blocks them, and starts once they are allowed`() {
         phone.setNotificationsEnabled(false)
         shadowOf(app).grantPermissions("android.permission.POST_NOTIFICATIONS")

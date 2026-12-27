@@ -82,6 +82,28 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  android:
+    # The buyers' app (ADR 0051). Its tests run without a phone, and need no key and no secrets.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew ktlint lintDebug testDebugUnitTest assembleDebug
+      - name: Keep the reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: apps/android/app/build/reports/
+          retention-days: 7
+
   e2e:
     # The release gate (AGENTS.md 11): the buy flow through real browsers against a fresh,
     # seeded stack. Same script as `make e2e`.

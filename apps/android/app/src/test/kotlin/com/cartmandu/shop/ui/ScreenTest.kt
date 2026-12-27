@@ -88,6 +88,12 @@ class FakeCourier : Courier {
     }
 }
 
+/** The oldest Android that the app works on, 7.0. For the few tests that matter there as well. */
+const val OLDEST = 24
+
+/** The one that all tests use (robolectric.properties). */
+const val USUAL = 34
+
 /** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")

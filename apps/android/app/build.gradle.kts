@@ -72,6 +72,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    androidResources {
+        // Words of the libraries, such as "Close sheet". The app has no other languages.
+        localeFilters += listOf("en", "ne")
+    }
+
+    lint {
+        warningsAsErrors = true
+        // A new version somewhere else must not break the build of an old commit.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
+        // Only Google Play takes languages out of an app. Ours goes from hand to hand, with both inside.
+        disable += "AppBundleLocaleChanges"
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

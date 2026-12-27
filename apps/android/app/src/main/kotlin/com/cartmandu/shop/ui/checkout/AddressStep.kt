@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,7 +48,7 @@ fun AddressStep(model: CheckoutModel, cart: Cart, go: Go) {
     // After the first try the messages follow the fields: one goes away when its field is right.
     var tried by rememberSaveable { mutableStateOf(false) }
     val wrong = if (tried) wrongFields(model.form) else emptyMap()
-    var asked by rememberSaveable { mutableStateOf(0) }
+    var asked by rememberSaveable { mutableIntStateOf(0) }
 
     fun goOn() {
         if (!typing) {

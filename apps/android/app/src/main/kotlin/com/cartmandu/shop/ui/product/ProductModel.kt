@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.product
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -83,7 +84,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     }
 
     /** Pieces to buy. Another size can have less in stock, so ask [quantity] what counts. */
-    private var wanted by mutableStateOf(1)
+    private var wanted by mutableIntStateOf(1)
 
     fun most(product: ProductDetail): Int {
         val stock = offers(product).best?.stock ?: 0

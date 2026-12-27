@@ -1,5 +1,6 @@
 package com.cartmandu.shop.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
@@ -40,6 +41,8 @@ interface GoogleWindow {
 class PhonesGoogle(context: Context) : GoogleWindow {
     private val manager by lazy { CredentialManager.create(context) }
 
+    // Without an account on the phone Google's window offers to add one, so that is no case of its own.
+    @SuppressLint("CredentialManagerMisuse")
     override suspend fun token(here: Context, clientId: String): String? {
         val button = GetSignInWithGoogleOption.Builder(clientId).build()
         return try {

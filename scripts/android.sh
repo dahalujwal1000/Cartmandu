@@ -35,13 +35,19 @@ if grep -rlaiE 'localhost:|127\.0\.0\.1|192\.168\.|postgres|jwt_secret|storePass
   exit 1
 fi
 
-# Every permission is one more thing that a buyer has to trust. The last one the app gives itself.
-allowed='android.permission.(INTERNET|ACCESS_NETWORK_STATE)|com.cartmandu.shop.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+# Every permission is one more thing that a buyer has to trust: the internet; order messages (Android
+# asks the buyer first), which Firebase brings while the phone sleeps; the fingerprint lock. The last
+# one the app gives itself.
+allowed='android.permission.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|WAKE_LOCK|USE_BIOMETRIC|USE_FINGERPRINT)'
+allowed+='|com.google.android.c2dm.permission.RECEIVE|com.cartmandu.shop.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 asked="$("$TOOLS/aapt2" dump permissions "$APK" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p")"
 if grep -vxE "$allowed" <<<"$asked"; then
   echo "The app asks for a permission that is not in the list above; see docs/android.md." >&2
   exit 1
 fi
+
+[[ -f "$(dirname "${CARTMANDU_ANDROID_SIGNING:-$HOME/.local/share/cartmandu/android/x}")/google-services.json" ]] ||
+  echo "Note: without Firebase's settings the app offers no order messages; see docs/android.md."
 
 version="$("$TOOLS/aapt2" dump badging "$APK" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")"
 cp "$APK" "app/build/Cartmandu-$version.apk"

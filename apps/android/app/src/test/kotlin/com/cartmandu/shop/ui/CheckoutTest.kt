@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 class CheckoutTest : ScreenTest() {
     private fun buyNow() {
@@ -33,6 +34,7 @@ class CheckoutTest : ScreenTest() {
     )
 
     @Test
+    @Config(sdk = [OLDEST, USUAL])
     fun `a guest orders with cash on delivery`() {
         buyNow()
         typeAddress()

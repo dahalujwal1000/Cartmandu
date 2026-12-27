@@ -1,5 +1,6 @@
 package com.cartmandu.shop.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.cartmandu.shop.CartmanduApp
@@ -33,6 +34,7 @@ class Firebase(private val context: Context) : Courier {
 }
 
 /** Android starts this, and with it the app, when a message comes. It has a few seconds. */
+@SuppressLint("MissingFirebaseInstanceTokenRefresh") // onRegistered takes the place of onNewToken (AndroidManifest.xml)
 class FirebaseMail : FirebaseMessagingService() {
     private val shop get() = (application as CartmanduApp).shop
 

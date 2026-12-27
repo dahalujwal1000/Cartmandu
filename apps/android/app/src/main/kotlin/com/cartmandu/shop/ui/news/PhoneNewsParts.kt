@@ -61,15 +61,15 @@ fun PhoneNewsOffer() {
 }
 
 /** Turns them on or off. Android 13 and newer ask the buyer as well, the first time. */
-private class Turn(private val news: PhoneNews, private val asking: MutableState<Boolean>, private val ask: () -> Unit) {
+private class Turn(private val news: PhoneNews, private val asking: MutableState<Boolean>, private val ask: (() -> Unit)?) {
     /** Not while the question is still on the screen. */
     val refused: Boolean get() = news.blocked && !asking.value
 
     fun set(on: Boolean) {
         news.set(on)
-        if (!news.blocked || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!news.blocked || ask == null) return
         asking.value = true
-        ask()
+        ask.invoke()
     }
 }
 
@@ -81,6 +81,7 @@ private fun rememberTurn(): Turn {
         news.lookAgain()
         asking.value = false
     }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return Turn(news, asking, ask = null)
     return Turn(news, asking) { ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
 

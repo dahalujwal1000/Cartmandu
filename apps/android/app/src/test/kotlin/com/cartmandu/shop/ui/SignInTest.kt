@@ -15,6 +15,7 @@ import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 class SignInTest : ScreenTest() {
     private fun startSigningIn() {
@@ -60,6 +61,7 @@ class SignInTest : ScreenTest() {
     }
 
     @Test
+    @Config(sdk = [OLDEST, USUAL])
     fun `signs in by email, is still there after a restart, and signs out`() {
         byEmail("right-words")
         sees("Hi, Asha Rai")

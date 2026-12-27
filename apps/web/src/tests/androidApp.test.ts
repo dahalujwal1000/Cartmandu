@@ -30,7 +30,12 @@ describe("the proof that the app and the shop belong together", () => {
   });
 
   it("keeps the key and its password out of the project", () => {
-    for (const secret of ["signing.properties", "release.p12", "release.jks"]) {
+    for (const secret of [
+      "signing.properties",
+      "release.p12",
+      "release.jks",
+      "google-services.json",
+    ]) {
       expect(existsSync(resolve(WEB, "../android", secret))).toBe(false);
       expect(existsSync(resolve(WEB, "../android/app", secret))).toBe(false);
     }

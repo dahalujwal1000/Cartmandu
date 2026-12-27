@@ -1,5 +1,7 @@
 package com.cartmandu.shop.ui.theme
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -9,7 +11,11 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -20,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.cartmandu.shop.R
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
+import java.util.Locale
 
 /** What the app says, in the chosen language. `val t = LocalTexts.current`. */
 val LocalTexts = staticCompositionLocalOf<Texts> { error("No texts") }
@@ -128,7 +135,20 @@ fun ShopTheme(texts: Texts, content: @Composable () -> Unit) {
             LocalType provides type,
             LocalTextStyle provides type.body,
             LocalContentColor provides Colours.ink,
+            LocalResources provides resourcesIn(texts.language),
             content = content,
         )
+    }
+}
+
+/** What Material says by itself to a screen reader, such as "Close sheet", is in the phone's language.
+ *  The app can be in another one. */
+@Composable
+private fun resourcesIn(language: Language): Resources {
+    val context = LocalContext.current
+    val now = LocalConfiguration.current
+    return remember(context, now, language) {
+        val own = Configuration(now).apply { setLocale(Locale.forLanguageTag(language.code)) }
+        context.createConfigurationContext(own).resources
     }
 }
