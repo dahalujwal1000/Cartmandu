@@ -56,13 +56,27 @@ def sign_in(client: TestClient, credential: str, **body: Any) -> Any:
 
 class TestConfig:
     def test_client_id_is_published(self, client: TestClient) -> None:
-        assert client.get(f"{API}/auth/google/config").json() == {"client_id": CLIENT_ID}
+        assert client.get(f"{API}/auth/google/config").json() == {
+            "client_id": CLIENT_ID,
+            "android": False,
+        }
+
+    def test_the_app_offers_it_once_it_has_its_own_entry(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("GOOGLE_ANDROID", "true")
+        get_settings.cache_clear()
+
+        assert client.get(f"{API}/auth/google/config").json()["android"] is True
 
     def test_not_set_up(self, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
         get_settings.cache_clear()
 
-        assert client.get(f"{API}/auth/google/config").json() == {"client_id": None}
+        assert client.get(f"{API}/auth/google/config").json() == {
+            "client_id": None,
+            "android": False,
+        }
         r = sign_in(client, token())
         assert r.status_code == 503 and r.json()["code"] == "google_not_configured"
 

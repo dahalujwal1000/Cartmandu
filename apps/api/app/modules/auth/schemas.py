@@ -90,6 +90,7 @@ class GoogleSignInRequest(BaseModel):
 
 class GoogleConfig(BaseModel):
     client_id: str | None = Field(description="Null when sign-in with Google is not set up")
+    android: bool = Field(description="Whether the Android app may offer it as well (ADR 0051)")
 
 
 # Nepali mobile numbers: 10 digits starting with 9, without +977 (ADR 0013).

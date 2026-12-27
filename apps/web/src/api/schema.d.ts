@@ -2964,6 +2964,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notifications/phone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Send my order messages to this phone too, until it is signed out (Android app) */
+    put: operations["register_phone_api_v1_notifications_phone_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/notifications/{notification_id}/read": {
     parameters: {
       query?: never;
@@ -5010,6 +5027,11 @@ export interface components {
        * @description Null when sign-in with Google is not set up
        */
       client_id: string | null;
+      /**
+       * Android
+       * @description Whether the Android app may offer it as well (ADR 0051)
+       */
+      android: boolean;
     };
     /**
      * GoogleSignInRequest
@@ -6431,6 +6453,14 @@ export interface components {
       paisa: number;
       /** Orders */
       orders: number;
+    };
+    /** PhoneRegistration */
+    PhoneRegistration: {
+      /**
+       * Installation Id
+       * @description What Firebase calls the app on this phone
+       */
+      installation_id: string;
     };
     /** PhoneSignInResponse */
     PhoneSignInResponse: {
@@ -14942,6 +14972,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  register_phone_api_v1_notifications_phone_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PhoneRegistration"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

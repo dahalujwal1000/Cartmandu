@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
 from app import __version__
+from app.core import push
 from app.core.config import get_settings, insecure_jwt_secret
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
             "JWT_SECRET is empty, the public default or shorter than 32 characters. "
             "Run `make env` (new setup) or `make rotate-secrets`, or set a long random value."
         )
+    push.check_key()
     production = settings.app_env == "production"
 
     @asynccontextmanager

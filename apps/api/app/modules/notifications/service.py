@@ -1,5 +1,6 @@
 """Notifications (R22, ADR 0016): who hears about each order change, the in-app list, and the
-email/SMS stub that writes each message to the API log once the change is committed.
+email/SMS stub that writes each message to the API log once the change is committed. Phones with
+the Android app hear of a buyer's orders too (ADR 0051).
 
 Escrow calls `order_changed` inside the transition's transaction, so a change that rolls back
 leaves no notification. Other modules use this service, never the repository or models.
@@ -14,9 +15,12 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
+from app.core import push
 from app.core.config import get_settings
+from app.core.db import get_sessionmaker
 from app.core.email import send_email
 from app.core.errors import NotFoundError
+from app.modules.auth import service as auth_service
 from app.modules.notifications import repository
 from app.modules.notifications.models import Channel, Notification
 from app.modules.notifications.schemas import NotificationOut, NotificationPage, UnreadCount
@@ -25,6 +29,7 @@ from app.modules.users import service as users_service
 log = logging.getLogger("app.notifications")
 PAGE_SIZE = 20
 _OUTBOX = "notifications_outbox"
+_PHONES = "notifications_for_phones"
 
 # Transition id (docs/state-machines.md) -> message for the buyer and for the seller.
 # Nobody is told about their own action, and sellers never hear about orders still unpaid.
@@ -137,6 +142,7 @@ def order_changed(session: Session, change: OrderChange) -> list[Notification]:
         made.append(note)
         if message in users_service.muted_kinds(user):
             continue  # shown in the app only: the user turned this off outside it (M4)
+        _to_phones(session, note)
         contact = user.email or user.phone or ""
         outbox = session.info.setdefault(_OUTBOX, [])
         outbox.append((note.kind, f"order {change.number}", note.channel, contact))
@@ -191,11 +197,31 @@ def _tell(
     )
     session.add(note)
     if message not in users_service.muted_kinds(user):
+        _to_phones(session, note)
         contact = user.email or user.phone or ""
         session.info.setdefault(_OUTBOX, []).append(
             (note.kind, f"{about} {number}", note.channel, contact)
         )
     return note
+
+
+def _to_phones(session: Session, note: Notification) -> None:
+    """Queue a buyer's message for the phones with the app (ADR 0051). It goes through Google, so
+    it says what happened to which order and nothing else; the app has the rest."""
+    if not push.enabled() or note.payload.get("audience") != "buyer":
+        return
+    phones = auth_service.phones_of(session, note.user_id)
+    if not phones:
+        return
+    data = {"kind": note.kind, "number": str(note.payload["number"])}
+    if note.order_id is not None:
+        data["order_id"] = str(note.order_id)
+    session.info.setdefault(_PHONES, []).append((phones, data))
+
+
+def _forget_phone(installation_id: str) -> None:
+    with get_sessionmaker()() as session:
+        auth_service.forget_phone(session, installation_id)
 
 
 def pickup_ready(
@@ -217,6 +243,7 @@ def pickup_ready(
         channel=Channel.SMS_STUB,
     )
     session.add(note)
+    _to_phones(session, note)
     session.info.setdefault(_OUTBOX, []).append(
         (note.kind, f"order {number}", Channel.SMS_STUB, phone)
     )
@@ -265,11 +292,17 @@ def _send_outbox(session: Session) -> None:
             sender.send(*message)
         except Exception:  # a failed stub must not undo or break the committed order change
             log.exception("notification %s could not be sent", message[0])
+    for phones, data in session.info.pop(_PHONES, []):
+        try:
+            push.send_later(phones, data, _forget_phone)
+        except Exception:
+            log.exception("notification %s could not be sent to a phone", data["kind"])
 
 
 @event.listens_for(Session, "after_rollback")
 def _drop_outbox(session: Session) -> None:
     session.info.pop(_OUTBOX, None)
+    session.info.pop(_PHONES, None)
 
 
 # --- The in-app list ---------------------------------------------------------------------------

@@ -38,8 +38,10 @@ class PasswordReset(UUIDPrimaryKeyMixin, Base):
 
 
 class AuthSession(UUIDPrimaryKeyMixin, Base):
-    """One signed-in browser. Its id is in both of its tokens and checked on every request, so
-    signing out ends the session at once instead of when the tokens expire (ADR 0021)."""
+    """One signed-in browser or phone. Its id is in both of its tokens and checked on every
+    request, so signing out ends the session at once instead of when the tokens expire (ADR 0021).
+    `installation_id` is what Firebase calls the app on that phone, once it may get order messages
+    (ADR 0051). They stop with the session, however it ends."""
 
     __tablename__ = "auth_sessions"
 
@@ -48,6 +50,7 @@ class AuthSession(UUIDPrimaryKeyMixin, Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    installation_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

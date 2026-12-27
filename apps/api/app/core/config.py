@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     # ID is public by design (it is sent to every browser); no client secret is used. Empty hides
     # the button.
     google_client_id: str = ""
+    # The same button in the Android app (ADR 0051). It needs an entry of its own in Google Cloud
+    # Console, with the app's id and fingerprint (docs/android.md); until then the app hides it.
+    google_android: bool = False
+    # Order messages on phones with the app (ADR 0051): the whole JSON key file of a Firebase
+    # service account. Secret. Empty: no messages to phones.
+    firebase_service_account: str = ""
     # Where the web app lives; password reset links point here.
     web_url: str = "http://localhost:5173"
     # How often the API checks unpaid payments past the timeout (T6) and retries refunds.

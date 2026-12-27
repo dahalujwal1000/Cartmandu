@@ -3,13 +3,16 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
+from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.rate_limit import RateLimiter
+from app.modules.auth import service as auth_service
+from app.modules.auth import transport
 from app.modules.auth.dependencies import CurrentUser, limit_per_user
 from app.modules.notifications import service
-from app.modules.notifications.schemas import NotificationPage, UnreadCount
+from app.modules.notifications.schemas import NotificationPage, PhoneRegistration, UnreadCount
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 limiter = RateLimiter("notifications", limit=120, window_seconds=60)
@@ -38,6 +41,19 @@ def unread(user: CurrentUser, session: DbSession) -> UnreadCount:
 )
 def mark_all_read(user: CurrentUser, session: DbSession) -> None:
     service.mark_all_read(session, user.id)
+
+
+@router.put(
+    "/phone",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=LIMITED,
+    summary="Send my order messages to this phone too, until it is signed out (Android app)",
+)
+def register_phone(
+    body: PhoneRegistration, user: CurrentUser, request: Request, session: DbSession
+) -> None:
+    token = transport.access_token(request) or ""
+    auth_service.register_phone(session, token, body.installation_id, get_settings())
 
 
 @router.post(

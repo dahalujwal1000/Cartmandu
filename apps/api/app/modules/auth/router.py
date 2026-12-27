@@ -145,7 +145,11 @@ def reset_password(payload: PasswordResetRequest, session: DbSession) -> None:
 
 @router.get("/google/config", summary="Whether sign-in with Google is set up, and its client ID")
 def google_config() -> GoogleConfig:
-    return GoogleConfig(client_id=get_settings().google_client_id.strip() or None)
+    settings = get_settings()
+    client_id = settings.google_client_id.strip() or None
+    return GoogleConfig(
+        client_id=client_id, android=client_id is not None and settings.google_android
+    )
 
 
 @router.post(

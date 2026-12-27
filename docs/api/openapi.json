@@ -8782,6 +8782,40 @@
         }
       }
     },
+    "/api/v1/notifications/phone": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Send my order messages to this phone too, until it is signed out (Android app)",
+        "operationId": "register_phone_api_v1_notifications_phone_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notifications/{notification_id}/read": {
       "post": {
         "tags": [
@@ -13633,11 +13667,17 @@
             ],
             "title": "Client Id",
             "description": "Null when sign-in with Google is not set up"
+          },
+          "android": {
+            "type": "boolean",
+            "title": "Android",
+            "description": "Whether the Android app may offer it as well (ADR 0051)"
           }
         },
         "type": "object",
         "required": [
-          "client_id"
+          "client_id",
+          "android"
         ],
         "title": "GoogleConfig"
       },
@@ -16919,6 +16959,23 @@
           "orders"
         ],
         "title": "PayoutHold"
+      },
+      "PhoneRegistration": {
+        "properties": {
+          "installation_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_:\\-]+$",
+            "title": "Installation Id",
+            "description": "What Firebase calls the app on this phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installation_id"
+        ],
+        "title": "PhoneRegistration"
       },
       "PhoneSignInResponse": {
         "properties": {

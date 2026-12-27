@@ -28,5 +28,14 @@ class NotificationPage(BaseModel):
     next_offset: int | None
 
 
+class PhoneRegistration(BaseModel):
+    installation_id: str = Field(
+        min_length=1,
+        max_length=255,
+        pattern=r"^[A-Za-z0-9_:\-]+$",
+        description="What Firebase calls the app on this phone",
+    )
+
+
 class UnreadCount(BaseModel):
     unread: int

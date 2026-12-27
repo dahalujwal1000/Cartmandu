@@ -520,6 +520,7 @@ def reset_password(session: Session, token: str, password: str) -> None:
         raise ResetLinkInvalidError()
     _check_password(password, email=user.email, name=user.full_name)
     users_service.set_password(user, password)
+    end_all_sessions(session, user.id)
     reset.used_at = now
     session.commit()
 
@@ -578,7 +579,7 @@ def change_password(
 
 
 def end_all_sessions(session: Session, user_id: uuid.UUID) -> None:
-    """Account deletion (M4). Does not commit."""
+    """A new password by link, or account deletion (M4). Does not commit."""
     session.execute(
         update(AuthSession)
         .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
@@ -725,3 +726,50 @@ def regenerate_recovery_codes(session: Session, user: User, code: str) -> list[s
     codes = _new_recovery_codes(session, user.id)
     session.commit()
     return codes
+
+
+# --- Phones that get order messages (ADR 0051) ------------------------------------------------
+
+
+def register_phone(
+    session: Session, access_token: str, installation_id: str, settings: Settings
+) -> None:
+    """From now on this session's phone hears about its owner's orders, and nobody else's."""
+    _, _, session_id = current_session(session, access_token, settings)
+    session.execute(
+        update(AuthSession)
+        .where(AuthSession.installation_id == installation_id, AuthSession.id != session_id)
+        .values(installation_id=None)
+    )
+    session.execute(
+        update(AuthSession)
+        .where(AuthSession.id == session_id)
+        .values(installation_id=installation_id)
+    )
+    session.commit()
+
+
+def phones_of(session: Session, user_id: uuid.UUID) -> list[str]:
+    """The phones on which somebody is signed in to this account right now."""
+    if users_service.get_active_user(session, user_id) is None:
+        return []
+    found = session.scalars(
+        select(AuthSession.installation_id)
+        .where(
+            AuthSession.user_id == user_id,
+            AuthSession.revoked_at.is_(None),
+            AuthSession.expires_at > _now(),
+        )
+        .order_by(AuthSession.created_at)
+    )
+    return [phone for phone in found if phone]
+
+
+def forget_phone(session: Session, installation_id: str) -> None:
+    """Firebase says that the app is no longer there. The session itself stays."""
+    session.execute(
+        update(AuthSession)
+        .where(AuthSession.installation_id == installation_id)
+        .values(installation_id=None)
+    )
+    session.commit()
