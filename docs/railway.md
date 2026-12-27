@@ -80,6 +80,31 @@ npx -y @railway/cli up --service web --environment production --ci --no-gitignor
 Git, and without the option the upload leaves them out too. Deploy `ml` the same way, but only when
 `services/ml` or its models have changed.
 
+## Back up the live database
+
+Do this before every deploy with a migration. The database has no public address and needs none: the
+Railway tool opens a tunnel to it. It asks for an SSH key in `~/.ssh` that is registered at Railway.
+
+```sh
+npx -y @railway/cli ssh keys add               # once; remove it afterwards with "ssh keys remove"
+npx -y @railway/cli connect Postgres --tunnel-only -P 55432   # leave it open; it shows the password
+```
+
+In a second terminal, with the password from the first one in `PGPASSWORD`:
+
+```sh
+podman run --rm --network host -e PGPASSWORD docker.io/library/postgres:18-alpine \
+  pg_dump -h 127.0.0.1 -p 55432 -U postgres -Fc railway > live.dump
+```
+
+The live database is PostgreSQL 18, and `pg_dump` must not be older. Development and tests use
+version 16. Keep the file outside the project, because it holds real accounts, and restore it once
+into a throwaway database: a backup that nobody has restored is only a hope.
+
+**Going back after a migration.** The version before doesn't know the newest migration, and its
+pre-deploy command stops. Build the package from the old commit plus the new migration files. Then it
+starts, as long as the migration only added something.
+
 ## Settings saved at Railway
 
 Railway runs the pre-deploy command saved in the web service's settings, not a new one from
@@ -118,5 +143,5 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
   private DNS and memory under realistic usage before distributing the URL.
   A sleeping ML service may trigger the API's existing fallback behaviour.
 - Monitor usage and database storage. Stop the demo before reaching the allowance.
-  Back up PostgreSQL separately. This profile omits the Compose backup container, and Railway
+  Back up PostgreSQL yourself (above). This profile omits the Compose backup container, and Railway
   offers its own backups only to Pro workspaces (tried on 2026-12-22).
