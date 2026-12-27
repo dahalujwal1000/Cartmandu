@@ -21,6 +21,27 @@ val signingFile = file(
         ?: "${System.getProperty("user.home")}/.local/share/cartmandu/android/signing.properties",
 )
 
+/** What the app needs to receive order messages, from the file that Firebase's console gives for it.
+ *  Without that file the app is built without messages, and doesn't speak of them (docs/android.md). */
+val firebaseFile = signingFile.resolveSibling("google-services.json")
+
+@Suppress("UNCHECKED_CAST")
+fun firebase(app: String): Map<String, String> {
+    if (!firebaseFile.exists()) return emptyMap()
+    val file = groovy.json.JsonSlurper().parse(firebaseFile) as Map<String, Any>
+    val project = file["project_info"] as Map<String, String>
+    val client = (file["client"] as List<Map<String, Any>>).firstOrNull {
+        val info = it["client_info"] as Map<String, Any>
+        (info["android_client_info"] as Map<String, String>)["package_name"] == app
+    } ?: return emptyMap()
+    return mapOf(
+        "google_app_id" to (client["client_info"] as Map<String, String>).getValue("mobilesdk_app_id"),
+        "google_api_key" to (client["api_key"] as List<Map<String, String>>).first().getValue("current_key"),
+        "gcm_defaultSenderId" to project.getValue("project_number"),
+        "project_id" to project.getValue("project_id"),
+    )
+}
+
 android {
     namespace = "com.cartmandu.shop"
     compileSdk {
@@ -75,12 +96,14 @@ android {
         debug {
             applicationIdSuffix = ".test"
             buildConfigField("String", "SHOP", "\"$testShop\"")
+            firebase("com.cartmandu.shop.test").forEach { (name, value) -> resValue("string", name, value) }
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "rules.pro")
             signingConfig = signingConfigs.findByName("release")
+            firebase("com.cartmandu.shop").forEach { (name, value) -> resValue("string", name, value) }
         }
     }
 }
@@ -102,6 +125,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    implementation("com.google.android.gms:play-services-base:18.9.0")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")

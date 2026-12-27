@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.news.PhoneNewsOffer
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.QuietButton
@@ -68,6 +69,7 @@ fun ThanksScreen(order: Route.Thanks, go: Go) {
                     if (guest) Text(t("app.keepNumbers", "count" to order.numbers.size), style = Shop.type.lead, color = Colours.inkSoft)
                 }
             }
+            PhoneNewsOffer()
             MainButton(t("orders.title"), { go(Route.Orders) }, Modifier.fillMaxWidth())
             QuietButton(t("orders.startShopping"), { go(Route.Home) }, Modifier.fillMaxWidth())
         }

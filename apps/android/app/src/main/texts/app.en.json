@@ -40,6 +40,17 @@
       "ask": "Is it you?"
     },
     "google": "Continue with Google",
-    "or": "or"
+    "or": "or",
+    "phoneNews": {
+      "channel": "Order messages",
+      "switch": "Messages on this phone",
+      "hint": "They come while the app is closed too. You get the updates that are switched on below.",
+      "offer": "Should this phone tell you when something happens to your order?",
+      "turnOn": "Turn on messages",
+      "on": "This phone now tells you when something happens to your order.",
+      "blocked": "Android blocks messages from this app. Allow them in the phone's settings.",
+      "settings": "Open the phone's settings",
+      "secret": "There is news about your order."
+    }
   }
 }

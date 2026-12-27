@@ -51,11 +51,13 @@ private val UNKNOWN = Look(NewsTone.GOING) { Icons.bell }
 fun lookOf(item: NewsItem): Look = LOOKS[item.kind] ?: UNKNOWN
 
 fun newsWords(item: NewsItem, t: Texts): String {
-    val number = "number" to item.orderNumber.orEmpty()
-    val key = "notifications.kinds.${item.kind}"
-    if (!t.has(key)) return t("notifications.fallback", number)
     val price = item.pricePaisa?.let { formatNpr(it, t.language) }.orEmpty()
-    return t(key, number, "name" to item.productName.orEmpty(), "price" to price)
+    return newsWords(item.kind, item.orderNumber.orEmpty(), t, "name" to item.productName.orEmpty(), "price" to price)
+}
+
+fun newsWords(kind: String, number: String, t: Texts, vararg more: Pair<String, Any>): String {
+    val key = "notifications.kinds.$kind"
+    return if (t.has(key)) t(key, "number" to number, *more) else t("notifications.fallback", "number" to number)
 }
 
 /** Where a tap leads. Questions and complaints have their pages on the website only. */

@@ -18,6 +18,8 @@ import com.cartmandu.shop.data.Api
 import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
+import com.cartmandu.shop.data.Courier
+import com.cartmandu.shop.data.Firebase
 import com.cartmandu.shop.data.GoogleConfig
 import com.cartmandu.shop.data.GoogleWindow
 import com.cartmandu.shop.data.Loader
@@ -26,6 +28,8 @@ import com.cartmandu.shop.data.Net
 import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
+import com.cartmandu.shop.data.PhoneMessage
+import com.cartmandu.shop.data.PhoneNews
 import com.cartmandu.shop.data.PhonesGoogle
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
@@ -37,9 +41,11 @@ import com.cartmandu.shop.data.WishKeeper
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
+import com.cartmandu.shop.ui.news.PhoneNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +71,7 @@ class ShopContainer(
     vault: Vault = Vault(context),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     val google: GoogleWindow = PhonesGoogle(context),
+    courier: Courier = Firebase(context),
 ) {
     private val box = TokenBox(vault)
 
@@ -84,6 +91,7 @@ class ShopContainer(
     val orders = OrderDesk(api, box)
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
+    val phoneNews = PhoneNews(courier, PhoneNotes(context, address) { texts(prefs.language) }, prefs, api, scope)
     val session: Session = Session(
         api,
         box,
@@ -101,6 +109,7 @@ class ShopContainer(
         cart.startOver()
         wishes.startOver(signedIn = user != null)
         news.startOver(signedIn = user != null)
+        phoneNews.startOver(signedIn = user != null)
     }
 
     val account = AccountDesk(api, session)
@@ -114,6 +123,13 @@ class ShopContainer(
     /** Null while the shop hasn't set up Google for the app. */
     val googleClient: String? get() = googleConfig.value?.takeIf { it.android }?.clientId
 
+    /** From the shop, maybe while the app was closed: then the phone first has to look who is signed in. */
+    suspend fun messageArrived(data: Map<String, String>) {
+        started.join()
+        phoneNews.arrived(PhoneMessage.of(data) ?: return, secret = lock.on)
+        news.look()
+    }
+
     /** Asks for something small, to hear whether the shop is there again. */
     fun knock() = policies.lookAgain()
 
@@ -124,11 +140,13 @@ class ShopContainer(
         news.look()
     }
 
+    private val started: Job
+
     init {
         policies.load()
         googleConfig.load()
         cart.load()
-        session.start()
+        started = session.start()
     }
 
     private val english by lazy { words(Language.EN) }

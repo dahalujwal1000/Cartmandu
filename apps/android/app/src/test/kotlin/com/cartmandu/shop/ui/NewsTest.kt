@@ -2,8 +2,12 @@ package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.cartmandu.shop.data.Unread
+import com.cartmandu.shop.json
 import com.cartmandu.shop.refusal
 import java.time.Instant
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -95,5 +99,23 @@ class NewsTest : ScreenTest() {
         screen.runOnIdle { nav.popBackStack() }
         signedIn()
         sees("Nothing yet. Order updates will appear here.")
+    }
+
+    @Test
+    fun `a slow old answer does not count over a newer one`() {
+        signedIn()
+        start()
+        until("the first number") { "/notifications/unread" in fake.asked }
+        val asked = AtomicInteger()
+        fake.instead["/notifications/unread"] = {
+            val nth = asked.incrementAndGet()
+            json(Unread(nth)).newBuilder().apply { if (nth == 1) headersDelay(1, TimeUnit.SECONDS) }.build()
+        }
+        screen.runOnIdle { shop.news.look() }
+        until("asked once") { asked.get() == 1 }
+        screen.runOnIdle { shop.news.look() }
+        until("the newer number") { shop.news.unread == 2 }
+        later(1_500)
+        assertEquals(2, shop.news.unread)
     }
 }

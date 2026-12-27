@@ -57,7 +57,7 @@ class Session(
         known = true
         if (kept == null) return@launch
         try {
-            become(api.get(User.serializer(), "/auth/me"))
+            renew(api.get(User.serializer(), "/auth/me"))
         } catch (e: IOException) {
             Log.i("Session", "Not checked: ${e.message}") // over() has run if the session has ended
         }
@@ -80,8 +80,9 @@ class Session(
     suspend fun signInWithGoogle(token: String) =
         enter(api.send(GoogleSignedIn.serializer(), "POST", "/auth/google", GoogleSignIn(token)).user)
 
-    /** The same person with another name or number. */
-    suspend fun renew(user: User) = become(user)
+    /** The same person, maybe with another name or number. The answer can come when they have already
+     *  signed out: then it must not bring them back. */
+    suspend fun renew(user: User) = door.withLock { if (user.id == this.user?.id) change(user) }
 
     /** Goes on when the screen with the button is left. */
     fun leave() {

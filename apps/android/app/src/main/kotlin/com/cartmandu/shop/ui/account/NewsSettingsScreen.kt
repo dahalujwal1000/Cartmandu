@@ -19,6 +19,7 @@ import com.cartmandu.shop.data.NewsSwitches
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.news.PhoneNewsSwitch
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.FormColumn
 import com.cartmandu.shop.ui.parts.InLine
@@ -59,6 +60,7 @@ fun NewsSettingsScreen(model: NewsSettingsModel, go: Go, onBack: () -> Unit) {
     OwnPage(t("app.newsSettings"), onBack, Icons.bell, t("account.notifications.intro"), go) { user ->
         FormColumn {
             Text(t("account.notifications.intro"), style = Shop.type.lead, color = Colours.inkSoft)
+            PhoneNewsSwitch()
             when (val state = switches.answer.state) {
                 Load.Waiting -> repeat(2) { WaitingBox(Modifier.fillMaxWidth().height(84.dp), Corners.card) }
                 is Load.Failed -> FailedState(state.error, { switches.answer.load() })

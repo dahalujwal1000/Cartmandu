@@ -68,6 +68,7 @@ class ApiModelsTest {
         "ProfileUpdate" to DetailsChange.serializer(),
         "PasswordChange" to NewPassword.serializer(),
         "NotificationSettingsUpdate" to NewsSettingsChange.serializer(),
+        "PhoneRegistration" to PhoneRegistration.serializer(),
         "RegisterRequest" to NewAccount.serializer(),
         "GoogleSignInRequest" to GoogleSignIn.serializer(),
         "LoginCodeRequest" to CodeRequest.serializer(),

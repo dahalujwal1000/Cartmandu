@@ -27,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.FakeShop
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Courier
 import com.cartmandu.shop.data.GoogleWindow
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.testKey
@@ -72,6 +73,21 @@ class FakeGoogle : GoogleWindow {
     }
 }
 
+/** Brings messages to a phone. Most phones in these tests have no such service. */
+class FakeCourier : Courier {
+    override var there = false
+    var registered = 0
+    var unregistered = 0
+
+    override fun register() {
+        registered++
+    }
+
+    override fun unregister() {
+        unregistered++
+    }
+}
+
 /** The whole app in front of a small shop: what a buyer taps, and what is on the screen then. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
@@ -84,6 +100,7 @@ abstract class ScreenTest {
     protected lateinit var nav: NavHostController
     protected val finger = FakeFinger()
     protected val google = FakeGoogle()
+    protected val courier = FakeCourier()
 
     @Before
     fun open() {
@@ -98,7 +115,7 @@ abstract class ScreenTest {
     protected fun openShop() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val address = fake.server.url("/").toString().trimEnd('/')
-        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey), google = google)
+        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey), google = google, courier = courier)
     }
 
     /** Asha Rai is signed in already when the app opens. */
@@ -134,6 +151,12 @@ abstract class ScreenTest {
     protected fun until(what: String, so: () -> Boolean) = screen.waitUntil(what, WAIT_MS) {
         screen.waitForIdle() // the app does its work on the same thread as this test
         so()
+    }
+
+    /** For what must not happen: an answer that is on its way has come by then. */
+    protected fun later(ms: Long) {
+        val then = System.currentTimeMillis() + ms
+        until("$ms ms later") { System.currentTimeMillis() >= then }
     }
 
     protected fun sees(text: String) = until("\"$text\" on the screen") {
@@ -180,7 +203,7 @@ abstract class ScreenTest {
     }
 
     private companion object {
-        const val WAIT_MS = 20_000L
+        const val WAIT_MS = 8_000L
         const val LOOK_MS = 10L
     }
 }

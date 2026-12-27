@@ -4,6 +4,7 @@
     <!-- scripts/android.sh stops when anything else gets in, also from a library. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".CartmanduApp"
@@ -48,5 +49,20 @@
                 <data android:path="/notifications" />
             </intent-filter>
         </activity>
+
+        <!-- Order messages (data/Firebase.kt). Nothing is registered at Google before the buyer asks for them. -->
+        <service
+            android:name=".data.FirebaseMail"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
     </application>
 </manifest>

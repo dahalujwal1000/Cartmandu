@@ -39,12 +39,13 @@ class NewsDesk(private val api: Api, private val scope: CoroutineScope) {
     /** Read on this phone. The list on the screen may be older than that. */
     private val seen = mutableStateSetOf<String>()
 
-    /** Counts the people, so that a late answer never counts for the next one. */
-    private var person = 0
+    /** Goes up with every question, and with everything that changes the number here, such as another
+     *  person: an answer to an older question no longer counts. */
+    private var turn = 0
     private var signedIn = false
 
     fun startOver(signedIn: Boolean) {
-        person++
+        turn++
         this.signedIn = signedIn
         unread = 0
         seen.clear()
@@ -64,9 +65,9 @@ class NewsDesk(private val api: Api, private val scope: CoroutineScope) {
     }
 
     suspend fun page(cursor: String?): Page<NewsItem> {
-        val asker = person
+        val mine = ++turn
         val page = api.get(NewsPage.serializer(), "/notifications", "offset" to cursor)
-        if (asker == person) unread = page.unread
+        if (mine == turn) unread = page.unread
         return Page(page.items, page.nextOffset?.toString())
     }
 
@@ -76,6 +77,7 @@ class NewsDesk(private val api: Api, private val scope: CoroutineScope) {
     fun read(item: NewsItem) {
         if (isRead(item)) return
         seen += item.id
+        turn++
         unread = (unread - 1).coerceAtLeast(0)
         scope.launch {
             try {
@@ -98,8 +100,8 @@ class NewsDesk(private val api: Api, private val scope: CoroutineScope) {
     }
 
     private suspend fun count(ask: suspend () -> Int) {
-        val asker = person
+        val mine = ++turn
         val now = ask()
-        if (asker == person) unread = now
+        if (mine == turn) unread = now
     }
 }

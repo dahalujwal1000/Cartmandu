@@ -43,7 +43,11 @@ class FakeAccount {
         val reading = request.method == "GET"
         if (path.startsWith("/notifications")) {
             if (request.headers["Authorization"] == null) return refusal(401, "not_authenticated")
-            return if (reading) newsAnswer(path, request) else markRead(path)
+            return when {
+                reading -> newsAnswer(path, request)
+                path == "/notifications/phone" -> MockResponse(code = 204).also { sent += "${request.method} $path $body" }
+                else -> markRead(path)
+            }
         }
         if (!path.startsWith("/auth/me") && path != "/auth/password/change") return null
         if (!reading) sent += "${request.method} $path $body"

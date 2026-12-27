@@ -47,6 +47,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(LOCK, false)
         set(value) = store.edit { putBoolean(LOCK, value) }
 
+    /** Whether the buyer wants order messages on this phone (PhoneNews.kt). */
+    var phoneNews: Boolean
+        get() = store.getBoolean(PHONE_NEWS, false)
+        set(value) = store.edit { putBoolean(PHONE_NEWS, value) }
+
     val searches: List<String> get() = searchesNow
 
     /** The last products looked at, newest first. */
@@ -90,6 +95,7 @@ class Prefs(context: Context) {
         const val LANGUAGE = "language"
         const val DISTRICT = "district"
         const val LOCK = "lock"
+        const val PHONE_NEWS = "phoneNews"
         const val SEARCHES = "searches"
         const val VIEWED = "viewed"
         val STRINGS = ListSerializer(String.serializer())

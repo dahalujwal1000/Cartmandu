@@ -50,16 +50,20 @@ class Pass(private val box: TokenBox, private val shop: String, private val onOv
     }
 
     private fun ask(chain: Interceptor.Chain, request: Request, token: String?): Response {
+        val before = box.now
         val marked = request.newBuilder().header("X-Session", "header")
         token?.let { marked.header("Authorization", "Bearer $it") }
-        box.now.cart?.let { marked.header("X-Cart-Token", it) }
-        return chain.proceed(marked.build()).also(::keep)
+        before.cart?.let { marked.header("X-Cart-Token", it) }
+        return chain.proceed(marked.build()).also { keep(it, before) }
     }
 
-    private fun keep(answer: Response) {
+    /** Not when the session has changed since the question: somebody who signed out stays signed out. */
+    private fun keep(answer: Response, before: Tokens) {
         val access = answer.header("X-Access-Token")
         val refresh = answer.header("X-Refresh-Token")
-        if (access != null && refresh != null) box.change { it.copy(access = access, refresh = refresh) }
+        if (access != null && refresh != null) {
+            box.change { if (it.refresh == before.refresh) it.copy(access = access, refresh = refresh) else it }
+        }
         // Empty: the guest's cart is now part of the account's.
         answer.header("X-Cart-Token")?.let { cart -> box.change { it.copy(cart = cart.ifEmpty { null }) } }
     }

@@ -1,8 +1,16 @@
 package com.cartmandu.shop.ui
 
+import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.data.GoogleConfig
 import com.cartmandu.shop.data.NoGoogle
+import com.cartmandu.shop.data.User
+import com.cartmandu.shop.data.Vault
+import com.cartmandu.shop.json
 import com.cartmandu.shop.refusal
+import com.cartmandu.shop.testKey
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -159,5 +167,37 @@ class SignInTest : ScreenTest() {
         google.answer = { "a token for somebody else" }
         tap("Continue with Google")
         sees("Google sign-in could not be confirmed.")
+    }
+
+    /** The same person, with new keys as after a change of the password. */
+    private fun slowly() = json(User("u1", "asha@example.com", "Asha Rai", "9812345678", "buyer")).newBuilder()
+        .addHeader("X-Access-Token", "late").addHeader("X-Refresh-Token", "late")
+        .headersDelay(1, TimeUnit.SECONDS).build()
+
+    private fun keptKeys() = Vault(ApplicationProvider.getApplicationContext(), ::testKey).read("tokens")
+
+    @Test
+    fun `who signs out while the shop still looks them up stays signed out`() {
+        signedIn()
+        fake.instead["/auth/me"] = ::slowly
+        openShop()
+        start()
+        until("the kept session") { shop.session.user != null }
+        runBlocking { shop.session.signOut() }
+        later(1_500)
+        assertNull(shop.session.user)
+    }
+
+    @Test
+    fun `who signs out while their new name is being saved stays signed out`() {
+        signedIn()
+        start()
+        fake.instead["/auth/me"] = ::slowly
+        shop.scope.launch { shop.account.saveDetails("Asha Rai", "9812345678") }
+        until("sent") { fake.asked.last() == "/auth/me" }
+        runBlocking { shop.session.signOut() }
+        later(1_500)
+        assertNull(shop.session.user)
+        assertNull(keptKeys())
     }
 }
