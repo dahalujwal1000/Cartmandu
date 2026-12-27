@@ -3,6 +3,8 @@ package com.cartmandu.shop.ui
 import android.content.Context
 import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -47,7 +49,8 @@ abstract class ScreenTest {
     @get:Rule
     val screen = createComposeRule()
     protected val fake = FakeShop()
-    protected lateinit var shop: ShopContainer
+    private val opened = mutableStateOf<ShopContainer?>(null)
+    protected val shop: ShopContainer get() = checkNotNull(opened.value)
     protected lateinit var nav: NavHostController
 
     @Before
@@ -63,7 +66,7 @@ abstract class ScreenTest {
     protected fun openShop() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val address = fake.server.url("/").toString().trimEnd('/')
-        shop = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey))
+        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey))
     }
 
     /** Asha Rai is signed in already when the app opens. */
@@ -75,15 +78,25 @@ abstract class ScreenTest {
 
     protected fun start(link: String? = null) {
         screen.setContent {
-            val language = shop.prefs.language
-            CompositionLocalProvider(LocalShop provides shop) {
-                ShopTheme(remember(language) { shop.texts(language) }) {
-                    nav = rememberNavController()
-                    AppFrame(remember { Channel() }, nav)
+            key(shop) {
+                val language = shop.prefs.language
+                CompositionLocalProvider(LocalShop provides shop) {
+                    ShopTheme(remember(language) { shop.texts(language) }) {
+                        nav = rememberNavController()
+                        AppFrame(remember { Channel() }, nav)
+                    }
                 }
             }
         }
-        if (link != null) screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
+        if (link != null) follow(link)
+    }
+
+    private fun follow(link: String) = screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }
+
+    /** The app was closed, and is opened with a link. */
+    protected fun reopen(link: String) {
+        openShop()
+        follow(link)
     }
 
     protected fun until(what: String, so: () -> Boolean) = screen.waitUntil(what, WAIT_MS) {

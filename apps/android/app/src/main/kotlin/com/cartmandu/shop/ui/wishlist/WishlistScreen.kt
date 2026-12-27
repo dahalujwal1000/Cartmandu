@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.WishlistItem
 import com.cartmandu.shop.rules.formatNpr
@@ -96,7 +97,7 @@ private fun Saved(item: WishlistItem, model: WishlistModel, go: Go) {
                 t(if (task.running) "cart.adding" else "cart.add"),
                 { model.add(product, onChoose = open) },
                 Modifier.fillMaxWidth().semantics { contentDescription = t("cart.addNamed", "name" to name) },
-                enabled = !task.running,
+                enabled = !task.running && !LocalShop.current.net.offline,
             )
         }
         task.error?.let { Text(t(cartProblem(it)), style = Shop.type.small, color = Colours.madder) }

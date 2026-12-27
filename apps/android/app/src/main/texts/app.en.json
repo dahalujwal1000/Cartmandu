@@ -28,6 +28,7 @@
     "editAddress": "Edit address",
     "newsSettings": "Notification settings",
     "licences": "Licences",
-    "licencesHint": "The app uses these fonts and libraries. Tap one to read its licence."
+    "licencesHint": "The app uses these fonts and libraries. Tap one to read its licence.",
+    "offline": "You're offline. You can read what you opened before."
   }
 }

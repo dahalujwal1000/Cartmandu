@@ -55,6 +55,7 @@ class SignInTest : ScreenTest() {
         sees("Hi, Asha Rai")
         openShop()
         until("the kept session") { shop.session.user?.fullName == "Asha Rai" }
+        tap("Account")
         tap("Sign out")
         sees("You are signed out.")
         sees("Sign in to Cartmandu")

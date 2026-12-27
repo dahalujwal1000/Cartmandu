@@ -49,6 +49,7 @@ import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.aboveTabs
 import com.cartmandu.shop.ui.parts.keys
@@ -67,6 +68,7 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val state = model.order.state
     WhileShown(model) { model.follow() }
+    WhenBackOnline(model.order::refresh)
     Column(Modifier.fillMaxSize()) {
         TitleBar(state.value?.let { t("orders.number", "number" to it.number) } ?: t("orders.nav"), onBack)
         when (state) {
@@ -96,7 +98,7 @@ private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
             t("orders.buyAgain.button"),
             { model.buyAgain.start(order.id, order.number) },
             Modifier.fillMaxWidth(),
-            enabled = !model.buyAgain.task.running,
+            enabled = !model.buyAgain.task.running && !LocalShop.current.net.offline,
         )
     }
     Items(order, go)

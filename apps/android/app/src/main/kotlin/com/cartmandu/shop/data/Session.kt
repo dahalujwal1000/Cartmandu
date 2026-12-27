@@ -25,7 +25,7 @@ class Session(
     private val box: TokenBox,
     private val vault: Vault,
     private val scope: CoroutineScope,
-    private val onChange: (User?) -> Unit,
+    private val onChange: suspend (User?) -> Unit,
 ) {
     /** False for the first moment, while the phone is still looking. */
     var known by mutableStateOf(false)

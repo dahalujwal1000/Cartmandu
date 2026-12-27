@@ -44,17 +44,36 @@ fun problemCode(body: String): String = try {
 }
 
 private val JSON = "application/json".toMediaType()
+private val OK = 200..299
 
 /** Talks to the shop's server at [shop], an address without a slash at its end. Everything that
- *  goes wrong is an [IOException]: no connection, a refusal, or an answer that can't be read. */
-class Api(private val client: OkHttpClient, val shop: String) {
+ *  goes wrong is an [IOException]: no connection, a refusal, or an answer that can't be read. Without a
+ *  connection the [shelf] answers with what it still has. */
+class Api(
+    private val client: OkHttpClient,
+    val shop: String,
+    private val shelf: Shelf? = null,
+    private val net: Net? = null,
+) {
 
     /** A photo or page of the shop can be named without the shop's address. */
     fun address(path: String): String = if (path.startsWith("/")) shop + path else path
 
     /** Values that are null are left out; a list is sent once for each of its values. */
-    suspend fun <T> get(answer: DeserializationStrategy<T>, path: String, vararg query: Pair<String, Any?>): T =
-        send(Request.Builder().url(url(path, query)).build(), answer)
+    suspend fun <T> get(answer: DeserializationStrategy<T>, path: String, vararg query: Pair<String, Any?>): T {
+        val url = url(path, query)
+        // What the buyer looked at changes with every product, and is no other page.
+        val page = path + url.newBuilder().removeAllQueryParameters("seen").build().query?.let { "?$it" }.orEmpty()
+        val owner = shelf?.owner ?: 0
+        val body = try {
+            ask(Request.Builder().url(url).build())
+        } catch (e: IOException) {
+            // A refusal is an answer: what was there before no longer counts.
+            val kept = if (e is Refused) null else withContext(Dispatchers.IO) { shelf?.find(page) }
+            return read(answer, kept ?: throw e, url)
+        }
+        return read(answer, body, url).also { withContext(Dispatchers.IO) { shelf?.put(page, body, owner) } }
+    }
 
     /** Changes something. A value of the [body] that is null is left out, which means "no change". */
     suspend inline fun <reified B, T> send(
@@ -75,7 +94,9 @@ class Api(private val client: OkHttpClient, val shop: String) {
         val sent = body?.toRequestBody(JSON) ?: "".toRequestBody().takeIf { method != "DELETE" }
         val request = Request.Builder().url(url(path)).method(method, sent)
         for ((name, value) in headers) request.header(name, value)
-        return send(request.build(), answer)
+        val said = ask(request.build())
+        withContext(Dispatchers.IO) { shelf?.changed(path) }
+        return read(answer, said, url(path))
     }
 
     private fun url(path: String, query: Array<out Pair<String, Any?>> = emptyArray()): HttpUrl =
@@ -86,21 +107,29 @@ class Api(private val client: OkHttpClient, val shop: String) {
             }
         }.build()
 
-    private suspend fun <T> send(request: Request, answer: DeserializationStrategy<T>): T {
-        val response = client.newCall(request).await()
-        return withContext(Dispatchers.IO) {
-            response.use {
-                val body = it.body.string()
-                if (!it.isSuccessful) throw Refused(it.code, problemCode(body))
-                try {
-                    // "Done, and nothing to say" (204) has no body.
-                    shopJson.decodeFromString(answer, body.ifEmpty { "{}" })
-                } catch (e: SerializationException) {
-                    throw IOException("The shop's answer to ${request.url.encodedPath} can't be read", e)
-                }
+    /** The words of the answer, if the shop said yes. */
+    private suspend fun ask(request: Request): String {
+        val body = try {
+            val response = client.newCall(request).await()
+            withContext(Dispatchers.IO) { response.use { it.code to it.body.string() } }
+        } catch (e: IOException) {
+            net?.lost()
+            throw e
+        }
+        net?.back()
+        if (body.first !in OK) throw Refused(body.first, problemCode(body.second))
+        return body.second
+    }
+
+    private suspend fun <T> read(answer: DeserializationStrategy<T>, body: String, url: HttpUrl): T =
+        withContext(Dispatchers.Default) {
+            try {
+                // "Done, and nothing to say" (204) has no body.
+                shopJson.decodeFromString(answer, body.ifEmpty { "{}" })
+            } catch (e: SerializationException) {
+                throw IOException("The shop's answer to ${url.encodedPath} can't be read", e)
             }
         }
-    }
 }
 
 /** Waits for the answer without holding a thread. Leaving the screen ends the request. */

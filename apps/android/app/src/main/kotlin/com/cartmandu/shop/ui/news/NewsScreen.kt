@@ -59,6 +59,7 @@ import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.listEnd
@@ -94,6 +95,7 @@ fun NewsScreen(model: NewsModel, go: Go, onBack: () -> Unit) {
 private fun News(model: NewsModel, go: Go) {
     val t = LocalTexts.current
     val list = model.list
+    WhenBackOnline { list.load(keep = true) }
     PullToRefreshBox(list.refreshing, { list.load(keep = true) }, Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),

@@ -24,33 +24,19 @@ private const val NONCE_BYTES = 12
 /** What only the owner of this phone may read: the session and their name. It is encrypted with a
  *  key that stays in the phone's key store, so a copy of the file is worth nothing elsewhere.
  *  What can't be opened any more counts as not there: the buyer signs in again. */
-class Vault(context: Context, private val key: () -> SecretKey = ::phoneKey) {
+class Vault(context: Context, key: () -> SecretKey = ::phoneKey) {
     private val store = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
+    private val seal = Seal(key)
 
     fun read(name: String): String? {
         val kept = store.getString(name, null) ?: return null
-        return trying("read") { open(name, Base64.decode(kept, Base64.NO_WRAP)) }
+        return trying("read") { String(seal.open(name, Base64.decode(kept, Base64.NO_WRAP))) }
     }
 
     /** Null removes it. */
     fun write(name: String, value: String?) {
-        val closed = value?.let { trying("write") { Base64.encodeToString(close(name, it), Base64.NO_WRAP) } }
+        val closed = value?.let { trying("write") { Base64.encodeToString(seal.close(name, it.toByteArray()), Base64.NO_WRAP) } }
         store.edit { putString(name, closed) }
-    }
-
-    private fun close(name: String, value: String): ByteArray {
-        val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        cipher.updateAAD(name.toByteArray())
-        return cipher.iv + cipher.doFinal(value.toByteArray())
-    }
-
-    private fun open(name: String, kept: ByteArray): String {
-        if (kept.size <= NONCE_BYTES) throw GeneralSecurityException("Too short")
-        val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, kept, 0, NONCE_BYTES))
-        cipher.updateAAD(name.toByteArray())
-        return String(cipher.doFinal(kept, NONCE_BYTES, kept.size - NONCE_BYTES))
     }
 
     /** Some phones lose their key store or answer with an error of their own. */
@@ -62,6 +48,25 @@ class Vault(context: Context, private val key: () -> SecretKey = ::phoneKey) {
     } catch (e: ProviderException) {
         Log.w("Vault", "Could not $what", e)
         null
+    }
+}
+
+/** Encrypts with a [key], and binds what it closes to its [name][close]: under another one it does not
+ *  open. */
+class Seal(private val key: () -> SecretKey) {
+    fun close(name: String, value: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.updateAAD(name.toByteArray())
+        return cipher.iv + cipher.doFinal(value)
+    }
+
+    fun open(name: String, kept: ByteArray): ByteArray {
+        if (kept.size <= NONCE_BYTES) throw GeneralSecurityException("Too short")
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, kept, 0, NONCE_BYTES))
+        cipher.updateAAD(name.toByteArray())
+        return cipher.doFinal(kept, NONCE_BYTES, kept.size - NONCE_BYTES)
     }
 }
 

@@ -81,6 +81,7 @@ fun CardPage(
 ) {
     val toTop = LocalToTop.current
     LaunchedEffect(toTop, state) { toTop.collect { state.animateScrollToItem(0) } }
+    WhenBackOnline(onRefresh)
     PullToRefreshBox(refreshing, onRefresh, modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(CARD_LEAST),

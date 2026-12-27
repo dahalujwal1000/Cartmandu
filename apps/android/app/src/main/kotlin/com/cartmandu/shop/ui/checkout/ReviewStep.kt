@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.data.Refused
@@ -84,7 +85,7 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, cart: Cart, go: Go) {
             quote.totalPaisa,
             t(if (model.placing.running) "checkout.placing" else "checkout.placeOrder"),
             { model.order(gift, message) },
-            enabled = model.canOrder && !model.placing.running,
+            enabled = model.canOrder && !model.placing.running && !LocalShop.current.net.offline,
         )
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
@@ -42,6 +43,7 @@ fun BuyBar(product: ProductDetail, model: ProductModel, go: Go, onChoiceMissing:
     val touch = LocalHapticFeedback.current
     val notices = LocalNotices.current
     val inStock = (model.offers(product).best?.stock ?: 0) > 0
+    val free = !model.adding.running && !LocalShop.current.net.offline
 
     fun buy(now: Boolean) {
         if (model.needsChoice(product)) {
@@ -68,13 +70,13 @@ fun BuyBar(product: ProductDetail, model: ProductModel, go: Go, onChoiceMissing:
             model.adding.error?.let { Note(t(cartProblem(it)), Tone.BAD) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (inStock) {
-                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, Modifier.weight(1f), enabled = !model.adding.running)
+                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, Modifier.weight(1f), enabled = free)
                 }
                 MainButton(
                     t(if (inStock) "cart.add" else "catalog.outOfStock"),
                     { buy(now = false) },
                     Modifier.weight(1f),
-                    enabled = inStock && !model.adding.running,
+                    enabled = inStock && free,
                 )
             }
         }

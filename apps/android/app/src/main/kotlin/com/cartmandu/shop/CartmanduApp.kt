@@ -18,12 +18,14 @@ import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.Net
 import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.Session
+import com.cartmandu.shop.data.Shelf
 import com.cartmandu.shop.data.TokenBox
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.data.WishKeeper
@@ -34,6 +36,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -64,7 +68,9 @@ class ShopContainer(
         .addInterceptor(Pass(box, address, onOver = { session.over() })).build()
 
     val prefs = Prefs(context)
-    val api = Api(signed, address)
+    val shelf = Shelf(context.cacheDir.resolve("pages"), vault)
+    val net = Net(context, onBack = { scope.launch { catchUp() } })
+    val api = Api(signed, address, shelf, net)
     val catalogue = Catalogue(api)
     val cart = CartKeeper(api, box, scope)
     val checkout = Checkout(api)
@@ -72,7 +78,8 @@ class ShopContainer(
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
     val session: Session = Session(api, box, vault, scope) { user ->
-        // What somebody looked for and at is not for the next one on this phone.
+        // What somebody read, looked for and looked at is not for the next one on this phone.
+        withContext(Dispatchers.IO) { shelf.belongsTo(user?.id) }
         if (user == null) prefs.forgetPerson()
         cart.startOver()
         wishes.startOver(signedIn = user != null)
@@ -84,6 +91,16 @@ class ShopContainer(
     /** The shop can say that this version no longer works with it. Without an answer it does. */
     private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }
     val tooOld: Boolean get() = (policies.value?.appOldestVersion ?: 0) > BuildConfig.VERSION_CODE
+
+    /** Asks for something small, to hear whether the shop is there again. */
+    fun knock() = policies.lookAgain()
+
+    private fun catchUp() {
+        cart.load()
+        if (session.user == null) return
+        wishes.lookAgain()
+        news.look()
+    }
 
     init {
         policies.load()

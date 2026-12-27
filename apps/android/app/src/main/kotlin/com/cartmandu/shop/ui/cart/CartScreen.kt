@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.CartItem
 import com.cartmandu.shop.data.Load
@@ -153,7 +154,7 @@ private fun CheckoutBar(model: CartModel, cart: Cart, go: Go) {
             cart.totalPaisa,
             t("cart.checkout"),
             { go(Route.Checkout) },
-            enabled = cart.canCheckout && model.settled,
+            enabled = cart.canCheckout && model.settled && !LocalShop.current.net.offline,
         )
     }
 }

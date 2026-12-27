@@ -6,12 +6,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -83,7 +86,9 @@ import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
 import com.cartmandu.shop.ui.parts.NoticePlace
 import com.cartmandu.shop.ui.parts.Notices
+import com.cartmandu.shop.ui.parts.UnderStrip
 import com.cartmandu.shop.ui.parts.WhileShown
+import com.cartmandu.shop.ui.parts.isOffline
 import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
 import com.cartmandu.shop.ui.search.SearchModel
@@ -137,8 +142,9 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
     // Every time that the app is in front again, and when the account opens.
     WhileShown(tab == Tab.ACCOUNT) { shop.news.look() }
+    val offline = isOffline(shop.net)
     CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
-        Box(Modifier.fillMaxSize().background(Colours.cream)) {
+        UnderStrip(offline) {
             Screens(nav, shop)
             AnimatedVisibility(
                 visible = tabsShown,

@@ -58,6 +58,7 @@ import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.keys
@@ -82,6 +83,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
     Column(Modifier.fillMaxSize()) {
         TitleBar(t(if (guest) "orders.guestTitle" else "orders.title"))
+        WhenBackOnline { model.orders.load(keep = true) }
         PullToRefreshBox(model.orders.refreshing, { model.orders.load(keep = true) }, Modifier.weight(1f)) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -177,7 +179,11 @@ private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go) {
         ) {
             Text(formatNpr(order.totalPaisa, t.language), style = Shop.type.price)
             if (order.status in OrderStatus.FINISHED) {
-                WordButton(t("orders.buyAgain.button"), { again.start(order.id, order.number) }, enabled = !again.task.running)
+                WordButton(
+                    t("orders.buyAgain.button"), { again.start(order.id, order.number) },
+                    enabled =
+                        !again.task.running && !LocalShop.current.net.offline
+                )
             } else {
                 WordButton(t("home.yours.track"), open)
             }

@@ -110,6 +110,7 @@ fun EmptyState(
 @Composable
 fun FailedState(error: IOException, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
+    WhenBackOnline(onRetry)
     EmptyState(
         icon = Icons.globe,
         title = t("common.loadFailed.title"),
