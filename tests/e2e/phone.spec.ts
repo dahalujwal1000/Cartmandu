@@ -113,7 +113,8 @@ async function checkFirstScreen(page: Page, phone: Phone, path: string) {
   const box = async (selector: string) =>
     (await page.locator(selector).first().boundingBox())!;
   if (LISTS.includes(path)) {
-    const card = await box("main ul:has(> li img) > li");
+    // Found by its link: a copy of the project without the photo files (CI) shows placeholders.
+    const card = await box('main ul:has(> li a[href^="/products/"]) > li');
     // On the smallest screens half a photo is enough to see that there are products.
     const part = phone.width < 360 ? 0.5 : 1;
     expect
