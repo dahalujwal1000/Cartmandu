@@ -123,7 +123,7 @@ hosting account, so they wait for the owner. I6 turned out not to need that.
 | I4 | A seller sees at most 50 returns and 50 disputes | Yes | 25 at a time, longest waiting first, with "Show more" to the last one | **Done**, live 2026-12-26 |
 | I5 | Uploaded photos are lost with the next deploy on Railway | Yes. Catalogue photos are part of the app and safe | A disk on Railway for the uploads folder | Needs a decision |
 | I6 | The scheduled jobs do not run on Railway | Yes, on purpose, so the site can sleep. Wishlist alerts, fake-review checks, sales forecasts and file clean-up stay off there | A visit starts the jobs that are due. Without visitors nothing runs, so the site still sleeps, and nothing has to change at Railway. ADR 0031 | **Done**, live 2026-12-26 |
-| I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has no backup | A first backup of the live database, a copy on another computer, and the uploads in the backup | Needs a decision |
+| I7 | Database recovery is not proven | Partly. Backup and restore work on a copy of the local database, all 50 tables identical. The live database has one backup since 2026-12-28, made by hand and restored as proof (`docs/railway.md`) | Regular backups, a copy on another computer, and the uploads in the backup | Needs a decision |
 
 ## Improvement round, from 2026-12-23
 
@@ -262,9 +262,9 @@ people, after the phone test and the deploy. ADR 0049, branch `feat/android-app`
 | | The owner's test on an Android phone | Open |
 | A2 | The app: `apps/android`, `make android` | **Done** |
 | A3 | The website's proof that the app belongs to it | **Done** |
-| A4 | The app in the emulator: a throwaway shop, and the live shop without buying | **Done**, once more after the deploy |
+| A4 | The app in the emulator: a throwaway shop, and the live shop without buying | **Done**, again after the deploy of 2026-12-28 |
 | A5 | Decision, requirement R88, guides and this list | **Done** |
-| A6 | Phone view and proof go live | Needs the owner's test and yes |
+| A6 | Phone view and proof go live | **Done**, live 2026-12-28 with N8 |
 | A7 | Hand over `Cartmandu-1.0.0.apk` | Replaced by N9 |
 
 ### A real app with its own screens (N0 to N9)
@@ -283,11 +283,24 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 | N5 | The four extras | **Done**. Order messages and Google sign-in appear when the owner has made the entries at Google (`docs/android.md`) |
 | N6 | Tests in CI, the check of the finished APK | **Done**. The CI job runs for the first time with the push |
 | N7 | ADR 0051, requirement R89, guides, privacy page | **Done** |
-| N8 | Put it live, together with the phone view (A6) | Only after the owner's yes |
-| N9 | Hand over `Cartmandu-2.0.0.apk` | After N8 |
+| N8 | Put it live, together with the phone view (A6) | **Done**, live 2026-12-28 |
+| N9 | Hand over `Cartmandu-2.0.0.apk` | **Done** 2026-12-28. The owner's test on a real phone is open |
 
 ## Log
 
+- **2026-12-28, the Android app and the phone view are live (N8, N9).** Commit `e46455e`, all seven CI jobs
+  green.
+  - First a backup of the live database, the first it ever had. Restored into a throwaway database, all 52
+    tables had the same number of rows, and the new migration ran on that copy.
+  - The first CI run failed: the phone test looked for product photos, which are not in Git. The test now
+    finds a product by its link.
+  - Going back is tested: the version before starts on the changed database when its package holds the new
+    migration file.
+  - Checked live by looking only: nine pages on phone and computer size, the server log, and the app in the
+    emulator without Chrome. Not checked by us on the live site: creating an account and ordering.
+  - Open: Android hasn't confirmed the shop's links for the app in the emulator yet, although the proof file
+    is served. Until then a product link can open in the browser. "Continue with Google" and order messages
+    in the app wait for the owner's entries at Google (`docs/android.md`).
 - **2026-12-28, the app is complete on this computer (N5 to N7), not deployed.** 207 app tests, 1,832 API
   tests and 1,117 web tests pass. So do the
   27 end-to-end tests.
