@@ -289,8 +289,7 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 ### Closer to a shopping app (V1 to V13)
 
 The owner asked to compare the app with Daraz and similar apps, and approved two rounds from the list in
-`docs/app-vs-daraz.md` (57 points). Branch `feat/app-round-2`, on this computer only: no push and no deploy
-without a new yes. Round 3 of the list waits for the owner's word.
+`docs/app-vs-daraz.md` (57 points). Branch `feat/app-round-2`, on `main` since 2026-12-28. Round 3 of the list waits for the owner's word.
 
 | # | What | Points | Status |
 |---|---|---|---|
@@ -312,7 +311,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 
 The owner found the change between two pages bad and wanted it smoother, like a morph: when opening a
 product, when going back, and on all other pages. Chosen: what you tap grows. Branch `feat/app-page-morph`,
-on this computer only: no push and no deploy without a new yes.
+on `main` since 2026-12-28.
 
 | # | What | Status |
 |---|---|---|
@@ -327,6 +326,19 @@ on this computer only: no push and no deploy without a new yes.
 
 ## Log
 
+- **2026-12-28, versions 2.1.0 to 2.3.0 of the app go to `main`, with a new README.** The owner asked for a
+  test of everything new, the push, the deploy and the README.
+  - All suites were run again: 1,832 API, 1,118 web, 107 ML, 329 app and 27 end-to-end tests pass, with
+    lint, types and the API contract.
+  - By hand in the emulator with a throwaway shop: size guide, cart line swiped away and back with "Undo",
+    a message and its answer, a question, a review and a return with a photo, "Goes well with this", an
+    order with cash on delivery, still signed in after a restart, Nepali, no internet and back, and the
+    pages growing, also with the slow Back gesture. The signed 2.3.0 was opened with the live shop, only
+    to look.
+  - No new deploy at Railway: nothing that runs there has changed since `e46455e`. The website built from
+    this branch has the same file names, made from the contents, as the live one. A deploy would only have
+    removed photos that visitors uploaded (I5).
+  - Still open: a real phone.
 - **2026-12-28, pages grow out of what you tap: version 2.3.0 (M1 to M8), not pushed, not deployed.** The
   owner found the change between two pages bad. No server change: it works with the live shop as it is.
   329 app tests pass (320 before), with lint and style.
