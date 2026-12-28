@@ -106,10 +106,10 @@ An animation must show that a tap was heard, where something went, or what chang
 
 | # | Where | Today | New | Status |
 |---|---|---|---|---|
-| 42 | Card to product page | The whole page slides in | The photo travels from the card to its place at the top and the rest fades in, 300 ms. If it stutters or fights with the Back gesture, I leave it out and the slide stays | To do, V4 |
-| 43 | Checkout, from address to last look | Hard cut | Short slide, 250 ms, the other way with Back | To do, V4 |
-| 44 | Opening the search | Slides in, although the field stays in its place | Fade, 140 ms | To do, V4 |
-| 45 | All other pages | Slide, 320 ms | The same slide, 280 ms | To do, V4 |
+| 42 | Card to product page | The whole page slides in | The photo travels from the card to its place at the top and the rest fades in, 300 ms. With the slow Back gesture the page gets smaller together with its photo; with the arrow or a quick Back the photo travels back to its card | **Done** 2.1.0 |
+| 43 | Checkout, from address to last look | Hard cut | Short slide, 250 ms, the other way with Back | **Done** 2.1.0 |
+| 44 | Opening the search | Slides in, although the field stays in its place | Fade, 140 ms | **Done** 2.1.0 |
+| 45 | All other pages | Slide, 320 ms | The same slide, 280 ms | **Done** 2.1.0 |
 
 **Keep:** tabs fade in 140 ms; the tab bar slides away where a page has its own button.
 

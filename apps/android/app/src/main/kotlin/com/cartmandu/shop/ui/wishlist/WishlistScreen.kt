@@ -79,7 +79,6 @@ private fun Saved(item: WishlistItem, model: WishlistModel, go: Go, modifier: Mo
     val cheaper = now != null && then != null && now < then
     ProductCard(
         product,
-        open,
         modifier,
         note = if (cheaper) t("wishlist.droppedFrom", "price" to formatNpr(then, t.language)) else null,
         faded = !saved,

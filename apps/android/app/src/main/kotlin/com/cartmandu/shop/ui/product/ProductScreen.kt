@@ -45,6 +45,7 @@ import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.hasArrived
 import com.cartmandu.shop.ui.home.reason
 import com.cartmandu.shop.ui.parts.CartButton
 import com.cartmandu.shop.ui.parts.EmptyState
@@ -79,7 +80,7 @@ private const val OPTIONS_AT = 3
 @Composable
 fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
     val state = model.product.state
-    val product = state.value
+    val product = state.value.takeIf { hasArrived() }
     Column(Modifier.fillMaxSize()) {
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = {
             ShareButton(product)
@@ -104,7 +105,7 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
                 if (images == null) {
                     WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
                 } else {
-                    Gallery(images, photos) { corner -> Save(product, model.glimpse, corner) }
+                    Gallery(images, photos, model.ticket) { corner -> Save(product, model.glimpse, corner) }
                 }
             }
             if (product == null) onItsWay(model.glimpse) else everything(model, product, go, Modifier.arriving(arrival))
@@ -151,8 +152,7 @@ private fun LazyListScope.everything(model: ProductModel, product: ProductDetail
         section("similar") {
             val t = LocalTexts.current
             SwipeRow(t("recommend.alsoLike"), similar, key = { it.product.id }) { item, width ->
-                val open = { go(Route.Product(item.product.slug)) }
-                ProductCard(item.product, open, width, note = reason(item, t, here = product.slug))
+                ProductCard(item.product, width, note = reason(item, t, here = product.slug))
             }
         }
     }

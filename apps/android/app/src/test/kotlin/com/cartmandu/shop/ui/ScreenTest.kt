@@ -10,6 +10,8 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -103,6 +105,17 @@ class FakeTouch : HapticFeedback {
     }
 }
 
+/** Counts how often the app put the keyboard away. */
+class FakeKeyboard : SoftwareKeyboardController {
+    var hidden = 0
+
+    override fun show() = Unit
+
+    override fun hide() {
+        hidden++
+    }
+}
+
 /** The oldest Android that the app works on, 7.0. For the few tests that matter there as well. */
 const val OLDEST = 24
 
@@ -132,6 +145,7 @@ abstract class ScreenTest {
     protected val google = FakeGoogle()
     protected val courier = FakeCourier()
     protected val touch = FakeTouch()
+    protected val keyboard = FakeKeyboard()
 
     @Before
     fun open() {
@@ -164,6 +178,7 @@ abstract class ScreenTest {
                     LocalShop provides shop,
                     LocalAsk provides finger::ask,
                     LocalHapticFeedback provides touch,
+                    LocalSoftwareKeyboardController provides keyboard,
                 ) {
                     ShopTheme(remember(language) { shop.texts(language) }) {
                         nav = rememberNavController()

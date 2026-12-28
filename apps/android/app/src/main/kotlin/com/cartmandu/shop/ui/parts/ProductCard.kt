@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,12 +37,16 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatRating
 import com.cartmandu.shop.texts.Texts
+import com.cartmandu.shop.ui.LocalGo
+import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import com.cartmandu.shop.ui.travels
 import com.cartmandu.shop.ui.wishlist.SaveOnPhoto
+import java.util.UUID
 
 /** From this percentage on a saving is worth the red label; less is said in plain words. */
 private const val RED_LABEL_FROM = 10
@@ -95,13 +100,13 @@ fun cardWords(item: SaleItem, t: Texts): CardWords {
     )
 }
 
-/** A product in a list, with its heart. The whole card opens it, and a screen reader reads it as one
- *  thing. [footer] is under it, for something to do with this product. */
+/** A product in a list, with its heart. The whole card opens it, at the offer or size in [to], and a
+ *  screen reader reads it as one thing. [footer] is under it, for something to do with this product. */
 @Composable
 fun ProductCard(
     product: ProductSummary,
-    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    to: Route.Product = Route.Product(product.slug),
     words: CardWords = cardWords(product, LocalTexts.current),
     note: String? = null,
     faded: Boolean = false,
@@ -109,9 +114,12 @@ fun ProductCard(
 ) {
     val name = LocalTexts.current.productName(product.nameEn, product.nameNe)
     val shop = LocalShop.current
+    val go = LocalGo.current
+    // The same product can be on a page twice, so its name is not enough.
+    val ticket = rememberSaveable { UUID.randomUUID().toString() }
     val open = {
         shop.glimpse = Glimpse(product, words.pricePaisa)
-        onOpen()
+        go(to.copy(ticket = ticket))
     }
     Column(modifier) {
         val look = if (faded) Modifier.alpha(FADED) else Modifier
@@ -120,7 +128,8 @@ fun ProductCard(
             Box {
                 Photo(
                     product.image,
-                    Modifier.fillMaxWidth().aspectRatio(1f).clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
+                    Modifier.travels(ticket, Corners.card).fillMaxWidth().aspectRatio(1f)
+                        .clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
                 )
                 SaveOnPhoto(product.slug, name, Modifier.align(Alignment.TopEnd))
             }

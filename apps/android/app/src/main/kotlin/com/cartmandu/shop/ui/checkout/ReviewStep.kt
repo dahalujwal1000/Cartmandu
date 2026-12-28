@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Shipment
+import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.formatDay
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
@@ -50,8 +52,10 @@ private val FIX_IN_CART = setOf("insufficient_stock", "offer_unavailable", "cart
 
 /** A last look at everything, and the button that orders. */
 @Composable
-fun ReviewStep(model: CheckoutModel, quote: Quote, cart: Cart, go: Go) {
+fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     val t = LocalTexts.current
+    // What the cart said. Once the order is placed it is empty.
+    val feeBefore = remember { model.cart.state.value?.deliveryFeePaisa }
     var gift by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)
@@ -65,8 +69,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, cart: Cart, go: Go) {
                 if (quote.address.pickupPoint == null) HelpTheRider(quote.address.qualityFlags)
                 WordButton(t("auth.panel.change"), model::backToAddress, InLine)
             }
-            if (quote.deliveryFeePaisa != cart.deliveryFeePaisa) {
-                val before = formatNpr(cart.deliveryFeePaisa, t.language)
+            if (feeBefore != null && quote.deliveryFeePaisa != feeBefore) {
+                val before = formatNpr(feeBefore, t.language)
                 val after = formatNpr(quote.deliveryFeePaisa, t.language)
                 Note(t("checkout.changedFee", "before" to before, "after" to after), Tone.LOOK)
             }

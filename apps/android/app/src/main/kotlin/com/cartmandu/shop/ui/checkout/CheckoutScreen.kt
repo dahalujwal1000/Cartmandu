@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.checkout
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.step
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -40,24 +42,34 @@ import com.cartmandu.shop.ui.theme.Shop
 fun CheckoutScreen(model: CheckoutModel, go: Go, onBack: () -> Unit, onPlaced: (PlacedOrder) -> Unit) {
     val t = LocalTexts.current
     val quote = model.quote
-    val back = { if (quote != null) model.backToAddress() else onBack() }
+    val back = {
+        when {
+            model.placed != null -> Unit // the next page is on its way
+            quote != null -> model.backToAddress()
+            else -> onBack()
+        }
+    }
     LaunchedEffect(model.user) { model.personIs(model.user) }
     LaunchedEffect(model.placed) { model.placed?.let(onPlaced) }
     BackHandler(enabled = quote != null, onBack = back)
     Column(Modifier.fillMaxSize().imePadding()) {
         TitleBar(t("checkout.title"), back)
         Steps(current = if (quote == null) 1 else 2)
-        when (val cart = model.cart.state) {
-            Load.Waiting -> Waiting()
-            is Load.Failed -> FailedState(cart.error, model.cart::load)
-            is Load.Ready -> when {
-                // The cart is empty once the order is placed; the next screen is on its way.
-                model.placed != null -> Waiting()
-                quote != null -> ReviewStep(model, quote, cart.value, go)
-                !cart.value.canCheckout -> NotYet(cart.value, go)
-                else -> AddressStep(model, cart.value, go)
-            }
-        }
+        AnimatedContent(
+            quote,
+            Modifier.weight(1f),
+            transitionSpec = { step(forward = targetState != null) },
+            contentKey = { it != null },
+        ) { priced -> if (priced == null) FirstStep(model, go) else ReviewStep(model, priced, go) }
+    }
+}
+
+@Composable
+private fun FirstStep(model: CheckoutModel, go: Go) {
+    when (val cart = model.cart.state) {
+        Load.Waiting -> Waiting()
+        is Load.Failed -> FailedState(cart.error, model.cart::load)
+        is Load.Ready -> if (cart.value.canCheckout) AddressStep(model, cart.value, go) else NotYet(cart.value, go)
     }
 }
 

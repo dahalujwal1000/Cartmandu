@@ -71,8 +71,8 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
                         val size = query.sizes.singleOrNull()
                         ProductCard(
                             product,
-                            { go(Route.Product(product.slug, size = size)) },
                             Modifier.arriving(arrival),
+                            Route.Product(product.slug, size = size),
                             faded = old,
                         )
                     }

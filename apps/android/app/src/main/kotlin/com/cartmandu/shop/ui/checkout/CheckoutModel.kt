@@ -7,7 +7,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
-import com.cartmandu.shop.data.Address
 import com.cartmandu.shop.data.CouponResult
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.OrderRequest
@@ -187,7 +186,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
 
     /** The app takes cash on delivery only. */
     val canPay: Boolean get() = cash?.let { it.available && it.depositPaisa == 0L } == true
-    val canOrder: Boolean get() = canPay && !counterMissing && !pricing.running && !checkingCode.running
+    val canOrder: Boolean get() = placed == null && canPay && !counterMissing && !pricing.running && !checkingCode.running
 
     fun order(gift: Boolean, message: String) {
         val total = quote?.totalPaisa ?: return

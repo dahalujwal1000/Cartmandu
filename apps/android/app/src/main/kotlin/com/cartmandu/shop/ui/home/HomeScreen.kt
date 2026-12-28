@@ -92,7 +92,7 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
                     action = t("catalog.viewAll"),
                     onAction = { go(Route.Deals) },
                 ) { deal, width ->
-                    ProductCard(deal.product, { go(Route.Product(deal.product.slug, deal.offerId)) }, width, cardWords(deal, t))
+                    ProductCard(deal.product, width, Route.Product(deal.product.slug, deal.offerId), cardWords(deal, t))
                 }
             }
         }
@@ -105,14 +105,14 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
                     key = { it.id },
                     action = t("catalog.viewAll"),
                     onAction = { go(Route.Products(category = CRAFTS)) },
-                ) { product, width -> ProductCard(product, { go(Route.Product(product.slug)) }, width) }
+                ) { product, width -> ProductCard(product, width) }
             }
         }
         val arrivals = model.arrivals
         if (arrivals.isNotEmpty()) {
             wide("new") { SectionTitle(t("catalog.newArrivals"), Modifier.arriving(newNow)) }
             items(arrivals, key = { it.id }, contentType = { "card" }) { product ->
-                ProductCard(product, { go(Route.Product(product.slug)) }, Modifier.arriving(newNow))
+                ProductCard(product, Modifier.arriving(newNow))
             }
             listEnd(model.newest)
         }
@@ -134,12 +134,7 @@ private fun LazyGridScope.picked(items: List<Recommendation>, go: Go, arrival: S
     itemsIndexed(items, key = { _, it -> "picked-${it.product.id}" }, contentType = { _, _ -> "card" }) { i, item ->
         val t = LocalTexts.current
         val notes = remember(items, t) { onlyDifferent(items.map { reason(it, t) }) }
-        ProductCard(
-            item.product,
-            { go(Route.Product(item.product.slug)) },
-            Modifier.arriving(arrival),
-            note = notes[i].takeIf { personal },
-        )
+        ProductCard(item.product, Modifier.arriving(arrival), note = notes[i].takeIf { personal })
     }
 }
 

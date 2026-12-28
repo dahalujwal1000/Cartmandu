@@ -89,7 +89,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
                             Tile { Text(t("deals.empty"), Modifier.padding(16.dp), style = Shop.type.lead) }
                         }
                     }
-                    cards(now.value, go, arrival)
+                    cards(now.value, arrival)
                     listEnd(deals)
                     val drops = model.smaller.state.value.orEmpty()
                     if (!deals.hasMore && drops.isNotEmpty()) {
@@ -99,7 +99,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
                                 Text(t("deals.smallerIntro"), style = Shop.type.lead, color = Colours.inkSoft)
                             }
                         }
-                        cards(drops, go, later)
+                        cards(drops, later)
                     }
                 }
             }
@@ -108,10 +108,10 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
     LoadMore(state, if (deals.hasMore) deals else model.smaller)
 }
 
-private fun LazyGridScope.cards(deals: List<DealItem>, go: Go, arrival: State<Float>) {
+private fun LazyGridScope.cards(deals: List<DealItem>, arrival: State<Float>) {
     items(deals, key = { it.offerId }, contentType = { "card" }) { deal ->
-        val open = { go(Route.Product(deal.product.slug, offer = deal.offerId)) }
-        ProductCard(deal.product, open, Modifier.arriving(arrival), cardWords(deal, LocalTexts.current))
+        val to = Route.Product(deal.product.slug, offer = deal.offerId)
+        ProductCard(deal.product, Modifier.arriving(arrival), to, cardWords(deal, LocalTexts.current))
     }
 }
 
@@ -171,8 +171,8 @@ fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
                         }
                     }
                     items(sale.value.items, key = { it.offerId }, contentType = { "card" }) { item ->
-                        val open = { go(Route.Product(item.product.slug, offer = item.offerId)) }
-                        ProductCard(item.product, open, Modifier.arriving(arrival), cardWords(item, t))
+                        val to = Route.Product(item.product.slug, offer = item.offerId)
+                        ProductCard(item.product, Modifier.arriving(arrival), to, cardWords(item, t))
                     }
                 }
             }

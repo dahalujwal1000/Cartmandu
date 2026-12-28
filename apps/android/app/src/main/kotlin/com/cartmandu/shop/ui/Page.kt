@@ -15,4 +15,6 @@ import com.cartmandu.shop.ui.theme.Colours
 inline fun <reified T : Any> NavGraphBuilder.page(
     deepLinks: List<NavDeepLink> = emptyList(),
     noinline content: @Composable (NavBackStackEntry) -> Unit,
-) = composable<T>(deepLinks = deepLinks) { Box(Modifier.fillMaxSize().background(Colours.cream)) { content(it) } }
+) = composable<T>(deepLinks = deepLinks) {
+    Page { Box(Modifier.fillMaxSize().background(Colours.cream)) { content(it) } }
+}

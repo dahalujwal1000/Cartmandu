@@ -184,7 +184,7 @@ private fun Empty(model: CartModel, go: Go, suggest: Boolean) {
         if (!suggest || popular.isEmpty()) return@Column
         val notes = onlyDifferent(popular.map { reason(it, t) })
         SwipeRow(t("home.popular"), popular.zip(notes), key = { it.first.product.id }) { (item, note), width ->
-            ProductCard(item.product, { go(Route.Product(item.product.slug)) }, width, note = note)
+            ProductCard(item.product, width, note = note)
         }
     }
 }

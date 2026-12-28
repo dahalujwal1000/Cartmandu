@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +50,7 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import com.cartmandu.shop.ui.travels
 
 private const val TALL_SHARE = 0.6f
 private const val LOW_SHARE = 0.36f
@@ -91,9 +93,10 @@ fun rememberPhotos(count: Int): Photos {
 }
 
 /** Photos from edge to edge, to swipe. A tap shows them on the whole screen, and two fingers enlarge
- *  them where they are, over the page. [corner]: what lies on the photo at the top. */
+ *  them where they are, over the page. The first one came from a card with the same [ticket].
+ *  [corner]: what lies on the photo at the top. */
 @Composable
-fun Gallery(images: List<ProductImage>, photos: Photos, corner: @Composable (Modifier) -> Unit) {
+fun Gallery(images: List<ProductImage>, photos: Photos, ticket: String?, corner: @Composable (Modifier) -> Unit) {
     val t = LocalTexts.current
     val pager = photos.pager
     val zoom = rememberZoom()
@@ -102,7 +105,8 @@ fun Gallery(images: List<ProductImage>, photos: Photos, corner: @Composable (Mod
             photos.place = Rect(it.localToWindow(Offset.Zero), it.size.toSize())
         }
         if (images.isEmpty()) Photo(null, side)
-        HorizontalPager(pager, side.graphicsLayer { alpha = if (photos.away) 0f else 1f }.enlarge(zoom)) { page ->
+        val travelling = Modifier.travels(ticket.takeIf { pager.currentPage == 0 }, RectangleShape)
+        HorizontalPager(pager, travelling.then(side).graphicsLayer { alpha = if (photos.away) 0f else 1f }.enlarge(zoom)) { page ->
             val enlarge = t("photos.enlarge", "n" to page + 1, "total" to images.size)
             Photo(
                 images[page],

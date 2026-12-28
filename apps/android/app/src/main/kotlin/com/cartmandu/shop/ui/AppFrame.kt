@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
@@ -181,28 +182,32 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
     // close the one behind it as well.
     val back: Back = { page -> { if (nav.currentBackStackEntry?.id == page.id) nav.popBackStack() } }
     CompositionLocalProvider(LocalGo provides go) {
-        NavHost(
-            navController = nav,
-            startDestination = Route.Home,
-            enterTransition = { comeOver() },
-            exitTransition = { goUnder() },
-            popEnterTransition = { comeBack() },
-            popExitTransition = { leave() },
-        ) {
-            tabs(shop, go)
-            lists(shop, go, back)
-            buying(shop, nav, go, back)
-            own(shop, go, back)
-            account(shop, go, back)
-            page<Route.Product>(
-                deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
+        Pages { pages ->
+            NavHost(
+                navController = nav,
+                startDestination = Route.Home,
+                enterTransition = { comeOver() },
+                exitTransition = { goUnder() },
+                popEnterTransition = { comeBack() },
+                popExitTransition = { leave() },
+                predictivePopEnterTransition = { pages.swiped = true; EnterTransition.None },
+                predictivePopExitTransition = { shrink() },
             ) {
-                val route = it.toRoute<Route.Product>()
-                ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
-            }
-            page<Route.Search> {
-                val route = it.toRoute<Route.Search>()
-                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
+                tabs(shop, go)
+                lists(shop, go, back)
+                buying(shop, nav, go, back)
+                own(shop, go, back)
+                account(shop, go, back)
+                page<Route.Product>(
+                    deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
+                ) {
+                    val route = it.toRoute<Route.Product>()
+                    ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
+                }
+                page<Route.Search> {
+                    val route = it.toRoute<Route.Search>()
+                    SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
+                }
             }
         }
     }

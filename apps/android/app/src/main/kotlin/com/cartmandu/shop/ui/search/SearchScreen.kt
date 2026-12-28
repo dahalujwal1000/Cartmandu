@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -121,8 +122,14 @@ class SearchModel(private val shop: ShopContainer, start: String?) : ViewModel()
 }
 
 @Composable
-fun SearchScreen(model: SearchModel, go: Go, onBack: () -> Unit) {
+fun SearchScreen(model: SearchModel, onGo: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // It would stay over the next page until that one is in its place.
+    val go: Go = { route ->
+        keyboard?.hide()
+        onGo(route)
+    }
     val q = model.q
     fun search(text: String) {
         if (model.submit(text)) go(Route.Products(q = text.trim()))
