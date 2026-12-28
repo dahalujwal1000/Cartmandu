@@ -27,6 +27,7 @@ import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatRating
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.browse.ProductsModel
 import com.cartmandu.shop.ui.browse.ProductsScreen
 import com.cartmandu.shop.ui.chat.MessageRow
@@ -61,8 +62,7 @@ fun SellerScreen(model: SellerModel, productsOf: @Composable (String) -> Product
         ProductsScreen(products, go, onBack, model.seller::refresh) { Head(state.value, go) }
         return
     }
-    Column {
-        SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack)
+    Screen({ SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack) }) {
         if (state is Load.Failed) {
             Failed(state.error, { model.seller.load() }, go)
         } else {

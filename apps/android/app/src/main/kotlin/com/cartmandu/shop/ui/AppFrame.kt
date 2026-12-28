@@ -2,7 +2,7 @@ package com.cartmandu.shop.ui
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -157,8 +158,8 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
             Screens(nav, shop)
             AnimatedVisibility(
                 visible = tabsShown,
-                enter = slideInVertically(slide()) { it },
-                exit = slideOutVertically(slide()) { it },
+                enter = slideInVertically(spring(stiffness = STIFFNESS)) { it },
+                exit = slideOutVertically(spring(stiffness = STIFFNESS)) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) { TabBar(tab, shop.news.unread + shop.talks.unread, ::choose) }
             NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(space, notices.bar) + 6.dp).imePadding())
@@ -185,6 +186,13 @@ private fun open(nav: NavHostController, tab: Tab, again: Boolean) {
 
 @Composable
 private fun Screens(nav: NavHostController, shop: ShopContainer) {
+    val pages = rememberPages()
+    val wanted = nav.currentBackStackEntryAsState().value?.id
+    SideEffect {
+        pages.wanted = wanted
+        pages.close = { nav.popBackStack() }
+    }
+    pages.Settle()
     val go: Go = go@{ route ->
         // A tab is not one more page on top: it starts at its first screen.
         Tab.entries.firstOrNull { it.route == route }?.let { return@go open(nav, it, again = true) }
@@ -192,40 +200,45 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
             // From the search a result takes its place: Back leads to where the search was opened.
             if (nav.currentDestination?.hasRoute<Route.Search>() == true) popUpTo<Route.Search> { inclusive = true }
         }
+        pages.tapped?.let { nav.currentBackStackEntry?.ticket = it }
     }
     // A page closes only itself: a second tap, or an answer that comes while it is leaving, must not
     // close the one behind it as well.
-    val back: Back = { page -> { if (nav.currentBackStackEntry?.id == page.id) nav.popBackStack() } }
-    CompositionLocalProvider(LocalGo provides go) {
-        Pages { pages ->
-            NavHost(
-                navController = nav,
-                startDestination = Route.Home,
-                enterTransition = { comeOver() },
-                exitTransition = { goUnder() },
-                popEnterTransition = { comeBack() },
-                popExitTransition = { leave() },
-                predictivePopEnterTransition = { pages.swiped = true; EnterTransition.None },
-                predictivePopExitTransition = { shrink() },
+    val back: Back = { page ->
+        {
+            val coming = pages.coming
+            if (nav.currentBackStackEntry?.id == page.id) if (coming != null) coming.turn() else nav.popBackStack()
+        }
+    }
+    CompositionLocalProvider(LocalGo provides go, LocalPages provides pages) {
+        NavHost(
+            navController = nav,
+            startDestination = Route.Home,
+            enterTransition = { comeOver(pages) },
+            exitTransition = { goUnder() },
+            popEnterTransition = { comeBack(pages) },
+            popExitTransition = { leave() },
+            predictivePopEnterTransition = { comeBackSwiped(pages) },
+            predictivePopExitTransition = { leaveSwiped() },
+        ) {
+            tabs(shop, go)
+            lists(shop, go, back)
+            sellers(shop, go, back)
+            buying(shop, nav, go, back)
+            own(shop, go, back)
+            account(shop, go, back)
+            page<Route.Product>(
+                deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
             ) {
-                tabs(shop, go)
-                lists(shop, go, back)
-                sellers(shop, go, back)
-                buying(shop, nav, go, back)
-                own(shop, go, back)
-                account(shop, go, back)
-                page<Route.Product>(
-                    deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
-                ) {
-                    val route = it.toRoute<Route.Product>()
-                    ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
-                }
-                page<Route.Search> {
-                    val route = it.toRoute<Route.Search>()
-                    SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
-                }
+                val route = it.toRoute<Route.Product>()
+                ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
+            }
+            page<Route.Search> {
+                val route = it.toRoute<Route.Search>()
+                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
             }
         }
+        BackWhileComing(pages)
     }
 }
 

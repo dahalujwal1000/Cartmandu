@@ -47,6 +47,7 @@ import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.openWebsite
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.GAP
@@ -65,6 +66,7 @@ import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -171,17 +173,18 @@ private fun Row(item: NewsItem, model: NewsModel, go: Go) {
     val shop = LocalShop.current
     val new = !model.news.isRead(item)
     val place = whereTo(item)
+    val opening = rememberOpening()
     val open = {
         model.news.read(item)
         when (place) {
-            is Place.InApp -> go(place.route)
+            is Place.InApp -> opening { go(place.route) }
             is Place.Website -> openWebsite(context, shop.api.address(place.path))
             null -> Unit
         }
     }
     val look = lookOf(item)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+        Modifier.opens(opening).fillMaxWidth().clickable(role = Role.Button, onClick = open)
             .semantics { if (new) stateDescription = t("notifications.unread").trimEnd(':') }
             .padding(14.dp),
         Arrangement.spacedBy(12.dp),

@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,11 +45,11 @@ import androidx.compose.ui.zIndex
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.ui.parts.Photo
+import com.cartmandu.shop.ui.staysWhileGrowing
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-import com.cartmandu.shop.ui.travels
 
 private const val TALL_SHARE = 0.6f
 private const val LOW_SHARE = 0.36f
@@ -93,20 +92,20 @@ fun rememberPhotos(count: Int): Photos {
 }
 
 /** Photos from edge to edge, to swipe. A tap shows them on the whole screen, and two fingers enlarge
- *  them where they are, over the page. The first one came from a card with the same [ticket].
+ *  them where they are, over the page. The card that was tapped had the first one.
  *  [corner]: what lies on the photo at the top. */
 @Composable
-fun Gallery(images: List<ProductImage>, photos: Photos, ticket: String?, corner: @Composable (Modifier) -> Unit) {
+fun Gallery(images: List<ProductImage>, photos: Photos, corner: @Composable (Modifier) -> Unit) {
     val t = LocalTexts.current
     val pager = photos.pager
     val zoom = rememberZoom()
-    Box(Modifier.zIndex(if (zoom.on) 1f else 0f).fillMaxWidth().wrapContentWidth()) {
-        val side = Modifier.size(gallerySide()).onGloballyPositioned {
-            photos.place = Rect(it.localToWindow(Offset.Zero), it.size.toSize())
-        }
-        if (images.isEmpty()) Photo(null, side)
-        val travelling = Modifier.travels(ticket.takeIf { pager.currentPage == 0 }, RectangleShape)
-        HorizontalPager(pager, travelling.then(side).graphicsLayer { alpha = if (photos.away) 0f else 1f }.enlarge(zoom)) { page ->
+    val measured = Modifier.size(gallerySide()).onGloballyPositioned {
+        photos.place = Rect(it.localToWindow(Offset.Zero), it.size.toSize())
+    }
+    val place = Modifier.zIndex(if (zoom.on) 1f else 0f).fillMaxWidth().wrapContentWidth()
+    Box(place.staysWhileGrowing().then(measured)) {
+        if (images.isEmpty()) Photo(null, Modifier.fillMaxSize())
+        HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (photos.away) 0f else 1f }.enlarge(zoom)) { page ->
             val enlarge = t("photos.enlarge", "n" to page + 1, "total" to images.size)
             Photo(
                 images[page],

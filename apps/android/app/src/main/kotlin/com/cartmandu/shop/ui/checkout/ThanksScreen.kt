@@ -2,7 +2,6 @@ package com.cartmandu.shop.ui.checkout
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.news.PhoneNewsOffer
 import com.cartmandu.shop.ui.orders.Arrival
 import com.cartmandu.shop.ui.parts.GAP
@@ -40,8 +40,7 @@ import com.cartmandu.shop.ui.theme.Shop
 fun ThanksScreen(order: Route.Thanks, go: Go) {
     val t = LocalTexts.current
     val guest = LocalShop.current.session.user == null
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("checkout.title"))
+    Screen({ TitleBar(t("checkout.title")) }) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(SIDE).navigationBarsPadding(),
             Arrangement.spacedBy(GAP),

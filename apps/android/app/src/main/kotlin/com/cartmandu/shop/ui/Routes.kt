@@ -28,15 +28,13 @@ sealed interface Route {
     @Serializable
     data class Products(val q: String? = null, val category: String? = null, val sort: String? = null) : Route
 
-    /** [offer] is the seller's offer that was tapped, [variant] or [size] what to choose at once.
-     *  [ticket]: the photo of the card that was tapped travels to this page. */
+    /** [offer] is the seller's offer that was tapped, [variant] or [size] what to choose at once. */
     @Serializable
     data class Product(
         val slug: String,
         val offer: String? = null,
         val variant: String? = null,
         val size: String? = null,
-        val ticket: String? = null,
     ) : Route
 
     /** The cart opened from a product: Back leads there. */

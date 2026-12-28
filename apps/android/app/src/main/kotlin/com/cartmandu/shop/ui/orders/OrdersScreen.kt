@@ -46,6 +46,8 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatTime
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.ChoiceSheet
 import com.cartmandu.shop.ui.parts.EmptyState
@@ -72,6 +74,7 @@ import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.outOfMargin
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.rememberTouch
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -96,8 +99,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
     val arrival = rememberArrival(model.orders.state is Load.Waiting || old)
     WhileShown(model) { model.follow() }
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t(if (guest) "orders.guestTitle" else "orders.title"))
+    Screen({ TitleBar(t(if (guest) "orders.guestTitle" else "orders.title")) }) {
         WhenBackOnline { model.orders.load(keep = true) }
         PullToRefreshBox(model.orders.refreshing, { model.orders.load(keep = true) }, Modifier.weight(1f)) {
             LazyColumn(
@@ -169,9 +171,10 @@ private fun Found(count: Int) {
 @Composable
 private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go, modifier: Modifier) {
     val t = LocalTexts.current
-    val open = { go(Route.Order(order.id)) }
+    val opening = rememberOpening()
+    val open = { opening { go(Route.Order(order.id)) } }
     val touch = rememberTouch()
-    val tap = modifier.gives(touch).clip(Corners.card)
+    val tap = modifier.opens(opening).gives(touch).clip(Corners.card)
         .clickable(touch, LocalIndication.current, role = Role.Button, onClickLabel = t("orders.view"), onClick = open)
     Tile(tap) {
         Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {

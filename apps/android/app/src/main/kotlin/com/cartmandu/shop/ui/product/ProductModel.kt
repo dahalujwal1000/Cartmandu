@@ -37,7 +37,6 @@ private const val MAX_QUANTITY = 10
 
 class ProductModel(private val shop: ShopContainer, private val route: Route.Product) : ViewModel() {
     val glimpse = shop.glimpse?.takeIf { it.slug == route.slug }
-    val ticket = route.ticket
 
     /** Delivery to the chosen district by offer; nothing until a district is chosen. */
     var estimates by mutableStateOf<Map<String, DeliveryEstimate>>(emptyMap())

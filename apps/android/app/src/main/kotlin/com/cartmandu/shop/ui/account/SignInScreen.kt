@@ -3,7 +3,6 @@ package com.cartmandu.shop.ui.account
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -32,6 +31,7 @@ import com.cartmandu.shop.data.NotABuyer
 import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.texts.signInProblem
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.InLine
@@ -65,8 +65,7 @@ fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
         onBack()
     }
     val new = model.way == Way.REGISTER
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TitleBar(t(if (new) "auth.register.title" else "auth.login.title"), onBack)
+    Screen({ TitleBar(t(if (new) "auth.register.title" else "auth.login.title"), onBack) }, Modifier.imePadding()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(SIDE).navigationBarsPadding(),
             Arrangement.spacedBy(14.dp),

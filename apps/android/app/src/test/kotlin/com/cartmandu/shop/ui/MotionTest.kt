@@ -291,7 +291,7 @@ class MotionTest : ScreenTest() {
         const val NEAR = 0.12f
         val ON_PHOTO = Offset(400f, 500f)
 
-        /** The pictures after the page has slid in. */
-        const val MOVING_ON = 33
+        /** The pictures after the page has come to its place, to the last part of a pixel. */
+        const val MOVING_ON = 30
     }
 }

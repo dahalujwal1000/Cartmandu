@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,14 +38,14 @@ import com.cartmandu.shop.rules.formatRating
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.LocalGo
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.opens
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-import com.cartmandu.shop.ui.travels
 import com.cartmandu.shop.ui.wishlist.SaveOnPhoto
-import java.util.UUID
 
 /** From this percentage on a saving is worth the red label; less is said in plain words. */
 private const val RED_LABEL_FROM = 10
@@ -115,20 +114,21 @@ fun ProductCard(
     val name = LocalTexts.current.productName(product.nameEn, product.nameNe)
     val shop = LocalShop.current
     val go = LocalGo.current
-    // The same product can be on a page twice, so its name is not enough.
-    val ticket = rememberSaveable { UUID.randomUUID().toString() }
+    val opening = rememberOpening()
     val open = {
         shop.glimpse = Glimpse(product, words.pricePaisa)
-        go(to.copy(ticket = ticket))
+        opening { go(to) }
     }
     Column(modifier) {
         val look = if (faded) Modifier.alpha(FADED) else Modifier
         val touch = rememberTouch()
-        Column(look.gives(touch).clip(Corners.card).clickable(touch, LocalIndication.current, onClick = open).padding(bottom = 8.dp)) {
+        val tap = look.opens(opening).gives(touch).clip(Corners.card)
+            .clickable(touch, LocalIndication.current, onClick = open)
+        Column(tap.padding(bottom = 8.dp)) {
             Box {
                 Photo(
                     product.image,
-                    Modifier.travels(ticket, Corners.card).fillMaxWidth().aspectRatio(1f)
+                    Modifier.fillMaxWidth().aspectRatio(1f)
                         .clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
                 )
                 SaveOnPhoto(product.slug, name, Modifier.align(Alignment.TopEnd))

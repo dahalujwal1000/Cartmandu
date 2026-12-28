@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.ui.opens
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -24,8 +26,9 @@ import com.cartmandu.shop.ui.theme.Shop
 /** A part of a tile that leads somewhere: as wide as the tile, with an arrow at its end. */
 @Composable
 fun OpenRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val opening = rememberOpening()
     Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp)
+        modifier.opens(opening).fillMaxWidth().clickable(role = Role.Button) { opening(onClick) }.heightIn(min = 52.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

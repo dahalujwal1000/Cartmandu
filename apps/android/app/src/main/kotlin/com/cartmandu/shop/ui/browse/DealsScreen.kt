@@ -32,6 +32,7 @@ import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.formatDateTime
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.Clock
 import com.cartmandu.shop.ui.parts.EmptyState
@@ -78,8 +79,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
     val deals = model.deals
     val arrival = rememberArrival(deals.state is Load.Waiting)
     val later = rememberArrival(model.smaller.state is Load.Waiting)
-    Column {
-        SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack)
+    Screen({ SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack) }) {
         CardPage(deals.refreshing, model::refresh, state = state) {
             wide("title") { DealsTitle() }
             when (val now = deals.state) {
@@ -153,8 +153,7 @@ private fun When(event: SaleEvent, onOver: () -> Unit) {
 fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val arrival = rememberArrival(model.sale.state is Load.Waiting)
-    Column {
-        SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack)
+    Screen({ SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack) }) {
         CardPage(model.sale.refreshing, model.sale::refresh) {
             when (val sale = model.sale.state) {
                 Load.Waiting -> waitingCards()

@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.ui.SLIDE_MS
+import com.cartmandu.shop.ui.ARRIVE_MS
 import com.cartmandu.shop.ui.theme.Colours
 import kotlinx.coroutines.delay
 
@@ -40,7 +40,7 @@ fun Tick() {
     val pen = remember { Animatable(if (drawn) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (drawn) return@LaunchedEffect
-        delay(SLIDE_MS.toLong()) // first the page comes in
+        delay(ARRIVE_MS.toLong()) // first the page comes in
         drawn = true
         touch.performHapticFeedback(HapticFeedbackType.Confirm)
         pen.animateTo(1f, tween(DRAW_MS))

@@ -59,10 +59,13 @@ import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.BackButton
 import com.cartmandu.shop.ui.parts.NavyBar
 import com.cartmandu.shop.ui.parts.Photo
 import com.cartmandu.shop.ui.parts.RoundIcon
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -136,11 +139,12 @@ fun SearchScreen(model: SearchModel, onGo: Go, onBack: () -> Unit) {
     fun search(text: String) {
         if (model.submit(text)) go(Route.Products(q = text.trim()))
     }
-    Column(Modifier.fillMaxSize().background(Colours.white)) {
+    Screen({
         NavyBar {
             BackButton(onBack)
             SearchField(model, { search(q) }, Modifier.weight(1f).padding(end = 12.dp))
         }
+    }, ground = Colours.white) {
         LazyColumn(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
             if (q.length < LEAST_LETTERS) {
                 recent(model, ::search)
@@ -248,7 +252,8 @@ private fun Note(text: String) {
 
 @Composable
 private fun Line(text: String, icon: ImageVector?, onOpen: () -> Unit, onForget: (() -> Unit)? = null) {
-    Column(Modifier.clickable(onClick = onOpen)) {
+    val opening = rememberOpening()
+    Column(Modifier.opens(opening).clickable { opening(onOpen) }) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = if (onForget == null) 16.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -269,11 +274,12 @@ private fun Line(text: String, icon: ImageVector?, onOpen: () -> Unit, onForget:
 private fun Suggestion(product: SuggestProduct, go: Go) {
     val t = LocalTexts.current
     val shop = LocalShop.current
+    val opening = rememberOpening()
     val open = {
         shop.glimpse = Glimpse(product)
-        go(Route.Product(product.slug))
+        opening { go(Route.Product(product.slug)) }
     }
-    Column(Modifier.clickable(onClick = open)) {
+    Column(Modifier.opens(opening).clickable(onClick = open)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

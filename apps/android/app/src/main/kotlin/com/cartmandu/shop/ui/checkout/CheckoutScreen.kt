@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -24,6 +23,7 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.PlacedOrder
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.MainButton
@@ -52,8 +52,7 @@ fun CheckoutScreen(model: CheckoutModel, go: Go, onBack: () -> Unit, onPlaced: (
     LaunchedEffect(model.user) { model.personIs(model.user) }
     LaunchedEffect(model.placed) { model.placed?.let(onPlaced) }
     BackHandler(enabled = quote != null, onBack = back)
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TitleBar(t("checkout.title"), back)
+    Screen({ TitleBar(t("checkout.title"), back) }, Modifier.imePadding()) {
         Steps(current = if (quote == null) 1 else 2)
         AnimatedContent(
             quote,

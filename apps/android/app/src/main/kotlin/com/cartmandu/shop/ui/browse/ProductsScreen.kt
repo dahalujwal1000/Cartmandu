@@ -28,6 +28,7 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.ChoiceSheet
@@ -67,8 +68,7 @@ fun ProductsScreen(
     val query = model.query
     val old = model.products.outdated
     val arrival = rememberArrival(model.products.state is Load.Waiting || old)
-    Column {
-        SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q)
+    Screen({ SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q) }) {
         val refresh = { model.products.load(keep = true); onRefresh() }
         CardPage(model.products.refreshing, refresh, state = state) {
             wide("title", head)

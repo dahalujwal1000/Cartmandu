@@ -36,7 +36,7 @@ import com.cartmandu.shop.rules.formatDay
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.kathmanduToday
 import com.cartmandu.shop.rules.threadOf
-import com.cartmandu.shop.ui.SLIDE_MS
+import com.cartmandu.shop.ui.ARRIVE_MS
 import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.Tone
@@ -83,7 +83,7 @@ fun Thread(thread: OrderThread, number: String) {
     val reached = remember(number) { Animatable((prefs.lastStep(number) ?: 0).coerceAtMost(now).toFloat()) }
     LaunchedEffect(number, now) {
         prefs.sawStep(number, now)
-        reached.animateTo(now.toFloat(), tween(FILL_MS, delayMillis = SLIDE_MS)) // first the page comes in
+        reached.animateTo(now.toFloat(), tween(FILL_MS, delayMillis = ARRIVE_MS)) // first the page comes in
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val knot = maxWidth / thread.steps.size

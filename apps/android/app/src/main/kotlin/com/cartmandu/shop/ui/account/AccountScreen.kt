@@ -3,7 +3,6 @@ package com.cartmandu.shop.ui.account
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,7 @@ import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
@@ -46,8 +46,7 @@ import com.cartmandu.shop.ui.theme.Shop
 fun AccountScreen(go: Go) {
     val t = LocalTexts.current
     val session = LocalShop.current.session
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("auth.menu.label"))
+    Screen({ TitleBar(t("auth.menu.label")) }) {
         Column(
             Modifier.aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
             verticalArrangement = Arrangement.spacedBy(GAP),

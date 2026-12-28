@@ -3,7 +3,6 @@ package com.cartmandu.shop.ui.account
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.Part
@@ -47,8 +47,7 @@ private const val JAVA = "OpenJDK (desugar_jdk_libs): GPL 2, Classpath Exception
 fun LicencesScreen(onBack: () -> Unit) {
     val t = LocalTexts.current
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("app.licences"), onBack)
+    Screen({ TitleBar(t("app.licences"), onBack) }) {
         Column(
             Modifier.aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
             Arrangement.spacedBy(GAP),

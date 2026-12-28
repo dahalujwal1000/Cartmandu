@@ -30,6 +30,8 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Recommendation
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.LanguageButton
@@ -48,6 +50,7 @@ import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -56,8 +59,7 @@ import com.cartmandu.shop.ui.theme.Shop
 @Composable
 fun HomeScreen(model: HomeModel, go: Go) {
     val state = rememberLazyGridState()
-    Column {
-        SearchBar(onSearch = { go(Route.Search()) }, end = { LanguageButton() })
+    Screen({ SearchBar(onSearch = { go(Route.Search()) }, end = { LanguageButton() }) }) {
         HomePage(model, state, go)
     }
     LoadMore(state, model.newest)
@@ -172,7 +174,13 @@ private fun Shortcut(
     spoken: String = text,
 ) {
     val touch = rememberTouch()
-    Surface(onClick, modifier.gives(touch).semantics { contentDescription = spoken }, color = Colours.white, interactionSource = touch) {
+    val opening = rememberOpening()
+    Surface(
+        onClick = { opening(onClick) },
+        modifier = modifier.opens(opening).gives(touch).semantics { contentDescription = spoken },
+        color = Colours.white,
+        interactionSource = touch,
+    ) {
         Column(
             Modifier.heightIn(min = 60.dp).padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

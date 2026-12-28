@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,16 +17,16 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.ui.LocalGo
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.Photo
 import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-import com.cartmandu.shop.ui.travels
-import java.util.UUID
 
 private val TILE = 104.dp
 
@@ -43,15 +42,15 @@ private fun RecentTile(product: Glimpse, modifier: Modifier) {
     val shop = LocalShop.current
     val go = LocalGo.current
     val touch = rememberTouch()
-    val ticket = rememberSaveable { UUID.randomUUID().toString() }
+    val opening = rememberOpening()
     val open = {
         shop.glimpse = product
-        go(Route.Product(product.slug, ticket = ticket))
+        opening { go(Route.Product(product.slug)) }
     }
-    Column(modifier.gives(touch).clip(Corners.card).clickable(touch, LocalIndication.current, onClick = open)) {
+    Column(modifier.opens(opening).gives(touch).clip(Corners.card).clickable(touch, LocalIndication.current, onClick = open)) {
         Photo(
             product.image,
-            Modifier.travels(ticket, Corners.card).fillMaxWidth().aspectRatio(1f)
+            Modifier.fillMaxWidth().aspectRatio(1f)
                 .clip(Corners.card).border(1.dp, Colours.rule, Corners.card),
         )
         Text(

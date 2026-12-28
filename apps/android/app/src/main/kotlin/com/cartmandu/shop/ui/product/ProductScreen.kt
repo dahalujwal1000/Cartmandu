@@ -46,6 +46,7 @@ import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.hasArrived
 import com.cartmandu.shop.ui.home.reason
 import com.cartmandu.shop.ui.parts.CartButton
@@ -82,11 +83,12 @@ private const val OPTIONS_AT = 3
 fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
     val state = model.product.state
     val product = state.value.takeIf { hasArrived() }
-    Column(Modifier.fillMaxSize()) {
+    Screen({
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = {
             ShareButton(product)
             CartButton()
         })
+    }) {
         if (state is Load.Failed) Failed(state, model::retry, go) else ProductPage(model, product, go, Modifier.weight(1f))
     }
 }
@@ -107,7 +109,7 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
                 if (images == null) {
                     WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
                 } else {
-                    Gallery(images, photos, model.ticket) { corner -> Save(product, model.glimpse, corner) }
+                    Gallery(images, photos) { corner -> Save(product, model.glimpse, corner) }
                 }
             }
             if (product == null) {

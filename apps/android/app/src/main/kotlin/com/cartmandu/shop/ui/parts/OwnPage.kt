@@ -3,7 +3,6 @@ package com.cartmandu.shop.ui.parts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -18,6 +17,7 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.User
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.theme.LocalTexts
 
 /** A page to fill in. It scrolls as a whole and keeps its fields above the keyboard. */
@@ -41,8 +41,7 @@ fun OwnPage(
 ) {
     val t = LocalTexts.current
     val user = LocalShop.current.session.user
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(title, onBack)
+    Screen({ TitleBar(title, onBack) }) {
         if (user != null) {
             content(user)
         } else {

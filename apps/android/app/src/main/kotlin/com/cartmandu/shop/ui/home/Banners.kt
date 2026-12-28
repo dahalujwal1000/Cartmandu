@@ -31,10 +31,12 @@ import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.SaleEvent
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.Clock
 import com.cartmandu.shop.ui.parts.Photo
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -104,9 +106,10 @@ private fun Banner(
     onOpen: () -> Unit,
 ) {
     val touch = rememberTouch()
+    val opening = rememberOpening()
     Row(
-        Modifier.gives(touch).fillMaxWidth().clip(Corners.card).background(ground)
-            .clickable(touch, LocalIndication.current, onClick = onOpen)
+        Modifier.opens(opening).gives(touch).fillMaxWidth().clip(Corners.card).background(ground)
+            .clickable(touch, LocalIndication.current) { opening(onOpen) }
             .semantics(mergeDescendants = true) {}.heightIn(min = 156.dp).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

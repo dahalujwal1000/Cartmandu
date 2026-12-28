@@ -1,74 +1,75 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.toRoute
 
 private typealias Change = AnimatedContentTransitionScope<NavBackStackEntry>
 
-const val SLIDE_MS = 280
 private const val FADE_MS = 140
-private const val STEP_MS = 250
+private const val SHRINK_MS = 280
 private const val SWIPED_SIZE = 0.7f
-
-/** The covered screen moves along a little: one part of this many. */
-private const val COVERED_SHARE = 4
 val EASE = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-fun <T> slide() = tween<T>(SLIDE_MS, easing = EASE)
+/** From one step to the next the old words go first, too. */
+private const val WORDS_GO_MS = 80
+private const val WORDS_COME_MS = 170
 
-/** A new screen slides over the old one, and away again with Back. Tabs only change places. */
-fun Change.comeOver() = when {
-    betweenTabs() -> fadeIn(tween(FADE_MS))
-    else -> fadeOf(targetState)?.let { fadeIn(tween(it)) } ?: slideIntoContainer(SlideDirection.Start, slide())
+private val Change.stays get() = ExitTransition.KeepUntilTransitionsFinished
+
+// Most pages move by themselves, below their bars (Page.kt), and only have to stay until that is over.
+// Tabs only change places, and the search has its field where every page has it: these fade as a whole.
+
+fun Change.comeOver(pages: Pages): EnterTransition {
+    val fades = toTab() || targetState.isSearch()
+    pages.begin(whole = fades)
+    return if (fades) fadeIn(tween(FADE_MS)) else EnterTransition.None
 }
 
-fun Change.goUnder() = when {
-    betweenTabs() -> fadeOut(tween(FADE_MS))
-    else -> fadeOf(targetState)?.let(::stay) ?: slideOutOfContainer(SlideDirection.Start, slide()) { it / COVERED_SHARE }
+fun Change.goUnder(): ExitTransition = if (toTab()) fadeOut(tween(FADE_MS)) else stays
+
+fun Change.comeBack(pages: Pages): EnterTransition {
+    pages.begin(whole = betweenTabs() || initialState.isSearch())
+    return if (betweenTabs()) fadeIn(tween(FADE_MS)) else EnterTransition.None
 }
 
-fun Change.comeBack() = when {
-    betweenTabs() -> fadeIn(tween(FADE_MS))
-    fadeOf(initialState) != null -> EnterTransition.None
-    else -> slideIntoContainer(SlideDirection.End, slide()) { it / COVERED_SHARE }
+fun Change.leave(): ExitTransition =
+    if (betweenTabs() || initialState.isSearch()) fadeOut(tween(FADE_MS)) else stays
+
+/** The same under the finger. A page that grew out of something follows the finger there. */
+fun Change.comeBackSwiped(pages: Pages): EnterTransition {
+    pages.begin(whole = initialState.ticket == null, swiped = true)
+    return EnterTransition.None
 }
 
-fun Change.leave() = when {
-    betweenTabs() -> fadeOut(tween(FADE_MS))
-    else -> fadeOf(initialState)?.let { fadeOut(tween(it)) } ?: slideOutOfContainer(SlideDirection.End, slide())
+/** Any other page gets smaller as a whole, as everywhere on the phone, and then goes. */
+fun Change.leaveSwiped(): ExitTransition {
+    if (initialState.ticket != null) return stays
+    return scaleOut(targetScale = SWIPED_SIZE) + fadeOut(tween(SHRINK_MS, easing = { way -> (way * 4 - 3).coerceAtLeast(0f) }))
 }
 
-/** Swiped away, a page gets smaller under the finger, as everywhere on the phone, and then goes. */
-fun shrink() = scaleOut(targetScale = SWIPED_SIZE) + fadeOut(tween(SLIDE_MS, easing = { way -> (way * 4 - 3).coerceAtLeast(0f) }))
-
-/** From one step to the next on the same page, side by side, and the other way with Back. */
+/** From one step to the next on the same page, and the other way with Back. */
 fun AnimatedContentTransitionScope<*>.step(forward: Boolean): ContentTransform {
-    val way = if (forward) SlideDirection.Start else SlideDirection.End
-    val time = tween<IntOffset>(STEP_MS, easing = EASE)
-    return slideIntoContainer(way, time) togetherWith slideOutOfContainer(way, time) using null
+    val side = if (forward) GLIDE_SHARE else -GLIDE_SHARE
+    val come = slideInHorizontally(spring(stiffness = STIFFNESS)) { it / side } + fadeIn(tween(WORDS_COME_MS, delayMillis = WORDS_GO_MS))
+    val go = slideOutHorizontally(spring(stiffness = STIFFNESS)) { -it / side } + fadeOut(tween(WORDS_GO_MS))
+    return come togetherWith go using null
 }
 
-/** The search has its field where every page has it, and a photo that travels leads the eye: such a
- *  page fades in over the one before, and out again. Null for one that slides. */
-private fun fadeOf(page: NavBackStackEntry): Int? = when {
-    page.destination.hasRoute<Route.Search>() -> FADE_MS
-    page.destination.hasRoute<Route.Product>() && page.toRoute<Route.Product>().ticket != null -> TRAVEL_MS
-    else -> null
-}
+private fun NavBackStackEntry.isSearch() = destination.hasRoute<Route.Search>()
 
-/** In its place until the other one covers it. */
-private fun stay(ms: Int) = fadeOut(tween(ms, easing = { 0f }))
+private fun Change.toTab() = tabOf(targetState) != null
 
 private fun Change.betweenTabs() = tabOf(initialState) != null && tabOf(targetState) != null

@@ -1,7 +1,6 @@
 package com.cartmandu.shop.ui.questions
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +20,7 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Question
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.GAP
@@ -46,8 +46,7 @@ fun QuestionsScreen(model: QuestionsModel, route: Route.Questions, go: Go, onBac
     val t = LocalTexts.current
     val pager = model.list.items
     WhenBackOnline { pager.load(keep = true) }
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("questions.title"), onBack)
+    Screen({ TitleBar(t("questions.title"), onBack) }) {
         PullToRefreshBox(pager.refreshing, { pager.load(keep = true) }, Modifier.weight(1f)) {
             LazyColumn(
                 Modifier.fillMaxSize(),

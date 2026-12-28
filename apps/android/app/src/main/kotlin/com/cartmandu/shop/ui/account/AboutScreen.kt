@@ -2,7 +2,6 @@ package com.cartmandu.shop.ui.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +14,7 @@ import com.cartmandu.shop.BuildConfig
 import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.PromiseStrip
 import com.cartmandu.shop.ui.parts.SIDE
@@ -28,8 +28,7 @@ import com.cartmandu.shop.ui.theme.Shop
 @Composable
 fun AboutScreen(go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("app.about"), onBack)
+    Screen({ TitleBar(t("app.about"), onBack) }) {
         Column(
             Modifier.aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
             Arrangement.spacedBy(GAP),

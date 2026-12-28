@@ -27,6 +27,7 @@ import com.cartmandu.shop.data.value
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.home.onlyDifferent
 import com.cartmandu.shop.ui.home.reason
 import com.cartmandu.shop.ui.parts.ActionBar
@@ -69,8 +70,7 @@ fun CartScreen(model: CartModel, go: Go, onBack: (() -> Unit)? = null) {
     val count = state.value?.itemCount ?: 0
     val title = if (count > 0) "${t("cart.title")} ${t("cart.itemCount", "count" to count)}" else t("cart.title")
     val arrival = rememberArrival(state is Load.Waiting)
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(title, onBack)
+    Screen({ TitleBar(title, onBack) }) {
         when (state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> FailedState(state.error, model.cart::load)

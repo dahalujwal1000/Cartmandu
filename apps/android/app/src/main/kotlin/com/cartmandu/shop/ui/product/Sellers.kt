@@ -35,6 +35,7 @@ import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.chat.MessageRow
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.DistrictSheet
 import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.PromiseStrip
@@ -42,6 +43,7 @@ import com.cartmandu.shop.ui.parts.RecordLine
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Verified
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -138,9 +140,10 @@ private fun SaleNote(offer: Offer, go: Go) {
     val sale = offer.sale ?: return
     val price = offer.salePricePaisa ?: return
     val t = LocalTexts.current
+    val opening = rememberOpening()
     Surface(
-        onClick = { go(Route.Sale(sale.slug)) },
-        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+        onClick = { opening { go(Route.Sale(sale.slug)) } },
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).opens(opening),
         shape = Corners.small,
         color = Colours.goldPale,
         contentColor = Colours.ink,

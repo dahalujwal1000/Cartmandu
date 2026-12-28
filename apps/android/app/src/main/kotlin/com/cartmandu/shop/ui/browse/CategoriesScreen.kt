@@ -43,6 +43,8 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.GAP
@@ -53,6 +55,7 @@ import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -70,14 +73,13 @@ class CategoriesModel(shop: ShopContainer) : ViewModel() {
 fun CategoriesScreen(model: CategoriesModel, go: Go) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val arrival = rememberArrival(model.categories.state is Load.Waiting)
-    Column(Modifier.fillMaxSize()) {
-        SearchBar(onSearch = { go(Route.Search()) })
+    Screen({ SearchBar(onSearch = { go(Route.Search()) }) }) {
         Shortcuts(go)
         when (val state = model.categories.state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> FailedState(state.error, { model.categories.load() })
             is Load.Ready -> {
-                val category = state.value.firstOrNull { it.slug == chosen } ?: state.value.firstOrNull() ?: return@Column
+                val category = state.value.firstOrNull { it.slug == chosen } ?: state.value.firstOrNull() ?: return@Screen
                 Row(Modifier.fillMaxSize().arriving(arrival)) {
                     Rail(state.value, category, { chosen = it.slug }, Modifier.weight(RAIL_SHARE))
                     Parts(category, go, Modifier.weight(1 - RAIL_SHARE))
@@ -148,7 +150,8 @@ private fun Parts(category: Category, go: Go, modifier: Modifier) {
 
 @Composable
 private fun Part(text: String, onOpen: () -> Unit, strong: Boolean = false) {
-    Surface(onOpen, color = Colours.white) {
+    val opening = rememberOpening()
+    Surface({ opening(onOpen) }, Modifier.opens(opening), color = Colours.white) {
         Column {
             Row(
                 Modifier.heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 8.dp),

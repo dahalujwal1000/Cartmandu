@@ -32,6 +32,7 @@ import com.cartmandu.shop.rules.formatTime
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
@@ -71,8 +72,7 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
     val arrival = rememberArrival(state is Load.Waiting)
     WhileShown(model) { model.follow() }
     WhenBackOnline(model.order::refresh)
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(state.value?.let { t("orders.number", "number" to it.number) } ?: t("orders.nav"), onBack)
+    Screen({ TitleBar(state.value?.let { t("orders.number", "number" to it.number) } ?: t("orders.nav"), onBack) }) {
         when (state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> Failed(state, model, go)

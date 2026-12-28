@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.R
 import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.ui.isTitle
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -75,7 +76,7 @@ fun TitleBar(title: String, onBack: (() -> Unit)? = null, end: @Composable () ->
             color = Colours.white,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = if (onBack == null) 12.dp else 4.dp).semantics { heading() },
+            modifier = Modifier.weight(1f).isTitle(title).padding(start = if (onBack == null) 12.dp else 4.dp).semantics { heading() },
         )
         end()
     }
@@ -105,7 +106,7 @@ private fun SearchOpener(query: String?, onSearch: () -> Unit, modifier: Modifie
         modifier = modifier.padding(vertical = 8.dp).clip(Corners.small).background(Colours.white)
             .clickable(role = Role.Button, onClick = onSearch)
             .semantics { contentDescription = listOfNotNull(hint, query).joinToString(": ") }
-            .heightIn(min = 44.dp).padding(horizontal = 12.dp),
+            .heightIn(min = 44.dp).padding(horizontal = 12.dp).isTitle(query ?: hint),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

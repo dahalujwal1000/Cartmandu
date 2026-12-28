@@ -3,7 +3,6 @@ package com.cartmandu.shop.ui.orders
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -32,6 +31,7 @@ import com.cartmandu.shop.rules.threadOf
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.ItemRow
@@ -70,11 +70,12 @@ fun TrackScreen(model: TrackModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val found = model.found
     BackHandler(enabled = found != null, onBack = model::another)
-    Column(Modifier.fillMaxSize()) {
+    Screen({
         TitleBar(
             if (found == null) t("track.title") else t("orders.number", "number" to found.number),
             if (found == null) onBack else model::another,
         )
+    }) {
         Column(
             Modifier.weight(1f).aboveTabs().imePadding().verticalScroll(rememberScrollState()).padding(SIDE),
             Arrangement.spacedBy(GAP),

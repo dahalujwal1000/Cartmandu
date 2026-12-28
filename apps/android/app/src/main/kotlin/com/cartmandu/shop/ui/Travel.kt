@@ -1,52 +1,64 @@
 package com.cartmandu.shop.ui
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.toSize
+import java.util.UUID
 
-const val TRAVEL_MS = 300
+/** Something that opens a page when it is tapped. The page grows out of it, and goes back into it. */
+class Opening(private val ticket: String, private val pages: Pages?) : RememberObserver {
+    var place: LayoutCoordinates? = null
 
-/** All pages: photos can travel from one to the next. */
-class PagesScope(val layout: SharedTransitionScope) {
-    /** The page is being swiped away. It shrinks under the finger as a whole, so its photo stays in it. */
-    var swiped by mutableStateOf(false)
-}
-
-private val LocalPages = staticCompositionLocalOf<PagesScope?> { null }
-
-/** The page that something is on. */
-private val LocalPage = compositionLocalOf<AnimatedVisibilityScope?> { null }
-
-@Composable
-fun Pages(content: @Composable (PagesScope) -> Unit) = SharedTransitionLayout {
-    val pages = remember { PagesScope(this) }
-    CompositionLocalProvider(LocalPages provides pages) { content(pages) }
-}
-
-@Composable
-fun AnimatedVisibilityScope.Page(content: @Composable () -> Unit) {
-    val pages = LocalPages.current
-    LaunchedEffect(pages, transition) {
-        snapshotFlow { transition.currentState == transition.targetState }.collect { still ->
-            if (still) pages?.swiped = false
-        }
+    /** Whatever page [open] opens is the one. */
+    operator fun invoke(open: () -> Unit) {
+        pages?.tapped = ticket
+        open()
+        pages?.tapped = null
     }
-    CompositionLocalProvider(LocalPage provides this, content = content)
+
+    fun placeIn(ground: LayoutCoordinates): Rect? {
+        val here = place?.takeIf { it.isAttached } ?: return null
+        return Rect(ground.localPositionOf(here, Offset.Zero), here.size.toSize())
+    }
+
+    override fun onRemembered() {
+        pages?.openings[ticket] = this
+    }
+
+    override fun onForgotten() {
+        if (pages?.openings[ticket] === this) pages.openings.remove(ticket)
+    }
+
+    override fun onAbandoned() = Unit
+}
+
+/** The same thing can be on a page twice, so its name is not enough. In a sheet, which is a window of its
+ *  own, nothing grows. */
+@Composable
+fun rememberOpening(): Opening {
+    val pages = LocalPage.current?.pages
+    val ticket = rememberSaveable { UUID.randomUUID().toString() }
+    return remember(ticket, pages) { Opening(ticket, pages) }
+}
+
+/** The page grows out of this. */
+fun Modifier.opens(opening: Opening): Modifier = onPlaced { opening.place = it }
+
+/** The photo at the top of a page. It looks like the one on the card, so it stays while the words change. */
+@Composable
+fun Modifier.staysWhileGrowing(): Modifier {
+    val page = LocalPage.current ?: return this
+    return onPlaced { page.photo = it }
 }
 
 /** Whether the page has come to its place. What takes long to build waits for that: in the middle of
@@ -54,24 +66,6 @@ fun AnimatedVisibilityScope.Page(content: @Composable () -> Unit) {
 @Composable
 fun hasArrived(): Boolean {
     var arrived by rememberSaveable { mutableStateOf(false) }
-    val moving = LocalPage.current?.transition?.currentState == EnterExitState.PreEnter
-    if (!moving && !arrived) arrived = true
+    if (!arrived && LocalPage.current?.arrived != false) arrived = true
     return arrived
-}
-
-/** A photo with the same [ticket] on the next page is this one: it travels there, and back again.
- *  Without a ticket it stays with its page. */
-@Composable
-fun Modifier.travels(ticket: String?, shape: Shape): Modifier {
-    val pages = LocalPages.current
-    val page = LocalPage.current
-    if (ticket == null || pages == null || page == null || pages.swiped) return this
-    return with(pages.layout) {
-        this@travels.sharedElement(
-            rememberSharedContentState(ticket),
-            page,
-            boundsTransform = { _, _ -> tween(TRAVEL_MS, easing = EASE) },
-            clipInOverlayDuringTransition = OverlayClip(shape),
-        )
-    }
 }

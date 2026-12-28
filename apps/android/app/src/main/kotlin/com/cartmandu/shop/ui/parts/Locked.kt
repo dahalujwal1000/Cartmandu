@@ -2,7 +2,6 @@ package com.cartmandu.shop.ui.parts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +14,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Lock
+import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 
@@ -55,8 +55,7 @@ private fun LockPage(onBack: (() -> Unit)?) {
     val unlock = { ask(t("app.lock.ask"), shop.lock::open) }
     // Once by itself. Whoever says no there finds the button.
     LaunchedEffect(here) { here.withResumed { unlock() } }
-    Column(Modifier.fillMaxSize()) {
-        TitleBar(t("app.lock.title"), onBack)
+    Screen({ TitleBar(t("app.lock.title"), onBack) }) {
         EmptyState(Icons.lock, t("app.lock.hint")) {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 MainButton(t("app.lock.open"), unlock, Modifier.fillMaxWidth())

@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.ui.opens
+import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -141,8 +143,9 @@ fun WordButton(
 /** Leads to another page, as one line of a list. [end]: how many there are. */
 @Composable
 fun LinkRow(words: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, end: String? = null) {
+    val opening = rememberOpening()
     Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp),
+        modifier.opens(opening).fillMaxWidth().clickable(role = Role.Button) { opening(onClick) }.heightIn(min = 52.dp),
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
