@@ -47,8 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Category
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.SuggestProduct
 import com.cartmandu.shop.data.Suggestions
@@ -247,7 +249,12 @@ private fun Line(text: String, icon: ImageVector?, onOpen: () -> Unit) {
 @Composable
 private fun Suggestion(product: SuggestProduct, go: Go) {
     val t = LocalTexts.current
-    Column(Modifier.clickable { go(Route.Product(product.slug)) }) {
+    val shop = LocalShop.current
+    val open = {
+        shop.glimpse = Glimpse(product)
+        go(Route.Product(product.slug))
+    }
+    Column(Modifier.clickable(onClick = open)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

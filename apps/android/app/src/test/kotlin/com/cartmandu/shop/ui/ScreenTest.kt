@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -180,9 +181,10 @@ abstract class ScreenTest {
         }
 
     protected fun tap(text: String) {
-        sees(text)
-        // A page's title can have the same words as its button.
-        inView(screen.onAllNodes(hasText(text) and hasClickAction()).onFirst()).performClick()
+        // A page's title can have the same words as its button, and a grey button still waits for something.
+        val button = hasText(text) and hasClickAction() and isEnabled()
+        until("\"$text\" to tap") { screen.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        inView(screen.onAllNodes(button).onFirst()).performClick()
     }
 
     private fun inView(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()

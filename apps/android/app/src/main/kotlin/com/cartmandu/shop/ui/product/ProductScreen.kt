@@ -1,6 +1,5 @@
 package com.cartmandu.shop.ui.product
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -31,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Refused
@@ -53,9 +53,11 @@ import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
 import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.WaitingBox
+import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.shareLink
 import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -69,58 +71,90 @@ private const val OPTIONS_AT = 3
 
 @Composable
 fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
-    val product = model.product.state.value
+    val state = model.product.state
+    val product = state.value
     Column(Modifier.fillMaxSize()) {
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = {
             if (product != null) SaveInBar(product.slug, LocalTexts.current.productName(product.nameEn, product.nameNe))
             ShareButton(product)
         })
-        when (val state = model.product.state) {
-            Load.Waiting -> Waiting()
-            is Load.Failed -> Failed(state, model::retry, go)
-            is Load.Ready -> ProductPage(model, state.value, go, Modifier.weight(1f))
-        }
+        if (state is Load.Failed) Failed(state, model::retry, go) else ProductPage(model, product, go, Modifier.weight(1f))
     }
 }
 
+/** Without a [product] it is still on its way: the page shows what is known, and boxes for the rest. */
 @Composable
-private fun ProductPage(model: ProductModel, product: ProductDetail, go: Go, modifier: Modifier) {
-    val t = LocalTexts.current
+private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, modifier: Modifier) {
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
-    val picked = model.offers(product)
+    val images = product?.images ?: model.glimpse?.let { listOfNotNull(it.image) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     LazyColumn(modifier, list, contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "photos") { Gallery(product.images, onOpen = { viewing = it }) }
-        part("price") { PriceBlock(model, product) }
-        part("name") { Names(product, low = isLow(model, product)) }
-        if (hasChoice(product.variants)) part("options") { Options(model, product) }
-        part("offer") { BestOffer(model, product, picked, go) }
-        section("about") { About(product, model.chosen(product)) }
-        if (picked.offers.isNotEmpty()) section("sellers") { Sellers(model, picked) }
-        if (product.priceHistory.isNotEmpty()) section("prices") { PriceHistory(product.priceHistory) }
-        section("reviews") { Reviews(model) }
-        val similar = model.similar.state.value.orEmpty()
-        if (similar.isNotEmpty()) {
-            section("similar") {
-                SwipeRow(t("recommend.alsoLike"), similar, key = { it.product.id }) { item, width ->
-                    val open = { go(Route.Product(item.product.slug)) }
-                    ProductCard(item.product, open, width, note = reason(item, t, here = product.slug))
-                }
+        item(key = "photos") {
+            if (images == null) {
+                WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
+            } else {
+                Gallery(images, onOpen = { viewing = it })
             }
         }
-        part("category") {
-            val category = product.category
-            val name = t.categoryName(category.nameEn, category.nameNe)
-            QuietButton(
-                t("categoryPage.everything", "name" to name),
-                { go(Route.Products(category = category.slug)) },
-                Modifier.fillMaxWidth(),
-            )
-        }
+        if (product == null) onItsWay(model.glimpse) else everything(model, product, go)
     }
     BuyBar(product, model, go, onChoiceMissing = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } })
-    viewing?.let { PhotoViewer(product.images, start = it, onClose = { viewing = null }) }
+    if (images != null) viewing?.let { PhotoViewer(images, start = it, onClose = { viewing = null }) }
+}
+
+private fun LazyListScope.everything(model: ProductModel, product: ProductDetail, go: Go) {
+    val picked = model.offers(product)
+    part("price") { PriceBlock(model, product) }
+    part("name") { Names(product, low = isLow(model, product)) }
+    if (hasChoice(product.variants)) part("options") { Options(model, product) }
+    part("offer") { BestOffer(model, product, picked, go) }
+    section("about") { About(product, model.chosen(product)) }
+    if (picked.offers.isNotEmpty()) section("sellers") { Sellers(model, picked) }
+    if (product.priceHistory.isNotEmpty()) section("prices") { PriceHistory(product.priceHistory) }
+    section("reviews") { Reviews(model) }
+    val similar = model.similar.state.value.orEmpty()
+    if (similar.isNotEmpty()) {
+        section("similar") {
+            val t = LocalTexts.current
+            SwipeRow(t("recommend.alsoLike"), similar, key = { it.product.id }) { item, width ->
+                val open = { go(Route.Product(item.product.slug)) }
+                ProductCard(item.product, open, width, note = reason(item, t, here = product.slug))
+            }
+        }
+    }
+    part("category") {
+        val t = LocalTexts.current
+        val category = product.category
+        val name = t.categoryName(category.nameEn, category.nameNe)
+        QuietButton(
+            t("categoryPage.everything", "name" to name),
+            { go(Route.Products(category = category.slug)) },
+            Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** In the places where [everything] puts them, so that nothing moves when the rest is here. */
+private fun LazyListScope.onItsWay(glimpse: Glimpse?) {
+    part("price") {
+        if (glimpse == null) WaitingLine(Shop.type.bigPrice, 170.dp) else PriceLine(glimpse.pricePaisa, glimpse.mrpPaisa)
+        WaitingLine(Shop.type.lead, 230.dp)
+    }
+    part("name") {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            WaitingLine(Shop.type.lead, 90.dp)
+            if (glimpse == null) {
+                WaitingLine(Shop.type.title, 280.dp)
+            } else {
+                Name(LocalTexts.current.productName(glimpse.nameEn, glimpse.nameNe))
+            }
+        }
+    }
+    part("offer") {
+        WaitingBox(Modifier.fillMaxWidth().height(180.dp), Corners.card)
+        WaitingNote()
+    }
 }
 
 /** Two things of the page that belong together, close under each other. */
@@ -145,31 +179,10 @@ private fun isLow(model: ProductModel, product: ProductDetail): Boolean =
 private fun PriceBlock(model: ProductModel, product: ProductDetail) {
     val t = LocalTexts.current
     val best = model.offers(product).best
-    if (best == null) {
-        Text(t("catalog.unavailable"), style = Shop.type.title)
-        return
-    }
-    val total = model.price(best)
+    val from = model.chosen(product) == null && dependsOnChoice(product.variants, model::price)
+    PriceLine(best?.let(model::price), product.mrpPaisa, from)
+    if (best == null) return
     val estimate = model.estimates[best.id]
-    val off = discountPercent(total, product.mrpPaisa)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (model.chosen(product) == null && dependsOnChoice(product.variants, model::price)) {
-            Text(t("options.from"), style = Shop.type.body, color = Colours.inkSoft)
-        }
-        Text(formatNpr(total, t.language), style = Shop.type.bigPrice)
-        if (off != null && product.mrpPaisa != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(t("catalog.mrp"), style = Shop.type.lead, color = Colours.inkSoft)
-                Text(
-                    formatNpr(product.mrpPaisa, t.language),
-                    style = Shop.type.lead,
-                    color = Colours.inkSoft,
-                    textDecoration = TextDecoration.LineThrough,
-                )
-            }
-            Text(t("catalog.percentOff", "percent" to off), style = Shop.type.label, color = Colours.madder)
-        }
-    }
     Text(
         t(
             if (estimate == null) "catalog.estimateBreakdown" else "catalog.deliveryBreakdown",
@@ -181,13 +194,42 @@ private fun PriceBlock(model: ProductModel, product: ProductDetail) {
     )
 }
 
+/** The price at the door. With [from] another size can cost more. */
+@Composable
+private fun PriceLine(total: Long?, mrp: Long?, from: Boolean = false) {
+    val t = LocalTexts.current
+    if (total == null) {
+        Text(t("catalog.unavailable"), style = Shop.type.title)
+        return
+    }
+    val off = discountPercent(total, mrp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (from) Text(t("options.from"), style = Shop.type.body, color = Colours.inkSoft)
+        Text(formatNpr(total, t.language), style = Shop.type.bigPrice)
+        if (off == null || mrp == null) return@FlowRow
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(t("catalog.mrp"), style = Shop.type.lead, color = Colours.inkSoft)
+            Text(
+                formatNpr(mrp, t.language),
+                style = Shop.type.lead,
+                color = Colours.inkSoft,
+                textDecoration = TextDecoration.LineThrough,
+            )
+        }
+        Text(t("catalog.percentOff", "percent" to off), style = Shop.type.label, color = Colours.madder)
+    }
+}
+
+@Composable
+private fun Name(name: String) = Text(name, style = Shop.type.title, modifier = Modifier.semantics { heading() })
+
 @Composable
 private fun Names(product: ProductDetail, low: Boolean) {
     val t = LocalTexts.current
     val name = t.productName(product.nameEn, product.nameNe)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         product.brand?.let { Text(it, style = Shop.type.lead, color = Colours.inkFaint) }
-        Text(name, style = Shop.type.title, modifier = Modifier.semantics { heading() })
+        Name(name)
         // The model, for buyers who compare with other shops.
         if (product.nameEn !in name) Text(product.nameEn, style = Shop.type.lead, color = Colours.inkFaint)
         Rating(product.ratingAverage, product.ratingCount)
@@ -227,18 +269,5 @@ private fun Failed(state: Load.Failed, onRetry: () -> Unit, go: Go) {
     }
     EmptyState(Icons.box, t("catalog.productNotFound")) {
         MainButton(t("catalog.backToProducts"), { go(Route.Products()) })
-    }
-}
-
-@Composable
-private fun Waiting() {
-    Column {
-        WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
-        Column(Modifier.background(Colours.cream).padding(SIDE), Arrangement.spacedBy(12.dp)) {
-            WaitingBox(Modifier.size(width = 170.dp, height = 34.dp))
-            WaitingBox(Modifier.size(width = 230.dp, height = 18.dp))
-            WaitingBox(Modifier.fillMaxWidth().height(28.dp))
-            WaitingNote()
-        }
     }
 }

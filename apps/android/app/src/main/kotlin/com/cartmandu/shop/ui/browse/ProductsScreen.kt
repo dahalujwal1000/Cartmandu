@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +30,7 @@ import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.ChoiceSheet
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
+import com.cartmandu.shop.ui.parts.FromTheTop
 import com.cartmandu.shop.ui.parts.LoadMore
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.ProductCard
@@ -53,8 +53,6 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
     val state = rememberLazyGridState()
     var open by rememberSaveable { mutableStateOf<Open?>(null) }
     val query = model.query
-    // Another order or filter shows a new list: from its top.
-    LaunchedEffect(query) { if (state.firstVisibleItemIndex > 0) state.scrollToItem(0) }
     Column {
         SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q)
         CardPage(model.products.refreshing, { model.products.load(keep = true) }, state = state) {
@@ -68,7 +66,11 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
                     items(products.value, key = { it.id }, contentType = { "card" }) { product ->
                         // One size was asked for: the page of the product has it chosen.
                         val size = query.sizes.singleOrNull()
-                        ProductCard(product, { go(Route.Product(product.slug, size = size)) })
+                        ProductCard(
+                            product,
+                            { go(Route.Product(product.slug, size = size)) },
+                            faded = model.products.outdated,
+                        )
                     }
                     listEnd(model.products)
                 }
@@ -76,6 +78,7 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
         }
     }
     LoadMore(state, model.products)
+    FromTheTop(state, model.products)
     when (open) {
         Open.SORT -> ChoiceSheet(
             title = t("catalog.sortBy"),

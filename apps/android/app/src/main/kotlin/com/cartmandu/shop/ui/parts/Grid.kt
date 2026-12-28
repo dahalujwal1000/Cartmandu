@@ -42,6 +42,7 @@ import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 
 /** Two columns from 360 dp on, as on the website; more on wide screens. */
@@ -140,6 +141,14 @@ fun LoadMore(state: LazyGridState, pager: Pager<*>) {
             // The length too: a short page that doesn't fill the screen must ask again.
             (last >= state.layoutInfo.totalItemsCount - BEFORE_THE_END) to pager.state.value?.size
         }.distinctUntilChanged().collect { (near, size) -> if (near && size != null) pager.more() }
+    }
+}
+
+/** Another filter or order shows its list from the top. A page that only comes back keeps its place. */
+@Composable
+fun FromTheTop(state: LazyGridState, pager: Pager<*>) {
+    LaunchedEffect(state, pager) {
+        snapshotFlow { pager.outdated }.drop(1).collect { old -> if (!old) state.requestScrollToItem(0) }
     }
 }
 

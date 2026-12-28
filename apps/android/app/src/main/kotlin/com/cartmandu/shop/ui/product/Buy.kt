@@ -36,16 +36,22 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-/** Always within reach of the thumb. While a size is missing, both buttons ask for it. */
+/** Always within reach of the thumb. While a size is missing, both buttons ask for it. Without a
+ *  [product] it is still on its way. */
 @Composable
-fun BuyBar(product: ProductDetail, model: ProductModel, go: Go, onChoiceMissing: () -> Unit) {
+fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing: () -> Unit) {
     val t = LocalTexts.current
     val touch = LocalHapticFeedback.current
     val notices = LocalNotices.current
-    val inStock = (model.offers(product).best?.stock ?: 0) > 0
-    val free = !model.adding.running && !LocalShop.current.net.offline
+    val inStock = if (product == null) {
+        model.glimpse?.inStock != false
+    } else {
+        (model.offers(product).best?.stock ?: 0) > 0
+    }
+    val free = product != null && !model.adding.running && !LocalShop.current.net.offline
 
     fun buy(now: Boolean) {
+        if (product == null) return
         if (model.needsChoice(product)) {
             touch.performHapticFeedback(HapticFeedbackType.Reject)
             model.askForChoice()

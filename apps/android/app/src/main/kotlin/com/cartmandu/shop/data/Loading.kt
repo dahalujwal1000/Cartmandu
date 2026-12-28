@@ -90,12 +90,31 @@ class Pager<T>(
     var hasMore by mutableStateOf(false)
         private set
 
+    /** Something else was asked for since, such as another order: what is shown answers the old question. */
+    var outdated by mutableStateOf(false)
+        private set
+
     private var next: String? = null
     private var job: Job? = null
 
     /** Starts from the top. [keep]: the old list stays until the new one is here. */
     fun load(keep: Boolean = false): Pager<T> {
         if (keep) refreshing = true else state = Load.Waiting
+        start()
+        return this
+    }
+
+    /** Asks something else. The old list stays only until it is known what comes in its place. */
+    fun change() {
+        if (state.value.isNullOrEmpty()) {
+            load()
+            return
+        }
+        outdated = true
+        start()
+    }
+
+    private fun start() {
         job?.cancel()
         job = scope.launch {
             try {
@@ -103,11 +122,11 @@ class Pager<T>(
                 state = Load.Ready(page.items.distinctBy(id))
                 goOn(page)
             } catch (e: IOException) {
-                if (state !is Load.Ready) state = Load.Failed(e)
+                if (outdated || state !is Load.Ready) state = Load.Failed(e)
             }
+            outdated = false
             refreshing = false
         }
-        return this
     }
 
     /** The top of the list again, without a sign of it. What came after the first page stays, so that

@@ -198,6 +198,19 @@ class PhoneNewsTest : ScreenTest() {
     }
 
     @Test
+    fun `signing out also works when the new version was built without Firebase`() {
+        turnedOn()
+        courier.there = false
+        openShop()
+        start()
+        until("the phone knows who is there") { shop.session.known }
+        runBlocking { shop.session.signOut() }
+        until("signed out") { shop.session.user == null }
+        assertEquals("there is nothing to end", 0, courier.unregistered)
+        assertFalse(shop.prefs.phoneNews)
+    }
+
+    @Test
     fun `signing out ends them and takes the last ones away`() {
         turnedOn()
         arrives("buyer.order_shipped")

@@ -87,6 +87,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Several classes at a time, with half of the computer.
+        unitTests.all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4) }
     }
 
     packaging {

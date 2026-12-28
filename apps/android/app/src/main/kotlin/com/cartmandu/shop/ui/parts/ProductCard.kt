@@ -25,7 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.DealItem
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.ProductSummary
 import com.cartmandu.shop.data.SaleItem
 import com.cartmandu.shop.rules.discountPercent
@@ -105,9 +107,14 @@ fun ProductCard(
     footer: (@Composable () -> Unit)? = null,
 ) {
     val name = LocalTexts.current.productName(product.nameEn, product.nameNe)
+    val shop = LocalShop.current
+    val open = {
+        shop.glimpse = Glimpse(product, words.pricePaisa)
+        onOpen()
+    }
     Column(modifier) {
         val look = if (faded) Modifier.alpha(FADED) else Modifier
-        Column(look.clip(Corners.card).clickable(onClick = onOpen).padding(bottom = 8.dp)) {
+        Column(look.clip(Corners.card).clickable(onClick = open).padding(bottom = 8.dp)) {
             Box {
                 Photo(
                     product.image,

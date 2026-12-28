@@ -22,7 +22,9 @@ import com.cartmandu.shop.data.SuggestProduct
 import com.cartmandu.shop.data.Suggestions
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.data.shopJson
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import kotlinx.serialization.json.JsonPrimitive
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -37,9 +39,20 @@ class FakeShop : Dispatcher() {
     /** Answers instead of the usual ones, by the start of the path. */
     val instead = mutableMapOf<String, () -> MockResponse>()
 
+    private val slow = ConcurrentHashMap<String, CountDownLatch>()
+
+    /** The shop takes its time with [path], until the latch is opened. */
+    fun hold(path: String) = CountDownLatch(1).also { slow[path] = it }
+
+    /** The server closes this as well. */
+    override fun close() = slow.values.forEach { it.countDown() }
+
     val footwear = CategoryRef("mens-footwear", "Men's Footwear", "पुरुष जुत्ता")
     val shoes = summary("goldstar-032", "Goldstar 032 Shoes", "गोल्डस्टार जुत्ता", 169_000)
     val khukuri = summary("khukuri", "Khukuri", "खुकुरी", 383_000)
+
+    /** What a list shows. */
+    var shelf = listOf(shoes, khukuri)
     private val categories = listOf(
         Category("mens-fashion", "Men's Fashion", "पुरुष फेसन", listOf(Category("mens-footwear", "Men's Footwear", "पुरुष जुत्ता"))),
         Category("nepali-handicrafts", "Nepali Handicrafts", "नेपाली हस्तकला"),
@@ -72,12 +85,13 @@ class FakeShop : Dispatcher() {
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
         asked += path + request.url.query?.let { "?$it" }.orEmpty()
+        slow[path]?.await()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
         (wishes.answer(path, request) ?: account.answer(path, request) ?: till.answer(path, request))?.let { return it }
         return when {
             path == "/categories" -> json(categories)
             path == "/products" -> json(
-                ProductPage(listOf(shoes, khukuri), sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))),
+                ProductPage(shelf, sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))),
             )
             path == "/search/suggest" -> json(
                 Suggestions("shoe", listOf(footwear), listOf(SuggestProduct(shoes.slug, shoes.nameEn, shoes.nameNe, 169_000))),
@@ -100,7 +114,7 @@ class FakeShop : Dispatcher() {
         }
     }
 
-    private fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(
+    fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(
         id = "id-$slug", slug = slug, nameEn = nameEn, nameNe = nameNe, category = footwear,
         bestPricePaisa = price, offerCount = 2, inStock = true, codAvailable = true,
     )

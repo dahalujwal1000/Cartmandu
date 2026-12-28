@@ -20,6 +20,7 @@ import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Courier
 import com.cartmandu.shop.data.Firebase
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.GoogleConfig
 import com.cartmandu.shop.data.GoogleWindow
 import com.cartmandu.shop.data.Loader
@@ -113,6 +114,9 @@ class ShopContainer(
     }
 
     val account = AccountDesk(api, session)
+
+    /** The card that was tapped last. */
+    var glimpse: Glimpse? = null
 
     /** The shop can say that this version no longer works with it. Without an answer it does. */
     private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }

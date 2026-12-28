@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -29,10 +30,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.texts.Texts
@@ -59,6 +63,15 @@ fun WaitingBox(modifier: Modifier = Modifier, shape: Shape = Corners.small) {
     )
     // Read while drawing only, so that nothing is laid out again for it.
     Box(modifier.graphicsLayer { alpha = breath }.clip(shape).background(Colours.creamShade))
+}
+
+/** A grey line, as high as a line of words in this [style]. */
+@Composable
+fun WaitingLine(style: TextStyle, width: Dp) {
+    Box(Modifier.width(width)) {
+        Text("", Modifier.clearAndSetSemantics {}, style = style)
+        WaitingBox(Modifier.matchParentSize().padding(vertical = 3.dp))
+    }
 }
 
 /** Tells a screen reader that something is loading, and everybody when it takes long: the shop's

@@ -74,7 +74,7 @@ class PhoneNews(
 
     fun set(on: Boolean) {
         val before = this.on
-        if (wanted && !on) courier.unregister()
+        if (possible && wanted && !on) courier.unregister()
         wanted = on
         prefs.phoneNews = on
         allowed = board.allowed

@@ -12,7 +12,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -35,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SessionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val server = MockWebServer()
 
     /** What the server takes as right, and how it answers when it is asked for a new one. */
@@ -93,6 +95,12 @@ class SessionTest {
         scope,
     ).also { shop -> until { shop.session.known } }
 
+    /** Nothing goes on in an app that is closed, not even an answer that is on its way. */
+    private suspend fun closeApp() {
+        scope.coroutineContext.job.cancelAndJoin()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
+
     private fun until(so: () -> Boolean) = runBlocking {
         withTimeout(10_000) { while (!so()) delay(10) }
     }
@@ -103,6 +111,7 @@ class SessionTest {
     @Test
     fun `is still signed in after the app was closed, and what is kept can't be read`() = runBlocking {
         shop().session.signIn("asha@example.com", "secret-words")
+        closeApp()
 
         val again = shop()
 
@@ -297,6 +306,7 @@ class SessionTest {
     @Test
     fun `a session that turns out to be over while the app opens is not shown`() {
         shop().also { runBlocking { it.session.signIn("asha@example.com", "right-words") } }
+        runBlocking { closeApp() }
         val vault = Vault(context, ::testKey)
         val box = TokenBox(vault)
         lateinit var session: Session
@@ -322,6 +332,7 @@ class SessionTest {
             runBlocking { it.session.signIn("asha@example.com", "right-words") }
             it.shelf.put("/orders", "{}", it.shelf.owner)
         }
+        runBlocking { closeApp() }
         val vault = Vault(context, ::testKey)
         TokenBox(vault).change { Tokens() }
 

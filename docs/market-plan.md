@@ -286,6 +286,28 @@ around without internet, and a fingerprint lock. Branch `feat/buyer-app`, on thi
 | N8 | Put it live, together with the phone view (A6) | **Done**, live 2026-12-28 |
 | N9 | Hand over `Cartmandu-2.0.0.apk` | **Done** 2026-12-28. The owner's test on a real phone is open |
 
+### Closer to a shopping app (V1 to V13)
+
+The owner asked to compare the app with Daraz and similar apps, and approved two rounds from the list in
+`docs/app-vs-daraz.md` (57 points). Branch `feat/app-round-2`, on this computer only: no push and no deploy
+without a new yes. Round 3 of the list waits for the owner's word.
+
+| # | What | Points | Status |
+|---|---|---|---|
+| V1 | Three faults: lists that jump to the top, pages that shine through, the late photo | 1 to 3, 52 | **Done** |
+| V2 | Product page: cart button, choosing a seller, zoom with two fingers | 4, 5, 31, 47, 48, 53 | To do |
+| V3 | Small movements that answer the finger | 34 to 41, 54 | To do |
+| V4 | Transitions between pages | 42 to 45 | To do |
+| V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | To do |
+| V6 | Cart, orders and account | 8, 11, 30, 46, 51, 55 | To do |
+| V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | To do |
+| V8 | Photos from the phone, first with a return or a problem | 15 | To do |
+| V9 | A seller's shop page | 14 | To do |
+| V10 | Writing reviews, sorting them, "helpful" | 13 | To do |
+| V11 | Messages with the seller | 12 | To do |
+| V12 | Questions, size guide, "Goes well with this" | 16 to 18 | To do |
+| V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | To do |
+
 ## Log
 
 - **2026-12-28, the Android app and the phone view are live (N8, N9).** Commit `e46455e`, all seven CI jobs

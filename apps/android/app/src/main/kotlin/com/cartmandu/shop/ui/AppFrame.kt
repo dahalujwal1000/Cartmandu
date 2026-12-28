@@ -37,7 +37,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
@@ -204,13 +203,13 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
             buying(shop, nav, go, back)
             own(shop, go, back)
             account(shop, go, back)
-            composable<Route.Product>(
+            page<Route.Product>(
                 deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
             ) {
                 val route = it.toRoute<Route.Product>()
                 ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
             }
-            composable<Route.Search> {
+            page<Route.Search> {
                 val route = it.toRoute<Route.Search>()
                 SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
             }
@@ -222,16 +221,16 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
 private typealias Back = (NavBackStackEntry) -> () -> Unit
 
 private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
-    composable<Route.Home> { HomeScreen(viewModel { HomeModel(shop) }, go) }
-    composable<Route.Categories>(
+    page<Route.Home> { HomeScreen(viewModel { HomeModel(shop) }, go) }
+    page<Route.Categories>(
         deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/categories" }),
     ) { CategoriesScreen(viewModel { CategoriesModel(shop) }, go) }
-    composable<Route.Cart> { CartScreen(viewModel { CartModel(shop) }, go) }
-    composable<Route.Account> { Locked { AccountScreen(go) } }
+    page<Route.Cart> { CartScreen(viewModel { CartModel(shop) }, go) }
+    page<Route.Account> { Locked { AccountScreen(go) } }
 }
 
 private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
-    composable<Route.Products>(
+    page<Route.Products>(
         deepLinks = listOf(
             navDeepLink<Route.Products>(basePath = "${shop.api.shop}/products"),
             navDeepLink { uriPattern = "${shop.api.shop}/c/{category}" },
@@ -240,21 +239,21 @@ private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
         val route = it.toRoute<Route.Products>()
         ProductsScreen(viewModel { ProductsModel(shop, route) }, go, back(it))
     }
-    composable<Route.Deals>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/deals" })) {
+    page<Route.Deals>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/deals" })) {
         DealsScreen(viewModel { DealsModel(shop) }, go, back(it))
     }
-    composable<Route.Sale>(deepLinks = listOf(navDeepLink<Route.Sale>(basePath = "${shop.api.shop}/sale"))) {
+    page<Route.Sale>(deepLinks = listOf(navDeepLink<Route.Sale>(basePath = "${shop.api.shop}/sale"))) {
         val route = it.toRoute<Route.Sale>()
         SaleScreen(viewModel { SaleModel(shop, route.slug) }, go, back(it))
     }
 }
 
 private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: Back) {
-    composable<Route.CartNow> {
+    page<Route.CartNow> {
         // There are no tabs below it.
         CompositionLocalProvider(LocalBottomSpace provides 0.dp) { CartScreen(viewModel { CartModel(shop) }, go, back(it)) }
     }
-    composable<Route.Checkout> {
+    page<Route.Checkout> {
         val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
         // It shows where the buyer lives.
         Locked(back(it)) {
@@ -266,46 +265,46 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
             }
         }
     }
-    composable<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
-    composable<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back(it)) }
+    page<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
+    page<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back(it)) }
 }
 
 private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
-    composable<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
+    page<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
         Own(shop) { OrdersScreen(own(shop) { OrdersModel(shop) }, go) }
     }
-    composable<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
+    page<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
         Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it)) }
     }
-    composable<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
+    page<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
         Own(shop, back(it)) { WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it)) }
     }
-    composable<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
+    page<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
         Own(shop, back(it)) { NewsScreen(own(shop) { NewsModel(shop) }, go, back(it)) }
     }
-    composable<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
+    page<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
         TrackScreen(viewModel { TrackModel(shop) }, go, back(it))
     }
 }
 
 /** What a buyer can change about their account. */
 private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
-    composable<Route.Details> { Own(shop, back(it)) { DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) } }
-    composable<Route.Password> { Own(shop, back(it)) { PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) } }
-    composable<Route.NewsSettings> {
+    page<Route.Details> { Own(shop, back(it)) { DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) } }
+    page<Route.Password> { Own(shop, back(it)) { PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) } }
+    page<Route.NewsSettings> {
         Own(shop, back(it)) { NewsSettingsScreen(own(shop) { NewsSettingsModel(shop) }, go, back(it)) }
     }
-    composable<Route.Addresses> {
+    page<Route.Addresses> {
         Own(shop, back(it)) { AddressBookScreen(own(shop) { AddressBookModel(shop) }, go, back(it)) }
     }
-    composable<Route.AddressEdit> {
+    page<Route.AddressEdit> {
         val route = it.toRoute<Route.AddressEdit>()
         Own(shop, back(it)) {
             AddressEditScreen(own(shop) { AddressEditModel(shop, route, createSavedStateHandle()) }, go, back(it))
         }
     }
-    composable<Route.Licences> { LicencesScreen(back(it)) }
+    page<Route.Licences> { LicencesScreen(back(it)) }
 }
 
 /** A screen with somebody's own things: once the phone knows who is there, and behind their lock. */

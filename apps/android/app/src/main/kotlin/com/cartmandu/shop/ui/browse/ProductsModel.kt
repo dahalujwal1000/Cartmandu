@@ -64,6 +64,6 @@ class ProductsModel(shop: ShopContainer, route: Route.Products) : ViewModel() {
     fun change(next: ProductQuery) {
         if (next == query) return
         query = next
-        products.load()
+        products.change()
     }
 }

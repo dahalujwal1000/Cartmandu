@@ -15,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.ui.theme.Colours
@@ -35,22 +37,33 @@ private const val PACKSHOT = "abo"
  */
 @Composable
 fun Photo(image: ProductImage?, modifier: Modifier = Modifier, full: Boolean = false, name: String? = null) {
-    val shop = LocalShop.current
     val packshot = image?.source == PACKSHOT
-    val address = image?.let { shop.api.address(if (full) it.url else it.thumb) }
-    var failed by remember(address) { mutableStateOf(false) }
+    var large by remember(image, full) { mutableStateOf(full) }
+    var failed by remember(image, full) { mutableStateOf(false) }
     Box(modifier.clipToBounds().background(if (packshot) Colours.white else Colours.creamShade)) {
-        if (address == null || failed) {
+        if (image == null || failed) {
             NoPhoto()
         } else {
             AsyncImage(
-                model = address,
+                model = if (large) large(image) else LocalShop.current.api.address(image.thumb),
                 contentDescription = name,
-                onError = { failed = true },
+                // Without internet the small one may still be there.
+                onError = { if (large) large = false else failed = true },
                 contentScale = if (packshot) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().padding(if (packshot) 8.dp else 0.dp),
             )
         }
+    }
+}
+
+/** The small photo of a card is still in the memory, and stands in until the large one is here. */
+@Composable
+private fun large(image: ProductImage): ImageRequest {
+    val shop = LocalShop.current
+    val context = LocalContext.current
+    return remember(image) {
+        ImageRequest.Builder(context).data(shop.api.address(image.url))
+            .placeholderMemoryCacheKey(shop.api.address(image.thumb)).build()
     }
 }
 
