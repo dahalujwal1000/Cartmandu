@@ -48,7 +48,8 @@ order under **Orders** on any phone. **EN** or **ने** at the top of Home cha
 the same choice.
 
 **Quick ways.** Two fingers on a product photo make it larger. Tap a seller under **Compare sellers** to
-buy from them. Pull a line in the cart to the left to remove it; **Undo** brings it back. The arrow at the
+buy from them. A shop's name on a product, in the cart or on an order opens the shop's page: how its orders
+went, who is behind it, and everything it sells. Pull a line in the cart to the left to remove it; **Undo** brings it back. The arrow at the
 bottom of a long list leads back to its top. Home shows the last ten products you looked at.
 
 **Sign in** by email or mobile number, or with Google when the button is there. You stay signed in until
@@ -57,6 +58,9 @@ you haven't opened the app for 30 days.
 **Order messages.** After an order the app offers to tell you when something happens to it, also while
 it is closed. You can switch this on and off under Account, **Notification settings**.
 
+**After the delivery** the order's page takes a return or a problem, with up to three photos. Only you, the
+shop and Cartmandu see them. The shop's answer comes to the same page.
+
 **Fingerprint lock.** Account, **Password & security**. The app then asks for your fingerprint, face or
 the phone's PIN before your account and orders open. The shop itself stays open.
 
@@ -64,8 +68,8 @@ the phone's PIN before your account and orders open. The shop itself stays open.
 connection.
 
 **On the website.** Complaints, messages to sellers, downloading your data and deleting the account open in
-the browser, and so do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more. A return can be asked for
-in the app; add photos to it on the website.
+the browser, and so do help and terms (Account, **Help and about this app**). For the personal ones you
+sign in there once more.
 
 - After a quiet time the first page can take up to half a minute, because the server sleeps.
 - "This app is too old": ask whoever gave you the app for the newest file. New products, prices and sales

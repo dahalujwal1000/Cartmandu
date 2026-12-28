@@ -95,7 +95,7 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
 private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     val t = LocalTexts.current
     var cancelling by remember { mutableStateOf(false) }
-    PlacedLine(order.status, order.placedAt, order.sellerName)
+    PlacedLine(order.status, order.placedAt)
     if (order.status == OrderStatus.TO_PAY) ToPay(order)
     if (order.status == OrderStatus.AT_DOOR) DoorPanel(model, order)
     if (order.status in OrderStatus.CLOSED) Closed(order) else Progress(order)
@@ -118,18 +118,19 @@ private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     if (cancelling) CancelSheet(model) { cancelling = false }
 }
 
-/** How it stands, since when it is an order, and who sends it. */
+/** How it stands, since when it is an order, and who sends it, unless the page says that elsewhere. */
 @Composable
-fun PlacedLine(status: String, placedAt: String, seller: String) {
+fun PlacedLine(status: String, placedAt: String, seller: String? = null) {
     val t = LocalTexts.current
     val date = t("orders.placedOn", "date" to formatDateTime(placedAt, t.language, bs = true))
+    val from = seller?.let { t("orders.from", "seller" to it) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         StatusBadge(status)
-        Text("$date · ${t("orders.from", "seller" to seller)}", style = Shop.type.small, color = Colours.inkSoft)
+        Text(listOfNotNull(date, from).joinToString(" · "), style = Shop.type.small, color = Colours.inkSoft)
     }
 }
 

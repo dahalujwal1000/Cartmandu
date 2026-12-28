@@ -23,9 +23,13 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
+private const val GONE = 404
+
 /** The server understood and said no: 404 for something that is gone, 429 for too many requests.
  *  [code] is its own word for the reason, such as "insufficient_stock". */
-class Refused(val status: Int, val code: String = "") : IOException("The shop answered $status $code")
+class Refused(val status: Int, val code: String = "") : IOException("The shop answered $status $code") {
+    val gone: Boolean get() = status == GONE
+}
 
 /** Fields of the server that this version of the app doesn't know are left alone. */
 @OptIn(ExperimentalSerializationApi::class)

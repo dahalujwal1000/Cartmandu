@@ -17,6 +17,8 @@ import com.cartmandu.shop.data.RatingSummary
 import com.cartmandu.shop.data.Recommendation
 import com.cartmandu.shop.data.Recommendations
 import com.cartmandu.shop.data.ReviewPage
+import com.cartmandu.shop.data.SellerShop
+import com.cartmandu.shop.data.ShopRecord
 import com.cartmandu.shop.data.SizeGroup
 import com.cartmandu.shop.data.SuggestProduct
 import com.cartmandu.shop.data.Suggestions
@@ -79,6 +81,14 @@ class FakeShop : Dispatcher() {
         priceHistory = listOf(PricePoint("2026-12-01", 165_000), PricePoint("2026-12-27", 159_000)),
     )
 
+    /** The page of the shop that sells the shoes. */
+    var seller = SellerShop(
+        sellerId = "asha", slug = "asha-store", name = "Asha Store", verified = true,
+        panVatNumber = "301234567", vatRegistered = true, memberSince = "2026-03-02T06:00:00Z", shipsFromDistrict = "Lalitpur",
+        ratingAverage = 4.5, ratingCount = 12, ordersCompleted = 48,
+        record = ShopRecord(orders = 40, good = 37, late = 2, cancelled = 1, returned = 0, poorlyRated = 0), recordFrom = 10,
+    )
+
     /** Cart, orders and accounts. */
     val till = FakeTill(this)
     val wishes = FakeWishes(this)
@@ -99,6 +109,7 @@ class FakeShop : Dispatcher() {
             path == "/search/suggest" -> json(
                 Suggestions("shoe", listOf(footwear), listOf(SuggestProduct(shoes.slug, shoes.nameEn, shoes.nameNe, 169_000))),
             )
+            path == "/shops/${seller.slug}" -> json(seller)
             path == "/products/${shoes.slug}" -> json(detail)
             path.startsWith("/products/") && path.endsWith("/recommendations") -> json(
                 Recommendations(listOf(Recommendation(khukuri, "chosen_together"))),
@@ -126,8 +137,9 @@ class FakeShop : Dispatcher() {
         Variant("v-$name", "SKU-$name", mapOf("size" to JsonPrimitive("EU $name")), offers.toList())
 
     private fun offer(id: String, seller: String, price: Long, stock: Int = 5) = Offer(
-        id = id, sellerId = seller, sellerName = seller, pricePaisa = price, deliveryFeePaisa = 10_000,
-        stock = stock, deliveryDaysMin = 2, deliveryDaysMax = 4,
+        id = id, sellerId = id.substringAfterLast("-"), sellerSlug = seller.lowercase().replace(' ', '-'), sellerName = seller,
+        pricePaisa = price, deliveryFeePaisa = 10_000, stock = stock,
+        deliveryDaysMin = 2, deliveryDaysMax = 4,
     )
 }
 

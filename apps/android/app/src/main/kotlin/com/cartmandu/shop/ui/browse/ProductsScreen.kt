@@ -52,8 +52,15 @@ import com.cartmandu.shop.ui.theme.Shop
 
 private enum class Open { FILTERS, SORT }
 
+/** [head] stands above the list instead of its title, and [onRefresh] loads that again. */
 @Composable
-fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
+fun ProductsScreen(
+    model: ProductsModel,
+    go: Go,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit = {},
+    head: @Composable () -> Unit = { Title(model) },
+) {
     val t = LocalTexts.current
     val state = rememberLazyGridState()
     var open by rememberSaveable { mutableStateOf<Open?>(null) }
@@ -62,8 +69,9 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
     val arrival = rememberArrival(model.products.state is Load.Waiting || old)
     Column {
         SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q)
-        CardPage(model.products.refreshing, { model.products.load(keep = true) }, state = state) {
-            wide("title") { Title(model) }
+        val refresh = { model.products.load(keep = true); onRefresh() }
+        CardPage(model.products.refreshing, refresh, state = state) {
+            wide("title", head)
             stickyHeader("choices") { Choices(model, stuck = { state.firstVisibleItemIndex > 0 }, onOpen = { open = it }) }
             when (val products = model.products.state) {
                 Load.Waiting -> waitingCards()
@@ -178,6 +186,7 @@ private fun Nothing(model: ProductsModel, go: Go) {
         q != null -> EmptyState(Icons.search, t("search.noResults", "q" to q), hint = t("search.noResultsHint")) {
             MainButton(t("catalog.seeAll"), { go(Route.Products()) })
         }
+        query.seller != null -> EmptyState(Icons.box, t("shops.nothing"))
         else -> EmptyState(Icons.layers, t("categoryPage.empty")) {
             MainButton(t("catalog.seeAll"), { go(Route.Products()) })
         }

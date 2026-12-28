@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +31,11 @@ import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.ItemRow
 import com.cartmandu.shop.ui.parts.LinkRow
+import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.QuietButton
+import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -46,10 +49,14 @@ private val NO_RECEIPT = setOf(OrderStatus.TO_PAY, OrderStatus.CANCELLED)
 @Composable
 fun Items(order: OrderDetail, go: Go) {
     val t = LocalTexts.current
-    Part(t("orders.items")) {
-        order.items.forEachIndexed { i, item ->
-            if (i > 0) HorizontalDivider(color = Colours.rule)
-            ItemRow(t.productName(item.nameEn, item.nameNe), item.image, { go(Route.Product(item.productSlug)) }) {
+    Tile {
+        OpenRow({ go(Route.SellerOf(order.sellerId, order.items.map { it.productSlug })) }) {
+            Text(order.sellerName, style = Shop.type.label)
+        }
+        for (item in order.items) {
+            HorizontalDivider(color = Colours.rule)
+            val open = { go(Route.Product(item.productSlug)) }
+            ItemRow(t.productName(item.nameEn, item.nameNe), item.image, open, Modifier.padding(14.dp)) {
                 OptionWords(item.variantAttributes)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val each = formatNpr(item.unitPricePaisa, t.language)

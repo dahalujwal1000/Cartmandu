@@ -40,6 +40,7 @@ fun order(id: String, vararg history: String, change: OrderDetail.() -> OrderDet
     placedAt = "2026-12-24T06:15:00Z",
     status = history.last(),
     paymentMethod = "cod",
+    sellerId = "asha",
     sellerName = "Asha Store",
     totalPaisa = 169_000,
     items = listOf(

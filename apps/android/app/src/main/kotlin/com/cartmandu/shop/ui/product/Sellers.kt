@@ -29,25 +29,23 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
-import com.cartmandu.shop.data.SellerRecord
 import com.cartmandu.shop.rules.PickedOffers
-import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.DistrictSheet
+import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.PromiseStrip
+import com.cartmandu.shop.ui.parts.RecordLine
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.Verified
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-
-/** Below this a buyer should look twice before choosing the lowest price. */
-private const val WEAK_PERCENT = 80
 
 /** Who sells it at this price, how that shop's orders went, and when it comes. */
 @Composable
@@ -64,15 +62,15 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
             )
         }
         Tile {
-            Column(Modifier.padding(14.dp), Arrangement.spacedBy(4.dp)) {
+            OpenRow({ go(Route.Seller(offer.sellerSlug)) }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(t(if (picked.requested == null) "catalog.bestOfferFrom" else "sale.selected"), style = Shop.type.lead)
                     Text(offer.sellerName, style = Shop.type.label)
                     if (offer.sellerVerified) Verified()
                 }
-                offer.sellerRecord?.let { Record(it) }
-                SaleNote(offer, go)
+                offer.sellerRecord?.let { RecordLine(it.good, it.orders) }
             }
+            SaleNote(offer, go)
             HorizontalDivider(color = Colours.rule)
             DeliverTo(model.district, model.estimates[offer.id], offer) { choosing = true }
             if (offer.stock > 0) {
@@ -130,29 +128,6 @@ private fun exactly(estimate: DeliveryEstimate, t: Texts) = listOf(
 private fun fee(paisa: Long, t: Texts) =
     if (paisa > 0) t("catalog.deliveryFee", "fee" to formatNpr(paisa, t.language)) else t("catalog.freeDelivery")
 
-@Composable
-private fun Verified() {
-    Text("· " + LocalTexts.current("catalog.verifiedSeller"), style = Shop.type.lead, color = Colours.juniper)
-}
-
-/** "93% of 48 orders went well". Rounded down: 100% means every order (ADR 0043). */
-@Composable
-private fun Record(record: SellerRecord) {
-    if (record.orders <= 0) return
-    val t = LocalTexts.current
-    val percent = record.good * 100 / record.orders
-    val weak = percent < WEAK_PERCENT
-    Text(
-        t(
-            if (weak) "shops.record.weak" else "shops.record.line",
-            "share" to digits("$percent%", t.language),
-            "count" to record.orders,
-        ),
-        style = if (weak) Shop.type.smallBold else Shop.type.small,
-        color = if (weak) Colours.goldInk else Colours.inkSoft,
-    )
-}
-
 /** A running festival sale, with a way to everything in it. */
 @Composable
 private fun SaleNote(offer: Offer, go: Go) {
@@ -161,6 +136,7 @@ private fun SaleNote(offer: Offer, go: Go) {
     val t = LocalTexts.current
     Surface(
         onClick = { go(Route.Sale(sale.slug)) },
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
         shape = Corners.small,
         color = Colours.goldPale,
         contentColor = Colours.ink,
@@ -229,7 +205,7 @@ private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean
                 if (offer.sellerVerified) Verified()
             }
             if (offer.sellerRecord != null) {
-                Record(offer.sellerRecord)
+                RecordLine(offer.sellerRecord.good, offer.sellerRecord.orders)
             } // Another seller here has a record, so a missing one needs a word.
             else if (comparesRecords) {
                 Text(t("shops.record.tooFew"), style = Shop.type.small, color = Colours.inkSoft)

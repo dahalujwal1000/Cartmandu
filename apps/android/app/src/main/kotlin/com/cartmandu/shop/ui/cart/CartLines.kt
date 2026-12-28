@@ -28,10 +28,12 @@ import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.ItemRow
+import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Shown
 import com.cartmandu.shop.ui.parts.Stepper
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.Verified
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.rememberShown
 import com.cartmandu.shop.ui.theme.Colours
@@ -50,12 +52,10 @@ fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem
     val t = LocalTexts.current
     val lines = rememberShown(group.items) { it.id }
     Tile(modifier) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        OpenRow({ go(Route.SellerOf(group.sellerId, group.items.map { it.productSlug })) }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(group.sellerName, style = Shop.type.label)
-                if (group.sellerVerified) {
-                    Text("· " + t("catalog.verifiedSeller"), style = Shop.type.lead, color = Colours.juniper)
-                }
+                if (group.sellerVerified) Verified()
             }
             group.shipsFromDistrict?.let {
                 Text(t("cart.shipsFrom", "district" to it), style = Shop.type.small, color = Colours.inkSoft)

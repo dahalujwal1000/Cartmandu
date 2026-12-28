@@ -72,8 +72,6 @@ import com.cartmandu.shop.ui.theme.Shop
 import com.cartmandu.shop.ui.wishlist.SaveOnPhoto
 import kotlinx.coroutines.launch
 
-private const val GONE = 404
-
 /** Photos, price and name come before the sizes. */
 private const val OPTIONS_AT = 3
 
@@ -299,7 +297,7 @@ private fun ShareButton(product: ProductDetail?) {
 @Composable
 private fun Failed(state: Load.Failed, onRetry: () -> Unit, go: Go) {
     val t = LocalTexts.current
-    if ((state.error as? Refused)?.status != GONE) {
+    if ((state.error as? Refused)?.gone != true) {
         FailedState(state.error, onRetry)
         return
     }

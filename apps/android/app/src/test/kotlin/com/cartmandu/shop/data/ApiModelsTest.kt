@@ -33,6 +33,7 @@ class ApiModelsTest {
         "SalePageOut" to SalePage.serializer(),
         "DeliveryEstimateResponse" to DeliveryEstimates.serializer(),
         "LocationsResponse" to Locations.serializer(),
+        "ShopResponse" to SellerShop.serializer(),
         "ReviewPage" to ReviewPage.serializer(),
         "CartResponse" to Cart.serializer(),
         "AddressResponse" to Address.serializer(),

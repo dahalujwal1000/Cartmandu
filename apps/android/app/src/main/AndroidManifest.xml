@@ -43,6 +43,7 @@
                 <data android:pathPrefix="/products" />
                 <data android:pathPrefix="/c/" />
                 <data android:pathPrefix="/sale/" />
+                <data android:pathPrefix="/shops/" />
                 <data android:path="/deals" />
                 <data android:path="/categories" />
                 <data android:path="/orders" />

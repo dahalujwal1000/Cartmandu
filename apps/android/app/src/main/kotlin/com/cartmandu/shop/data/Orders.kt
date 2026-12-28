@@ -79,6 +79,7 @@ data class OrderDetail(
     val placedAt: String,
     val status: String,
     val paymentMethod: String,
+    val sellerId: String,
     val sellerName: String,
     val totalPaisa: Long,
     val paymentDue: PaymentDue? = null,

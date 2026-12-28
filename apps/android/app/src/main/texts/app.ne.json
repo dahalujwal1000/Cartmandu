@@ -60,7 +60,8 @@
     "toTop": "माथि फर्कनुहोस्",
     "about": "सहायता र यो एपबारे",
     "allOrders": "सबै",
-    "moreOrders": "थप"
+    "moreOrders": "थप",
+    "shopSellsNoneOfThese": "यो पसलले अब यी सामान बेच्दैन, त्यसैले यसको पृष्ठ यहाँबाट खुल्दैन।"
   },
   "catalog": {
     "sort": {

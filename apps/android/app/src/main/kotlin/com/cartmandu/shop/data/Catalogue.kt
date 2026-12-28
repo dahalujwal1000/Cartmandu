@@ -222,6 +222,36 @@ data class Province(val nameEn: String, val nameNe: String, val districts: List<
 @Serializable
 data class Locations(val provinces: List<Province>)
 
+/** How the orders of the last 90 days went that have ended. */
+@Serializable
+data class ShopRecord(
+    val orders: Int,
+    val good: Int,
+    val late: Int,
+    val cancelled: Int,
+    val returned: Int,
+    val poorlyRated: Int,
+)
+
+/** The page of a seller. [record] is null until [recordFrom] orders have ended: a few of them say
+ *  nothing yet (ADR 0043). */
+@Serializable
+data class SellerShop(
+    val sellerId: String,
+    val slug: String,
+    val name: String,
+    val verified: Boolean,
+    val panVatNumber: String?,
+    val vatRegistered: Boolean,
+    val memberSince: String?,
+    val shipsFromDistrict: String?,
+    val ratingAverage: Double?,
+    val ratingCount: Int,
+    val ordersCompleted: Int,
+    val record: ShopRecord?,
+    val recordFrom: Int,
+)
+
 /** [stars]: how many reviews gave 1, 2, 3, 4 and 5 stars. */
 @Serializable
 data class RatingSummary(val count: Int, val average: Double? = null, val stars: List<Int>)

@@ -101,6 +101,14 @@ sealed interface Route {
     @Serializable
     data class Search(val q: String? = null) : Route
 
+    /** The page of a shop. */
+    @Serializable
+    data class Seller(val slug: String) : Route
+
+    /** The same, from where only the [seller]'s number is known, and the [products] they sold. */
+    @Serializable
+    data class SellerOf(val seller: String, val products: List<String>) : Route
+
     @Serializable
     data object Deals : Route
 

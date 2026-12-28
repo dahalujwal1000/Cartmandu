@@ -31,13 +31,14 @@ fun ProductQuery.withoutFilters() =
         minPricePaisa = null, maxPricePaisa = null, minRating = null, minDiscount = null,
     )
 
-/** A list of products: a search, a category or everything, with its filters and order. */
-class ProductsModel(shop: ShopContainer, route: Route.Products) : ViewModel() {
-    val sorts = if (route.q == null) BROWSE_SORTS else listOf(BEST_MATCH) + BROWSE_SORTS
+/** A list of products: a search, a category, a shop or everything, with its filters and order. */
+class ProductsModel(shop: ShopContainer, start: ProductQuery) : ViewModel() {
+    constructor(shop: ShopContainer, route: Route.Products) :
+        this(shop, ProductQuery(q = route.q, category = route.category, sort = route.sort))
 
-    var query by mutableStateOf(
-        ProductQuery(q = route.q, category = route.category, sort = route.sort?.takeIf { it in sorts } ?: sorts.first()),
-    )
+    val sorts = if (start.q == null) BROWSE_SORTS else listOf(BEST_MATCH) + BROWSE_SORTS
+
+    var query by mutableStateOf(start.copy(sort = start.sort?.takeIf { it in sorts } ?: sorts.first()))
         private set
 
     /** The first page also names the brands and sizes that can be filtered by, and says how well

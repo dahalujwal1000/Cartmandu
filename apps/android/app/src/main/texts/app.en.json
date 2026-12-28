@@ -60,7 +60,8 @@
     "toTop": "Back to the top",
     "about": "Help and about this app",
     "allOrders": "All",
-    "moreOrders": "More"
+    "moreOrders": "More",
+    "shopSellsNoneOfThese": "This shop doesn't sell these products any more, so its page can't be opened from here."
   },
   "catalog": {
     "sort": {

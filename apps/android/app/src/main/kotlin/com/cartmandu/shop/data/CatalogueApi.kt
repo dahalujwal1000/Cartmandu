@@ -11,6 +11,9 @@ private const val REVIEWS_AT_ONCE = 10
 /** The server takes this many offers at once. */
 private const val MAX_ESTIMATES = 100
 
+/** One of the first products nearly always knows the shop. */
+private const val MOST_LOOKED_UP = 3
+
 /** Which products, in which order. [sort]: relevance, newest, rating, discount, price_asc, price_desc, name. */
 data class ProductQuery(
     val q: String? = null,
@@ -55,6 +58,22 @@ class Catalogue(private val api: Api) {
 
     suspend fun product(slug: String): ProductDetail =
         api.get(ProductDetail.serializer(), "/products/$slug")
+
+    suspend fun seller(slug: String): SellerShop = api.get(SellerShop.serializer(), "/shops/$slug")
+
+    /** The address of a shop's page. Cart and orders only name the shop, its address stands beside
+     *  its offers: so it is found through the [products] that it sold. Null when it sells none of
+     *  them any more. */
+    suspend fun sellerOf(seller: String, products: List<String>): String? =
+        products.distinct().take(MOST_LOOKED_UP).firstNotNullOfOrNull { slug ->
+            offersOf(slug).firstOrNull { it.sellerId == seller }?.sellerSlug
+        }
+
+    private suspend fun offersOf(slug: String): List<Offer> = try {
+        product(slug).variants.flatMap { it.offers }
+    } catch (no: Refused) {
+        if (no.gone) emptyList() else throw no
+    }
 
     suspend fun similar(slug: String, limit: Int): Recommendations =
         api.get(Recommendations.serializer(), "/products/$slug/recommendations", "limit" to limit)

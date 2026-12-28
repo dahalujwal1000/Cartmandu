@@ -38,6 +38,7 @@ import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.ui.account.AboutScreen
 import com.cartmandu.shop.ui.account.AccountScreen
 import com.cartmandu.shop.ui.account.AddressBookModel
@@ -90,6 +91,8 @@ import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
 import com.cartmandu.shop.ui.search.SearchModel
 import com.cartmandu.shop.ui.search.SearchScreen
+import com.cartmandu.shop.ui.seller.SellerModel
+import com.cartmandu.shop.ui.seller.SellerScreen
 import com.cartmandu.shop.ui.wishlist.WishlistModel
 import com.cartmandu.shop.ui.wishlist.WishlistScreen
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -196,6 +199,7 @@ private fun Screens(nav: NavHostController, shop: ShopContainer) {
             ) {
                 tabs(shop, go)
                 lists(shop, go, back)
+                sellers(shop, go, back)
                 buying(shop, nav, go, back)
                 own(shop, go, back)
                 account(shop, go, back)
@@ -244,6 +248,21 @@ private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
         SaleScreen(viewModel { SaleModel(shop, route.slug) }, go, back(it))
     }
 }
+
+private fun NavGraphBuilder.sellers(shop: ShopContainer, go: Go, back: Back) {
+    page<Route.Seller>(deepLinks = listOf(navDeepLink<Route.Seller>(basePath = "${shop.api.shop}/shops"))) {
+        val route = it.toRoute<Route.Seller>()
+        SellerScreen(viewModel { SellerModel(shop, route.slug) }, { slug -> productsOf(shop, slug) }, go, back(it))
+    }
+    page<Route.SellerOf> {
+        val route = it.toRoute<Route.SellerOf>()
+        val model = viewModel { SellerModel(shop) { shop.catalogue.sellerOf(route.seller, route.products) } }
+        SellerScreen(model, { slug -> productsOf(shop, slug) }, go, back(it))
+    }
+}
+
+@Composable
+private fun productsOf(shop: ShopContainer, seller: String) = viewModel { ProductsModel(shop, ProductQuery(seller = seller)) }
 
 private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: Back) {
     page<Route.CartNow> {
