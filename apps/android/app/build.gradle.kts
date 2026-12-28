@@ -52,8 +52,8 @@ android {
         applicationId = "com.cartmandu.shop"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.0"
+        versionCode = 4
+        versionName = "2.1.0"
         buildConfigField("String", "SHOP", "\"$shop\"")
         resValue("string", "shop_host", shop.substringAfter("://"))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

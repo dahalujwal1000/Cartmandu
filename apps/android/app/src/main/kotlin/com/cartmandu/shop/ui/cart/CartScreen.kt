@@ -16,8 +16,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Cart
@@ -153,7 +156,13 @@ private fun Sum(cart: Cart) {
 @Composable
 private fun CheckoutBar(model: CartModel, cart: Cart, go: Go) {
     val t = LocalTexts.current
-    Column(Modifier.aboveTabs()) {
+    val notices = LocalNotices.current
+    val tabs = LocalBottomSpace.current
+    val density = LocalDensity.current
+    DisposableEffect(notices) { onDispose { notices.bar = 0.dp } }
+    // Without tabs the bar stands where they would be, and the words are above it anyway.
+    val high = Modifier.onSizeChanged { if (tabs > 0.dp) notices.bar = with(density) { it.height.toDp() } }
+    Column(Modifier.aboveTabs().then(high)) {
         if (!cart.canCheckout && model.settled) {
             val none = cart.items.none { it.selected }
             Note(t(if (none) "cart.tickOne" else "cart.fixIssues"), Tone.LOOK, Modifier.padding(horizontal = SIDE, vertical = 8.dp))

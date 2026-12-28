@@ -147,7 +147,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
                 exit = slideOutVertically(slide()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) { TabBar(tab, shop.news.unread, ::choose) }
-            NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + 6.dp).imePadding())
+            NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + notices.bar + 6.dp).imePadding())
         }
     }
 }

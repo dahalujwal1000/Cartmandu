@@ -6,8 +6,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +21,9 @@ import kotlinx.coroutines.launch
  *  changes, so that "Undo" can still be tapped. */
 class Notices(private val scope: CoroutineScope) {
     val host = SnackbarHostState()
+
+    /** A bar above the tabs is this high: the words stay off its button. */
+    var bar by mutableStateOf(0.dp)
 
     /** The newest one takes the place of the one before. */
     fun say(words: String, action: String? = null, onAction: () -> Unit = {}) {

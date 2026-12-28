@@ -300,7 +300,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V4 | Transitions between pages | 42 to 45 | **Done** |
 | V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | **Done** |
 | V6 | Cart, orders and account | 8, 11, 30, 46, 51, 55 | **Done** |
-| V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | To do |
+| V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | **Done** 2026-12-28. The owner's test on a real phone is open |
 | V8 | Photos from the phone, first with a return or a problem | 15 | To do |
 | V9 | A seller's shop page | 14 | To do |
 | V10 | Writing reviews, sorting them, "helpful" | 13 | To do |
@@ -310,6 +310,24 @@ without a new yes. Round 3 of the list waits for the owner's word.
 
 ## Log
 
+- **2026-12-28, the app is closer to a shopping app: version 2.1.0 (V1 to V7), not pushed, not deployed.** All
+  points of round 1 in `docs/app-vs-daraz.md`. No server change: it works with the live shop as it is.
+  264 app tests pass (207 before), with lint and style.
+  - Found on the way: the app crashed at the start when a build without Firebase's settings followed one with
+    them. Corrected in the app.
+  - A message such as "Added to your cart" lay on the checkout button in the Cart tab for a few seconds. It
+    now stands above it.
+  - "With free delivery" stands alone only once a district is chosen. Before that it says "in the seller's
+    area", because a seller's own fee counts only there.
+  - "Recently viewed" fills with what is looked at from this version on, and shows no prices, which may have
+    changed.
+  - "On the way", "Delivered", "Return requested" and "Cancelled" each ask for one status, because the server
+    takes one. A confirmed order that has not left yet is under "All".
+  - Measured in the emulator with the live shop, 2.0.0 and 2.1.0 one after the other: cold start 196 to 314
+    ms before, 187 to 214 ms now; 95 of 100 pictures within 16 ms in both; 68 MB of memory before, 65 MB now;
+    the file 3.18 MB before, 3.25 MB now.
+  - Seen in the emulator: every movement picture by picture, the slow Back gesture, "Remove animations", large
+    text, Nepali, no internet. Not seen: a real phone, and going back from the second photo of a product.
 - **2026-12-28, the Android app and the phone view are live (N8, N9).** Commit `e46455e`, all seven CI jobs
   green.
   - First a backup of the live database, the first it ever had. Restored into a throwaway database, all 52

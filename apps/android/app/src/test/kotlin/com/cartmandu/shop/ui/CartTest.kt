@@ -193,6 +193,18 @@ class CartTest : ScreenTest() {
     }
 
     @Test
+    fun `a message does not lie on the checkout button`() {
+        startWithShoes()
+        screen.onNodeWithContentDescription("Back").performClick()
+        tap("Cart")
+        sees("Proceed to checkout")
+        later(400)
+        val message = screen.onNodeWithText("Added to your cart.").fetchSemanticsNode().boundsInRoot
+        val button = screen.onNodeWithText("Proceed to checkout").fetchSemanticsNode().boundsInRoot
+        assertTrue("$message above $button", message.bottom <= button.top)
+    }
+
+    @Test
     fun `one more is felt lightly`() {
         startWithShoes()
         tap("View cart")
