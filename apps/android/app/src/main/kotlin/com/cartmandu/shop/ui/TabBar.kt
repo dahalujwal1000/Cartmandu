@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -25,15 +23,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.ui.parts.Count
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -108,23 +103,4 @@ private fun Tabs(current: Tab, inCart: Int, news: Int, wordSize: TextUnit, onCho
             }
         }
     }
-}
-
-private const val MOST_SHOWN = 99
-
-/** How many there are, on the icon. [words] say it to a screen reader. */
-@Composable
-private fun Count(count: Int, words: String, modifier: Modifier) {
-    if (count <= 0) return
-    val t = LocalTexts.current
-    val spoken = t(words, "count" to count)
-    val shown = formatNumber(count.coerceAtMost(MOST_SHOWN).toLong(), t.language)
-    Text(
-        shown,
-        style = Shop.type.smallBold,
-        color = Colours.navyShell,
-        textAlign = TextAlign.Center,
-        modifier = modifier.defaultMinSize(minWidth = 20.dp).background(Colours.gold, Corners.pill)
-            .padding(horizontal = 5.dp).semantics { contentDescription = spoken },
-    )
 }

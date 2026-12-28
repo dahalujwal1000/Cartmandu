@@ -30,8 +30,8 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 
 | # | Missing | Daraz and others | Our app today | Status |
 |---|---|---|---|---|
-| 4 | Cart icon with the number of items on the product page | Daraz: on its inner pages | Only a short note after adding leads to the cart | To do, V2 |
-| 5 | Buying from another seller | Our website: a button for every seller | "Compare sellers" is only to read; the buyer gets the cheapest | To do, V2 |
+| 4 | Cart icon with the number of items on the product page | Daraz: on its inner pages | Only a short note after adding leads to the cart | **Done** 2.1.0 |
+| 5 | Buying from another seller | Our website: a button for every seller | "Compare sellers" is only to read; the buyer gets the cheapest | **Done** 2.1.0 |
 | 6 | Recently viewed products | Our website: on the home page | The app remembers 20 and shows them nowhere | To do, V5 |
 | 7 | Sort and filter by discount | Daraz: sort choices in one row | The server can do it, the app doesn't offer it | To do, V5 |
 | 8 | Orders by status with one tap | – | Hidden behind one button | To do, V6 |
@@ -66,7 +66,7 @@ Left out because the owner decided so earlier: online payment, SMS codes, an iPh
 |---|---|---|---|---|
 | 29 | EN/ने button on every shopping page | The best place in the bar, for something you set once | Keep it on Home and in Account | To do, V5 |
 | 30 | Promise, demo note, version, licences and five website links in Account | They make the page long, and nobody needs them daily | One line, "Help and about this app", with a page of its own | To do, V6 |
-| 31 | SKU number under "About this item" | Says nothing to a buyer | Take it out | To do, V2 |
+| 31 | SKU number under "About this item" | Says nothing to a buyer | Take it out | **Done** 2.1.0 |
 | 32 | "Cash on delivery" on nearly every card | 657 of 695 products have it, so it tells you nothing | Say it only where it is not possible, on the website too | Later |
 | 33 | "Mobile number" at sign-in | The live shop sends no SMS | Hide it until it does. Needs a server change | Later |
 
@@ -118,8 +118,8 @@ An animation must show that a tap was heard, where something went, or what chang
 | # | New | Today | Status |
 |---|---|---|---|
 | 46 | Swipe a cart line away, with "Undo" | Only the button | To do, V6 |
-| 47 | Two fingers on the product photo zoom at once | Only after opening it large. 8 of 10 leading apps miss this too (Baymard) | To do, V2 |
-| 48 | Pull down on the product page to load it again | Works on lists, not here | To do, V2 |
+| 47 | Two fingers on the product photo zoom at once | Only after opening it large. 8 of 10 leading apps miss this too (Baymard) | **Done** 2.1.0 |
+| 48 | Pull down on the product page to load it again | Works on lists, not here | **Done** 2.1.0 |
 | 49 | Filter and sort row stays while you scroll | Scrolls away | To do, V5 |
 | 50 | Button "to the top" in long lists | Only by tapping the tab again, which few people know | To do, V5 |
 | 51 | Plus and minus vibrate lightly, and are off without internet | No vibration; can be pressed without internet | To do, V6 |
@@ -129,7 +129,7 @@ An animation must show that a tap was heard, where something went, or what chang
 | # | Where | Today | New | Status |
 |---|---|---|---|---|
 | 52 | New filter or sort | The list turns into grey boxes | Old results stay, pale, until the new ones are there | **Done** 2.1.0 |
-| 53 | Price line | "Rs. 3,830 item + Rs. 0 estimated delivery" | "Rs. 3,830 with free delivery" | To do, V2 |
+| 53 | Price line | "Rs. 3,830 item + Rs. 0 estimated delivery" | "with free delivery" once a district is chosen; before that "with free delivery in the seller's area", because further away it costs something | **Done** 2.1.0 |
 | 54 | Behind the large photo | Black | White, as `DESIGN.md` says: many product photos have a white ground | To do, V3 |
 | 55 | Order that is being returned | "Track order" | "View order" | To do, V6 |
 | 56 | District names | English, also in the Nepali app | Nepali | Later |

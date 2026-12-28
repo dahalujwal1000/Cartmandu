@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +32,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
+import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.value
@@ -39,9 +43,11 @@ import com.cartmandu.shop.rules.dependsOnChoice
 import com.cartmandu.shop.rules.discountPercent
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.hasChoice
+import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.home.reason
+import com.cartmandu.shop.ui.parts.CartButton
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.MainButton
@@ -61,7 +67,7 @@ import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-import com.cartmandu.shop.ui.wishlist.SaveInBar
+import com.cartmandu.shop.ui.wishlist.SaveOnPhoto
 import kotlinx.coroutines.launch
 
 private const val GONE = 404
@@ -75,32 +81,45 @@ fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
     val product = state.value
     Column(Modifier.fillMaxSize()) {
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack, end = {
-            if (product != null) SaveInBar(product.slug, LocalTexts.current.productName(product.nameEn, product.nameNe))
             ShareButton(product)
+            CartButton()
         })
         if (state is Load.Failed) Failed(state, model::retry, go) else ProductPage(model, product, go, Modifier.weight(1f))
     }
 }
 
 /** Without a [product] it is still on its way: the page shows what is known, and boxes for the rest. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, modifier: Modifier) {
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     val images = product?.images ?: model.glimpse?.let { listOfNotNull(it.image) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    LazyColumn(modifier, list, contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "photos") {
-            if (images == null) {
-                WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
-            } else {
-                Gallery(images, onOpen = { viewing = it })
+    PullToRefreshBox(model.product.refreshing, model::refresh, modifier) {
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            item(key = "photos") {
+                if (images == null) {
+                    WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
+                } else {
+                    Gallery(images, onOpen = { viewing = it }) { corner -> Save(product, model.glimpse, corner) }
+                }
             }
+            if (product == null) onItsWay(model.glimpse) else everything(model, product, go)
         }
-        if (product == null) onItsWay(model.glimpse) else everything(model, product, go)
     }
     BuyBar(product, model, go, onChoiceMissing = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } })
     if (images != null) viewing?.let { PhotoViewer(images, start = it, onClose = { viewing = null }) }
+}
+
+@Composable
+private fun Save(product: ProductDetail?, glimpse: Glimpse?, modifier: Modifier) {
+    val t = LocalTexts.current
+    if (product != null) {
+        SaveOnPhoto(product.slug, t.productName(product.nameEn, product.nameNe), modifier)
+    } else if (glimpse != null) {
+        SaveOnPhoto(glimpse.slug, t.productName(glimpse.nameEn, glimpse.nameNe), modifier)
+    }
 }
 
 private fun LazyListScope.everything(model: ProductModel, product: ProductDetail, go: Go) {
@@ -182,15 +201,17 @@ private fun PriceBlock(model: ProductModel, product: ProductDetail) {
     val from = model.chosen(product) == null && dependsOnChoice(product.variants, model::price)
     PriceLine(best?.let(model::price), product.mrpPaisa, from)
     if (best == null) return
-    val estimate = model.estimates[best.id]
-    Text(
-        t(
-            if (estimate == null) "catalog.estimateBreakdown" else "catalog.deliveryBreakdown",
-            "item" to formatNpr(best.salePricePaisa ?: best.pricePaisa, t.language),
-            "fee" to formatNpr(estimate?.feePaisa ?: best.deliveryFeePaisa, t.language),
-        ),
-        style = Shop.type.lead,
-        color = Colours.inkSoft,
+    Text(whatIsInIt(best, model.estimates[best.id], t), style = Shop.type.lead, color = Colours.inkSoft)
+}
+
+/** Stands under the price. A seller's own fee holds in their area only: further away it costs more. */
+private fun whatIsInIt(offer: Offer, estimate: DeliveryEstimate?, t: Texts): String {
+    val fee = estimate?.feePaisa ?: offer.deliveryFeePaisa
+    if (fee == 0L) return t(if (estimate == null) "app.freeDeliveryNear" else "app.freeDelivery")
+    return t(
+        if (estimate == null) "catalog.estimateBreakdown" else "catalog.deliveryBreakdown",
+        "item" to formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language),
+        "fee" to formatNpr(fee, t.language),
     )
 }
 

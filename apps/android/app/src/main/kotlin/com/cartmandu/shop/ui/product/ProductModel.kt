@@ -60,6 +60,13 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         Page(page.items, page.nextOffset?.toString())
     }.load()
 
+    /** Pulled down: the page stays until the new answers are here. */
+    fun refresh() {
+        product.refresh()
+        similar.load()
+        reviews.load(keep = true)
+    }
+
     /** Without internet nothing came, so all of it is asked for again. */
     fun retry() {
         product.load()
@@ -82,6 +89,14 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         chosenId = variant.id
         size = null
         choiceMissing = false
+        adding.forgetError()
+    }
+
+    /** An offer of the seller to buy from: from a sale card, or tapped on the page. Null: the cheapest. */
+    private var sellersOffer by mutableStateOf(route.offer)
+
+    fun buyFrom(offer: Offer) {
+        sellersOffer = offer.id
         adding.forgetError()
     }
 
@@ -122,10 +137,10 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     fun price(offer: Offer): Long = delivered(offer, estimates[offer.id])
 
     fun offers(product: ProductDetail): PickedOffers =
-        pickOffers(product.variants, chosen(product), route.offer, ::price)
+        pickOffers(product.variants, chosen(product), sellersOffer, ::price)
 
-    /** Whether the page was opened from one seller's offer. */
-    val fromOffer: Boolean get() = route.offer != null
+    /** Whether one seller's offer was asked for. */
+    val fromOffer: Boolean get() = sellersOffer != null
 
     fun deliverTo(district: String) {
         shop.prefs.district = district

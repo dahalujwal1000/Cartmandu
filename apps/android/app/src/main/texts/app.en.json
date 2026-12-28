@@ -51,6 +51,9 @@
       "blocked": "Android blocks messages from this app. Allow them in the phone's settings.",
       "settings": "Open the phone's settings",
       "secret": "There is news about your order."
-    }
+    },
+    "tapSeller": "Tap a seller to buy from them.",
+    "freeDelivery": "with free delivery",
+    "freeDeliveryNear": "with free delivery in the seller's area"
   }
 }

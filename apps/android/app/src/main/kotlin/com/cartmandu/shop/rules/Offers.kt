@@ -70,9 +70,9 @@ fun optionName(key: String, t: Texts): String = when (key) {
 fun optionText(attributes: Map<String, JsonPrimitive>, t: Texts): String =
     attributes.entries.joinToString(" · ") { (key, value) -> "${optionName(key, t)}: ${value.content}" }
 
-/** Which offers a product page shows. [cheapest] of those with stock; [requested]: the one that was
- *  tapped on a sale card, in the size that is chosen now; [linked]: that card's own offer, while its
- *  seller has any size left. */
+/** Which offers a product page shows. [cheapest] of those with stock; [requested]: the one of the
+ *  seller that was tapped, here or on a sale card, in the size that is chosen now; [linked]: the
+ *  offer that was tapped, while its seller has any size left. */
 data class PickedOffers(
     val offers: List<Offer>,
     val cheapest: Offer?,

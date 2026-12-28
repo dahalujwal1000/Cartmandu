@@ -295,7 +295,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | # | What | Points | Status |
 |---|---|---|---|
 | V1 | Three faults: lists that jump to the top, pages that shine through, the late photo | 1 to 3, 52 | **Done** |
-| V2 | Product page: cart button, choosing a seller, zoom with two fingers | 4, 5, 31, 47, 48, 53 | To do |
+| V2 | Product page: cart button, choosing a seller, zoom with two fingers | 4, 5, 31, 47, 48, 53 | **Done** |
 | V3 | Small movements that answer the finger | 34 to 41, 54 | To do |
 | V4 | Transitions between pages | 42 to 45 | To do |
 | V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | To do |

@@ -37,10 +37,6 @@ fun SaveOnPhoto(slug: String, name: String, modifier: Modifier = Modifier) = Sav
     ) { Heart(saved, if (saved) Colours.madder else Colours.ink) }
 }
 
-/** In the navy bar of the product page. */
-@Composable
-fun SaveInBar(slug: String, name: String) = SaveButton(slug, name) { Heart(it, Colours.white) }
-
 @Composable
 private fun Heart(saved: Boolean, tint: Color) =
     Icon(if (saved) Icons.heartFull else Icons.heart, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))

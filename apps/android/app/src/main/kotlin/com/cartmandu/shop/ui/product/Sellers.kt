@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -178,16 +181,24 @@ private fun SaleNote(offer: Offer, go: Go) {
     }
 }
 
-/** Every seller of the product, the cheapest at the buyer's door first. */
+/** Every seller of the product, the cheapest at the buyer's door first. A tap buys from another one. */
 @Composable
 fun Sellers(model: ProductModel, picked: PickedOffers) {
     val t = LocalTexts.current
     val anyRecord = picked.offers.any { it.sellerRecord != null }
+    val several = picked.offers.size > 1
     SectionTitle(t("catalog.compareSellers", "count" to picked.offers.size))
-    Tile {
+    if (several) Text(t("app.tapSeller"), style = Shop.type.lead, color = Colours.inkSoft)
+    Tile(if (several) Modifier.selectableGroup() else Modifier) {
         picked.offers.forEachIndexed { i, offer ->
             if (i > 0) HorizontalDivider(color = Colours.rule)
-            Seller(offer, model, best = offer == picked.cheapest, comparesRecords = anyRecord)
+            Seller(
+                offer,
+                model,
+                best = offer == picked.cheapest,
+                on = if (several) offer == picked.best else null,
+                comparesRecords = anyRecord,
+            )
         }
     }
     if (picked.offers.any { it.sellerVerified }) {
@@ -195,15 +206,23 @@ fun Sellers(model: ProductModel, picked: PickedOffers) {
     }
 }
 
+/** [on]: whether the buttons buy from this one; null while there is only one. */
 @Composable
-private fun Seller(offer: Offer, model: ProductModel, best: Boolean, comparesRecords: Boolean) {
+private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean?, comparesRecords: Boolean) {
     val t = LocalTexts.current
     val estimate = model.estimates[offer.id]
+    val has = offer.stock > 0
+    val tap = if (on == null) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.selectable(on, enabled = has, role = Role.RadioButton) { model.buyFrom(offer) }
+    }
     Row(
-        Modifier.semantics(mergeDescendants = true) {}.padding(14.dp),
+        tap.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (on != null) RadioButton(on, onClick = null, enabled = has)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(offer.sellerName, style = Shop.type.label)
@@ -215,7 +234,7 @@ private fun Seller(offer: Offer, model: ProductModel, best: Boolean, comparesRec
             else if (comparesRecords) {
                 Text(t("shops.record.tooFew"), style = Shop.type.small, color = Colours.inkSoft)
             }
-            val stock = if (offer.stock > 0) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
+            val stock = if (has) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
             val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
             Text(
                 "$price + ${fee(estimate?.feePaisa ?: offer.deliveryFeePaisa, t)} · $stock",

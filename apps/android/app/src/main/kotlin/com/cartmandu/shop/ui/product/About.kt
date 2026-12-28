@@ -24,7 +24,7 @@ import com.cartmandu.shop.ui.theme.Shop
 
 private const val FACT_NAME_SHARE = 0.35f
 
-/** Colour, material and number, then the points of the description (one per line), then who took the
+/** Colour, material and size, then the points of the description (one per line), then who took the
  *  photos: many of their licences ask for the name. */
 @Composable
 fun About(product: ProductDetail, variant: Variant?) {
@@ -33,7 +33,6 @@ fun About(product: ProductDetail, variant: Variant?) {
         product.colour?.let { add(t("catalog.colour") to it) }
         product.material?.let { add(t("catalog.material") to it) }
         variant?.attributes?.forEach { (key, value) -> add(optionName(key, t) to value.content) }
-        variant?.let { add(t("catalog.sku") to it.sku) }
     }
     SectionTitle(t("catalog.aboutItem"))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
