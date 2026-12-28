@@ -418,8 +418,12 @@ The app follows this document and has a few movements that the website doesn't. 
 | Heart, number on the cart | One small pop (180ms), one hop when something was added (200ms) |
 | A line that is removed or put back | Its gap closes or opens in 220ms. A cart line can also be pulled away to the left; the button stays, and "Undo" brings it back |
 | Grey boxes to content | 150ms fade; nothing changes its place |
-| Card to product page | The photo travels to its place, the rest fades in, 300ms |
-| Page to page | 280ms slide, and back under the finger. Tabs and the search fade in 140ms, the checkout's steps slide in 250ms |
+| What is tapped becomes the page | A card, row or tile grows into its page, and the page goes back into it. One spring without bounce, nine tenths of the way in 0.2s. Its corners open on the way, the page below gets a little darker, and a product's photo stays while the words change |
+| Pages with nothing to grow from | Sign-in, checkout and links from outside glide a tenth of the screen from the right and fade in. The checkout's steps do the same |
+| Words of two pages | Never on top of each other: the old ones go first, then the new ones come |
+| Navy bar | Stays still; only what is in it changes, and what is the same on both pages stays |
+| Back | The same way backwards: with the arrow, under the finger, and also in the middle of opening, without a jump. Under the finger a page that glided in gets smaller as a whole |
+| Tabs and the search | Fade in 140ms |
 | Large photo | Grows out of the page in 220ms, on white; two fingers zoom, a pull down closes it |
 | Order placed | The tick is drawn once, 400ms, with one short vibration |
 | Money thread | Fills in 350ms, and only when the status is new to the buyer |

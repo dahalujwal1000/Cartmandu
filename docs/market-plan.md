@@ -308,8 +308,47 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V12 | Questions, size guide, "Goes well with this" | 16 to 18 | **Done** |
 | V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | **Done** 2026-12-28. The owner's test on a real phone is open |
 
+### Pages grow out of what you tap (M1 to M8)
+
+The owner found the change between two pages bad and wanted it smoother, like a morph: when opening a
+product, when going back, and on all other pages. Chosen: what you tap grows. Branch `feat/app-page-morph`,
+on this computer only: no push and no deploy without a new yes.
+
+| # | What | Status |
+|---|---|---|
+| M1 | Film the transitions of 2.2.0 and count late pictures | **Done** |
+| M2 | One way to grow, for all pages | **Done** |
+| M3 | Products: the card becomes the page, the photo stays | **Done** |
+| M4 | The navy bar stays still | **Done** |
+| M5 | Rows and tiles: orders, categories, shops, banners, account, cart | **Done** |
+| M6 | A short glide for pages with nothing to grow from | **Done** |
+| M7 | Back into the card, with the arrow and under the finger | **Done** |
+| M8 | Check, and hand over `Cartmandu-2.3.0.apk` | **Done** 2026-12-28. The owner's test on a real phone is open |
+
 ## Log
 
+- **2026-12-28, pages grow out of what you tap: version 2.3.0 (M1 to M8), not pushed, not deployed.** The
+  owner found the change between two pages bad. No server change: it works with the live shop as it is.
+  329 app tests pass (320 before), with lint and style.
+  - A card, row or tile grows into its page and the page goes back into it: with the arrow, under the finger,
+    and when Back is pressed in the middle. Pages with nothing to grow from glide a tenth of the screen. The
+    navy bar stays still, and the words of two pages are never on top of each other. Tabs, the search and the
+    large photo are as before.
+  - The library's own "shared bounds" were tried first. When a page took long to build, words and ground ran
+    ahead of the box. Now one number says how far a page is, and everything follows from it.
+  - Found by looking, not by a test: "Search Cartmandu" stood in the bar twice for a moment; products opened
+    from the cart began grey although the row has the photo; right after installing, Back led over an empty
+    screen once. All three corrected, each with a test that failed before.
+  - Measured in the emulator with the live shop, 2.2.0 and 2.3.0 in turn: one picture is skipped at the start
+    of a movement in both, while the page is built, and next to none on the way. Cold start 208 and 213 ms,
+    late frames while scrolling about 3 % in both, memory on a product page 70 to 77 MB and 65 to 71 MB,
+    the file 3.33 MB in both.
+  - Seen in films, picture by picture: products, categories, orders, shops, banner, shortcuts, account, cart;
+    a slow swipe and one taken back; larger text, Nepali, sideways, no internet, "Remove animations", and the
+    update over 2.2.0 with its data kept. Not seen: a real phone. How fast it feels in the hand is one number
+    (`STIFFNESS` in `Pages.kt`).
+  - One test failed once and then passed every time ("without internet the number stays as it is"). It
+    checks the cart's plus button, not the movement; why it failed is not known.
 - **2026-12-28, buying matters stay in the app: version 2.2.0 (V8 to V13), not pushed, not deployed.** All
   points of round 2 in `docs/app-vs-daraz.md` (12 to 18), ADR 0052. No server change: it works with the live
   shop as it is. 320 app tests pass (264 before), with lint and style.

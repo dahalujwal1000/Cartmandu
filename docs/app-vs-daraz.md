@@ -2,7 +2,7 @@
 
 The owner asked on 2026-12-28 to check our app (2.0.0) against the Daraz app and similar shopping apps:
 what is missing, what is too much, and what should move. Every point has a number. The steps V1 to V13
-are in `docs/market-plan.md`.
+and M1 to M8 are in `docs/market-plan.md`.
 
 **How it was compared.** Our app was used in the emulator with the live shop and recorded, picture by
 picture. Daraz was judged from public sources: its store pages, its own screenshots, reviews and its blog.
@@ -106,10 +106,10 @@ An animation must show that a tap was heard, where something went, or what chang
 
 | # | Where | Today | New | Status |
 |---|---|---|---|---|
-| 42 | Card to product page | The whole page slides in | The photo travels from the card to its place at the top and the rest fades in, 300 ms. With the slow Back gesture the page gets smaller together with its photo; with the arrow or a quick Back the photo travels back to its card | **Done** 2.1.0 |
-| 43 | Checkout, from address to last look | Hard cut | Short slide, 250 ms, the other way with Back | **Done** 2.1.0 |
+| 42 | Card to product page | The whole page slides in | The photo travels from the card to its place at the top and the rest fades in, 300 ms. With the slow Back gesture the page gets smaller together with its photo; with the arrow or a quick Back the photo travels back to its card. Since 2.3.0 the whole card grows into the page and the page goes back into it, also under the finger | **Done** 2.1.0, again 2.3.0 |
+| 43 | Checkout, from address to last look | Hard cut | Short slide, 250 ms, the other way with Back. Since 2.3.0 a short glide; the old words go before the new ones come | **Done** 2.1.0, again 2.3.0 |
 | 44 | Opening the search | Slides in, although the field stays in its place | Fade, 140 ms | **Done** 2.1.0 |
-| 45 | All other pages | Slide, 320 ms | The same slide, 280 ms | **Done** 2.1.0 |
+| 45 | All other pages | Slide, 320 ms | The same slide, 280 ms. Since 2.3.0 every page grows out of the row or tile that was tapped; a page with nothing to grow from glides a tenth of the screen. The navy bar stays still | **Done** 2.1.0, again 2.3.0 |
 
 **Keep:** tabs fade in 140 ms; the tab bar slides away where a page has its own button.
 
