@@ -53,7 +53,7 @@ A multi-seller ecommerce platform for Nepali buyers and sellers. Payment is held
 | Layer | Choice | Notes |
 | --- | --- | --- |
 | Frontend | React 18, TypeScript (strict), Vite | TanStack Query for server state, React Router, Tailwind CSS, `react-i18next` (en, ne) |
-| Android app (buyers) | Kotlin, Jetpack Compose, Material 3 | ADR 0051; texts and rules shared with the website, OkHttp, no DI or database library |
+| Android app (buyers) | Kotlin, Jetpack Compose, Material 3 | ADR 0051 and 0052; texts and rules shared with the website, OkHttp, no DI or database library |
 | Frontend tests | Vitest, Testing Library, Playwright | Playwright only for the e2e buy flow |
 | Backend API | Python 3.12, FastAPI, Pydantic v2 | REST under `/api/v1`, OpenAPI is the contract |
 | ORM and migrations | SQLAlchemy 2.0, Alembic | Every schema change is a migration |

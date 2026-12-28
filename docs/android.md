@@ -1,6 +1,6 @@
 # The Android app
 
-A real app for buyers (ADR 0051), in Kotlin with Jetpack Compose. It lives in `apps/android` and gets its data from the live shop's API. How to install and use it is in the [user guide](user-guide.md#the-android-app).
+A real app for buyers (ADR 0051 and 0052), in Kotlin with Jetpack Compose. It lives in `apps/android` and gets its data from the live shop's API. How to install and use it is in the [user guide](user-guide.md#the-android-app).
 
 ## Build it
 
@@ -39,6 +39,7 @@ Look at these before you send a new version, in English and Nepali, and once wit
 - Flight mode: "You're offline", opened pages can be read, nothing can be bought, and it goes on by itself afterwards.
 - The fingerprint lock: a wrong finger stays out, the right one and the PIN open the orders.
 - A link to a product in a message opens in the app.
+- A return with a photo, a review with a photo, a message and a question: they arrive on the seller's pages, and the answer comes back.
 - An order message with the app closed: a tap opens the order.
 
 If links open in the browser although the shop is online: open `/.well-known/assetlinks.json` on the live shop and compare the fingerprint with the output of `apksigner verify --print-certs`.

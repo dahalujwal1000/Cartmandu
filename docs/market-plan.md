@@ -306,10 +306,28 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V10 | Writing reviews, sorting them, "helpful" | 13 | **Done** |
 | V11 | Messages with the seller | 12 | **Done** |
 | V12 | Questions, size guide, "Goes well with this" | 16 to 18 | **Done** |
-| V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | To do |
+| V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | **Done** 2026-12-28. The owner's test on a real phone is open |
 
 ## Log
 
+- **2026-12-28, buying matters stay in the app: version 2.2.0 (V8 to V13), not pushed, not deployed.** All
+  points of round 2 in `docs/app-vs-daraz.md` (12 to 18), ADR 0052. No server change: it works with the live
+  shop as it is. 320 app tests pass (264 before), with lint and style.
+  - New in the app: photos with a return or a problem, a seller's shop page, writing reviews with photos,
+    messages, questions, the size guide and "Goes well with this".
+  - Went both ways with a throwaway shop in the emulator: a return with photos, a review with a photo, a
+    message, a question. Each reached the seller, and the answers came back into the app.
+  - Found by looking, not by a test: reporting a message said "Cannot reach the server" although the report
+    had arrived. The server answers "done" with the word null there; the tests' own server did not. Both
+    corrected.
+  - The server sends nothing to the phone when a seller answers a message. The app shows a number on Account,
+    and an open conversation asks every 15 seconds.
+  - The cards on a shop's page show the best price of all sellers, as on the website.
+  - Measured in the emulator with the live shop, 2.1.0 and 2.2.0 in turn: cold start 289 and 321 ms before,
+    256 and 257 ms now (middle of seven, twice); late frames while scrolling 2 to 13 % and 2 to 4 %; memory
+    on a product page 63 to 68 MB and 65 to 70 MB; the file 3.25 MB and 3.33 MB.
+  - Seen: the slow Back gesture on the new pages, "Remove animations", large text, Nepali, no internet, and
+    the update over 2.1.0 with its data kept. Not seen: a real phone.
 - **2026-12-28, the app is closer to a shopping app: version 2.1.0 (V1 to V7), not pushed, not deployed.** All
   points of round 1 in `docs/app-vs-daraz.md`. No server change: it works with the live shop as it is.
   264 app tests pass (207 before), with lint and style.
