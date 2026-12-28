@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui
 
 import android.content.Context
 import android.os.Looper
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -148,6 +149,10 @@ abstract class ScreenTest {
     protected val courier = FakeCourier()
     protected val touch = FakeTouch()
     protected val keyboard = FakeKeyboard()
+    protected val photos = FakePhotos()
+
+    /** The tests that pick photos do without Android's other questions, such as for messages. */
+    protected open val picksPhotos = false
 
     @Before
     fun open() {
@@ -162,7 +167,10 @@ abstract class ScreenTest {
     protected fun openShop() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val address = fake.server.url("/").toString().trimEnd('/')
-        opened.value = ShopContainer(context, address, OkHttpClient(), Vault(context, ::testKey), google = google, courier = courier)
+        opened.value = ShopContainer(
+            context, address, OkHttpClient(), Vault(context, ::testKey),
+            google = google, courier = courier, phonePhotos = photos,
+        )
     }
 
     /** Asha Rai is signed in already when the app opens. */
@@ -181,6 +189,7 @@ abstract class ScreenTest {
                     LocalAsk provides finger::ask,
                     LocalHapticFeedback provides touch,
                     LocalSoftwareKeyboardController provides keyboard,
+                    LocalActivityResultRegistryOwner provides if (picksPhotos) photos else LocalActivityResultRegistryOwner.current!!,
                 ) {
                     ShopTheme(remember(language) { shop.texts(language) }) {
                         nav = rememberNavController()

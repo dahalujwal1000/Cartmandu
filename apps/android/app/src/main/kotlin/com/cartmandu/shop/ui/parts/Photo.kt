@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.ProductImage
@@ -29,6 +30,7 @@ import com.cartmandu.shop.ui.theme.LocalTexts
 
 /** Photos of the thing itself on white (Amazon Berkeley Objects). They sit whole on a white tile. */
 private const val PACKSHOT = "abo"
+private const val PROOF = "/media/evidence/"
 
 /**
  * A product's photo, decoded at the size it is shown. [full] takes the large file, for the product
@@ -45,7 +47,7 @@ fun Photo(image: ProductImage?, modifier: Modifier = Modifier, full: Boolean = f
             NoPhoto()
         } else {
             AsyncImage(
-                model = if (large) large(image) else LocalShop.current.api.address(image.thumb),
+                model = if (large) large(image) else small(image),
                 contentDescription = name,
                 // Without internet the small one may still be there.
                 onError = { if (large) large = false else failed = true },
@@ -56,13 +58,25 @@ fun Photo(image: ProductImage?, modifier: Modifier = Modifier, full: Boolean = f
     }
 }
 
+/** Proof about an order is for the buyer and the shop, and doesn't stay on the phone's disk. Its address
+ *  is only good for an hour anyway. */
+fun ImageRequest.Builder.discreet(address: String): ImageRequest.Builder =
+    if (PROOF in address) diskCachePolicy(CachePolicy.DISABLED) else this
+
+@Composable
+private fun small(image: ProductImage): ImageRequest {
+    val address = LocalShop.current.api.address(image.thumb)
+    val context = LocalContext.current
+    return remember(address) { ImageRequest.Builder(context).data(address).discreet(address).build() }
+}
+
 /** The small photo of a card is still in the memory, and stands in until the large one is here. */
 @Composable
 private fun large(image: ProductImage): ImageRequest {
     val shop = LocalShop.current
     val context = LocalContext.current
     return remember(image) {
-        ImageRequest.Builder(context).data(shop.api.address(image.url))
+        ImageRequest.Builder(context).data(shop.api.address(image.url)).discreet(image.url)
             .placeholderMemoryCacheKey(shop.api.address(image.thumb)).build()
     }
 }

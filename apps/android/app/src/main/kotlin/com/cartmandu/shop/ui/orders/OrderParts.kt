@@ -1,25 +1,18 @@
 package com.cartmandu.shop.ui.orders
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
@@ -41,7 +34,6 @@ import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.theme.Colours
-import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
@@ -113,9 +105,13 @@ fun AfterDelivery(model: OrderModel, order: OrderDetail) {
     val t = LocalTexts.current
     val can = order.canReturn || order.canReport
     if (!can && order.issues.isEmpty()) return
-    var kind by remember { mutableStateOf<String?>(null) }
+    // Kept while Android's photo window is in front, which can take this one away.
+    var kind by rememberSaveable { mutableStateOf<String?>(null) }
     Part(t("orders.after.title")) {
-        for (issue in order.issues) Text(whereItStands(issue, order.events, t), style = Shop.type.body)
+        for (issue in order.issues) {
+            Text(whereItStands(issue, order.events, t), style = Shop.type.bodyBold)
+            CaseRecord(issue)
+        }
         if (can && order.returnUntil != null) {
             val until = formatDateTime(order.returnUntil, t.language, bs = true)
             Text(t("orders.after.until", "date" to until), style = Shop.type.lead, color = Colours.inkSoft)
@@ -124,18 +120,21 @@ fun AfterDelivery(model: OrderModel, order: OrderDetail) {
         if (order.canReport) QuietButton(t("orders.after.reportButton"), { kind = "problem" }, Modifier.fillMaxWidth())
     }
     val open = kind ?: return
+    val close = {
+        kind = null
+        model.proof.clear()
+    }
     val isReturn = open == "return"
     ProblemSheet(
         title = t(if (isReturn) "orders.after.returnButton" else "orders.after.reportButton"),
         reasons = WHAT_HAPPENED,
         note = NoteField(t("orders.after.detailsLabel"), MOST_LETTERS),
-        // A guest's order is only on this phone, so for them there is no other place.
-        hint = if (LocalShop.current.session.user == null) null else t("app.photosOnWebsite"),
         send = t(if (isReturn) "orders.after.sendReturn" else "orders.after.sendReport"),
         task = model.reporting,
         problem = ::issueProblem,
-        onSend = { reason, details -> model.report(open, reason, details) { kind = null } },
-        onClose = { kind = null },
+        onSend = { reason, details -> model.report(open, reason, details, close) },
+        onClose = close,
+        proof = model.proof,
     )
 }
 

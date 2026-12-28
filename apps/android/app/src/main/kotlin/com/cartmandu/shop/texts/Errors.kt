@@ -2,11 +2,12 @@ package com.cartmandu.shop.texts
 
 import com.cartmandu.shop.data.NoGoogle
 import com.cartmandu.shop.data.NotABuyer
+import com.cartmandu.shop.data.NotAPhoto
 import com.cartmandu.shop.data.Refused
 import java.io.IOException
 
 // The server's reasons in words. The website has the same ones (cart/errors.ts,
-// orders/IssueForm.tsx, account/AccountSettings.tsx, auth/errorMessage.ts);
+// orders/IssueForm.tsx, media/PhotoPicker.tsx, account/AccountSettings.tsx, auth/errorMessage.ts);
 // ErrorsTest compares them.
 
 val CART_WORDS = mapOf(
@@ -40,6 +41,17 @@ val ISSUE_WORDS = mapOf(
     "transition_guard_failed" to "orders.after.windowClosed",
     "issue_exists" to "orders.after.alreadySent",
     "illegal_transition" to "orders.after.notNow",
+    "media_not_found" to "media.errors.gone",
+)
+
+/** For a photo that is sent ahead. */
+val PHOTO_WORDS = mapOf(
+    "not_an_image" to "media.errors.type",
+    "image_too_large" to "media.errors.size",
+    "payload_too_large" to "media.errors.size",
+    "rate_limited" to "media.errors.tooMany",
+    "no_photos_needed" to "media.errors.closed",
+    "not_in_dispute" to "media.errors.closed",
 )
 
 val SIGN_IN_WORDS = mapOf(
@@ -71,6 +83,12 @@ fun cartProblem(error: IOException): String =
 
 fun issueProblem(error: IOException): String =
     (error as? Refused)?.let { ISSUE_WORDS[it.code] } ?: cartProblem(error)
+
+fun photoProblem(error: IOException): String = when (error) {
+    is NotAPhoto -> "media.errors.type"
+    is Refused -> PHOTO_WORDS[error.code] ?: "media.errors.failed"
+    else -> "media.errors.failed"
+}
 
 fun accountProblem(error: IOException): String =
     (error as? Refused)?.let { ACCOUNT_WORDS[it.code] } ?: cartProblem(error)

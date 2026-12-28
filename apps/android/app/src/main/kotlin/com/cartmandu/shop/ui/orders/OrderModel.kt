@@ -14,10 +14,13 @@ import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.OrderDetail
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.rules.OrderStatus
+import com.cartmandu.shop.ui.parts.PhotoTray
 import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
+/** As many as the server takes with a return or a report. */
+private const val MOST_PROOF = 3
 private const val AT_THE_DOOR_MS = 5_000L
 private const val SOON_MS = 15_000L
 private const val ON_THE_WAY_MS = 30_000L
@@ -57,6 +60,7 @@ class OrderModel(private val shop: ShopContainer, private val id: String) : View
     val door = Task(viewModelScope)
     val cancelling = Task(viewModelScope)
     val reporting = Task(viewModelScope)
+    val proof = PhotoTray(viewModelScope, MOST_PROOF) { shop.photos.aboutOrder(id, it) }
 
     fun openCode() = opening.start {
         orElseLook {
@@ -78,9 +82,9 @@ class OrderModel(private val shop: ShopContainer, private val id: String) : View
         onDone()
     }
 
-    /** [kind]: return or problem. */
+    /** [kind]: return or problem. The photos of the [proof] go along. */
     fun report(kind: String, reason: String, details: String, onDone: () -> Unit) = reporting.start {
-        orElseLook { order.put(shop.orders.report(id, kind, IssueReport(reason, details))) }
+        orElseLook { order.put(shop.orders.report(id, kind, IssueReport(reason, details, proof.ids))) }
         onDone()
     }
 

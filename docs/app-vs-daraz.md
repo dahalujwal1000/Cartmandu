@@ -41,7 +41,7 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 | 12 | Messages with the seller | Daraz: chat about a product | Opens the browser, sign in again | To do, V11 |
 | 13 | Writing a review with stars and photos, "helpful" votes, sorting | Daraz: stars on the cards | Opens the browser. The live shop has 695 products and no review yet | To do, V10 |
 | 14 | Shop page of a seller | Daraz: "Visit Store" | Seller names lead nowhere | To do, V9 |
-| 15 | Photos with a return or a problem | Our website has it | Only words | To do, V8 |
+| 15 | Photos with a return or a problem | Our website has it | Only words | **Done** 2.2.0 |
 | 16 | Questions on the product page | Our website has it | Missing | To do, V12 |
 | 17 | Size guide | Daraz: in the description or a photo | Our website has a real one, the app none | To do, V12 |
 | 18 | "Goes well with this": add two or three things together | Our website has it | Missing | To do, V12 |

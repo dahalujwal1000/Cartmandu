@@ -30,6 +30,8 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okio.Buffer
+import okio.ByteString.Companion.decodeBase64
 
 /** A small shop that answers like the real server, for the tests of the screens. */
 class FakeShop : Dispatcher() {
@@ -89,6 +91,7 @@ class FakeShop : Dispatcher() {
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
         (wishes.answer(path, request) ?: account.answer(path, request) ?: till.answer(path, request))?.let { return it }
         return when {
+            path.startsWith("/media/") -> MockResponse.Builder().body(Buffer().write(DOT)).build()
             path == "/categories" -> json(categories)
             path == "/products" -> json(
                 ProductPage(shelf, sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))),
@@ -127,6 +130,11 @@ class FakeShop : Dispatcher() {
         stock = stock, deliveryDaysMin = 2, deliveryDaysMax = 4,
     )
 }
+
+/** The smallest photo there is. */
+private val DOT = checkNotNull(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==".decodeBase64(),
+)
 
 inline fun <reified T> json(answer: T, code: Int = 200) = MockResponse(code = code, body = shopJson.encodeToString(answer))
 

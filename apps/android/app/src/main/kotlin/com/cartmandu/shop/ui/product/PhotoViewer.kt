@@ -63,6 +63,7 @@ import coil3.request.ImageRequest
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.ui.parts.RoundIcon
+import com.cartmandu.shop.ui.parts.discreet
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -212,7 +213,8 @@ private fun WholePhoto(image: ProductImage, zoom: Zoom?, onShape: (Float) -> Uni
     AsyncImage(
         // The file's own size, because it can be zoomed. Until it is here, the page's photo.
         model = remember(address) {
-            ImageRequest.Builder(context).data(address).size(coil3.size.Size.ORIGINAL).placeholderMemoryCacheKey(address).build()
+            ImageRequest.Builder(context).data(address).discreet(address).size(coil3.size.Size.ORIGINAL)
+                .placeholderMemoryCacheKey(address).build()
         },
         contentDescription = image.alt,
         contentScale = ContentScale.Fit,

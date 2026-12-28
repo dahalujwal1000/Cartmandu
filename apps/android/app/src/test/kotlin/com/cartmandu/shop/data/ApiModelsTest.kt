@@ -53,6 +53,7 @@ class ApiModelsTest {
         "WishlistOut" to Wishlist.serializer(),
         "NotificationPage" to NewsPage.serializer(),
         "UnreadCount" to Unread.serializer(),
+        "MediaOut" to Media.serializer(),
         "NotificationSettings" to NewsSettings.serializer(),
     )
 

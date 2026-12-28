@@ -301,7 +301,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | **Done** |
 | V6 | Cart, orders and account | 8, 11, 30, 46, 51, 55 | **Done** |
 | V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | **Done** 2026-12-28. The owner's test on a real phone is open |
-| V8 | Photos from the phone, first with a return or a problem | 15 | To do |
+| V8 | Photos from the phone, first with a return or a problem | 15 | **Done** |
 | V9 | A seller's shop page | 14 | To do |
 | V10 | Writing reviews, sorting them, "helpful" | 13 | To do |
 | V11 | Messages with the seller | 12 | To do |

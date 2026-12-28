@@ -1,15 +1,26 @@
 package com.cartmandu.shop.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import com.cartmandu.shop.LATER
 import com.cartmandu.shop.data.CancelOrder
 import com.cartmandu.shop.data.DoorProblemReport
 import com.cartmandu.shop.data.IssueReport
 import com.cartmandu.shop.data.NotBoughtAgain
 import com.cartmandu.shop.data.OrderDetail
+import com.cartmandu.shop.data.ShopAnswer
+import com.cartmandu.shop.issue
 import com.cartmandu.shop.order
+import com.cartmandu.shop.privatePhoto
 import com.cartmandu.shop.refusal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -17,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OrderTest : ScreenTest() {
+    override val picksPhotos = true
     private val orders get() = fake.till.placed
 
     private fun open(vararg history: String, change: OrderDetail.() -> OrderDetail = { this }) {
@@ -159,6 +171,121 @@ class OrderTest : ScreenTest() {
         sees("Return requested. The seller will arrange collection")
         assertEquals("/orders/1001/return", orders.sent.single().first)
         assertEquals(IssueReport("other", "It does not fit me"), orders.sent.single().third)
+    }
+
+    /** Also for a guest: only the phone they ordered with has their order. */
+    private fun openReturn(guest: Boolean = false) {
+        val change: OrderDetail.() -> OrderDetail = { copy(canReturn = true) }
+        if (guest) {
+            orders.all += order("1001", "PLACED", "COD_PENDING", "COMPLETED", change = change)
+            start("/orders/1001")
+        } else {
+            open("PLACED", "COD_PENDING", "COMPLETED", change = change)
+        }
+        tap("Return this order")
+        tap("Wrong item")
+    }
+
+    private fun seesPhoto(number: Int) = until("photo $number") {
+        screen.onAllNodesWithContentDescription("Photo $number").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun `photos of the problem go along with a return`() {
+        openReturn()
+        sees("Only the seller and Cartmandu see them.")
+        photos.pick("box.jpg", "sole.jpg")
+        tap("Add photos")
+        seesPhoto(2)
+        tap("Request return")
+        sees("Return requested. The seller will arrange collection")
+        assertEquals(listOf("image/jpeg box.jpg", "image/jpeg sole.jpg"), orders.photos)
+        assertEquals(IssueReport("wrong_item", "", listOf("photo-1", "photo-2")), orders.sent.single().third)
+    }
+
+    @Test
+    fun `a guest can add photos too, and take one out again`() {
+        openReturn(guest = true)
+        photos.pick("box.jpg", "sole.jpg")
+        tap("Add photos")
+        seesPhoto(2)
+        sees("Add photos") // both are there, and one more can be
+        screen.onNodeWithContentDescription("Remove photo 1").performScrollTo().performClick()
+        tap("Request return")
+        sees("Return requested.")
+        assertEquals(IssueReport("wrong_item", "", listOf("photo-2")), orders.sent.single().third)
+    }
+
+    @Test
+    fun `nothing is sent while a photo is still on its way`() {
+        openReturn()
+        val slow = fake.hold("/orders/1001/photos")
+        photos.pick("box.jpg")
+        tap("Add photos")
+        sees("Uploading…")
+        screen.onNodeWithText("Request return").assertIsNotEnabled()
+        slow.countDown()
+        tap("Request return")
+        sees("Return requested.")
+        assertEquals(IssueReport("wrong_item", "", listOf("photo-1")), orders.sent.single().third)
+    }
+
+    @Test
+    fun `three photos are the most`() {
+        openReturn()
+        photos.pick("a.jpg", "b.jpg", "c.jpg", "d.jpg")
+        tap("Add photos")
+        sees("You can add at most 3 photos.")
+        seesPhoto(3)
+        seesNot("Add photos")
+        until("three photos sent") { orders.photos.size == 3 }
+    }
+
+    @Test
+    fun `says why a photo can't be sent, and keeps the others`() {
+        openReturn()
+        photos.pick("box.jpg", "letter.txt")
+        tap("Add photos")
+        sees("Choose a JPEG, PNG or WebP photo.")
+        seesPhoto(1)
+        fake.instead["/orders/1001/photos"] = { refusal(409, "not_in_dispute") }
+        photos.pick("sole.jpg")
+        tap("Add photos")
+        sees("Photos can no longer be added to this order.")
+        tap("Request return")
+        sees("Return requested.")
+        assertEquals(IssueReport("wrong_item", "", listOf("photo-1")), orders.sent.single().third)
+    }
+
+    @Test
+    fun `a sheet that was closed keeps no photos`() {
+        openReturn()
+        photos.pick("box.jpg")
+        tap("Add photos")
+        seesPhoto(1)
+        screen.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        tap("Return this order")
+        later(200)
+        screen.onAllNodesWithContentDescription("Photo 1").assertCountEquals(0)
+    }
+
+    @Test
+    fun `shows what was sent, and the seller's side of it`() {
+        open("PLACED", "COD_PENDING", "COMPLETED", "RETURN_REQUESTED") {
+            val answer = ShopAnswer("The sole was fine when we sent it", listOf(privatePhoto("s1")), "2026-12-27T06:15:00Z")
+            val sent = issue("return", "damaged", "The sole is open", "b1", "b2")
+            copy(issues = listOf(sent.copy(acceptedAt = "2026-12-26T09:00:00Z", acceptNote = "A rider comes on Sunday", answer = answer)))
+        }
+        reach("It arrived damaged")
+        reach("The sole is open")
+        reach("A rider comes on Sunday")
+        reach("The seller's side")
+        reach("The sole was fine when we sent it")
+        screen.onNodeWithContentDescription("Seller's photo 1").assertExists()
+        screen.onNodeWithContentDescription("Buyer's photo 2").performScrollTo().performClick()
+        screen.onNodeWithContentDescription("Photo 2 of 2").assertExists()
+        screen.onNodeWithContentDescription("Close photos").performClick()
+        until("the photo closed") { screen.onAllNodesWithContentDescription("Photo 2 of 2").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

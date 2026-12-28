@@ -99,6 +99,12 @@ class Api(
         return read(answer, said, url(path))
     }
 
+    /** Sends a photo as it is. No page changes by it: what it belongs to is still to come. */
+    suspend fun <T> upload(answer: DeserializationStrategy<T>, path: String, photo: RawPhoto): T {
+        val url = url(path)
+        return read(answer, ask(Request.Builder().url(url).post(photo.bytes.toRequestBody(photo.type.toMediaType())).build()), url)
+    }
+
     private fun url(path: String, query: Array<out Pair<String, Any?>> = emptyArray()): HttpUrl =
         "$shop/api/v1$path".toHttpUrl().newBuilder().apply {
             for ((name, value) in query) {

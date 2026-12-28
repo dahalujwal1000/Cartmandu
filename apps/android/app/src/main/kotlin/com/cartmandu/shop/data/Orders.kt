@@ -52,11 +52,22 @@ data class DoorProblem(val problem: String)
 @Serializable
 data class Refund(val state: String, val amountPaisa: Long, val method: String)
 
-/** A return ([kind] "return") or a report ("problem"). [late]: the seller let [answerBy] pass. */
+/** The shop's side of a return or a report, told once. */
+@Serializable
+data class ShopAnswer(val text: String, val photos: List<PrivatePhoto>, val at: String)
+
+/** A return ([kind] "return") or a report ("problem"), and what was said about it. [late]: the seller
+ *  let [answerBy] pass. */
 @Serializable
 data class Issue(
     val kind: String,
+    val reason: String,
+    val details: String,
+    val createdAt: String,
+    val photos: List<PrivatePhoto> = emptyList(),
     val acceptedAt: String? = null,
+    val acceptNote: String = "",
+    val answer: ShopAnswer? = null,
     val answerBy: String? = null,
     val late: Boolean = false,
 )
@@ -106,7 +117,7 @@ data class DoorProblemReport(val problem: String, val note: String?)
 data class CancelOrder(val reason: String?)
 
 @Serializable
-data class IssueReport(val reason: String, val details: String)
+data class IssueReport(val reason: String, val details: String, val photoIds: List<String> = emptyList())
 
 @Serializable
 data class OrderLookup(val number: String, val phone: String)

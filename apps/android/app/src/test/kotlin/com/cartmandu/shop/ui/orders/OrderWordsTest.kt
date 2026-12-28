@@ -3,6 +3,7 @@ package com.cartmandu.shop.ui.orders
 import com.cartmandu.shop.data.Issue
 import com.cartmandu.shop.data.OrderEvent
 import com.cartmandu.shop.data.Refund
+import com.cartmandu.shop.issue
 import com.cartmandu.shop.order
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.testTexts
@@ -61,7 +62,7 @@ class OrderWordsTest {
         val asked = event("RETURN_REQUESTED", "buyer", "damaged")
         fun stands(issue: Issue, vararg later: OrderEvent) =
             whereItStands(issue, listOf(event("COMPLETED", "rider"), asked) + later, t)
-        val waiting = Issue("return", answerBy = "2026-12-30")
+        val waiting = issue("return").copy(answerBy = "2026-12-30")
         assertEquals("Return requested. The seller answers by Wed 30 Dec.", stands(waiting))
         assertEquals(
             "The seller takes it back. You get your money once they have it, by Wed 30 Dec.",
@@ -74,6 +75,6 @@ class OrderWordsTest {
             stands(waiting, event("COMPLETED", "seller", "It was worn")),
         )
         assertEquals(true, stands(waiting, event("DISPUTED", "seller")).startsWith("The seller asked Cartmandu to decide"))
-        assertEquals("Sent to Cartmandu. We will look at it and reply here.", stands(Issue("problem")))
+        assertEquals("Sent to Cartmandu. We will look at it and reply here.", stands(issue("problem")))
     }
 }

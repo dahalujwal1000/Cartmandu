@@ -10,6 +10,7 @@ import com.cartmandu.shop.data.DoorProblem
 import com.cartmandu.shop.data.DoorProblemReport
 import com.cartmandu.shop.data.Issue
 import com.cartmandu.shop.data.IssueReport
+import com.cartmandu.shop.data.Media
 import com.cartmandu.shop.data.NotBoughtAgain
 import com.cartmandu.shop.data.OrderDetail
 import com.cartmandu.shop.data.OrderEvent
@@ -17,6 +18,7 @@ import com.cartmandu.shop.data.OrderItem
 import com.cartmandu.shop.data.OrderList
 import com.cartmandu.shop.data.OrderLookup
 import com.cartmandu.shop.data.OrderSummary
+import com.cartmandu.shop.data.PrivatePhoto
 import com.cartmandu.shop.data.TrackedEvent
 import com.cartmandu.shop.data.TrackedItem
 import com.cartmandu.shop.data.TrackedOrder
@@ -59,12 +61,21 @@ fun order(id: String, vararg history: String, change: OrderDetail.() -> OrderDet
     canCancel = history.last() in listOf(OrderStatus.PLACED, OrderStatus.CASH, OrderStatus.PAID),
 ).change()
 
+/** What a buyer sent about an order, with links to the [photos]. */
+fun issue(kind: String, reason: String = "damaged", details: String = "", vararg photos: String) =
+    Issue(kind, reason, details, "2026-12-26T06:15:00Z", photos.map(::privatePhoto))
+
+fun privatePhoto(id: String) = PrivatePhoto("/api/v1/media/evidence/$id/1200.webp", "/api/v1/media/evidence/$id/640.webp")
+
 /** The orders of the [FakeShop]. Tests put them in and change them, as sellers and riders do. */
 class FakeOrders {
     val all = CopyOnWriteArrayList<OrderDetail>()
 
     /** What was sent about an order: the path, the key against a second one, and the body. */
     val sent = CopyOnWriteArrayList<Triple<String, String?, Any>>()
+
+    /** The photos that came with it: "image/jpeg a.jpg". The first one is called photo-1. */
+    val photos = CopyOnWriteArrayList<String>()
 
     @Volatile var missing = listOf<NotBoughtAgain>()
 
@@ -103,9 +114,14 @@ class FakeOrders {
                 },
             )
             "/return", "/problem" -> {
-                note(shopJson.decodeFromString<IssueReport>(body))
-                val kind = path.substringAfterLast("/")
-                json(change(id) { copy(canReturn = false, canReport = false, issues = issues + Issue(kind)) })
+                val report = shopJson.decodeFromString<IssueReport>(body)
+                note(report)
+                val issue = issue(path.substringAfterLast("/"), report.reason, report.details, *report.photoIds.toTypedArray())
+                json(change(id) { copy(canReturn = false, canReport = false, issues = issues + issue) })
+            }
+            "/photos" -> {
+                photos += "${request.headers["Content-Type"]} $body"
+                json(Media("photo-${photos.size}"), 201)
             }
             "/buy-again" -> json(BuyAgainResult(listOf(BoughtAgain(2)).filter { missing.isEmpty() }, missing, cart()))
             else -> null

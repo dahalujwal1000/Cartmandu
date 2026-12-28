@@ -31,7 +31,10 @@ import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
 import com.cartmandu.shop.data.PhoneMessage
 import com.cartmandu.shop.data.PhoneNews
+import com.cartmandu.shop.data.PhonePhotos
 import com.cartmandu.shop.data.PhonesGoogle
+import com.cartmandu.shop.data.PhotoDesk
+import com.cartmandu.shop.data.PhotoReader
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.Session
@@ -73,6 +76,7 @@ class ShopContainer(
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     val google: GoogleWindow = PhonesGoogle(context),
     courier: Courier = Firebase(context),
+    phonePhotos: PhotoReader = PhonePhotos(context),
 ) {
     private val box = TokenBox(vault)
 
@@ -90,6 +94,7 @@ class ShopContainer(
     val cart = CartKeeper(api, box, scope)
     val checkout = Checkout(api)
     val orders = OrderDesk(api, box)
+    val photos = PhotoDesk(api, phonePhotos)
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
     val phoneNews = PhoneNews(courier, PhoneNotes(context, address) { texts(prefs.language) }, prefs, api, scope)

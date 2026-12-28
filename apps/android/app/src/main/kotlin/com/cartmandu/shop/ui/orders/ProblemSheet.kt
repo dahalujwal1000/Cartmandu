@@ -20,6 +20,8 @@ import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.Note
+import com.cartmandu.shop.ui.parts.PhotoPicker
+import com.cartmandu.shop.ui.parts.PhotoTray
 import com.cartmandu.shop.ui.parts.RadioRow
 import com.cartmandu.shop.ui.parts.Sheet
 import com.cartmandu.shop.ui.parts.Tone
@@ -35,18 +37,19 @@ private const val FEW_WORDS = 10
 /** The field for a few words of one's own, and how many letters the server takes. */
 data class NoteField(val label: String, val most: Int)
 
-/** What went wrong with an order: one of the [reasons], and words of one's own. */
+/** What went wrong with an order: one of the [reasons], words of one's own, and photos as [proof]. */
 @Composable
 fun ProblemSheet(
     title: String,
     reasons: List<String>,
     note: NoteField,
-    hint: String?,
+    hint: String? = null,
     send: String,
     task: Task,
     problem: (IOException) -> String,
     onSend: (reason: String, note: String) -> Unit,
     onClose: () -> Unit,
+    proof: PhotoTray? = null,
 ) {
     val t = LocalTexts.current
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
@@ -71,6 +74,7 @@ fun ProblemSheet(
                 error = if (asked && tooShort) t("orders.after.detailsNeeded") else null,
                 lines = 3,
             )
+            if (proof != null) PhotoPicker(proof, t("orders.after.photosLabel"), t("orders.after.photosNote"))
             if (hint != null) Text(hint, style = Shop.type.lead, color = Colours.inkSoft)
             task.error?.let { Note(t(problem(it)), Tone.BAD) }
             MainButton(
@@ -80,7 +84,7 @@ fun ProblemSheet(
                     reason?.takeIf { !tooShort }?.let { onSend(it, words.trim()) }
                 },
                 Modifier.fillMaxWidth(),
-                enabled = !task.running,
+                enabled = !task.running && proof?.sending == null,
             )
         }
     }
