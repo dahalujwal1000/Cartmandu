@@ -91,6 +91,11 @@ class PhotoTray(private val scope: CoroutineScope, val most: Int, private val se
         }
     }
 
+    /** Photos that the shop has already. */
+    fun show(known: List<TrayPhoto>) {
+        photos = known
+    }
+
     fun takeOut(photo: TrayPhoto) {
         photos = photos - photo
         problem = null

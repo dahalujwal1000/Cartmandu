@@ -33,11 +33,23 @@ import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
 /** Which keyboard a field opens. Without [done] its last key goes to the next field. */
-fun keys(type: KeyboardType = KeyboardType.Text, done: Boolean = false, names: Boolean = false) = KeyboardOptions(
-    capitalization = if (names) KeyboardCapitalization.Words else KeyboardCapitalization.Unspecified,
+fun keys(
+    type: KeyboardType = KeyboardType.Text,
+    done: Boolean = false,
+    names: Boolean = false,
+    sentences: Boolean = false,
+) = KeyboardOptions(
+    capitalization = when {
+        names -> KeyboardCapitalization.Words
+        sentences -> KeyboardCapitalization.Sentences
+        else -> KeyboardCapitalization.Unspecified
+    },
     keyboardType = type,
     imeAction = if (done) ImeAction.Done else ImeAction.Next,
 )
+
+/** Several lines: the last key starts a new one. */
+private val PROSE = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
 /** A field to type in. An [error] takes the place of the [hint] under it. [fills] tells the phone
  *  what it can fill in by itself. */
@@ -51,7 +63,7 @@ fun Field(
     hint: String? = null,
     placeholder: String? = null,
     prefix: String? = null,
-    keyboard: KeyboardOptions = keys(),
+    keyboard: KeyboardOptions? = null,
     onDone: (() -> Unit)? = null,
     fills: ContentType? = null,
     lines: Int = 1,
@@ -70,7 +82,7 @@ fun Field(
         prefix = prefix?.let { { Text(it, style = Shop.type.body) } },
         supportingText = below?.let { { Text(it, style = Shop.type.small) } },
         isError = error != null,
-        keyboardOptions = keyboard,
+        keyboardOptions = keyboard ?: if (lines == 1) keys() else PROSE,
         keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
         singleLine = lines == 1,
         minLines = lines,

@@ -109,6 +109,10 @@ sealed interface Route {
     @Serializable
     data class SellerOf(val seller: String, val products: List<String>) : Route
 
+    /** One's own review of a product. */
+    @Serializable
+    data class Review(val slug: String, val nameEn: String, val nameNe: String? = null) : Route
+
     @Serializable
     data object Deals : Route
 

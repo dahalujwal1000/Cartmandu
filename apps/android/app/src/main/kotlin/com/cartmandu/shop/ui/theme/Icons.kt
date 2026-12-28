@@ -57,6 +57,9 @@ object Icons {
     val money by icon("M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6.5 10v4M17.5 10v4")
     val megaphone by icon("M4 10v4h3l7 4V6L7 10H4Zm14-1a4 4 0 0 1 0 6M7 14l1 5h3l-1-4")
     val chat by icon("M4 5h16v11H9l-5 4V5Z")
+    val thumb by icon(
+        "M7 10v11H3.5V10zM7 10l4.2-7.8a2.1 2.1 0 0 1 4 1.5l-.8 5.8h5a2.1 2.1 0 0 1 2 2.7l-2 6.6a2.1 2.1 0 0 1-2 1.5H7",
+    )
     val star = filled(
         "M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z",
         grid = 20f,

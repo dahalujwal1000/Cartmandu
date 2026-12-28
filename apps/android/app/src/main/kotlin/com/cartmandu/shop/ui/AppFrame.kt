@@ -89,6 +89,8 @@ import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.isOffline
 import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
+import com.cartmandu.shop.ui.reviews.ReviewModel
+import com.cartmandu.shop.ui.reviews.ReviewScreen
 import com.cartmandu.shop.ui.search.SearchModel
 import com.cartmandu.shop.ui.search.SearchScreen
 import com.cartmandu.shop.ui.seller.SellerModel
@@ -110,6 +112,7 @@ private val WITHOUT_TABS = listOf(
     Route.Password::class,
     Route.AddressEdit::class,
     Route.NewsSettings::class,
+    Route.Review::class,
 )
 
 /** All screens, and the tabs over them. */
@@ -299,6 +302,10 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     page<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
         Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it)) }
+    }
+    page<Route.Review> {
+        val route = it.toRoute<Route.Review>()
+        Own(shop, back(it)) { ReviewScreen(own(shop) { ReviewModel(shop, route.slug) }, route, go, back(it)) }
     }
     page<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
         Own(shop, back(it)) { WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it)) }

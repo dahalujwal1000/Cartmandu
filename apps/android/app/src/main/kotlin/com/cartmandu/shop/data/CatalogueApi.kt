@@ -6,7 +6,6 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /** As many as the website asks for at once. */
 const val PAGE_SIZE = 24
-private const val REVIEWS_AT_ONCE = 10
 
 /** The server takes this many offers at once. */
 private const val MAX_ESTIMATES = 100
@@ -108,16 +107,6 @@ class Catalogue(private val api: Api) {
             "district" to district,
             "offer_id" to offers.take(MAX_ESTIMATES),
         ).estimates.associateBy { it.offerId }
-
-    suspend fun reviews(slug: String, sort: String, rating: Int?, offset: Int = 0): ReviewPage =
-        api.get(
-            ReviewPage.serializer(),
-            "/products/$slug/reviews",
-            "sort" to sort,
-            "rating" to rating,
-            "limit" to REVIEWS_AT_ONCE,
-            "offset" to offset,
-        )
 }
 
 /** Asks once and keeps the answer. After a failure the next one asks again. */

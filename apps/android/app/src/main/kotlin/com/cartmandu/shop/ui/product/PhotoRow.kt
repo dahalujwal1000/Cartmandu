@@ -17,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.cartmandu.shop.data.ProductImage
@@ -44,8 +46,9 @@ fun PhotoRow(photos: List<ProductImage>, modifier: Modifier = Modifier) {
                     .onGloballyPositioned { places[i] = Rect(it.localToWindow(Offset.Zero), it.size.toSize()) }
                     .alpha(if (away && open == i) 0f else 1f)
                     .clip(Corners.small).border(1.dp, Colours.rule, Corners.small)
-                    .clickable(onClickLabel = enlarge) { open = i },
-                name = photo.alt,
+                    .clickable(onClickLabel = enlarge) { open = i }
+                    // Here and not on the picture, which may be missing.
+                    .semantics { contentDescription = photo.alt },
             )
         }
     }

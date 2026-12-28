@@ -29,6 +29,7 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.checkout.AddressWords
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
+import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.ItemRow
 import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.OpenRow
@@ -36,6 +37,7 @@ import com.cartmandu.shop.ui.parts.OptionWords
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -63,6 +65,11 @@ fun Items(order: OrderDetail, go: Go) {
                     val count = formatNumber(item.quantity.toLong(), t.language)
                     Text("$each × $count", style = Shop.type.lead, color = Colours.inkSoft, modifier = Modifier.weight(1f))
                     Text(formatNpr(item.lineTotalPaisa, t.language), style = Shop.type.label)
+                }
+                if (order.status == OrderStatus.DELIVERED) {
+                    val spoken = t("orders.rateItem", "name" to t.productName(item.nameEn, item.nameNe))
+                    val review = Route.Review(item.productSlug, item.nameEn, item.nameNe)
+                    WordButton(t("reviews.write"), { go(review) }, InLine, spoken)
                 }
             }
         }
@@ -181,12 +188,6 @@ fun OnTheWebsite(order: OrderDetail) {
     val shop = LocalShop.current
     val pages = buildList {
         add(t("chat.message", "seller" to order.sellerName) to "/orders/${order.id}")
-        if (order.status == OrderStatus.DELIVERED) {
-            for (item in order.items) {
-                val name = t.productName(item.nameEn, item.nameNe)
-                add(t("orders.rateItem", "name" to name) to "/products/${item.productSlug}#reviews")
-            }
-        }
         if (order.status !in NO_RECEIPT) add(t("docs.receiptLink") to "/orders/${order.id}/receipt")
         if (order.isGift) add(t("orders.gift.slipLink") to "/orders/${order.id}/gift-slip")
     }

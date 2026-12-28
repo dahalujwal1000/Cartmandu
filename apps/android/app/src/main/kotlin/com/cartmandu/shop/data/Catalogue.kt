@@ -29,6 +29,7 @@ data class ProductImage(
     val creditName: String? = null,
     val creditUrl: String? = null,
     val source: String? = null,
+    val mediaId: String? = null,
 )
 
 @Serializable
@@ -250,34 +251,4 @@ data class SellerShop(
     val ordersCompleted: Int,
     val record: ShopRecord?,
     val recordFrom: Int,
-)
-
-/** [stars]: how many reviews gave 1, 2, 3, 4 and 5 stars. */
-@Serializable
-data class RatingSummary(val count: Int, val average: Double? = null, val stars: List<Int>)
-
-@Serializable
-data class SellerReply(val body: String, val repliedAt: String, val shopName: String)
-
-@Serializable
-data class Review(
-    val id: String,
-    val rating: Int,
-    val title: String? = null,
-    val body: String,
-    val authorName: String,
-    val verifiedPurchase: Boolean = false,
-    val helpfulCount: Int,
-    val photos: List<ProductImage> = emptyList(),
-    val createdAt: String,
-    val sellerReply: SellerReply? = null,
-    val size: String? = null,
-)
-
-@Serializable
-data class ReviewPage(
-    val summary: RatingSummary,
-    val items: List<Review>,
-    val total: Int,
-    val nextOffset: Int? = null,
 )

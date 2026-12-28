@@ -303,7 +303,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | **Done** 2026-12-28. The owner's test on a real phone is open |
 | V8 | Photos from the phone, first with a return or a problem | 15 | **Done** |
 | V9 | A seller's shop page | 14 | **Done** |
-| V10 | Writing reviews, sorting them, "helpful" | 13 | To do |
+| V10 | Writing reviews, sorting them, "helpful" | 13 | **Done** |
 | V11 | Messages with the seller | 12 | To do |
 | V12 | Questions, size guide, "Goes well with this" | 16 to 18 | To do |
 | V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | To do |

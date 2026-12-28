@@ -49,8 +49,9 @@ the same choice.
 
 **Quick ways.** Two fingers on a product photo make it larger. Tap a seller under **Compare sellers** to
 buy from them. A shop's name on a product, in the cart or on an order opens the shop's page: how its orders
-went, who is behind it, and everything it sells. Pull a line in the cart to the left to remove it; **Undo** brings it back. The arrow at the
-bottom of a long list leads back to its top. Home shows the last ten products you looked at.
+went, who is behind it, and everything it sells. Pull a line in the cart to the left to remove it;
+**Undo** brings it back. The arrow at the bottom of a long list leads back to its top. Home shows the last
+ten products you looked at.
 
 **Sign in** by email or mobile number, or with Google when the button is there. You stay signed in until
 you haven't opened the app for 30 days.
@@ -60,6 +61,10 @@ it is closed. You can switch this on and off under Account, **Notification setti
 
 **After the delivery** the order's page takes a return or a problem, with up to three photos. Only you, the
 shop and Cartmandu see them. The shop's answer comes to the same page.
+
+**Reviews.** **Write a review** on a delivered order, or on the product's page. Give one to five stars, a
+few words and up to three photos, which everybody can see. You can change or delete your review there later.
+Reviews can be sorted, shown by number of stars, and marked as **Helpful**.
 
 **Fingerprint lock.** Account, **Password & security**. The app then asks for your fingerprint, face or
 the phone's PIN before your account and orders open. The shop itself stays open.

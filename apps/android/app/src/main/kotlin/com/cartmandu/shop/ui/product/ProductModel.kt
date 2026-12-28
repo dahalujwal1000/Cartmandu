@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
@@ -13,11 +14,7 @@ import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Offer
-import com.cartmandu.shop.data.Page
-import com.cartmandu.shop.data.Pager
 import com.cartmandu.shop.data.ProductDetail
-import com.cartmandu.shop.data.RatingSummary
-import com.cartmandu.shop.data.Review
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.rules.PickedOffers
@@ -26,8 +23,10 @@ import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.rules.inSize
 import com.cartmandu.shop.rules.pickOffers
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.reviews.ReviewList
 import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private const val SIMILAR = 8
@@ -54,26 +53,25 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
 
     val similar = Loader(viewModelScope) { shop.catalogue.similar(route.slug, SIMILAR).items }.load()
 
-    var rating by mutableStateOf<RatingSummary?>(null)
-        private set
-    val reviews = Pager(viewModelScope, Review::id) { cursor ->
-        val page = shop.catalogue.reviews(route.slug, "helpful", rating = null, offset = cursor?.toInt() ?: 0)
-        rating = page.summary
-        Page(page.items, page.nextOffset?.toString())
-    }.load()
+    val reviews = ReviewList(viewModelScope, shop, route.slug)
+
+    init {
+        // The stars at the top come with the product.
+        viewModelScope.launch { snapshotFlow { shop.reviews.changes }.drop(1).collect { product.lookAgain() } }
+    }
 
     /** Pulled down: the page stays until the new answers are here. */
     fun refresh() {
         product.refresh()
         similar.load()
-        reviews.load(keep = true)
+        reviews.refresh()
     }
 
     /** Without internet nothing came, so all of it is asked for again. */
     fun retry() {
         product.load()
         similar.load()
-        reviews.load()
+        reviews.retry()
     }
 
     private var chosenId by mutableStateOf(route.variant)

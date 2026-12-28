@@ -7,8 +7,8 @@ import com.cartmandu.shop.data.Refused
 import java.io.IOException
 
 // The server's reasons in words. The website has the same ones (cart/errors.ts,
-// orders/IssueForm.tsx, media/PhotoPicker.tsx, account/AccountSettings.tsx, auth/errorMessage.ts);
-// ErrorsTest compares them.
+// orders/IssueForm.tsx, reviews/errors.ts, media/PhotoPicker.tsx, account/AccountSettings.tsx,
+// auth/errorMessage.ts); ErrorsTest compares them.
 
 val CART_WORDS = mapOf(
     "insufficient_stock" to "cart.errors.stock",
@@ -54,6 +54,16 @@ val PHOTO_WORDS = mapOf(
     "not_in_dispute" to "media.errors.closed",
 )
 
+/** For a review, and for marking one as helpful. */
+val REVIEW_WORDS = mapOf(
+    "review_not_purchased" to "reviews.errors.notPurchased",
+    "review_exists" to "reviews.errors.exists",
+    "review_own_vote" to "reviews.errors.ownVote",
+    "review_not_found" to "reviews.errors.notFound",
+    "validation_error" to "reviews.errors.validation",
+    "rate_limited" to "auth.errors.rateLimited",
+)
+
 val SIGN_IN_WORDS = mapOf(
     "invalid_credentials" to "auth.errors.invalidCredentials",
     "email_taken" to "auth.errors.emailTaken",
@@ -89,6 +99,9 @@ fun photoProblem(error: IOException): String = when (error) {
     is Refused -> PHOTO_WORDS[error.code] ?: "media.errors.failed"
     else -> "media.errors.failed"
 }
+
+fun reviewProblem(error: IOException): String =
+    if (error is Refused) REVIEW_WORDS[error.code] ?: "reviews.errors.generic" else "auth.errors.network"
 
 fun accountProblem(error: IOException): String =
     (error as? Refused)?.let { ACCOUNT_WORDS[it.code] } ?: cartProblem(error)

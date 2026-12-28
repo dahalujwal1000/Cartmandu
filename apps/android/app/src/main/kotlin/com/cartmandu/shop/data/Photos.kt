@@ -98,4 +98,7 @@ class PhotoDesk(private val api: Api, private val phone: PhotoReader) {
     /** Proof for a return or a report. Only the buyer, the shop and Cartmandu see it. */
     suspend fun aboutOrder(id: String, photo: Uri): Media =
         api.upload(Media.serializer(), "/orders/$id/photos", phone.read(photo))
+
+    /** For a review: everybody sees it. */
+    suspend fun forReview(photo: Uri): Media = api.upload(Media.serializer(), "/media?purpose=review", phone.read(photo))
 }

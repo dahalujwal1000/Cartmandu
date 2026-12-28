@@ -21,13 +21,16 @@ class ErrorsTest {
         assertEquals(PHOTO_WORDS.mapValues { photos[it.key] }, PHOTO_WORDS)
         val account = websites("account/AccountSettings.tsx")
         assertEquals(ACCOUNT_WORDS.mapValues { account[it.key] }, ACCOUNT_WORDS)
+        val review = websites("reviews/errors.ts")
+        assertEquals(REVIEW_WORDS.mapValues { review[it.key] }, REVIEW_WORDS)
         val signIn = websites("auth/errorMessage.ts")
         assertEquals(SIGN_IN_WORDS.mapValues { signIn[it.key] }, SIGN_IN_WORDS)
     }
 
     @Test
     fun `all of them exist in both languages`() {
-        for (key in CART_WORDS.values + ISSUE_WORDS.values + PHOTO_WORDS.values + ACCOUNT_WORDS.values + SIGN_IN_WORDS.values) {
+        val all = listOf(CART_WORDS, ISSUE_WORDS, PHOTO_WORDS, REVIEW_WORDS, ACCOUNT_WORDS, SIGN_IN_WORDS)
+        for (key in all.flatMap { it.values }) {
             for (language in com.cartmandu.shop.rules.Language.entries) assert(testTexts(language).has(key)) { key }
         }
     }

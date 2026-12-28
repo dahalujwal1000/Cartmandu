@@ -37,6 +37,7 @@ import com.cartmandu.shop.data.PhotoDesk
 import com.cartmandu.shop.data.PhotoReader
 import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.Prefs
+import com.cartmandu.shop.data.ReviewDesk
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.Shelf
 import com.cartmandu.shop.data.TokenBox
@@ -95,6 +96,7 @@ class ShopContainer(
     val checkout = Checkout(api)
     val orders = OrderDesk(api, box)
     val photos = PhotoDesk(api, phonePhotos)
+    val reviews = ReviewDesk(api)
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
     val phoneNews = PhoneNews(courier, PhoneNotes(context, address) { texts(prefs.language) }, prefs, api, scope)

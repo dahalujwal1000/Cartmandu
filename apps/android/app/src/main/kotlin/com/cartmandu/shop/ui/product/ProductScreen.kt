@@ -63,6 +63,7 @@ import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.reviews.Reviews
 import com.cartmandu.shop.ui.shareLink
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -144,7 +145,7 @@ private fun LazyListScope.everything(model: ProductModel, product: ProductDetail
     section("about", new) { About(product, model.chosen(product)) }
     if (picked.offers.isNotEmpty()) section("sellers", new) { Sellers(model, picked) }
     if (product.priceHistory.isNotEmpty()) section("prices", new) { PriceHistory(product.priceHistory) }
-    section("reviews", new) { Reviews(model) }
+    section("reviews", new) { Reviews(model.reviews, product, go) }
     val similar = model.similar.state.value.orEmpty()
     if (similar.isNotEmpty()) {
         section("similar") {
