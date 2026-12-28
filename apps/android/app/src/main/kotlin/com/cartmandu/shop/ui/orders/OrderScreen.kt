@@ -37,7 +37,6 @@ import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.GAP
-import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.Note
@@ -52,7 +51,9 @@ import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.aboveTabs
+import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.keys
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -67,6 +68,7 @@ private const val MOST_LETTERS = 300
 fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val state = model.order.state
+    val arrival = rememberArrival(state is Load.Waiting)
     WhileShown(model) { model.follow() }
     WhenBackOnline(model.order::refresh)
     Column(Modifier.fillMaxSize()) {
@@ -74,7 +76,11 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
         when (state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> Failed(state, model, go)
-            is Load.Ready -> PullToRefreshBox(model.order.refreshing, model.order::refresh, Modifier.weight(1f).aboveTabs()) {
+            is Load.Ready -> PullToRefreshBox(
+                model.order.refreshing,
+                model.order::refresh,
+                Modifier.weight(1f).aboveTabs().arriving(arrival),
+            ) {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SIDE),
                     Arrangement.spacedBy(GAP),

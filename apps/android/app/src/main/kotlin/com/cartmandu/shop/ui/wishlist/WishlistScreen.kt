@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.wishlist
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
@@ -17,12 +18,15 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
+import com.cartmandu.shop.ui.parts.GAP_MS
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.OwnPage
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.TickRow
 import com.cartmandu.shop.ui.parts.WhileShown
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -33,6 +37,7 @@ import com.cartmandu.shop.ui.theme.Shop
 @Composable
 fun WishlistScreen(model: WishlistModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
+    val arrival = rememberArrival(model.wishes.state is Load.Waiting)
     OwnPage(t("wishlist.title"), onBack, Icons.heart, t("app.wishlistInAccount"), go) {
         WhileShown(model) { model.follow() }
         CardPage(model.wishes.refreshing, model::refresh, Modifier.weight(1f)) {
@@ -42,7 +47,9 @@ fun WishlistScreen(model: WishlistModel, go: Go, onBack: () -> Unit) {
                 is Load.Ready -> {
                     val rows = model.rows
                     if (rows.isEmpty()) wide("empty") { Empty(go) }
-                    items(rows, key = { it.product.slug }, contentType = { "card" }) { Saved(it, model, go) }
+                    items(rows, key = { it.product.slug }, contentType = { "card" }) {
+                        Saved(it, model, go, Modifier.animateItem(null, tween(GAP_MS), null).arriving(arrival))
+                    }
                     if (rows.isNotEmpty()) {
                         wide("intro") { Text(t("wishlist.intro"), style = Shop.type.small, color = Colours.inkSoft) }
                     }
@@ -61,7 +68,7 @@ private fun Empty(go: Go) {
 }
 
 @Composable
-private fun Saved(item: WishlistItem, model: WishlistModel, go: Go) {
+private fun Saved(item: WishlistItem, model: WishlistModel, go: Go, modifier: Modifier) {
     val t = LocalTexts.current
     val product = item.product
     val name = t.productName(product.nameEn, product.nameNe)
@@ -73,6 +80,7 @@ private fun Saved(item: WishlistItem, model: WishlistModel, go: Go) {
     ProductCard(
         product,
         open,
+        modifier,
         note = if (cheaper) t("wishlist.droppedFrom", "price" to formatNpr(then, t.language)) else null,
         faded = !saved,
     ) {

@@ -10,7 +10,7 @@ import androidx.navigation.NavBackStackEntry
 
 private typealias Change = AnimatedContentTransitionScope<NavBackStackEntry>
 
-private const val SLIDE_MS = 320
+const val SLIDE_MS = 320
 private const val TAB_FADE_MS = 140
 
 /** The covered screen moves along a little: one part of this many. */

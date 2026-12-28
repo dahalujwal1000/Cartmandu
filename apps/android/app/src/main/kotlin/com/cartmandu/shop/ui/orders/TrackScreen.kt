@@ -35,7 +35,6 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.ItemRow
-import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.OptionWords
@@ -137,7 +136,7 @@ private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
     PlacedLine(order.status, order.placedAt, order.sellerName)
     if (order.status !in OrderStatus.CLOSED) {
         Part(title = null) {
-            Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod))
+            Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number)
             if (order.status in OrderStatus.ON_ITS_WAY) Arrival(order.earliestDate, order.latestDate, canCancel = false)
             if (order.status == OrderStatus.AT_DOOR) Text(t("track.code"), style = Shop.type.label)
         }

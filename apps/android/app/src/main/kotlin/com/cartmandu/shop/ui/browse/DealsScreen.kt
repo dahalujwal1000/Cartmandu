@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,8 +40,10 @@ import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.SearchBar
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.cardWords
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -71,6 +74,8 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val state = rememberLazyGridState()
     val deals = model.deals
+    val arrival = rememberArrival(deals.state is Load.Waiting)
+    val later = rememberArrival(model.smaller.state is Load.Waiting)
     Column {
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack)
         CardPage(deals.refreshing, model::refresh, state = state) {
@@ -84,7 +89,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
                             Tile { Text(t("deals.empty"), Modifier.padding(16.dp), style = Shop.type.lead) }
                         }
                     }
-                    cards(now.value, go)
+                    cards(now.value, go, arrival)
                     listEnd(deals)
                     val drops = model.smaller.state.value.orEmpty()
                     if (!deals.hasMore && drops.isNotEmpty()) {
@@ -94,7 +99,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
                                 Text(t("deals.smallerIntro"), style = Shop.type.lead, color = Colours.inkSoft)
                             }
                         }
-                        cards(drops, go)
+                        cards(drops, go, later)
                     }
                 }
             }
@@ -103,10 +108,10 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
     LoadMore(state, if (deals.hasMore) deals else model.smaller)
 }
 
-private fun LazyGridScope.cards(deals: List<DealItem>, go: Go) {
+private fun LazyGridScope.cards(deals: List<DealItem>, go: Go, arrival: State<Float>) {
     items(deals, key = { it.offerId }, contentType = { "card" }) { deal ->
         val open = { go(Route.Product(deal.product.slug, offer = deal.offerId)) }
-        ProductCard(deal.product, open, words = cardWords(deal, LocalTexts.current))
+        ProductCard(deal.product, open, Modifier.arriving(arrival), cardWords(deal, LocalTexts.current))
     }
 }
 
@@ -131,6 +136,7 @@ class SaleModel(shop: ShopContainer, slug: String) : ViewModel() {
 @Composable
 fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
+    val arrival = rememberArrival(model.sale.state is Load.Waiting)
     Column {
         SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack)
         CardPage(model.sale.refreshing, model.sale::refresh) {
@@ -140,7 +146,7 @@ fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
                 is Load.Ready -> {
                     val event = sale.value.event
                     wide("title") {
-                        Column {
+                        Column(Modifier.arriving(arrival)) {
                             Text(
                                 t.productName(event.nameEn, event.nameNe),
                                 style = Shop.type.title,
@@ -166,7 +172,7 @@ fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
                     }
                     items(sale.value.items, key = { it.offerId }, contentType = { "card" }) { item ->
                         val open = { go(Route.Product(item.product.slug, offer = item.offerId)) }
-                        ProductCard(item.product, open, words = cardWords(item, t))
+                        ProductCard(item.product, open, Modifier.arriving(arrival), cardWords(item, t))
                     }
                 }
             }

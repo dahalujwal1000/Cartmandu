@@ -171,11 +171,12 @@ fun <T> SwipeRow(
     title: String,
     items: List<T>,
     key: (T) -> Any,
+    modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
     card: @Composable (T, Modifier) -> Unit,
 ) {
-    Column {
+    Column(modifier) {
         SectionTitle(title, action = action, onAction = onAction)
         LazyRow(
             modifier = Modifier.outOfMargin(SIDE),

@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.orders
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,8 +62,12 @@ import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.keys
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -79,6 +84,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
     val guest = LocalShop.current.session.user == null
     val list = rememberLazyListState()
     val toTop = LocalToTop.current
+    val arrival = rememberArrival(model.orders.state is Load.Waiting)
     WhileShown(model) { model.follow() }
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
     Column(Modifier.fillMaxSize()) {
@@ -99,7 +105,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
                         val rows = model.rows
                         if (model.filtering) item(key = "found") { Found(rows.size) }
                         if (rows.isEmpty() && !model.filtering) item(key = "empty") { Empty(guest, go) }
-                        items(rows, key = { it.id }) { OrderRow(it, model.buyAgain, go) }
+                        items(rows, key = { it.id }) { OrderRow(it, model.buyAgain, go, Modifier.arriving(arrival)) }
                         listEnd(model.orders)
                         if (guest && rows.isNotEmpty()) item(key = "guest") { GuestNote(go) }
                     }
@@ -142,10 +148,13 @@ private fun Found(count: Int) {
 
 /** The whole box opens the order. */
 @Composable
-private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go) {
+private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go, modifier: Modifier) {
     val t = LocalTexts.current
     val open = { go(Route.Order(order.id)) }
-    Tile(Modifier.clip(Corners.card).clickable(role = Role.Button, onClickLabel = t("orders.view"), onClick = open)) {
+    val touch = rememberTouch()
+    val tap = modifier.gives(touch).clip(Corners.card)
+        .clickable(touch, LocalIndication.current, role = Role.Button, onClickLabel = t("orders.view"), onClick = open)
+    Tile(tap) {
         Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
             Photo(order.firstItem?.image, Modifier.size(72.dp).clip(Corners.small))
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {

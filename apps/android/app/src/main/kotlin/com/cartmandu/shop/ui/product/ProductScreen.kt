@@ -20,9 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +35,7 @@ import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
+import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.dependsOnChoice
@@ -61,6 +60,8 @@ import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.shareLink
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -92,9 +93,10 @@ fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, modifier: Modifier) {
-    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     val images = product?.images ?: model.glimpse?.let { listOfNotNull(it.image) }
+    val photos = rememberPhotos(images.orEmpty().size)
     val list = rememberLazyListState()
+    val arrival = rememberArrival(product == null)
     val scope = rememberCoroutineScope()
     PullToRefreshBox(model.product.refreshing, model::refresh, modifier) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -102,14 +104,24 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
                 if (images == null) {
                     WaitingBox(Modifier.fillMaxWidth().height(gallerySide()))
                 } else {
-                    Gallery(images, onOpen = { viewing = it }) { corner -> Save(product, model.glimpse, corner) }
+                    Gallery(images, photos) { corner -> Save(product, model.glimpse, corner) }
                 }
             }
-            if (product == null) onItsWay(model.glimpse) else everything(model, product, go)
+            if (product == null) onItsWay(model.glimpse) else everything(model, product, go, Modifier.arriving(arrival))
         }
     }
     BuyBar(product, model, go, onChoiceMissing = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } })
-    if (images != null) viewing?.let { PhotoViewer(images, start = it, onClose = { viewing = null }) }
+    if (images != null) photos.viewing?.let { LargePhoto(images, start = it, photos) }
+}
+
+@Composable
+private fun LargePhoto(images: List<ProductImage>, start: Int, photos: Photos) {
+    val scope = rememberCoroutineScope()
+    PhotoViewer(images, start, photos.place, onAway = { photos.away = it }) { last ->
+        photos.viewing = null
+        // The page goes on with the photo that was looked at last.
+        scope.launch { photos.pager.scrollToPage(last) }
+    }
 }
 
 @Composable
@@ -122,16 +134,18 @@ private fun Save(product: ProductDetail?, glimpse: Glimpse?, modifier: Modifier)
     }
 }
 
-private fun LazyListScope.everything(model: ProductModel, product: ProductDetail, go: Go) {
+/** [new] fades in what was not there yet; price and name stood on the card already. */
+private fun LazyListScope.everything(model: ProductModel, product: ProductDetail, go: Go, new: Modifier) {
     val picked = model.offers(product)
-    part("price") { PriceBlock(model, product) }
-    part("name") { Names(product, low = isLow(model, product)) }
-    if (hasChoice(product.variants)) part("options") { Options(model, product) }
-    part("offer") { BestOffer(model, product, picked, go) }
-    section("about") { About(product, model.chosen(product)) }
-    if (picked.offers.isNotEmpty()) section("sellers") { Sellers(model, picked) }
-    if (product.priceHistory.isNotEmpty()) section("prices") { PriceHistory(product.priceHistory) }
-    section("reviews") { Reviews(model) }
+    val known = if (model.glimpse == null) new else Modifier
+    part("price") { PriceBlock(model, product, known, new) }
+    part("name") { Names(product, low = isLow(model, product), known, new) }
+    if (hasChoice(product.variants)) part("options", new) { Options(model, product) }
+    part("offer", new) { BestOffer(model, product, picked, go) }
+    section("about", new) { About(product, model.chosen(product)) }
+    if (picked.offers.isNotEmpty()) section("sellers", new) { Sellers(model, picked) }
+    if (product.priceHistory.isNotEmpty()) section("prices", new) { PriceHistory(product.priceHistory) }
+    section("reviews", new) { Reviews(model) }
     val similar = model.similar.state.value.orEmpty()
     if (similar.isNotEmpty()) {
         section("similar") {
@@ -177,14 +191,14 @@ private fun LazyListScope.onItsWay(glimpse: Glimpse?) {
 }
 
 /** Two things of the page that belong together, close under each other. */
-private fun LazyListScope.part(key: String, content: @Composable () -> Unit) {
-    item(key = key) { Column(Modifier.padding(start = SIDE, end = SIDE, top = 14.dp)) { content() } }
+private fun LazyListScope.part(key: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    item(key = key) { Column(modifier.padding(start = SIDE, end = SIDE, top = 14.dp)) { content() } }
 }
 
 /** A part with a heading of its own, after a line. */
-private fun LazyListScope.section(key: String, content: @Composable () -> Unit) {
+private fun LazyListScope.section(key: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     item(key = key) {
-        Column(Modifier.padding(start = SIDE, end = SIDE, top = 24.dp), Arrangement.spacedBy(12.dp)) {
+        Column(modifier.padding(start = SIDE, end = SIDE, top = 24.dp), Arrangement.spacedBy(12.dp)) {
             HorizontalDivider(color = Colours.rule)
             content()
         }
@@ -195,13 +209,13 @@ private fun isLow(model: ProductModel, product: ProductDetail): Boolean =
     product.lowestIn30Days && model.offers(product).best?.let(model::price) == product.bestPricePaisa
 
 @Composable
-private fun PriceBlock(model: ProductModel, product: ProductDetail) {
+private fun PriceBlock(model: ProductModel, product: ProductDetail, modifier: Modifier, new: Modifier) {
     val t = LocalTexts.current
     val best = model.offers(product).best
     val from = model.chosen(product) == null && dependsOnChoice(product.variants, model::price)
-    PriceLine(best?.let(model::price), product.mrpPaisa, from)
+    PriceLine(best?.let(model::price), product.mrpPaisa, modifier, from)
     if (best == null) return
-    Text(whatIsInIt(best, model.estimates[best.id], t), style = Shop.type.lead, color = Colours.inkSoft)
+    Text(whatIsInIt(best, model.estimates[best.id], t), new, style = Shop.type.lead, color = Colours.inkSoft)
 }
 
 /** Stands under the price. A seller's own fee holds in their area only: further away it costs more. */
@@ -217,14 +231,14 @@ private fun whatIsInIt(offer: Offer, estimate: DeliveryEstimate?, t: Texts): Str
 
 /** The price at the door. With [from] another size can cost more. */
 @Composable
-private fun PriceLine(total: Long?, mrp: Long?, from: Boolean = false) {
+private fun PriceLine(total: Long?, mrp: Long?, modifier: Modifier = Modifier, from: Boolean = false) {
     val t = LocalTexts.current
     if (total == null) {
         Text(t("catalog.unavailable"), style = Shop.type.title)
         return
     }
     val off = discountPercent(total, mrp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(modifier, Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (from) Text(t("options.from"), style = Shop.type.body, color = Colours.inkSoft)
         Text(formatNpr(total, t.language), style = Shop.type.bigPrice)
         if (off == null || mrp == null) return@FlowRow
@@ -242,20 +256,21 @@ private fun PriceLine(total: Long?, mrp: Long?, from: Boolean = false) {
 }
 
 @Composable
-private fun Name(name: String) = Text(name, style = Shop.type.title, modifier = Modifier.semantics { heading() })
+private fun Name(name: String, modifier: Modifier = Modifier) =
+    Text(name, modifier.semantics { heading() }, style = Shop.type.title)
 
 @Composable
-private fun Names(product: ProductDetail, low: Boolean) {
+private fun Names(product: ProductDetail, low: Boolean, modifier: Modifier, new: Modifier) {
     val t = LocalTexts.current
     val name = t.productName(product.nameEn, product.nameNe)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        product.brand?.let { Text(it, style = Shop.type.lead, color = Colours.inkFaint) }
-        Name(name)
+        product.brand?.let { Text(it, new, style = Shop.type.lead, color = Colours.inkFaint) }
+        Name(name, modifier)
         // The model, for buyers who compare with other shops.
-        if (product.nameEn !in name) Text(product.nameEn, style = Shop.type.lead, color = Colours.inkFaint)
-        Rating(product.ratingAverage, product.ratingCount)
+        if (product.nameEn !in name) Text(product.nameEn, new, style = Shop.type.lead, color = Colours.inkFaint)
+        Rating(product.ratingAverage, product.ratingCount, new)
         if (!product.isLocalProduct && !low) return@Column
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        FlowRow(new, Arrangement.spacedBy(14.dp)) {
             if (product.isLocalProduct) Text(t("catalog.madeInNepal"), style = Shop.type.label)
             if (low) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

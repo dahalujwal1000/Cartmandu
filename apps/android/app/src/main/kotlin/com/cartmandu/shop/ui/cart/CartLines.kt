@@ -1,12 +1,9 @@
 package com.cartmandu.shop.ui.cart
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,32 +11,29 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.CartGroup
 import com.cartmandu.shop.data.CartItem
-import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.SavedItem
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.rules.formatNpr
-import com.cartmandu.shop.rules.optionText
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.ItemRow
 import com.cartmandu.shop.ui.parts.OptionWords
+import com.cartmandu.shop.ui.parts.Shown
 import com.cartmandu.shop.ui.parts.Stepper
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.parts.rememberShown
 import com.cartmandu.shop.ui.theme.Colours
-import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
@@ -51,9 +45,10 @@ private val ISSUES = mapOf(
 
 /** What comes from one shop, in one parcel. */
 @Composable
-fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem) -> Unit) {
+fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem) -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
-    Tile {
+    val lines = rememberShown(group.items) { it.id }
+    Tile(modifier) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(group.sellerName, style = Shop.type.label)
@@ -65,9 +60,15 @@ fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem
                 Text(t("cart.shipsFrom", "district" to it), style = Shop.type.small, color = Colours.inkSoft)
             }
         }
-        for (item in group.items) {
-            HorizontalDivider(color = Colours.rule)
-            CartLine(model, item, go, onRemoved)
+        for (item in lines.all) {
+            key(item.id) {
+                lines.Line(item) {
+                    Column {
+                        HorizontalDivider(color = Colours.rule)
+                        CartLine(model, item, go, onRemoved)
+                    }
+                }
+            }
         }
         HorizontalDivider(color = Colours.rule)
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
@@ -138,47 +139,59 @@ private fun CartLine(model: CartModel, item: CartItem, go: Go, onRemoved: (CartI
 
 /** Out of the cart, one tap from coming back. */
 @Composable
-fun SavedList(model: CartModel, saved: List<SavedItem>, go: Go) {
+fun SavedList(model: CartModel, saved: Shown<SavedItem>, go: Go, modifier: Modifier = Modifier) {
     val t = LocalTexts.current
-    Tile {
+    Tile(modifier) {
         Text(
             t("cart.saved", "n" to saved.size),
             style = Shop.type.bodyBold,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         )
-        for (item in saved) {
-            HorizontalDivider(color = Colours.rule)
-            val name = t.productName(item.nameEn, item.nameNe)
-            val task = model.line(item.id)
-            ItemRow(
-                name,
-                item.image,
-                { go(Route.Product(item.productSlug)) },
-                Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
-            ) {
-                OptionWords(item.variantAttributes)
-                Text(
-                    t("cart.savedLine", "price" to formatNpr(item.unitPricePaisa, t.language), "n" to item.quantity),
-                    style = Shop.type.small,
-                    color = Colours.inkSoft,
-                )
-                if (!item.available) Text(t("cart.savedUnavailable"), style = Shop.type.label, color = Colours.goldInk)
-                Problem(task)
-                Row(InLine) {
-                    WordButton(
-                        t("cart.move"),
-                        { model.moveToCart(item) },
-                        spoken = t("cart.moveLabel", "name" to name),
-                        enabled = item.available && !task.running,
-                    )
-                    WordButton(
-                        t("cart.remove"),
-                        { model.remove(item) },
-                        spoken = t("cart.removeSavedLabel", "name" to name),
-                        enabled = !task.running,
-                    )
+        for (item in saved.all) {
+            key(item.id) {
+                saved.Line(item) {
+                    Column {
+                        HorizontalDivider(color = Colours.rule)
+                        SavedLine(model, item, go)
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedLine(model: CartModel, item: SavedItem, go: Go) {
+    val t = LocalTexts.current
+    val name = t.productName(item.nameEn, item.nameNe)
+    val task = model.line(item.id)
+    ItemRow(
+        name,
+        item.image,
+        { go(Route.Product(item.productSlug)) },
+        Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
+    ) {
+        OptionWords(item.variantAttributes)
+        Text(
+            t("cart.savedLine", "price" to formatNpr(item.unitPricePaisa, t.language), "n" to item.quantity),
+            style = Shop.type.small,
+            color = Colours.inkSoft,
+        )
+        if (!item.available) Text(t("cart.savedUnavailable"), style = Shop.type.label, color = Colours.goldInk)
+        Problem(task)
+        Row(InLine) {
+            WordButton(
+                t("cart.move"),
+                { model.moveToCart(item) },
+                spoken = t("cart.moveLabel", "name" to name),
+                enabled = item.available && !task.running,
+            )
+            WordButton(
+                t("cart.remove"),
+                { model.remove(item) },
+                spoken = t("cart.removeSavedLabel", "name" to name),
+                enabled = !task.running,
+            )
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.OrderDetail
 import com.cartmandu.shop.rules.CASH_ON_DELIVERY
 import com.cartmandu.shop.rules.OrderStatus
@@ -35,6 +36,7 @@ import com.cartmandu.shop.rules.formatDay
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.kathmanduToday
 import com.cartmandu.shop.rules.threadOf
+import com.cartmandu.shop.ui.SLIDE_MS
 import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.Part
 import com.cartmandu.shop.ui.parts.Tone
@@ -43,7 +45,7 @@ import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-private const val FILL_MS = 700
+private const val FILL_MS = 350
 
 /** The longest word under a knot needs this much, more when the phone's letters are larger. */
 private val KNOT_LEAST = 68.dp
@@ -72,11 +74,17 @@ fun StatusBadge(status: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The shop's golden thread, with a knot for every step. It fills up to where the order is. */
+/** The shop's golden thread, with a knot for every step. It fills up to where the order [number] is,
+ *  from where the buyer saw it last: when nothing is new, nothing moves. */
 @Composable
-fun Thread(thread: OrderThread) {
-    val reached = remember { Animatable(0f) }
-    LaunchedEffect(thread.current) { reached.animateTo(thread.current.coerceAtLeast(0).toFloat(), tween(FILL_MS)) }
+fun Thread(thread: OrderThread, number: String) {
+    val prefs = LocalShop.current.prefs
+    val now = thread.current.coerceAtLeast(0)
+    val reached = remember(number) { Animatable((prefs.lastStep(number) ?: 0).coerceAtMost(now).toFloat()) }
+    LaunchedEffect(number, now) {
+        prefs.sawStep(number, now)
+        reached.animateTo(now.toFloat(), tween(FILL_MS, delayMillis = SLIDE_MS)) // first the page comes in
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val knot = maxWidth / thread.steps.size
         if (knot < KNOT_LEAST * LocalDensity.current.fontScale) {
@@ -145,7 +153,7 @@ fun Progress(order: OrderDetail) {
     val t = LocalTexts.current
     val onItsWay = order.status in OrderStatus.ON_ITS_WAY
     Part(title = null) {
-        Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod))
+        Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number)
         val money = moneyLine(order)
         if (!onItsWay && money == null) return@Part
         HorizontalDivider(color = Colours.rule)

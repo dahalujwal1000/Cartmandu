@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.ui.parts.CartCount
 import com.cartmandu.shop.ui.parts.Count
+import com.cartmandu.shop.ui.parts.gives
+import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -47,12 +51,12 @@ enum class Tab(val route: Route, val words: String, val icon: () -> ImageVector)
 
 /** The five parts of the app, one short word each. */
 @Composable
-fun TabBar(current: Tab, inCart: Int, news: Int, onChoose: (Tab) -> Unit) {
+fun TabBar(current: Tab, news: Int, onChoose: (Tab) -> Unit) {
     Column(Modifier.background(Colours.white).navigationBarsPadding()) {
         HorizontalDivider(color = Colours.rule)
         BoxWithConstraints {
             val size = wordSize(maxWidth / Tab.entries.size)
-            Tabs(current, inCart, news, size, onChoose)
+            Tabs(current, news, size, onChoose)
         }
     }
 }
@@ -71,12 +75,14 @@ private fun wordSize(room: Dp): TextUnit {
 private val WORD_MARGIN = 6.dp
 
 @Composable
-private fun Tabs(current: Tab, inCart: Int, news: Int, wordSize: TextUnit, onChoose: (Tab) -> Unit) {
+private fun Tabs(current: Tab, news: Int, wordSize: TextUnit, onChoose: (Tab) -> Unit) {
     Row(Modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).selectableGroup()) {
         for (tab in Tab.entries) {
             val on = tab == current
+            val touch = rememberTouch()
             Column(
-                Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.Tab) { onChoose(tab) },
+                Modifier.weight(1f).fillMaxHeight().gives(touch)
+                    .selectable(on, touch, LocalIndication.current, role = Role.Tab) { onChoose(tab) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -89,7 +95,7 @@ private fun Tabs(current: Tab, inCart: Int, news: Int, wordSize: TextUnit, onCho
                         modifier = Modifier.size(23.dp),
                     )
                     val corner = Modifier.align(Alignment.TopEnd)
-                    if (tab == Tab.CART) Count(inCart, "cart.itemCount", corner)
+                    if (tab == Tab.CART) CartCount(corner)
                     if (tab == Tab.ACCOUNT) Count(news, "notifications.bell", corner)
                 }
                 Text(

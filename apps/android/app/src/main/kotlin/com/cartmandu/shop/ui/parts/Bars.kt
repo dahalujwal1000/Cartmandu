@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.parts
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -123,6 +124,7 @@ fun LanguageButton() {
     val t = LocalTexts.current
     val prefs = LocalShop.current.prefs
     val other = if (prefs.language == Language.EN) Language.NE else Language.EN
+    val touch = rememberTouch()
     Text(
         if (prefs.language == Language.EN) "EN" else "ने",
         style = Shop.type.label,
@@ -130,8 +132,8 @@ fun LanguageButton() {
         textAlign = TextAlign.Center,
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier.clip(Corners.small)
-            .clickable(role = Role.Button) { prefs.language = other }
+        modifier = Modifier.gives(touch).clip(Corners.small)
+            .clickable(touch, LocalIndication.current, role = Role.Button) { prefs.language = other }
             .semantics { contentDescription = t("language.switchTo.${other.code}") }
             .padding(horizontal = 14.dp, vertical = 14.dp).widthIn(min = 24.dp),
     )

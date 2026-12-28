@@ -50,6 +50,7 @@ fun ThanksScreen(order: Route.Thanks, go: Go) {
                     Modifier.fillMaxWidth().padding(18.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     Arrangement.spacedBy(8.dp),
                 ) {
+                    Tick()
                     Text(
                         t("orders.placed", "number" to order.number),
                         style = Shop.type.title,

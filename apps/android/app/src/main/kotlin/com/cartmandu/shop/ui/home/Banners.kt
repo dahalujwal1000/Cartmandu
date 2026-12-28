@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui.home
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,8 @@ import com.cartmandu.shop.rules.formatDateTime
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.Photo
+import com.cartmandu.shop.ui.parts.gives
+import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -93,8 +96,10 @@ private fun SaleBanner(sale: SaleEvent, photo: ProductImage?, onOpen: () -> Unit
 /** The whole banner is the button; the gold one inside only looks like it. */
 @Composable
 private fun Banner(above: String, title: String, action: String, ground: Color, photo: ProductImage?, onOpen: () -> Unit) {
+    val touch = rememberTouch()
     Row(
-        Modifier.fillMaxWidth().clip(Corners.card).background(ground).clickable(onClick = onOpen)
+        Modifier.gives(touch).fillMaxWidth().clip(Corners.card).background(ground)
+            .clickable(touch, LocalIndication.current, onClick = onOpen)
             .semantics(mergeDescendants = true) {}.heightIn(min = 156.dp).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

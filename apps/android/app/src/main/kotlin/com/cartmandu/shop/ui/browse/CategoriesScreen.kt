@@ -51,6 +51,8 @@ import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -67,6 +69,7 @@ class CategoriesModel(shop: ShopContainer) : ViewModel() {
 @Composable
 fun CategoriesScreen(model: CategoriesModel, go: Go) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val arrival = rememberArrival(model.categories.state is Load.Waiting)
     Column(Modifier.fillMaxSize()) {
         SearchBar(onSearch = { go(Route.Search()) })
         Shortcuts(go)
@@ -75,7 +78,7 @@ fun CategoriesScreen(model: CategoriesModel, go: Go) {
             is Load.Failed -> FailedState(state.error, { model.categories.load() })
             is Load.Ready -> {
                 val category = state.value.firstOrNull { it.slug == chosen } ?: state.value.firstOrNull() ?: return@Column
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().arriving(arrival)) {
                     Rail(state.value, category, { chosen = it.slug }, Modifier.weight(RAIL_SHARE))
                     Parts(category, go, Modifier.weight(1 - RAIL_SHARE))
                 }

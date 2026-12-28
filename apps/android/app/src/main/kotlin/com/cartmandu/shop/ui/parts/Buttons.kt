@@ -44,10 +44,12 @@ private val PADDING = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
 /** The one thing to do on a screen: navy. */
 @Composable
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val touch = rememberTouch()
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.gives(touch).heightIn(min = 48.dp),
         enabled = enabled,
+        interactionSource = touch,
         shape = Corners.small,
         contentPadding = PADDING,
         colors = ButtonDefaults.buttonColors(
@@ -68,10 +70,12 @@ fun QuietButton(
     enabled: Boolean = true,
     picture: Painter? = null,
 ) {
+    val touch = rememberTouch()
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.gives(touch).heightIn(min = 48.dp),
         enabled = enabled,
+        interactionSource = touch,
         shape = Corners.small,
         contentPadding = PADDING,
         border = BorderStroke(1.dp, if (enabled) Colours.border else Colours.rule),
@@ -95,7 +99,8 @@ fun RoundIcon(
     tint: Color = Colours.ink,
     enabled: Boolean = true,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(48.dp), enabled = enabled) {
+    val touch = rememberTouch()
+    IconButton(onClick, modifier.gives(touch).size(48.dp), enabled, interactionSource = touch) {
         Icon(
             icon,
             contentDescription = name,
@@ -113,10 +118,12 @@ val InLine = Modifier.offset(x = -WORD_SIDE)
 /** A small thing to do beside others: only words. [spoken] says more to a screen reader. */
 @Composable
 fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, spoken: String? = null, enabled: Boolean = true) {
+    val touch = rememberTouch()
     TextButton(
         onClick,
-        modifier.heightIn(min = 48.dp).semantics { if (spoken != null) contentDescription = spoken },
+        modifier.gives(touch).heightIn(min = 48.dp).semantics { if (spoken != null) contentDescription = spoken },
         enabled = enabled,
+        interactionSource = touch,
         contentPadding = PaddingValues(horizontal = WORD_SIDE),
     ) { Text(text, style = Shop.type.label) }
 }
@@ -145,9 +152,10 @@ fun Chip(
     content: @Composable RowScope.() -> Unit,
 ) {
     val on = selected == true
+    val touch = rememberTouch()
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics {
+        modifier = modifier.gives(touch).semantics {
             role = Role.Button
             if (selected != null) this.selected = selected
         },
@@ -155,6 +163,7 @@ fun Chip(
         color = if (on) Colours.navyDeep else Colours.white,
         contentColor = if (on) Colours.white else Colours.ink,
         border = if (on) null else BorderStroke(1.dp, Colours.rule),
+        interactionSource = touch,
     ) {
         Row(
             modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 40.dp).padding(horizontal = 14.dp, vertical = 6.dp),

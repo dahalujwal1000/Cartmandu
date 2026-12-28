@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import com.cartmandu.shop.rules.Language
 import java.util.Locale
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
@@ -15,6 +16,9 @@ private const val MAX_SEARCHES = 5
 
 /** The server takes at most 20 when it recommends. */
 private const val MAX_VIEWED = 20
+
+/** The steps of so many orders, for the line on their pages. */
+private const val MAX_STEPS = 20
 
 /** What this phone remembers for its owner. Nothing here leaves it, except the products looked at,
  *  which go along when the shop is asked for recommendations and are not kept there. */
@@ -25,6 +29,7 @@ class Prefs(context: Context) {
     private var districtNow by mutableStateOf(store.getString(DISTRICT, null))
     private var searchesNow by mutableStateOf(list(SEARCHES))
     private var viewedNow = list(VIEWED)
+    private var stepsNow = store.getString(STEPS, null)?.let { Json.decodeFromString(NUMBERS, it) }.orEmpty()
 
     /** A phone set to Nepali starts in Nepali, any other in English like the website. */
     var language: Language
@@ -74,8 +79,19 @@ class Prefs(context: Context) {
         save(VIEWED, viewedNow)
     }
 
+    /** How far an order was when its page was last open. */
+    fun lastStep(order: String): Int? = stepsNow[order]
+
+    fun sawStep(order: String, step: Int) {
+        if (stepsNow[order] == step) return
+        stepsNow = ((stepsNow - order).entries.toList().takeLast(MAX_STEPS - 1).associate { it.toPair() }) + (order to step)
+        store.edit { putString(STEPS, Json.encodeToString(NUMBERS, stepsNow)) }
+    }
+
     fun forgetPerson() {
         forgetSearches()
+        stepsNow = emptyMap()
+        store.edit { remove(STEPS) }
         viewedNow = emptyList()
         save(VIEWED, viewedNow)
     }
@@ -98,6 +114,8 @@ class Prefs(context: Context) {
         const val PHONE_NEWS = "phoneNews"
         const val SEARCHES = "searches"
         const val VIEWED = "viewed"
+        const val STEPS = "steps"
         val STRINGS = ListSerializer(String.serializer())
+        val NUMBERS = MapSerializer(String.serializer(), Int.serializer())
     }
 }

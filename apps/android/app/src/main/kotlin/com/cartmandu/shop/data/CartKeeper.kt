@@ -1,6 +1,7 @@
 package com.cartmandu.shop.data
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.IOException
@@ -24,6 +25,10 @@ class CartKeeper(private val api: Api, private val box: TokenBox, private val sc
 
     /** For the number on the tab. */
     val count: Int get() = state.value?.itemCount ?: 0
+
+    /** How often something was put in, for the hop of that number. */
+    var added by mutableIntStateOf(0)
+        private set
 
     private val turn = Mutex()
     private var reading: Job? = null
@@ -64,7 +69,7 @@ class CartKeeper(private val api: Api, private val box: TokenBox, private val sc
 
     /** With [buyNow] the line gets this quantity and is the only one ticked for checkout. */
     suspend fun add(offerId: String, quantity: Int, buyNow: Boolean = false): Cart =
-        change { api.send(Cart.serializer(), "POST", "/cart/items", AddItem(offerId, quantity, buyNow)) }
+        change { api.send(Cart.serializer(), "POST", "/cart/items", AddItem(offerId, quantity, buyNow)) }.also { added++ }
 
     suspend fun change(item: CartItem, quantity: Int? = null, selected: Boolean? = null): Cart =
         change { api.send(Cart.serializer(), "PATCH", "/cart/items/${item.id}", ChangeItem(quantity, selected)) }

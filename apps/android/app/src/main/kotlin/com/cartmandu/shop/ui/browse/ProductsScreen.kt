@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Load
-import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
@@ -36,8 +35,10 @@ import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
+import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.outOfMargin
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -53,6 +54,8 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
     val state = rememberLazyGridState()
     var open by rememberSaveable { mutableStateOf<Open?>(null) }
     val query = model.query
+    val old = model.products.outdated
+    val arrival = rememberArrival(model.products.state is Load.Waiting || old)
     Column {
         SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q)
         CardPage(model.products.refreshing, { model.products.load(keep = true) }, state = state) {
@@ -69,7 +72,8 @@ fun ProductsScreen(model: ProductsModel, go: Go, onBack: () -> Unit) {
                         ProductCard(
                             product,
                             { go(Route.Product(product.slug, size = size)) },
-                            faded = model.products.outdated,
+                            Modifier.arriving(arrival),
+                            faded = old,
                         )
                     }
                     listEnd(model.products)

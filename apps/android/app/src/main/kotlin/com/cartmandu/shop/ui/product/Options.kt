@@ -24,6 +24,8 @@ import com.cartmandu.shop.data.FitSummary
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.rules.describeChoices
+import com.cartmandu.shop.ui.parts.gives
+import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -68,11 +70,13 @@ fun Options(model: ProductModel, product: ProductDetail) {
 private fun Key(variant: Variant, label: String, on: Boolean, onChoose: () -> Unit) {
     val t = LocalTexts.current
     val soldOut = variant.offers.none { it.stock > 0 }
+    val touch = rememberTouch()
     Surface(
         selected = on,
         onClick = onChoose,
         enabled = !soldOut,
-        modifier = Modifier.semantics {
+        interactionSource = touch,
+        modifier = Modifier.gives(touch).semantics {
             role = Role.RadioButton
             if (soldOut) contentDescription = "$label, ${t("options.soldOut")}"
         },

@@ -6,7 +6,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -89,6 +94,15 @@ class FakeCourier : Courier {
     }
 }
 
+/** Counts how often the phone made itself felt. */
+class FakeTouch : HapticFeedback {
+    val felt = mutableListOf<HapticFeedbackType>()
+
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+        felt += hapticFeedbackType
+    }
+}
+
 /** The oldest Android that the app works on, 7.0. For the few tests that matter there as well. */
 const val OLDEST = 24
 
@@ -99,8 +113,17 @@ const val USUAL = 34
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w412dp-h915dp-xhdpi")
 abstract class ScreenTest {
+    /** 0 when the phone is set to "Remove animations". */
+    protected var animations = 1f
+
     @get:Rule
-    val screen = createComposeRule()
+    val screen = createComposeRule(
+        ComposeUiTestConfig(
+            effectContext = object : MotionDurationScale {
+                override val scaleFactor get() = animations
+            },
+        ),
+    )
     protected val fake = FakeShop()
     private val opened = mutableStateOf<ShopContainer?>(null)
     protected val shop: ShopContainer get() = checkNotNull(opened.value)
@@ -108,6 +131,7 @@ abstract class ScreenTest {
     protected val finger = FakeFinger()
     protected val google = FakeGoogle()
     protected val courier = FakeCourier()
+    protected val touch = FakeTouch()
 
     @Before
     fun open() {
@@ -136,7 +160,11 @@ abstract class ScreenTest {
         screen.setContent {
             key(shop) {
                 val language = shop.prefs.language
-                CompositionLocalProvider(LocalShop provides shop, LocalAsk provides finger::ask) {
+                CompositionLocalProvider(
+                    LocalShop provides shop,
+                    LocalAsk provides finger::ask,
+                    LocalHapticFeedback provides touch,
+                ) {
                     ShopTheme(remember(language) { shop.texts(language) }) {
                         nav = rememberNavController()
                         AppFrame(remember { Channel() }, nav)

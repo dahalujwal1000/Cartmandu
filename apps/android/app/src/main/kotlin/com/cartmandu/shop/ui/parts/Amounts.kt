@@ -54,7 +54,7 @@ fun ActionBar(words: String, paisa: Long, button: String, onClick: () -> Unit, e
         ) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(words, style = Shop.type.small, color = Colours.inkSoft)
-                Text(formatNpr(paisa, t.language), style = Shop.type.price)
+                Text(formatNpr(paisa, t.language), Modifier.changed(paisa), style = Shop.type.price)
             }
             MainButton(button, onClick, Modifier.weight(1.3f), enabled)
         }

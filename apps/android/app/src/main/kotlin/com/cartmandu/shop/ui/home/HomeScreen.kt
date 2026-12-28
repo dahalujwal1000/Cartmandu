@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,8 +39,12 @@ import com.cartmandu.shop.ui.parts.SearchBar
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.cardWords
+import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -61,6 +66,10 @@ fun HomeScreen(model: HomeModel, go: Go) {
 private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
     val t = LocalTexts.current
     val picked = model.picked.state
+    val pickedNow = rememberArrival(picked is Load.Waiting)
+    val dealsNow = rememberArrival(model.deals.isEmpty())
+    val craftsNow = rememberArrival(model.crafts.isEmpty())
+    val newNow = rememberArrival(model.arrivals.isEmpty())
     CardPage(model.refreshing, model::refresh, state = state, top = 12.dp) {
         if (picked is Load.Failed) {
             wide("failed") { FailedState(picked.error, onRetry = { model.picked.load(); model.refresh() }) }
@@ -70,13 +79,14 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
         wide("promise") { PromiseStrip() }
         wide("shortcuts") { Shortcuts(go) }
         when (picked) {
-            is Load.Ready -> picked(picked.value, go)
+            is Load.Ready -> picked(picked.value, go, pickedNow)
             else -> waitingCards()
         }
         if (model.deals.isNotEmpty()) {
             wide("deals") {
                 SwipeRow(
                     title = t("home.hero.deals.title"),
+                    modifier = Modifier.arriving(dealsNow),
                     items = model.deals,
                     key = { it.offerId },
                     action = t("catalog.viewAll"),
@@ -90,6 +100,7 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
             wide("crafts") {
                 SwipeRow(
                     title = t("home.crafts.title"),
+                    modifier = Modifier.arriving(craftsNow),
                     items = model.crafts,
                     key = { it.id },
                     action = t("catalog.viewAll"),
@@ -99,22 +110,23 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
         }
         val arrivals = model.arrivals
         if (arrivals.isNotEmpty()) {
-            wide("new") { SectionTitle(t("catalog.newArrivals")) }
+            wide("new") { SectionTitle(t("catalog.newArrivals"), Modifier.arriving(newNow)) }
             items(arrivals, key = { it.id }, contentType = { "card" }) { product ->
-                ProductCard(product, { go(Route.Product(product.slug)) })
+                ProductCard(product, { go(Route.Product(product.slug)) }, Modifier.arriving(newNow))
             }
             listEnd(model.newest)
         }
     }
 }
 
-private fun LazyGridScope.picked(items: List<Recommendation>, go: Go) {
+private fun LazyGridScope.picked(items: List<Recommendation>, go: Go, arrival: State<Float>) {
     if (items.isEmpty()) return
     val personal = isPersonal(items)
     wide("picked") {
         val t = LocalTexts.current
         SectionTitle(
             if (personal) t("home.picked") else t("home.popular"),
+            Modifier.arriving(arrival),
             action = t("catalog.viewAll"),
             onAction = { go(Route.Products(sort = "rating")) },
         )
@@ -122,7 +134,12 @@ private fun LazyGridScope.picked(items: List<Recommendation>, go: Go) {
     itemsIndexed(items, key = { _, it -> "picked-${it.product.id}" }, contentType = { _, _ -> "card" }) { i, item ->
         val t = LocalTexts.current
         val notes = remember(items, t) { onlyDifferent(items.map { reason(it, t) }) }
-        ProductCard(item.product, { go(Route.Product(item.product.slug)) }, note = notes[i].takeIf { personal })
+        ProductCard(
+            item.product,
+            { go(Route.Product(item.product.slug)) },
+            Modifier.arriving(arrival),
+            note = notes[i].takeIf { personal },
+        )
     }
 }
 
@@ -157,7 +174,8 @@ private fun Shortcut(
     tint: Color = Colours.navyDeep,
     spoken: String = text,
 ) {
-    Surface(onClick, modifier.semantics { contentDescription = spoken }, color = Colours.white) {
+    val touch = rememberTouch()
+    Surface(onClick, modifier.gives(touch).semantics { contentDescription = spoken }, color = Colours.white, interactionSource = touch) {
         Column(
             Modifier.heightIn(min = 60.dp).padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

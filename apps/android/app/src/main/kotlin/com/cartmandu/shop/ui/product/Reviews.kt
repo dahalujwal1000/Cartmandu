@@ -32,6 +32,8 @@ import com.cartmandu.shop.ui.parts.Photo
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.WaitingBox
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -44,14 +46,15 @@ private const val MOST_STARS = 5
 @Composable
 fun Reviews(model: ProductModel) {
     val t = LocalTexts.current
+    val arrival = rememberArrival(model.reviews.state is Load.Waiting)
     SectionTitle(t("reviews.title"))
     when (val state = model.reviews.state) {
         Load.Waiting -> WaitingBox(Modifier.fillMaxWidth().height(96.dp))
         is Load.Failed -> Text(t("reviews.loadError"), style = Shop.type.lead, color = Colours.inkSoft)
-        is Load.Ready -> {
+        is Load.Ready -> Column(Modifier.arriving(arrival), Arrangement.spacedBy(12.dp)) {
             if (state.value.isEmpty()) {
                 Text(t("reviews.none"), style = Shop.type.lead, color = Colours.inkSoft)
-                return
+                return@Column
             }
             model.rating?.let { Summary(it) }
             state.value.forEach { review ->

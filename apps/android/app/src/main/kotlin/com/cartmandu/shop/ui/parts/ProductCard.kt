@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.parts
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,7 +115,8 @@ fun ProductCard(
     }
     Column(modifier) {
         val look = if (faded) Modifier.alpha(FADED) else Modifier
-        Column(look.clip(Corners.card).clickable(onClick = open).padding(bottom = 8.dp)) {
+        val touch = rememberTouch()
+        Column(look.gives(touch).clip(Corners.card).clickable(touch, LocalIndication.current, onClick = open).padding(bottom = 8.dp)) {
             Box {
                 Photo(
                     product.image,

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +34,7 @@ import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.GAP
+import com.cartmandu.shop.ui.parts.Gap
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
@@ -51,6 +51,9 @@ import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.aboveTabs
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberShown
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -64,12 +67,13 @@ fun CartScreen(model: CartModel, go: Go, onBack: (() -> Unit)? = null) {
     val state = model.cart.state
     val count = state.value?.itemCount ?: 0
     val title = if (count > 0) "${t("cart.title")} ${t("cart.itemCount", "count" to count)}" else t("cart.title")
+    val arrival = rememberArrival(state is Load.Waiting)
     Column(Modifier.fillMaxSize()) {
         TitleBar(title, onBack)
         when (state) {
             Load.Waiting -> Waiting()
             is Load.Failed -> FailedState(state.error, model.cart::load)
-            is Load.Ready -> Contents(model, state.value, go, Modifier.weight(1f))
+            is Load.Ready -> Contents(model, state.value, go, Modifier.weight(1f).arriving(arrival))
         }
     }
 }
@@ -78,6 +82,8 @@ fun CartScreen(model: CartModel, go: Go, onBack: (() -> Unit)? = null) {
 @Composable
 private fun Contents(model: CartModel, cart: Cart, go: Go, modifier: Modifier) {
     val empty = cart.groups.isEmpty()
+    val groups = rememberShown(cart.groups) { it.sellerId }
+    val saved = rememberShown(cart.saved) { it.id }
     val list = rememberLazyListState()
     val toTop = LocalToTop.current
     val bar = if (empty) LocalBottomSpace.current else 0.dp
@@ -88,12 +94,15 @@ private fun Contents(model: CartModel, cart: Cart, go: Go, modifier: Modifier) {
             Modifier.fillMaxSize(),
             list,
             contentPadding = PaddingValues(SIDE, SIDE, SIDE, SIDE + bar),
-            verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
+            // The space between them belongs to each of them, and goes when it goes.
+            val apart = Modifier.padding(bottom = GAP)
+            item(key = "all") { Gap(cart.items.size > 1) { TickAll(model, cart.items, apart) } }
+            items(groups.all, key = { it.sellerId }) { group ->
+                groups.Line(group) { SellerGroup(model, group, go, onRemoved, apart) }
+            }
             if (empty) item(key = "empty") { Empty(model, go, suggest = cart.saved.isEmpty()) }
-            if (cart.items.size > 1) item(key = "all") { TickAll(model, cart.items) }
-            items(cart.groups, key = { it.sellerId }) { SellerGroup(model, it, go, onRemoved) }
-            if (cart.saved.isNotEmpty()) item(key = "saved") { SavedList(model, cart.saved, go) }
+            item(key = "saved") { Gap(cart.saved.isNotEmpty()) { SavedList(model, saved, go, apart) } }
             if (!empty) item(key = "sum") { Sum(cart) }
         }
     }
@@ -113,9 +122,9 @@ private fun undo(model: CartModel): (CartItem) -> Unit {
 }
 
 @Composable
-private fun TickAll(model: CartModel, items: List<CartItem>) {
+private fun TickAll(model: CartModel, items: List<CartItem>, modifier: Modifier) {
     val all = items.all(model::ticked)
-    Tile {
+    Tile(modifier) {
         TickRow(
             LocalTexts.current("cart.selectAll", "n" to items.size),
             all,

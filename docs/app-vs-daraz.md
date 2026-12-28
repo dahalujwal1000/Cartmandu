@@ -84,19 +84,19 @@ An animation must show that a tap was heard, where something went, or what chang
 
 | # | Where | Today | New | Status |
 |---|---|---|---|---|
-| 34 | Everything you press: buttons, chips, cards, tabs, icons | Only a grey shade | Gives a little, to 97 %, in 120 ms. Our `DESIGN.md` already asks for it | To do, V3 |
-| 35 | Heart | Changes hard | Fills with a small pop, 180 ms | To do, V3 |
-| 36 | Number on the cart | Changes hard | Hops once when something was added, 200 ms | To do, V3 |
-| 37 | Cart and wishlist | A removed line vanishes and the rest jumps up | The gap closes in 220 ms | To do, V3 |
-| 38 | Grey boxes to real content | Hard cut | Short fade, 150 ms; nothing changes its place | To do, V3 |
-| 39 | Large photo | Is suddenly there; a double tap jumps | Grows out of the photo in 220 ms, glides when zooming, closes when you pull it down | To do, V3 |
-| 40 | Order placed | A still box | A tick is drawn once, 400 ms, with one short vibration | To do, V3 |
+| 34 | Everything you press: buttons, chips, cards, tabs, icons | Only a grey shade | Gives a little, to 97 %, in 120 ms. Our `DESIGN.md` already asks for it | **Done** 2.1.0 |
+| 35 | Heart | Changes hard | Fills with a small pop, 180 ms | **Done** 2.1.0 |
+| 36 | Number on the cart | Changes hard | Hops once when something was added, 200 ms | **Done** 2.1.0 |
+| 37 | Cart and wishlist | A removed line vanishes and the rest jumps up | The gap closes in 220 ms. In the wishlist the product stays, pale, until the list is loaded again, so a wrong tap can be taken back | **Done** 2.1.0 |
+| 38 | Grey boxes to real content | Hard cut | Short fade, 150 ms; nothing changes its place | **Done** 2.1.0 |
+| 39 | Large photo | Is suddenly there; a double tap jumps | Grows out of the photo in 220 ms, glides when zooming, closes when you pull it down | **Done** 2.1.0 |
+| 40 | Order placed | A still box | A tick is drawn once, 400 ms, with one short vibration | **Done** 2.1.0 |
 
 **Make smaller**
 
 | # | Where | Today | New | Status |
 |---|---|---|---|---|
-| 41 | Line on the order page | Fills for 700 ms at every visit | 350 ms, and only when the status is new | To do, V3 |
+| 41 | Line on the order page | Fills for 700 ms at every visit | 350 ms, and only when the status is new | **Done** 2.1.0 |
 
 **Keep as it is:** breathing grey boxes, banner moved by hand, sheets from below, Android's own start picture.
 
@@ -130,7 +130,7 @@ An animation must show that a tap was heard, where something went, or what chang
 |---|---|---|---|---|
 | 52 | New filter or sort | The list turns into grey boxes | Old results stay, pale, until the new ones are there | **Done** 2.1.0 |
 | 53 | Price line | "Rs. 3,830 item + Rs. 0 estimated delivery" | "with free delivery" once a district is chosen; before that "with free delivery in the seller's area", because further away it costs something | **Done** 2.1.0 |
-| 54 | Behind the large photo | Black | White, as `DESIGN.md` says: many product photos have a white ground | To do, V3 |
+| 54 | Behind the large photo | Black | White, as `DESIGN.md` says: many product photos have a white ground | **Done** 2.1.0 |
 | 55 | Order that is being returned | "Track order" | "View order" | To do, V6 |
 | 56 | District names | English, also in the Nepali app | Nepali | Later |
 | 57 | Product page held sideways | Upper half almost empty | Photo left, price right | Later |

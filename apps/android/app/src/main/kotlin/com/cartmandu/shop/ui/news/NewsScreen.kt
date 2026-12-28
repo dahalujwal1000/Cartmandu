@@ -62,7 +62,9 @@ import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -95,6 +97,7 @@ fun NewsScreen(model: NewsModel, go: Go, onBack: () -> Unit) {
 private fun News(model: NewsModel, go: Go) {
     val t = LocalTexts.current
     val list = model.list
+    val arrival = rememberArrival(list.state is Load.Waiting)
     WhenBackOnline { list.load(keep = true) }
     PullToRefreshBox(list.refreshing, { list.load(keep = true) }, Modifier.fillMaxSize()) {
         LazyColumn(
@@ -112,7 +115,7 @@ private fun News(model: NewsModel, go: Go) {
                         item(key = "all") { MarkAll(model) }
                     }
                     val days = state.value.groupBy { kathmanduDay(it.createdAt) }.toList()
-                    items(days, key = { it.first.toString() }) { (day, news) -> Day(day, news, model, go) }
+                    items(days, key = { it.first.toString() }) { (day, news) -> Day(day, news, model, go, Modifier.arriving(arrival)) }
                     listEnd(list)
                 }
             }
@@ -138,9 +141,9 @@ private fun MarkAll(model: NewsModel) {
 }
 
 @Composable
-private fun Day(day: LocalDate, news: List<NewsItem>, model: NewsModel, go: Go) {
+private fun Day(day: LocalDate, news: List<NewsItem>, model: NewsModel, go: Go, modifier: Modifier) {
     val t = LocalTexts.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val words = remember(day, t) { dayWords(day, t) }
         Text(words, style = Shop.type.label, color = Colours.inkSoft, modifier = Modifier.semantics { heading() })
         Tile {

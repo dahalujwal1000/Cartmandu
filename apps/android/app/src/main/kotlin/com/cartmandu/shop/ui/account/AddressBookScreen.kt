@@ -47,6 +47,8 @@ import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.aboveTabs
+import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -81,6 +83,7 @@ class AddressBookModel(private val shop: ShopContainer) : ViewModel() {
 @Composable
 fun AddressBookScreen(model: AddressBookModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
+    val arrival = rememberArrival(model.book.state is Load.Waiting)
     OwnPage(t("address.bookTitle"), onBack, Icons.pin, t("address.bookHint"), go) {
         WhileShown(model) { model.book.lookAgain() }
         Column(
@@ -90,7 +93,7 @@ fun AddressBookScreen(model: AddressBookModel, go: Go, onBack: () -> Unit) {
             when (val state = model.book.state) {
                 Load.Waiting -> repeat(2) { WaitingBox(Modifier.fillMaxWidth().height(150.dp), Corners.card) }
                 is Load.Failed -> FailedState(state.error, { model.book.load() })
-                is Load.Ready -> Book(state.value, model, go)
+                is Load.Ready -> Column(Modifier.arriving(arrival), Arrangement.spacedBy(GAP)) { Book(state.value, model, go) }
             }
         }
     }

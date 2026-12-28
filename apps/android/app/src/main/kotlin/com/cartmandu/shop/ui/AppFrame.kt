@@ -4,17 +4,11 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -94,9 +88,6 @@ import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
 import com.cartmandu.shop.ui.search.SearchModel
 import com.cartmandu.shop.ui.search.SearchScreen
-import com.cartmandu.shop.ui.theme.Colours
-import com.cartmandu.shop.ui.theme.Icons
-import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.wishlist.WishlistModel
 import com.cartmandu.shop.ui.wishlist.WishlistScreen
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -153,7 +144,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
                 enter = slideInVertically(slide()) { it },
                 exit = slideOutVertically(slide()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { TabBar(tab, shop.cart.count, shop.news.unread, ::choose) }
+            ) { TabBar(tab, shop.news.unread, ::choose) }
             NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + 6.dp).imePadding())
         }
     }
