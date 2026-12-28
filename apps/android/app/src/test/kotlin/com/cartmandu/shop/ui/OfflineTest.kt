@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.order
 import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
@@ -51,7 +52,7 @@ class OfflineTest : ScreenTest() {
     fun `home can be read, also after looking at a product`() {
         start()
         sees("Khukuri")
-        shop.prefs.looked("goldstar-032")
+        shop.prefs.looked(Glimpse("goldstar-032", "goldstar-032"))
 
         cutOff()
         openShop()

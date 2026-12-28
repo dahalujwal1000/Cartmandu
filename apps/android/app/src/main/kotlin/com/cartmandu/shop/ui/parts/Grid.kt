@@ -1,5 +1,11 @@
 package com.cartmandu.shop.ui.parts
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -27,10 +34,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -38,12 +50,14 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Pager
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.ui.theme.Colours
+import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 
 /** Two columns from 360 dp on, as on the website; more on wide screens. */
 private val CARD_LEAST = 152.dp
@@ -54,6 +68,10 @@ val GAP = 12.dp
 /** Ask for more when this many cards are still below the screen. */
 private const val BEFORE_THE_END = 6
 private const val WAITING_CARDS = 6
+
+/** The way back to the top is long after this many cards. */
+private const val FAR = 12
+private const val FADE_MS = 150
 
 /** The height of the bar with the tabs, which lies over the lists. */
 val LocalBottomSpace = compositionLocalOf { 0.dp }
@@ -81,7 +99,7 @@ fun CardPage(
     content: LazyGridScope.() -> Unit,
 ) {
     val toTop = LocalToTop.current
-    LaunchedEffect(toTop, state) { toTop.collect { state.animateScrollToItem(0) } }
+    LaunchedEffect(toTop, state) { toTop.collect { state.toTop() } }
     WhenBackOnline(onRefresh)
     PullToRefreshBox(refreshing, onRefresh, modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -92,6 +110,28 @@ fun CardPage(
             horizontalArrangement = Arrangement.spacedBy(GAP),
             verticalArrangement = Arrangement.spacedBy(GAP),
             content = content,
+        )
+        ToTop(state, Modifier.align(Alignment.BottomEnd).padding(end = SIDE, bottom = SIDE + LocalBottomSpace.current))
+    }
+}
+
+/** From far away it doesn't run past everything in between. */
+private suspend fun LazyGridState.toTop() {
+    if (firstVisibleItemIndex > FAR) scrollToItem(FAR)
+    animateScrollToItem(0)
+}
+
+@Composable
+private fun ToTop(state: LazyGridState, modifier: Modifier) {
+    val far by remember(state) { derivedStateOf { state.firstVisibleItemIndex > FAR } }
+    val scope = rememberCoroutineScope()
+    AnimatedVisibility(far, modifier, enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+        RoundIcon(
+            Icons.arrowUp,
+            LocalTexts.current("app.toTop"),
+            { scope.launch { state.toTop() } },
+            Modifier.shadow(2.dp, CircleShape).background(Colours.white, CircleShape).border(1.dp, Colours.rule, CircleShape),
+            tint = Colours.navyAction,
         )
     }
 }
@@ -137,7 +177,7 @@ private fun ListEnd(pager: Pager<*>) {
 fun LoadMore(state: LazyGridState, pager: Pager<*>) {
     LaunchedEffect(state, pager) {
         snapshotFlow {
-            val last = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val last = state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0
             // The length too: a short page that doesn't fill the screen must ask again.
             (last >= state.layoutInfo.totalItemsCount - BEFORE_THE_END) to pager.state.value?.size
         }.distinctUntilChanged().collect { (near, size) -> if (near && size != null) pager.more() }
@@ -174,6 +214,7 @@ fun <T> SwipeRow(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
+    width: Dp = CARD_IN_ROW,
     card: @Composable (T, Modifier) -> Unit,
 ) {
     Column(modifier) {
@@ -183,7 +224,7 @@ fun <T> SwipeRow(
             contentPadding = PaddingValues(horizontal = SIDE, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(GAP),
         ) {
-            items(items, key = key) { card(it, Modifier.width(CARD_IN_ROW)) }
+            items(items, key = key) { card(it, Modifier.width(width)) }
         }
     }
 }

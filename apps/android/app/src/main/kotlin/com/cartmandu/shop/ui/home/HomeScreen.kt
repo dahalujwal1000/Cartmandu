@@ -32,6 +32,7 @@ import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.FailedState
+import com.cartmandu.shop.ui.parts.LanguageButton
 import com.cartmandu.shop.ui.parts.LoadMore
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.PromiseStrip
@@ -56,7 +57,7 @@ import com.cartmandu.shop.ui.theme.Shop
 fun HomeScreen(model: HomeModel, go: Go) {
     val state = rememberLazyGridState()
     Column {
-        SearchBar(onSearch = { go(Route.Search()) })
+        SearchBar(onSearch = { go(Route.Search()) }, end = { LanguageButton() })
         HomePage(model, state, go)
     }
     LoadMore(state, model.newest)
@@ -78,6 +79,7 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
         wide("banners") { Banners(model, go) }
         wide("promise") { PromiseStrip() }
         wide("shortcuts") { Shortcuts(go) }
+        if (model.recent.isNotEmpty()) wide("recent") { RecentRow(model.recent) }
         when (picked) {
             is Load.Ready -> picked(picked.value, go, pickedNow)
             else -> waitingCards()

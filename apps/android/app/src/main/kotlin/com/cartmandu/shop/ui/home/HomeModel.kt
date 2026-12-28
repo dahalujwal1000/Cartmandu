@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.DealItem
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Page
 import com.cartmandu.shop.data.Pager
@@ -27,8 +28,11 @@ val COLLECTIONS = listOf(
     "home-lifestyle" to "home.hero.home",
 )
 
-class HomeModel(shop: ShopContainer) : ViewModel() {
+class HomeModel(private val shop: ShopContainer) : ViewModel() {
     private val catalogue = shop.catalogue
+
+    /** The buyer's own list: it may repeat what another row shows. */
+    val recent: List<Glimpse> get() = shop.prefs.recent
 
     val picked = Loader(viewModelScope) { catalogue.recommended(shop.prefs.viewed, PICKED).items }.load()
 

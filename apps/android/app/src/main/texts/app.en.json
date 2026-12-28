@@ -54,6 +54,15 @@
     },
     "tapSeller": "Tap a seller to buy from them.",
     "freeDelivery": "with free delivery",
-    "freeDeliveryNear": "with free delivery in the seller's area"
+    "freeDeliveryNear": "with free delivery in the seller's area",
+    "discount": "Discount",
+    "discountFrom": "{{percent}}% or more",
+    "forgetSearch": "Remove “{{q}}” from your searches",
+    "toTop": "Back to the top"
+  },
+  "catalog": {
+    "sort": {
+      "discount": "Biggest discount"
+    }
   }
 }

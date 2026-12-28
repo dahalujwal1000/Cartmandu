@@ -171,7 +171,7 @@ private fun LazyListScope.everything(model: ProductModel, product: ProductDetail
 /** In the places where [everything] puts them, so that nothing moves when the rest is here. */
 private fun LazyListScope.onItsWay(glimpse: Glimpse?) {
     part("price") {
-        if (glimpse == null) WaitingLine(Shop.type.bigPrice, 170.dp) else PriceLine(glimpse.pricePaisa, glimpse.mrpPaisa)
+        if (glimpse?.pricePaisa == null) WaitingLine(Shop.type.bigPrice, 170.dp) else PriceLine(glimpse.pricePaisa, glimpse.mrpPaisa)
         WaitingLine(Shop.type.lead, 230.dp)
     }
     part("name") {

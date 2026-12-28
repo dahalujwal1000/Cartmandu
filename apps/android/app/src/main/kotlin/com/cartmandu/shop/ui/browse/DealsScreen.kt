@@ -27,11 +27,13 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Page
 import com.cartmandu.shop.data.Pager
+import com.cartmandu.shop.data.SaleEvent
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.formatDateTime
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.CardPage
+import com.cartmandu.shop.ui.parts.Clock
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.LoadMore
@@ -132,6 +134,20 @@ class SaleModel(shop: ShopContainer, slug: String) : ViewModel() {
     val sale = Loader(viewModelScope) { shop.catalogue.sale(slug) }.load()
 }
 
+/** How long the sale still goes on, or when it starts, and the date. */
+@Composable
+private fun When(event: SaleEvent, onOver: () -> Unit) {
+    val t = LocalTexts.current
+    val (words, date) = when (event.status) {
+        "upcoming" -> t("sale.startsIn") to event.startsAt
+        "running" -> t("sale.endsIn") to event.endsAt
+        else -> return Text(t("sale.ended"), style = Shop.type.lead, color = Colours.inkSoft)
+    }
+    Clock(words, date, Shop.type.bodyBold, Colours.ink, onOver)
+    Text(formatDateTime(date, t.language, bs = true), style = Shop.type.lead, color = Colours.inkSoft)
+    if (event.status == "upcoming") Text(t("sale.upcomingNote"), style = Shop.type.lead, color = Colours.inkSoft)
+}
+
 /** The offers of one festival sale. */
 @Composable
 fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
@@ -152,15 +168,7 @@ fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
                                 style = Shop.type.title,
                                 modifier = Modifier.semantics { heading() },
                             )
-                            Text(
-                                when (event.status) {
-                                    "ended" -> t("sale.ended")
-                                    "upcoming" -> t("sale.upcomingNote")
-                                    else -> t("sale.endsIn") + " " + formatDateTime(event.endsAt, t.language, bs = true)
-                                },
-                                style = Shop.type.lead,
-                                color = Colours.inkSoft,
-                            )
+                            When(event, onOver = model.sale::refresh)
                         }
                     }
                     if (sale.value.items.isEmpty()) {

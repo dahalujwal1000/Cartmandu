@@ -119,6 +119,8 @@ class SearchModel(private val shop: ShopContainer, start: String?) : ViewModel()
     }
 
     fun forget() = shop.prefs.forgetSearches()
+
+    fun forget(q: String) = shop.prefs.forgetSearch(q)
 }
 
 @Composable
@@ -171,7 +173,7 @@ private fun LazyListScope.recent(model: SearchModel, onSearch: (String) -> Unit)
             }
         }
     }
-    items(model.recent, key = { "recent-$it" }) { Line(it, Icons.clock, { onSearch(it) }) }
+    items(model.recent, key = { "recent-$it" }) { Line(it, Icons.clock, { onSearch(it) }, onForget = { model.forget(it) }) }
 }
 
 private fun LazyListScope.categories(all: List<Category>, go: Go) {
@@ -193,10 +195,9 @@ private fun SearchField(model: SearchModel, onSubmit: () -> Unit, modifier: Modi
         modifier.padding(vertical = 8.dp).clip(Corners.small).background(Colours.white).heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.search, contentDescription = null, tint = Colours.inkSoft, modifier = Modifier.padding(start = 12.dp).size(20.dp))
         BasicTextField(
             state = model.typed,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).focusRequester(focus)
+            modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp).focusRequester(focus)
                 .semantics { contentDescription = t("search.label") },
             textStyle = Shop.type.body.copy(color = Colours.ink),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -213,6 +214,14 @@ private fun SearchField(model: SearchModel, onSubmit: () -> Unit, modifier: Modi
         if (model.typed.text.isNotEmpty()) {
             RoundIcon(Icons.cross, t("search.clearInput"), { model.typed.clearText() }, Modifier.size(44.dp))
         }
+        RoundIcon(
+            Icons.search,
+            t("search.submit"),
+            onSubmit,
+            Modifier.background(Colours.gold).size(48.dp, 44.dp),
+            tint = Colours.navyShell,
+            enabled = model.q.isNotEmpty(),
+        )
     }
 }
 
@@ -238,15 +247,18 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun Line(text: String, icon: ImageVector?, onOpen: () -> Unit) {
+private fun Line(text: String, icon: ImageVector?, onOpen: () -> Unit, onForget: (() -> Unit)? = null) {
     Column(Modifier.clickable(onClick = onOpen)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = if (onForget == null) 16.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = Colours.inkSoft, modifier = Modifier.size(20.dp))
-            Text(text, Modifier.weight(1f), style = Shop.type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text, Modifier.weight(1f).padding(vertical = 6.dp), style = Shop.type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (onForget != null) {
+                RoundIcon(Icons.cross, LocalTexts.current("app.forgetSearch", "q" to text), onForget, tint = Colours.inkSoft)
+            }
             if (icon == null) Icon(Icons.chevron, contentDescription = null, tint = Colours.inkFaint, modifier = Modifier.size(18.dp))
         }
         HorizontalDivider(Modifier.padding(start = 16.dp), color = Colours.rule)

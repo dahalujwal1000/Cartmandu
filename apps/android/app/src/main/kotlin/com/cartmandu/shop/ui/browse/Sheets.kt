@@ -4,16 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -37,7 +30,6 @@ import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.Sheet
-import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -46,7 +38,10 @@ import com.cartmandu.shop.ui.theme.Shop
 private const val GOOD_RATING = 4
 private const val MOST_BRANDS = 20
 
-/** Price, stars, sizes and brands. Nothing changes in the list before "Show results". */
+/** Percent below the printed price. Hardly any product here is reduced by more. */
+private val DISCOUNTS = listOf(10, 20, 30)
+
+/** Price, discount, stars, sizes and brands. Nothing changes in the list before "Show results". */
 @Composable
 fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery) -> Unit, onClose: () -> Unit) {
     val t = LocalTexts.current
@@ -70,6 +65,11 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
                 selected = draft.minRating != null,
                 icon = Icons.star,
             )
+            Part(t("app.discount"))
+            // Only one can be on: the larger discounts are among the smaller ones.
+            ChipCloud(DISCOUNTS, listOfNotNull(draft.minDiscount), { t("app.discountFrom", "percent" to it) }) {
+                draft = draft.copy(minDiscount = (it - draft.minDiscount).firstOrNull())
+            }
             for (group in first?.sizes.orEmpty()) {
                 Part(t("catalog.sizes.${group.kind}"))
                 ChipCloud(group.sizes, draft.sizes, { it.removePrefix("EU ") }) { draft = draft.copy(sizes = it) }
@@ -101,7 +101,7 @@ private fun Part(title: String) {
 
 /** Several can be on at once. */
 @Composable
-private fun ChipCloud(all: List<String>, on: List<String>, words: (String) -> String, onChange: (List<String>) -> Unit) {
+private fun <T> ChipCloud(all: List<T>, on: List<T>, words: (T) -> String, onChange: (List<T>) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

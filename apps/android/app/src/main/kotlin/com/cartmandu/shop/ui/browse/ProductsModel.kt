@@ -16,17 +16,20 @@ import com.cartmandu.shop.data.ProductSummary
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.ui.Route
 
-private val BROWSE_SORTS = listOf("newest", "rating", "price_asc", "price_desc", "name")
+private val BROWSE_SORTS = listOf("newest", "rating", "discount", "price_asc", "price_desc", "name")
 
 /** "Best match" only means something with a search. */
 private const val BEST_MATCH = "relevance"
 
 /** How many filters are on, for the number on the button. */
 fun ProductQuery.filtersOn(): Int = brands.size + sizes.size +
-    listOfNotNull(minPricePaisa ?: maxPricePaisa, minRating).size
+    listOfNotNull(minPricePaisa ?: maxPricePaisa, minRating, minDiscount).size
 
 fun ProductQuery.withoutFilters() =
-    copy(brands = emptyList(), sizes = emptyList(), minPricePaisa = null, maxPricePaisa = null, minRating = null)
+    copy(
+        brands = emptyList(), sizes = emptyList(),
+        minPricePaisa = null, maxPricePaisa = null, minRating = null, minDiscount = null,
+    )
 
 /** A list of products: a search, a category or everything, with its filters and order. */
 class ProductsModel(shop: ShopContainer, route: Route.Products) : ViewModel() {

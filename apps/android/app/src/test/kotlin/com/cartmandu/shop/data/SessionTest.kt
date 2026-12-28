@@ -196,14 +196,14 @@ class SessionTest {
         val shop = shop()
         shop.session.signIn("asha@example.com", "secret-words")
         shop.prefs.searched("jutta")
-        shop.prefs.looked("goldstar")
+        shop.prefs.looked(Glimpse("goldstar", "goldstar"))
         requests()
 
         shop.session.signOut()
 
         assertEquals("Bearer access-1", requests().first { it.url.encodedPath.endsWith("/logout") }.headers["Authorization"])
         assertNull(shop.session.user)
-        assertEquals(emptyList<String>(), shop.prefs.searches + shop.prefs.viewed)
+        assertEquals(emptyList<Any>(), shop.prefs.searches + shop.prefs.viewed + shop.prefs.recent)
         val kept = context.getSharedPreferences("vault", Context.MODE_PRIVATE).all
         assertEquals(emptyMap<String, Any>(), kept)
     }

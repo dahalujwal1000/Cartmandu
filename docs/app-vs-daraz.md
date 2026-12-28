@@ -32,11 +32,11 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 |---|---|---|---|---|
 | 4 | Cart icon with the number of items on the product page | Daraz: on its inner pages | Only a short note after adding leads to the cart | **Done** 2.1.0 |
 | 5 | Buying from another seller | Our website: a button for every seller | "Compare sellers" is only to read; the buyer gets the cheapest | **Done** 2.1.0 |
-| 6 | Recently viewed products | Our website: on the home page | The app remembers 20 and shows them nowhere | To do, V5 |
-| 7 | Sort and filter by discount | Daraz: sort choices in one row | The server can do it, the app doesn't offer it | To do, V5 |
+| 6 | Recently viewed products | Our website: on the home page | The app remembers 20 and shows them nowhere | **Done** 2.1.0 |
+| 7 | Sort and filter by discount | Daraz: sort choices in one row | The server can do it, the app doesn't offer it | **Done** 2.1.0 |
 | 8 | Orders by status with one tap | – | Hidden behind one button | To do, V6 |
-| 9 | Search button in the field; removing one old search | 9 of 10 leading apps lack the button (Baymard) | Only the key on the keyboard; only "clear all" | To do, V5 |
-| 10 | Running clock on a sale | Daraz: flash sales | Only the end date | To do, V5 |
+| 9 | Search button in the field; removing one old search | 9 of 10 leading apps lack the button (Baymard) | Only the key on the keyboard; only "clear all" | **Done** 2.1.0 |
+| 10 | Running clock on a sale | Daraz: flash sales | Only the end date | **Done** 2.1.0 |
 | 11 | Arrival date after ordering | – | The thank-you page shows only order numbers | To do, V6 |
 | 12 | Messages with the seller | Daraz: chat about a product | Opens the browser, sign in again | To do, V11 |
 | 13 | Writing a review with stars and photos, "helpful" votes, sorting | Daraz: stars on the cards | Opens the browser. The live shop has 695 products and no review yet | To do, V10 |
@@ -64,7 +64,7 @@ Left out because the owner decided so earlier: online payment, SMS codes, an iPh
 
 | # | What | Why | Suggestion | Status |
 |---|---|---|---|---|
-| 29 | EN/ने button on every shopping page | The best place in the bar, for something you set once | Keep it on Home and in Account | To do, V5 |
+| 29 | EN/ने button on every shopping page | The best place in the bar, for something you set once | Keep it on Home and in Account | **Done** 2.1.0 |
 | 30 | Promise, demo note, version, licences and five website links in Account | They make the page long, and nobody needs them daily | One line, "Help and about this app", with a page of its own | To do, V6 |
 | 31 | SKU number under "About this item" | Says nothing to a buyer | Take it out | **Done** 2.1.0 |
 | 32 | "Cash on delivery" on nearly every card | 657 of 695 products have it, so it tells you nothing | Say it only where it is not possible, on the website too | Later |
@@ -120,8 +120,8 @@ An animation must show that a tap was heard, where something went, or what chang
 | 46 | Swipe a cart line away, with "Undo" | Only the button | To do, V6 |
 | 47 | Two fingers on the product photo zoom at once | Only after opening it large. 8 of 10 leading apps miss this too (Baymard) | **Done** 2.1.0 |
 | 48 | Pull down on the product page to load it again | Works on lists, not here | **Done** 2.1.0 |
-| 49 | Filter and sort row stays while you scroll | Scrolls away | To do, V5 |
-| 50 | Button "to the top" in long lists | Only by tapping the tab again, which few people know | To do, V5 |
+| 49 | Filter and sort row stays while you scroll | Scrolls away | **Done** 2.1.0 |
+| 50 | Button "to the top" in long lists | Only by tapping the tab again, which few people know | **Done** 2.1.0 |
 | 51 | Plus and minus vibrate lightly, and are off without internet | No vibration; can be pressed without internet | To do, V6 |
 
 ## 7. Words, look and loading

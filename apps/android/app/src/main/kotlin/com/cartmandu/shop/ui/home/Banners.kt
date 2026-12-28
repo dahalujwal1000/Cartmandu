@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.SaleEvent
-import com.cartmandu.shop.rules.formatDateTime
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.Clock
 import com.cartmandu.shop.ui.parts.Photo
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
@@ -54,7 +54,7 @@ fun Banners(model: HomeModel, go: Go) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalPager(pager, pageSpacing = 12.dp) { page ->
             if (sale != null && page == 0) {
-                SaleBanner(sale, model.photos(CRAFTS).firstOrNull()?.image) { go(Route.Sale(sale.slug)) }
+                SaleBanner(sale, model.photos(CRAFTS).firstOrNull()?.image, model.sale::refresh) { go(Route.Sale(sale.slug)) }
             } else {
                 val i = page - if (sale == null) 0 else 1
                 val (category, words) = COLLECTIONS[i]
@@ -71,7 +71,7 @@ fun Banners(model: HomeModel, go: Go) {
 private fun CollectionBanner(words: String, ground: Color, photo: ProductImage?, onOpen: () -> Unit) {
     val t = LocalTexts.current
     Banner(
-        above = t("$words.category"),
+        above = { Text(t("$words.category"), style = Shop.type.smallBold, color = Colours.gold) },
         title = if (words == "home.hero") t("home.hero.gifts") else t("$words.title"),
         action = t("$words.shop"),
         ground = ground,
@@ -81,10 +81,10 @@ private fun CollectionBanner(words: String, ground: Color, photo: ProductImage?,
 }
 
 @Composable
-private fun SaleBanner(sale: SaleEvent, photo: ProductImage?, onOpen: () -> Unit) {
+private fun SaleBanner(sale: SaleEvent, photo: ProductImage?, onOver: () -> Unit, onOpen: () -> Unit) {
     val t = LocalTexts.current
     Banner(
-        above = t("sale.endsIn") + " " + formatDateTime(sale.endsAt, t.language),
+        above = { Clock(t("sale.endsIn"), sale.endsAt, Shop.type.smallBold, Colours.gold, onOver) },
         title = t.productName(sale.nameEn, sale.nameNe),
         action = t("sale.shop"),
         ground = GROUNDS.first(),
@@ -95,7 +95,14 @@ private fun SaleBanner(sale: SaleEvent, photo: ProductImage?, onOpen: () -> Unit
 
 /** The whole banner is the button; the gold one inside only looks like it. */
 @Composable
-private fun Banner(above: String, title: String, action: String, ground: Color, photo: ProductImage?, onOpen: () -> Unit) {
+private fun Banner(
+    above: @Composable () -> Unit,
+    title: String,
+    action: String,
+    ground: Color,
+    photo: ProductImage?,
+    onOpen: () -> Unit,
+) {
     val touch = rememberTouch()
     Row(
         Modifier.gives(touch).fillMaxWidth().clip(Corners.card).background(ground)
@@ -105,7 +112,7 @@ private fun Banner(above: String, title: String, action: String, ground: Color, 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(above, style = Shop.type.smallBold, color = Colours.gold)
+            above()
             Text(title, style = Shop.type.hero, color = Colours.white)
             Text(
                 action,

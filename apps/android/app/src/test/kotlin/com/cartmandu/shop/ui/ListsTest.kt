@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,5 +68,45 @@ class ListsTest : ScreenTest() {
         tap("Price: low to high")
         sees("Try again")
         seesNot("Thing 1")
+    }
+
+    @Test
+    fun `filters and order stay in sight while the list scrolls`() {
+        start("/products")
+        sees("Thing 1")
+        scrollTo(LAST)
+        screen.onNodeWithText("Filters").assertIsDisplayed()
+        screen.onNodeWithText("Newest").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a long list has a button back to its top`() {
+        start("/products")
+        sees("Thing 1")
+        screen.onNodeWithContentDescription("Back to the top").assertDoesNotExist()
+        scrollTo(LAST)
+        screen.onNodeWithContentDescription("Back to the top").performClick()
+        sees("Thing 0")
+        screen.onNodeWithText("Thing 0").assertIsDisplayed()
+        until("the button gone") {
+            screen.onAllNodesWithContentDescription("Back to the top").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun `a list can be ordered by the discount, and leave out the small ones`() {
+        start("/products")
+        tap("Newest")
+        tap("Biggest discount")
+        until("the order asked for") { fake.asked.any { "sort=discount" in it } }
+        tap("Filters")
+        tap("20% or more")
+        tap("Show results")
+        until("the filter asked for") { fake.asked.any { "min_discount=20" in it && "sort=discount" in it } }
+        tap("Filters (1)")
+        tap("20% or more") // a second tap takes it off again
+        tap("Show results")
+        sees("Filters")
+        seesNot("Filters (1)")
     }
 }

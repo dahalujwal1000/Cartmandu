@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Offer
@@ -46,7 +47,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
 
     val product = Loader(viewModelScope) {
         shop.catalogue.product(route.slug).also {
-            shop.prefs.looked(it.slug)
+            shop.prefs.looked(Glimpse(it))
             estimate(it, shop.prefs.district)
         }
     }.load()

@@ -298,7 +298,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V2 | Product page: cart button, choosing a seller, zoom with two fingers | 4, 5, 31, 47, 48, 53 | **Done** |
 | V3 | Small movements that answer the finger | 34 to 41, 54 | **Done** |
 | V4 | Transitions between pages | 42 to 45 | **Done** |
-| V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | To do |
+| V5 | Lists, search and home | 6, 7, 9, 10, 29, 49, 50 | **Done** |
 | V6 | Cart, orders and account | 8, 11, 30, 46, 51, 55 | To do |
 | V7 | Check, and hand over `Cartmandu-2.1.0.apk` | | To do |
 | V8 | Photos from the phone, first with a return or a problem | 15 | To do |

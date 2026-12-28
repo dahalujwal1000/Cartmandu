@@ -11,7 +11,7 @@ private const val REVIEWS_AT_ONCE = 10
 /** The server takes this many offers at once. */
 private const val MAX_ESTIMATES = 100
 
-/** Which products, in which order. [sort]: relevance, newest, rating, price_asc, price_desc, name. */
+/** Which products, in which order. [sort]: relevance, newest, rating, discount, price_asc, price_desc, name. */
 data class ProductQuery(
     val q: String? = null,
     val category: String? = null,

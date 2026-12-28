@@ -6,11 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,7 +55,7 @@ fun SearchBar(
     onSearch: () -> Unit,
     onBack: (() -> Unit)? = null,
     query: String? = null,
-    end: @Composable () -> Unit = { LanguageButton() },
+    end: @Composable () -> Unit = { Spacer(Modifier.width(12.dp)) },
 ) {
     NavyBar {
         if (onBack != null) BackButton(onBack) else Mark()

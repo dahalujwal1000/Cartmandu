@@ -16,6 +16,7 @@ private const val MAX_SEARCHES = 5
 
 /** The server takes at most 20 when it recommends. */
 private const val MAX_VIEWED = 20
+private const val MAX_RECENT = 10
 
 /** The steps of so many orders, for the line on their pages. */
 private const val MAX_STEPS = 20
@@ -29,6 +30,7 @@ class Prefs(context: Context) {
     private var districtNow by mutableStateOf(store.getString(DISTRICT, null))
     private var searchesNow by mutableStateOf(list(SEARCHES))
     private var viewedNow = list(VIEWED)
+    private var recentNow by mutableStateOf(store.getString(RECENT, null)?.let { shopJson.decodeFromString(GLIMPSES, it) }.orEmpty())
     private var stepsNow = store.getString(STEPS, null)?.let { Json.decodeFromString(NUMBERS, it) }.orEmpty()
 
     /** A phone set to Nepali starts in Nepali, any other in English like the website. */
@@ -62,10 +64,18 @@ class Prefs(context: Context) {
     /** The last products looked at, newest first. */
     val viewed: List<String> get() = viewedNow
 
+    /** The first of them with name and photo, for the home page. */
+    val recent: List<Glimpse> get() = recentNow
+
     /** Only searches that were sent, never what was typed on the way. */
     fun searched(q: String) {
         val others = searchesNow.filterNot { it.equals(q, ignoreCase = true) }
         searchesNow = (listOf(q) + others).take(MAX_SEARCHES)
+        save(SEARCHES, searchesNow)
+    }
+
+    fun forgetSearch(q: String) {
+        searchesNow = searchesNow - q
         save(SEARCHES, searchesNow)
     }
 
@@ -74,9 +84,15 @@ class Prefs(context: Context) {
         save(SEARCHES, searchesNow)
     }
 
-    fun looked(slug: String) {
-        viewedNow = (listOf(slug) + (viewedNow - slug)).take(MAX_VIEWED)
+    fun looked(product: Glimpse) {
+        viewedNow = (listOf(product.slug) + (viewedNow - product.slug)).take(MAX_VIEWED)
         save(VIEWED, viewedNow)
+        remember((listOf(product) + recentNow.filter { it.slug != product.slug }).take(MAX_RECENT))
+    }
+
+    private fun remember(recent: List<Glimpse>) {
+        recentNow = recent
+        store.edit { putString(RECENT, shopJson.encodeToString(GLIMPSES, recent)) }
     }
 
     /** How far an order was when its page was last open. */
@@ -94,6 +110,7 @@ class Prefs(context: Context) {
         store.edit { remove(STEPS) }
         viewedNow = emptyList()
         save(VIEWED, viewedNow)
+        remember(emptyList())
     }
 
     private fun savedLanguage(): Language {
@@ -114,8 +131,10 @@ class Prefs(context: Context) {
         const val PHONE_NEWS = "phoneNews"
         const val SEARCHES = "searches"
         const val VIEWED = "viewed"
+        const val RECENT = "recent"
         const val STEPS = "steps"
         val STRINGS = ListSerializer(String.serializer())
+        val GLIMPSES = ListSerializer(Glimpse.serializer())
         val NUMBERS = MapSerializer(String.serializer(), Int.serializer())
     }
 }

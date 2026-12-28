@@ -46,6 +46,7 @@ object Icons {
     val phone by icon("M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 17h2")
     val shirt by icon("M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0Z")
     val sofa by icon("M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v7H3zM6 18v2m12-2v2")
+    val arrowUp by icon("M12 19V5m0 0-5 5m5-5 5 5")
     val arrowDown by icon("M12 5v14m0 0 5-5m-5 5-5-5")
     val bell by icon("M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20a2.5 2.5 0 0 0 4 0")
     val undo by icon("M9 4 3 10l6 6M3 10h12a6 6 0 0 1 6 6v4")
