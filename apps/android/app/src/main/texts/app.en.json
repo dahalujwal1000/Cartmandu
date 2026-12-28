@@ -62,7 +62,8 @@
     "allOrders": "All",
     "moreOrders": "More",
     "shopSellsNoneOfThese": "This shop doesn't sell these products any more, so its page can't be opened from here.",
-    "reviewSent": "Your review is on the product's page. Thank you!"
+    "reviewSent": "Your review is on the product's page. Thank you!",
+    "talkGone": "This conversation was not found."
   },
   "catalog": {
     "sort": {

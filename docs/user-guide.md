@@ -66,15 +66,19 @@ shop and Cartmandu see them. The shop's answer comes to the same page.
 few words and up to three photos, which everybody can see. You can change or delete your review there later.
 Reviews can be sorted, shown by number of stars, and marked as **Helpful**.
 
+**Messages.** **Message** and the shop's name stand on a product, on a shop's page and on an order. All
+conversations are under Account, **Messages**, with the number of new ones. While a conversation is open,
+answers come in by themselves; the phone doesn't tell you about them when the app is closed. Phone numbers,
+emails and links are taken out. Never pay outside the checkout: only there is your money protected.
+
 **Fingerprint lock.** Account, **Password & security**. The app then asks for your fingerprint, face or
 the phone's PIN before your account and orders open. The shop itself stays open.
 
 **Without internet** you can read the pages that you opened in the last 7 days. For buying you need a
 connection.
 
-**On the website.** Complaints, messages to sellers, downloading your data and deleting the account open in
-the browser, and so do help and terms (Account, **Help and about this app**). For the personal ones you
-sign in there once more.
+**On the website.** Complaints, downloading your data and deleting the account open in the browser, and so
+do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more.
 
 - After a quiet time the first page can take up to half a minute, because the server sleeps.
 - "This app is too old": ask whoever gave you the app for the newest file. New products, prices and sales

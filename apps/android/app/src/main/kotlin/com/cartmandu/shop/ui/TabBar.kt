@@ -96,7 +96,7 @@ private fun Tabs(current: Tab, news: Int, wordSize: TextUnit, onChoose: (Tab) ->
                     )
                     val corner = Modifier.align(Alignment.TopEnd)
                     if (tab == Tab.CART) CartCount(corner)
-                    if (tab == Tab.ACCOUNT) Count(news, "notifications.bell", corner)
+                    if (tab == Tab.ACCOUNT) Count(news, "app.newOnes", corner)
                 }
                 Text(
                     LocalTexts.current(tab.words),

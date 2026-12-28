@@ -113,6 +113,17 @@ sealed interface Route {
     @Serializable
     data class Review(val slug: String, val nameEn: String, val nameNe: String? = null) : Route
 
+    /** The conversations with shops, one of them, and one that may not exist yet: about an [order], or
+     *  with a [seller], whom one can ask about a [product]. [name]: the shop's. */
+    @Serializable
+    data object Talks : Route
+
+    @Serializable
+    data class Talk(val id: String) : Route
+
+    @Serializable
+    data class NewTalk(val name: String, val order: String? = null, val seller: String? = null, val product: String? = null) : Route
+
     @Serializable
     data object Deals : Route
 

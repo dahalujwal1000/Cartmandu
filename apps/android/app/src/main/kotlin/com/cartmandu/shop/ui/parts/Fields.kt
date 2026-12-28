@@ -52,7 +52,7 @@ fun keys(
 private val PROSE = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
 /** A field to type in. An [error] takes the place of the [hint] under it. [fills] tells the phone
- *  what it can fill in by itself. */
+ *  what it can fill in by itself. It starts with so many [lines] and grows to the [most]. */
 @Composable
 fun Field(
     label: String,
@@ -67,6 +67,7 @@ fun Field(
     onDone: (() -> Unit)? = null,
     fills: ContentType? = null,
     lines: Int = 1,
+    most: Int = if (lines == 1) 1 else Int.MAX_VALUE,
 ) {
     val below = error ?: hint
     OutlinedTextField(
@@ -82,10 +83,11 @@ fun Field(
         prefix = prefix?.let { { Text(it, style = Shop.type.body) } },
         supportingText = below?.let { { Text(it, style = Shop.type.small) } },
         isError = error != null,
-        keyboardOptions = keyboard ?: if (lines == 1) keys() else PROSE,
+        keyboardOptions = keyboard ?: if (most == 1) keys() else PROSE,
         keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
-        singleLine = lines == 1,
+        singleLine = most == 1,
         minLines = lines,
+        maxLines = most,
         shape = Corners.small,
         colors = fieldColours(),
     )

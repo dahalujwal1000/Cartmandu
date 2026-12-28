@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.SellerShop
 import com.cartmandu.shop.data.ShopRecord
+import com.cartmandu.shop.ui.openWebsite
+import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.Sheet
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -62,7 +67,23 @@ fun BusinessSheet(seller: SellerShop, onClose: () -> Unit) {
                 style = Shop.type.small,
                 color = Colours.inkSoft,
             )
+            Reach()
         }
+    }
+}
+
+/** The shop itself can be asked on its page; about the shop, Cartmandu. The website has a link in the
+ *  sentence. Here it is a line of its own, which a finger can hit. */
+@Composable
+private fun Reach() {
+    val t = LocalTexts.current
+    val context = LocalContext.current
+    val shop = LocalShop.current
+    val (words, complain) = t("shops.business.reach").split("<a>", "</a>")
+    HorizontalDivider(color = Colours.rule)
+    Column {
+        Text(words.trim(), style = Shop.type.lead)
+        LinkRow(complain, { openWebsite(context, shop.api.address("/complaints")) })
     }
 }
 

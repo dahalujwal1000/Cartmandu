@@ -31,7 +31,7 @@ class NewsTest : ScreenTest() {
         account.tell("buyer.order_confirmed", "2026-11-03T04:00:00Z") { copy(read = true) }
         signedIn()
         start()
-        seesBadge("Notifications, 1 unread")
+        seesBadge("1 new")
         tap("Account")
         tap("Notifications")
         sees("Order CM-002001-1 is on its way.")

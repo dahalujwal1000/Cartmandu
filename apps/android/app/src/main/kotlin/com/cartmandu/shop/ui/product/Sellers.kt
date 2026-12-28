@@ -34,6 +34,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.parts.DistrictSheet
 import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.PromiseStrip
@@ -70,6 +71,9 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
                 }
                 offer.sellerRecord?.let { RecordLine(it.good, it.orders) }
             }
+            HorizontalDivider(color = Colours.rule)
+            val about = Route.NewTalk(offer.sellerName, seller = offer.sellerId, product = product.slug)
+            MessageRow(about, go, Modifier.padding(horizontal = 14.dp))
             SaleNote(offer, go)
             HorizontalDivider(color = Colours.rule)
             DeliverTo(model.district, model.estimates[offer.id], offer) { choosing = true }

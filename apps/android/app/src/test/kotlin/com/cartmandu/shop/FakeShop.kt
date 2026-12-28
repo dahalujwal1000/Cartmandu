@@ -92,6 +92,7 @@ class FakeShop : Dispatcher() {
     val wishes = FakeWishes(this)
     val account = FakeAccount()
     val reviews = FakeReviews()
+    val talks = FakeTalks()
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
@@ -99,7 +100,7 @@ class FakeShop : Dispatcher() {
         slow[path]?.await()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
         val people = wishes.answer(path, request) ?: reviews.answer(path, request) ?: account.answer(path, request)
-        (people ?: till.answer(path, request))?.let { return it }
+        (people ?: talks.answer(path, request) ?: till.answer(path, request))?.let { return it }
         return when {
             path.startsWith("/media/") -> MockResponse.Builder().body(Buffer().write(DOT)).build()
             path == "/categories" -> json(categories)

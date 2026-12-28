@@ -57,6 +57,8 @@ class SellerTest : ScreenTest() {
         seesNot("Verified")
         tap("Who is behind this shop")
         sees("Cartmandu has not checked this business yet.")
+        sees("Send the shop a message here. If it does not help:")
+        sees("Complain to Cartmandu")
         seesNot("PAN/VAT number")
     }
 

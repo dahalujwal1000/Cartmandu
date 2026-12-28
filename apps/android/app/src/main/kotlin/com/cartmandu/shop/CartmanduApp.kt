@@ -40,6 +40,7 @@ import com.cartmandu.shop.data.Prefs
 import com.cartmandu.shop.data.ReviewDesk
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.Shelf
+import com.cartmandu.shop.data.TalkDesk
 import com.cartmandu.shop.data.TokenBox
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.data.WishKeeper
@@ -99,6 +100,7 @@ class ShopContainer(
     val reviews = ReviewDesk(api)
     val wishes = WishKeeper(api, scope)
     val news = NewsDesk(api, scope)
+    val talks = TalkDesk(api, scope)
     val phoneNews = PhoneNews(courier, PhoneNotes(context, address) { texts(prefs.language) }, prefs, api, scope)
     val session: Session = Session(
         api,
@@ -117,6 +119,7 @@ class ShopContainer(
         cart.startOver()
         wishes.startOver(signedIn = user != null)
         news.startOver(signedIn = user != null)
+        talks.startOver(signedIn = user != null)
         phoneNews.startOver(signedIn = user != null)
     }
 
@@ -149,6 +152,7 @@ class ShopContainer(
         if (session.user == null) return
         wishes.lookAgain()
         news.look()
+        talks.look()
     }
 
     private val started: Job

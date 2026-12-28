@@ -29,6 +29,7 @@ import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.browse.ProductsModel
 import com.cartmandu.shop.ui.browse.ProductsScreen
+import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.parts.CardPage
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
@@ -57,7 +58,7 @@ fun SellerScreen(model: SellerModel, productsOf: @Composable (String) -> Product
     val state = model.seller.state
     val products = model.slug?.let { productsOf(it) }
     if (state is Load.Ready && products != null) {
-        ProductsScreen(products, go, onBack, model.seller::refresh) { Head(state.value) }
+        ProductsScreen(products, go, onBack, model.seller::refresh) { Head(state.value, go) }
         return
     }
     Column {
@@ -85,7 +86,7 @@ private fun Failed(error: IOException, onRetry: () -> Unit, go: Go) {
 }
 
 @Composable
-private fun Head(seller: SellerShop) {
+private fun Head(seller: SellerShop, go: Go) {
     val t = LocalTexts.current
     var asked by rememberSaveable { mutableStateOf<Asked?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,6 +101,8 @@ private fun Head(seller: SellerShop) {
                     Fact(t("shops.completed"), formatNumber(seller.ordersCompleted.toLong(), t.language), Modifier.weight(1f))
                 }
             }
+            HorizontalDivider(color = Colours.rule)
+            MessageRow(Route.NewTalk(seller.name, seller = seller.sellerId), go, Modifier.padding(horizontal = 14.dp))
             HorizontalDivider(color = Colours.rule)
             OpenRow({ asked = Asked.RECORD }) { Record(seller) }
             HorizontalDivider(color = Colours.rule)

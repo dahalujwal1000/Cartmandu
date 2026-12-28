@@ -52,6 +52,8 @@
                 <data android:path="/track" />
                 <data android:path="/wishlist" />
                 <data android:path="/notifications" />
+                <data android:path="/messages" />
+                <data android:pathPrefix="/messages/" />
             </intent-filter>
         </activity>
 

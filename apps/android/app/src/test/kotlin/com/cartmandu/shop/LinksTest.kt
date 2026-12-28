@@ -27,7 +27,7 @@ class LinksTest {
     fun `pages with a screen open in the app`() {
         val here = listOf(
             "/products", "/products/goldstar-032", "/c/shoes", "/sale/dashain", "/deals", "/categories", "/shops/asha-store",
-            "/orders", ORDER, "/track", "/wishlist", "/notifications",
+            "/messages", "/messages/t-1", "/orders", ORDER, "/track", "/wishlist", "/notifications",
         )
         assertEquals(here, here.filter(::opensHere))
     }
@@ -35,7 +35,7 @@ class LinksTest {
     @Test
     fun `pages without a screen stay in the browser`() {
         val website = listOf(
-            "/", "$ORDER/receipt", "$ORDER/gift-slip", "/messages", "/help", "/seller/orders", "/rider", "/admin", "/reset-password",
+            "/", "$ORDER/receipt", "$ORDER/gift-slip", "/help", "/seller/orders", "/rider", "/admin", "/reset-password",
         )
         assertEquals(emptyList<String>(), website.filter(::opensHere))
     }

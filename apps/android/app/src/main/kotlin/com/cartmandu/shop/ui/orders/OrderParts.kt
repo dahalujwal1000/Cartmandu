@@ -26,6 +26,7 @@ import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.texts.issueProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.checkout.AddressWords
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
@@ -54,6 +55,10 @@ fun Items(order: OrderDetail, go: Go) {
     Tile {
         OpenRow({ go(Route.SellerOf(order.sellerId, order.items.map { it.productSlug })) }) {
             Text(order.sellerName, style = Shop.type.label)
+        }
+        if (LocalShop.current.session.user != null) {
+            HorizontalDivider(color = Colours.rule)
+            MessageRow(Route.NewTalk(order.sellerName, order = order.id), go, Modifier.padding(horizontal = 14.dp))
         }
         for (item in order.items) {
             HorizontalDivider(color = Colours.rule)
@@ -187,10 +192,10 @@ fun OnTheWebsite(order: OrderDetail) {
     val context = LocalContext.current
     val shop = LocalShop.current
     val pages = buildList {
-        add(t("chat.message", "seller" to order.sellerName) to "/orders/${order.id}")
         if (order.status !in NO_RECEIPT) add(t("docs.receiptLink") to "/orders/${order.id}/receipt")
         if (order.isGift) add(t("orders.gift.slipLink") to "/orders/${order.id}/gift-slip")
     }
+    if (pages.isEmpty()) return
     Part(t("app.onWebsite")) {
         Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
         Column {

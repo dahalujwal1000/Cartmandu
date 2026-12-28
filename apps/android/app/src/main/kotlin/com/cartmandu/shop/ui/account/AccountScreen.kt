@@ -85,9 +85,11 @@ private fun Person(user: User, session: Session, go: Go) {
     }
     val shop = LocalShop.current
     val new = shop.news.unread
+    val answers = shop.talks.unread
     val saved = shop.wishes.state.value?.items?.size
     Links(
         Link(t("notifications.title"), Icons.bell, if (new > 0) t("app.newOnes", "count" to new) else null) { go(Route.News) },
+        Link(t("chat.title"), Icons.chat, if (answers > 0) t("app.newOnes", "count" to answers) else null) { go(Route.Talks) },
         Link(t("wishlist.title"), Icons.heart, saved?.let { formatNumber(it.toLong(), t.language) }) { go(Route.Wishlist) },
         Link(t("address.bookTitle"), Icons.pin) { go(Route.Addresses) },
     )
@@ -117,7 +119,7 @@ private fun OnTheWebsite() {
     val t = LocalTexts.current
     Text(t("app.onWebsite"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
     Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
-    WebsiteLinks("chat.title" to "/messages", "complaints.title" to "/complaints")
+    WebsiteLinks("complaints.title" to "/complaints")
 }
 
 @Composable

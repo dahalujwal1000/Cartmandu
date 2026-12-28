@@ -34,6 +34,8 @@ class ApiModelsTest {
         "DeliveryEstimateResponse" to DeliveryEstimates.serializer(),
         "LocationsResponse" to Locations.serializer(),
         "ShopResponse" to SellerShop.serializer(),
+        "ThreadList" to TalkList.serializer(),
+        "ThreadDetail" to TalkPage.serializer(),
         "MyReviewState" to MyReview.serializer(),
         "HelpfulOut" to Helpful.serializer(),
         "ReviewPage" to ReviewPage.serializer(),
@@ -82,6 +84,9 @@ class ApiModelsTest {
         "IssueRequest" to IssueReport.serializer(),
         "ReviewIn" to ReviewInput.serializer(),
         "ReviewChanges" to ReviewInput.serializer(),
+        "StartThread" to StartTalk.serializer(),
+        "MessageIn" to NewMessage.serializer(),
+        "ReportIn" to ChatReport.serializer(),
         "OrderLookup" to OrderLookup.serializer(),
     )
 

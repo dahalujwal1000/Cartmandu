@@ -64,6 +64,10 @@ import com.cartmandu.shop.ui.browse.SaleModel
 import com.cartmandu.shop.ui.browse.SaleScreen
 import com.cartmandu.shop.ui.cart.CartModel
 import com.cartmandu.shop.ui.cart.CartScreen
+import com.cartmandu.shop.ui.chat.TalkModel
+import com.cartmandu.shop.ui.chat.TalkScreen
+import com.cartmandu.shop.ui.chat.TalksModel
+import com.cartmandu.shop.ui.chat.TalksScreen
 import com.cartmandu.shop.ui.checkout.CheckoutModel
 import com.cartmandu.shop.ui.checkout.CheckoutScreen
 import com.cartmandu.shop.ui.checkout.ThanksScreen
@@ -113,6 +117,8 @@ private val WITHOUT_TABS = listOf(
     Route.AddressEdit::class,
     Route.NewsSettings::class,
     Route.Review::class,
+    Route.Talk::class,
+    Route.NewTalk::class,
 )
 
 /** All screens, and the tabs over them. */
@@ -141,7 +147,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     // At the start NavHost takes the link itself; one that comes later is ours to open.
     LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
     // Every time that the app is in front again, and when the account opens.
-    WhileShown(tab == Tab.ACCOUNT) { shop.news.look() }
+    WhileShown(tab == Tab.ACCOUNT) { shop.news.look(); shop.talks.look() }
     WatchLock(shop.lock)
     val offline = isOffline(shop.net)
     CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
@@ -152,8 +158,8 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
                 enter = slideInVertically(slide()) { it },
                 exit = slideOutVertically(slide()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { TabBar(tab, shop.news.unread, ::choose) }
-            NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = space + notices.bar + 6.dp).imePadding())
+            ) { TabBar(tab, shop.news.unread + shop.talks.unread, ::choose) }
+            NoticePlace(notices, Modifier.align(Alignment.BottomCenter).padding(bottom = maxOf(space, notices.bar) + 6.dp).imePadding())
         }
     }
 }
@@ -312,6 +318,17 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     }
     page<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
         Own(shop, back(it)) { NewsScreen(own(shop) { NewsModel(shop) }, go, back(it)) }
+    }
+    page<Route.Talks>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/messages" })) {
+        Own(shop, back(it)) { TalksScreen(own(shop) { TalksModel(shop) }, go, back(it)) }
+    }
+    page<Route.Talk>(deepLinks = listOf(navDeepLink<Route.Talk>(basePath = "${shop.api.shop}/messages"))) {
+        val route = it.toRoute<Route.Talk>()
+        Own(shop, back(it)) { TalkScreen(own(shop) { TalkModel(shop, route) }, name = null, go, back(it)) }
+    }
+    page<Route.NewTalk> {
+        val route = it.toRoute<Route.NewTalk>()
+        Own(shop, back(it)) { TalkScreen(own(shop) { TalkModel(shop, route) }, route.name, go, back(it)) }
     }
     page<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
         TrackScreen(viewModel { TrackModel(shop) }, go, back(it))
