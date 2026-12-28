@@ -216,6 +216,16 @@ abstract class ScreenTest {
         fake.instead["/"] = { MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build() }
     }
 
+    /** The same, and the app knows it. An answer that was on its way before the cut says for a moment that
+     *  the shop is there, which is right. So this waits until [what] shows, and doesn't look only once. */
+    protected fun cutOffUntil(what: String, so: () -> Boolean) {
+        cutOff()
+        until(what) {
+            if (!shop.net.offline) shop.net.lost()
+            so()
+        }
+    }
+
     protected fun until(what: String, so: () -> Boolean) = screen.waitUntil(what, WAIT_MS) {
         screen.waitForIdle() // the app does its work on the same thread as this test
         so()

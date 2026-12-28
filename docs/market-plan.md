@@ -338,6 +338,10 @@ on `main` since 2026-12-28.
   - No new deploy at Railway: nothing that runs there has changed since `e46455e`. The website built from
     this branch has the same file names, made from the contents, as the live one. A deploy would only have
     removed photos that visitors uploaded (I5).
+  - The first CI run failed on one app test, "without internet the number stays as it is". An answer that was
+    on its way before the connection was cut arrived after it. For 15 ms the app was right to think that the
+    shop was there, and the test looked in that moment. The app is unchanged; this test and one like it now
+    wait for what they check.
   - Still open: a real phone.
 - **2026-12-28, pages grow out of what you tap: version 2.3.0 (M1 to M8), not pushed, not deployed.** The
   owner found the change between two pages bad. No server change: it works with the live shop as it is.
@@ -359,8 +363,8 @@ on `main` since 2026-12-28.
     a slow swipe and one taken back; larger text, Nepali, sideways, no internet, "Remove animations", and the
     update over 2.2.0 with its data kept. Not seen: a real phone. How fast it feels in the hand is one number
     (`STIFFNESS` in `Pages.kt`).
-  - One test failed once and then passed every time ("without internet the number stays as it is"). It
-    checks the cart's plus button, not the movement; why it failed is not known.
+  - One test failed once and then passed every time ("without internet the number stays as it is"). The
+    cause was found later that day: see the entry above.
 - **2026-12-28, buying matters stay in the app: version 2.2.0 (V8 to V13), not pushed, not deployed.** All
   points of round 2 in `docs/app-vs-daraz.md` (12 to 18), ADR 0052. No server change: it works with the live
   shop as it is. 320 app tests pass (264 before), with lint and style.

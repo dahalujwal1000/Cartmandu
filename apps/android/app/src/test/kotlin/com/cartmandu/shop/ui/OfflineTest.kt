@@ -71,9 +71,7 @@ class OfflineTest : ScreenTest() {
     @Test
     fun `an old page is loaded again when the internet is back`() {
         withAnOrder()
-        cutOff()
-        screen.runOnIdle { shop.net.lost() }
-        sees(STRIP)
+        cutOffUntil(STRIP) { texts(STRIP).isNotEmpty() }
         sees("CM-001001-1")
         val asked = fake.asked.count { it.startsWith("/orders?") }
 

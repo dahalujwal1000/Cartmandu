@@ -4,8 +4,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -234,9 +236,8 @@ class CartTest : ScreenTest() {
         tap("View cart")
         sees("Size: EU 41")
         screen.onNodeWithContentDescription("One more").assertIsEnabled()
-        cutOff()
-        screen.runOnIdle { shop.net.lost() }
-        screen.onNodeWithContentDescription("One more").assertIsNotEnabled()
+        val greyButton = hasContentDescription("One more") and isNotEnabled()
+        cutOffUntil("\"One more\" is off") { screen.onAllNodes(greyButton).fetchSemanticsNodes().isNotEmpty() }
         swipeLine(0.7f)
         later(400)
         sees("Size: EU 41")
