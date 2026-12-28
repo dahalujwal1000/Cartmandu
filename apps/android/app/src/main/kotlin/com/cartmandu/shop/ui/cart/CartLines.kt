@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.CartGroup
 import com.cartmandu.shop.data.CartItem
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.SavedItem
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.rules.formatNpr
@@ -97,7 +98,7 @@ private fun CartLine(model: CartModel, item: CartItem, go: Go, onRemoved: (CartI
     val name = t.productName(item.nameEn, item.nameNe)
     val ticked = model.ticked(item)
     Column(Modifier.padding(start = 2.dp, end = 14.dp, top = 10.dp, bottom = 4.dp)) {
-        ItemRow(name, item.image, { go(Route.Product(item.productSlug)) }, before = {
+        ItemRow(Glimpse(item.productSlug, item.nameEn, item.nameNe, item.image), { go(Route.Product(item.productSlug)) }, before = {
             val spoken = t("cart.include", "name" to name)
             Checkbox(ticked, { model.tick(item, it) }, Modifier.semantics { contentDescription = spoken })
         }) {
@@ -170,8 +171,7 @@ private fun SavedLine(model: CartModel, item: SavedItem, go: Go) {
     val name = t.productName(item.nameEn, item.nameNe)
     val task = model.line(item.id)
     ItemRow(
-        name,
-        item.image,
+        Glimpse(item.productSlug, item.nameEn, item.nameNe, item.image),
         { go(Route.Product(item.productSlug)) },
         Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
     ) {

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.rules.feeTogether
@@ -115,10 +116,10 @@ private fun Row(thing: Thing, ticked: Boolean, onTick: ((Boolean) -> Unit)?, onO
     val t = LocalTexts.current
     val name = t.productName(thing.nameEn, thing.nameNe)
     ItemRow(
-        if (onTick == null) "${t("together.this")} $name" else name,
-        thing.image,
+        Glimpse(thing.slug, thing.nameEn, thing.nameNe, thing.image),
         onOpen,
         Modifier.padding(start = 2.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+        name = if (onTick == null) "${t("together.this")} $name" else name,
         before = {
             val spoken = t("together.include", "name" to name)
             Box(Modifier.size(48.dp), Alignment.Center) {

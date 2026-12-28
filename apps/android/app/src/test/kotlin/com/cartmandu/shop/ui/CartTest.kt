@@ -51,6 +51,20 @@ class CartTest : ScreenTest() {
     }
 
     @Test
+    fun `an item opens its product with the name that the row shows`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Your cart (1 item)")
+        val answer = fake.hold("/products/goldstar-032")
+        tap("Goldstar 032 Shoes")
+        seesNot("Your cart (1 item)")
+        sees("Goldstar 032 Shoes")
+        screen.onNodeWithText("Add to cart").assertIsNotEnabled()
+        answer.countDown()
+        sees("Choose a size first")
+    }
+
+    @Test
     fun `adding the same again says how many there are`() {
         startWithShoes()
         tap("Add to cart")

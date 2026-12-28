@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterExitState.Visible
@@ -47,9 +48,12 @@ const val STIFFNESS = 420f
 private const val ARRIVED = 0.02f
 private const val LEAST = 0.002f
 
-/** The navigation keeps two pages until they are in their places, and never longer than this. A swipe
- *  over the whole screen is as long. */
-private const val HOLD_MS = 1000
+/** The navigation keeps two pages until they are in their places. It would let go after this time, which
+ *  has to be long enough for a phone that is busy: the movement waits for late pictures, the clock doesn't. */
+private const val HOLD_MS = 5000
+
+/** A swipe over the whole screen. What is left of one that is taken back runs as fast. */
+private const val SWIPE_MS = 1000
 
 /** A picture that comes late moves the pages no further than two that are in time. */
 private const val LONGEST_STEP_NS = 32_000_000L
@@ -82,8 +86,15 @@ class Pages(private val last: MutableIntState) {
 
     val shown = mutableStateListOf<OnePage>()
 
-    /** The page that is just coming, or is being sent back in the middle of that. */
-    val coming by derivedStateOf { shown.lastOrNull { it.turning || (it.away > 0f && !it.leaving) } }
+    /** The page that is just coming, or is being sent back in the middle of that. There must still be one
+     *  below, or it would go back to nothing: then it is the navigation's turn. */
+    val coming by derivedStateOf {
+        shown.lastOrNull { it.turning || (it.away > 0f && !it.leaving) }.takeIf { shown.size > 1 }
+    }
+
+    /** A test makes it short, to see what happens when it isn't long enough after all. */
+    @VisibleForTesting
+    var holdMs = HOLD_MS
 
     fun nextNumber() = ++last.intValue
 
@@ -221,7 +232,8 @@ fun AnimatedVisibilityScope.InPages(id: String, ticket: String?, content: @Compo
     page.pull = if (pages.still) {
         null
     } else {
-        transition.animateFloat({ tween(HOLD_MS, easing = LinearEasing) }, "pull") { if (it == Visible) 0f else 1f }
+        val time = if (pages.swiped) SWIPE_MS else pages.holdMs
+        transition.animateFloat({ tween(time, easing = LinearEasing) }, "pull") { if (it == Visible) 0f else 1f }
     }
     DisposableEffect(page) {
         pages.shown += page

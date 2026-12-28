@@ -144,6 +144,7 @@ abstract class ScreenTest {
     private val opened = mutableStateOf<ShopContainer?>(null)
     protected val shop: ShopContainer get() = checkNotNull(opened.value)
     protected lateinit var nav: NavHostController
+    protected lateinit var pages: Pages
     protected val finger = FakeFinger()
     protected val google = FakeGoogle()
     protected val courier = FakeCourier()
@@ -193,7 +194,8 @@ abstract class ScreenTest {
                 ) {
                     ShopTheme(remember(language) { shop.texts(language) }) {
                         nav = rememberNavController()
-                        AppFrame(remember { Channel() }, nav)
+                        pages = rememberPages()
+                        AppFrame(remember { Channel() }, nav, pages)
                     }
                 }
             }

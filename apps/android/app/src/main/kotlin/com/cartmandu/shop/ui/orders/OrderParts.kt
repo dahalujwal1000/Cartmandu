@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.OrderDetail
 import com.cartmandu.shop.rules.CASH_ON_DELIVERY
 import com.cartmandu.shop.rules.OrderStatus
@@ -63,7 +64,7 @@ fun Items(order: OrderDetail, go: Go) {
         for (item in order.items) {
             HorizontalDivider(color = Colours.rule)
             val open = { go(Route.Product(item.productSlug)) }
-            ItemRow(t.productName(item.nameEn, item.nameNe), item.image, open, Modifier.padding(14.dp)) {
+            ItemRow(Glimpse(item.productSlug, item.nameEn, item.nameNe, item.image), open, Modifier.padding(14.dp)) {
                 OptionWords(item.variantAttributes)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val each = formatNpr(item.unitPricePaisa, t.language)

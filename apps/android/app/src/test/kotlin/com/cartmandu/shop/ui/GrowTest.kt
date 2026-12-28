@@ -191,6 +191,19 @@ class GrowTest : FilmTest() {
     }
 
     @Test
+    fun `back never leads over an empty screen, also when pictures come so late that the page below is gone`() {
+        shelf()
+        pages.holdMs = 200
+        stopTheClock()
+        tapShoes()
+        film(330, goOn = false) { }
+        back()
+        val bar = film(800) { picture().let { it[it.width / 3, 8].luminance() } }
+        assertTrue("the navy bar is always there: $bar", bar.all { it < DARK })
+        screen.onNodeWithText("All products").assertExists()
+    }
+
+    @Test
     fun `a page whose card is gone glides away`() {
         start("/products")
         sees("Khukuri")

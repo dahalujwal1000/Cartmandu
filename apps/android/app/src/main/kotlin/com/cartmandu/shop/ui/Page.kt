@@ -135,7 +135,9 @@ private fun GraphicsLayerScope.move(page: OnePage) {
         alpha = newWords(1 - page.away)
         translationX = page.away * size.width / GLIDE_SHARE
     } else {
-        growOutOf(card, 1 - page.away, page.photo?.isAttached == true)
+        // A row has only a small photo; on a card it is as wide as the card.
+        val samePhoto = page.photo?.isAttached == true && card.height > card.width
+        growOutOf(card, 1 - page.away, samePhoto)
     }
 }
 

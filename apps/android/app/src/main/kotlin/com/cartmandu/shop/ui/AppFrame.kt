@@ -126,7 +126,7 @@ private val WITHOUT_TABS = listOf(
 
 /** All screens, and the tabs over them. */
 @Composable
-fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavController()) {
+fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavController(), pages: Pages = rememberPages()) {
     val shop = LocalShop.current
     val entry by nav.currentBackStackEntryAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -155,7 +155,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
     val offline = isOffline(shop.net)
     CompositionLocalProvider(LocalBottomSpace provides space, LocalToTop provides toTop, LocalNotices provides notices) {
         UnderStrip(offline) {
-            Screens(nav, shop)
+            Screens(nav, pages, shop)
             AnimatedVisibility(
                 visible = tabsShown,
                 enter = slideInVertically(spring(stiffness = STIFFNESS)) { it },
@@ -185,8 +185,7 @@ private fun open(nav: NavHostController, tab: Tab, again: Boolean) {
 }
 
 @Composable
-private fun Screens(nav: NavHostController, shop: ShopContainer) {
-    val pages = rememberPages()
+private fun Screens(nav: NavHostController, pages: Pages, shop: ShopContainer) {
     val wanted = nav.currentBackStackEntryAsState().value?.id
     SideEffect {
         pages.wanted = wanted

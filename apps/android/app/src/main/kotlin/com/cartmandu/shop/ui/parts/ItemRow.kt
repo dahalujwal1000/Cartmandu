@@ -14,7 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.data.ProductImage
+import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.rules.optionText
 import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.rememberOpening
@@ -26,19 +27,27 @@ import kotlinx.serialization.json.JsonPrimitive
 /** A small photo, the name, and what there is to say about it. Photo and name open the product. */
 @Composable
 fun ItemRow(
-    name: String,
-    image: ProductImage?,
+    product: Glimpse,
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    name: String = LocalTexts.current.productName(product.nameEn, product.nameNe),
     before: @Composable RowScope.() -> Unit = {},
     about: @Composable ColumnScope.() -> Unit,
 ) {
     val opening = rememberOpening()
-    val tap = if (onOpen == null) Modifier else Modifier.clickable { opening(onOpen) }
+    val shop = LocalShop.current
+    val tap = if (onOpen == null) {
+        Modifier
+    } else {
+        Modifier.clickable {
+            shop.glimpse = product
+            opening(onOpen)
+        }
+    }
     Row(if (onOpen == null) modifier else modifier.opens(opening), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         before()
         // The name beside it opens the same page: a screen reader needs only one of them.
-        Photo(image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.then(tap))
+        Photo(product.image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.then(tap))
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(
                 name,

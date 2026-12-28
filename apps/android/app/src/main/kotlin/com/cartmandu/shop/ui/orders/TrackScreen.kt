@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.TrackedOrder
@@ -145,7 +146,7 @@ private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
     Part(t("orders.items")) {
         order.items.forEachIndexed { i, item ->
             if (i > 0) HorizontalDivider(color = Colours.rule)
-            ItemRow(t.productName(item.nameEn, item.nameNe), item.image, { go(Route.Product(item.productSlug)) }) {
+            ItemRow(Glimpse(item.productSlug, item.nameEn, item.nameNe, item.image), { go(Route.Product(item.productSlug)) }) {
                 OptionWords(item.variantAttributes)
                 Text("× ${formatNumber(item.quantity.toLong(), t.language)}", style = Shop.type.lead, color = Colours.inkSoft)
             }
