@@ -323,9 +323,9 @@ without a new yes. Round 3 of the list waits for the owner's word.
     changed.
   - "On the way", "Delivered", "Return requested" and "Cancelled" each ask for one status, because the server
     takes one. A confirmed order that has not left yet is under "All".
-  - Measured in the emulator with the live shop, 2.0.0 and 2.1.0 one after the other: cold start 196 to 314
-    ms before, 187 to 214 ms now; 95 of 100 pictures within 16 ms in both; 68 MB of memory before, 65 MB now;
-    the file 3.18 MB before, 3.25 MB now.
+  - Measured in the emulator with the live shop, the two versions in turn: cold start 200 to 278 ms before,
+    220 to 292 ms now; late frames while scrolling 3.3 % and 3.5 %; memory on a product page 59 to 78 MB
+    before, 63 to 73 MB now; the file 3.18 MB before, 3.25 MB now. The differences lie within the spread.
   - Seen in the emulator: every movement picture by picture, the slow Back gesture, "Remove animations", large
     text, Nepali, no internet. Not seen: a real phone, and going back from the second photo of a product.
 - **2026-12-28, the Android app and the phone view are live (N8, N9).** Commit `e46455e`, all seven CI jobs
