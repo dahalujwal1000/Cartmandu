@@ -6,19 +6,12 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.order
-import mockwebserver3.MockResponse
-import mockwebserver3.SocketEffect
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private const val STRIP = "You're offline"
 
 class OfflineTest : ScreenTest() {
-    /** The shop can't be reached any more, like in a lift. */
-    private fun cutOff() {
-        fake.instead["/"] = { MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build() }
-    }
-
     private fun connected() {
         fake.instead.clear()
         screen.runOnIdle { shop.net.back() }

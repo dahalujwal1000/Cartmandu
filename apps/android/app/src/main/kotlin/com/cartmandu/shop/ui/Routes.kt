@@ -46,9 +46,14 @@ sealed interface Route {
     @Serializable
     data object Checkout : Route
 
-    /** The order is placed. [numbers]: one for every seller. */
+    /** The order is placed. [numbers]: one for every seller. The days between which it should come. */
     @Serializable
-    data class Thanks(val number: String, val numbers: List<String>) : Route
+    data class Thanks(
+        val number: String,
+        val numbers: List<String>,
+        val earliest: String? = null,
+        val latest: String? = null,
+    ) : Route
 
     @Serializable
     data class Order(val id: String) : Route
@@ -81,6 +86,10 @@ sealed interface Route {
     data class AddressEdit(val id: String? = null, val typed: String? = null, val isDefault: Boolean? = null) : Route {
         constructor(address: Address) : this(address.id, Json.encodeToString(typed(address)), address.isDefault)
     }
+
+    /** Help and what this app is. */
+    @Serializable
+    data object About : Route
 
     @Serializable
     data object Licences : Route

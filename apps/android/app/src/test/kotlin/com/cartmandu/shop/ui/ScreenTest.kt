@@ -44,6 +44,8 @@ import com.cartmandu.shop.ui.theme.ShopTheme
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -196,6 +198,11 @@ abstract class ScreenTest {
     protected fun reopen(link: String) {
         openShop()
         follow(link)
+    }
+
+    /** The shop can't be reached any more, like in a lift. */
+    protected fun cutOff() {
+        fake.instead["/"] = { MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build() }
     }
 
     protected fun until(what: String, so: () -> Boolean) = screen.waitUntil(what, WAIT_MS) {

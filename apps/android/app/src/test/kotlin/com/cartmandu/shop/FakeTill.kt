@@ -27,6 +27,7 @@ import com.cartmandu.shop.data.SellersOrder
 import com.cartmandu.shop.data.Shipment
 import com.cartmandu.shop.data.User
 import com.cartmandu.shop.data.shopJson
+import com.cartmandu.shop.rules.kathmanduToday
 import java.util.concurrent.CopyOnWriteArrayList
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
@@ -180,7 +181,7 @@ class FakeTill(private val shop: FakeShop) {
                 typed.recipientName, typed.phone, typed.district, typed.municipality, typed.ward, typed.tole,
                 typed.landmark, emptyList(), point,
             ),
-            listOf(Shipment("asha", "Asha Store", "Lalitpur", ticked, delivery, "2026-12-29", "2026-12-31")),
+            listOf(Shipment("asha", "Asha Store", "Lalitpur", ticked, delivery, inDays(1), inDays(3))),
             sum, delivery, off, sum + delivery - off, listOf(cash), coupon,
         )
     }
@@ -215,3 +216,5 @@ class FakeTill(private val shop: FakeShop) {
     private fun signedIn(answer: MockResponse) =
         answer.newBuilder().addHeader("X-Access-Token", "access-1").addHeader("X-Refresh-Token", "refresh-1").build()
 }
+
+private fun inDays(days: Long) = kathmanduToday().plusDays(days).toString()

@@ -1,8 +1,10 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.cartmandu.shop.data.PaymentDue
@@ -67,10 +69,57 @@ class OrdersTest : ScreenTest() {
         assertEquals("one request, not one for every letter", 1, fake.asked.count { "q=1002" in it })
         type("Order number, seller or product", "")
         sees("CM-001003-1")
-        tap("All statuses")
         tap("Cancelled")
         sees("Matching orders shown · 0")
         assertTrue(fake.asked.any { "status=CANCELLED" in it })
+    }
+
+    @Test
+    fun `one tap shows the delivered orders, and one tap all of them`() {
+        threeOrders()
+        signedIn()
+        start("/orders")
+        sees("CM-001002-1")
+        tap("Delivered")
+        seesNot("CM-001002-1")
+        sees("CM-001001-1")
+        screen.onNode(hasText("Delivered") and hasClickAction() and isSelected()).assertExists()
+        tap("All")
+        sees("CM-001002-1")
+    }
+
+    @Test
+    fun `the rarer states are behind one more button, which then says which one it is`() {
+        threeOrders()
+        signedIn()
+        start("/orders")
+        sees("CM-001002-1")
+        tap("More")
+        sees("Order status")
+        screen.onNode(hasText("Rider at your door") and isSelectable()).performClick()
+        seesNot("CM-001002-1")
+        sees("CM-001003-1")
+        screen.onNode(hasText("Rider at your door") and hasClickAction() and isSelected()).assertExists()
+        seesNot("More")
+    }
+
+    @Test
+    fun `an order that goes back is looked at, not tracked`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP", "COMPLETED", "RETURN_REQUESTED")
+        signedIn()
+        start("/orders")
+        sees("Return requested")
+        sees("View order")
+        seesNot("Track order")
+    }
+
+    @Test
+    fun `an order on its way is tracked`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED")
+        signedIn()
+        start("/orders")
+        sees("Track order")
+        seesNot("View order")
     }
 
     @Test

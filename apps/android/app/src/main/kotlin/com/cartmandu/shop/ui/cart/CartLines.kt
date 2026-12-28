@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.CartGroup
 import com.cartmandu.shop.data.CartItem
 import com.cartmandu.shop.data.SavedItem
@@ -65,7 +66,9 @@ fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem
                 lines.Line(item) {
                     Column {
                         HorizontalDivider(color = Colours.rule)
-                        CartLine(model, item, go, onRemoved)
+                        SwipeAway(model.line(item.id), { model.remove(item) { onRemoved(item) } }) {
+                            CartLine(model, item, go, onRemoved)
+                        }
                     }
                 }
             }
@@ -112,7 +115,8 @@ private fun CartLine(model: CartModel, item: CartItem, go: Go, onRemoved: (CartI
             Alignment.CenterVertically,
         ) {
             if (item.issue == null || item.issue == "exceeds_stock") {
-                Stepper(model.quantity(item), item.maxQuantity, { model.setQuantity(item, it) })
+                val online = !LocalShop.current.net.offline
+                Stepper(model.quantity(item), item.maxQuantity, { model.setQuantity(item, it) }, enabled = online)
             }
             Text(
                 formatNpr(item.lineTotalPaisa, t.language),

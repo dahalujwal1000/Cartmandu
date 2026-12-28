@@ -33,8 +33,8 @@ An app for buyers with its own screens, in English and Nepali. It uses the same 
 and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
 data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-2.0.0.apk`. It is not in Google Play. It replaces the first
-app (1.0.0); you don't have to remove that one.
+**Install it.** You get a file, `Cartmandu-2.1.0.apk`. It is not in Google Play. It installs over an older
+Cartmandu app; you don't have to remove that one, and you stay signed in.
 
 1. Open the file on the phone, from the chat or from Files, Downloads.
 2. The first time, the phone asks whether this source may install apps. Tap **Settings**, switch on
@@ -44,7 +44,12 @@ app (1.0.0); you don't have to remove that one.
 
 **Shop.** Five tabs: Home, Categories, Cart, Orders and Account. You can order without an account and
 pay in cash when the parcel comes. Keep the order number: with it and your mobile number you find the
-order under **Orders** on any phone. **EN** or **ने** at the top changes the language.
+order under **Orders** on any phone. **EN** or **ने** at the top of Home changes the language; Account has
+the same choice.
+
+**Quick ways.** Two fingers on a product photo make it larger. Tap a seller under **Compare sellers** to
+buy from them. Pull a line in the cart to the left to remove it; **Undo** brings it back. The arrow at the
+bottom of a long list leads back to its top. Home shows the last ten products you looked at.
 
 **Sign in** by email or mobile number, or with Google when the button is there. You stay signed in until
 you haven't opened the app for 30 days.
@@ -58,8 +63,8 @@ the phone's PIN before your account and orders open. The shop itself stays open.
 **Without internet** you can read the pages that you opened in the last 7 days. For buying you need a
 connection.
 
-**On the website.** Complaints, messages to sellers, help, terms, downloading your data and deleting the
-account open in the browser. For the personal ones you sign in there once more. A return can be asked for
+**On the website.** Complaints, messages to sellers, downloading your data and deleting the account open in
+the browser, and so do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more. A return can be asked for
 in the app; add photos to it on the website.
 
 - After a quiet time the first page can take up to half a minute, because the server sleeps.

@@ -38,6 +38,7 @@ import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.ui.account.AboutScreen
 import com.cartmandu.shop.ui.account.AccountScreen
 import com.cartmandu.shop.ui.account.AddressBookModel
 import com.cartmandu.shop.ui.account.AddressBookScreen
@@ -255,7 +256,14 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
         Locked(back(it)) {
             CheckoutScreen(model, go, back(it)) { order ->
                 // Back must not lead to an order that is already placed.
-                nav.navigate(Route.Thanks(order.number, order.orders.map { it.number })) {
+                val parcels = model.quote?.shipments.orEmpty()
+                val thanks = Route.Thanks(
+                    order.number,
+                    order.orders.map { it.number },
+                    parcels.minOfOrNull { it.earliestDate },
+                    parcels.maxOfOrNull { it.latestDate },
+                )
+                nav.navigate(thanks) {
                     popUpTo<Route.Checkout> { inclusive = true }
                 }
             }
@@ -300,6 +308,7 @@ private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
             AddressEditScreen(own(shop) { AddressEditModel(shop, route, createSavedStateHandle()) }, go, back(it))
         }
     }
+    page<Route.About> { AboutScreen(go, back(it)) }
     page<Route.Licences> { LicencesScreen(back(it)) }
 }
 

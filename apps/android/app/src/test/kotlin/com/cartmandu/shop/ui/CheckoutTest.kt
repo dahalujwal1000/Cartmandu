@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.cartmandu.shop.data.Address
 import com.cartmandu.shop.data.PaymentOption
+import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.rules.formatDay
+import com.cartmandu.shop.rules.kathmanduToday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +48,8 @@ class CheckoutTest : ScreenTest() {
         tap("Place order")
         sees("Thank you! Order CM-001001 is placed.")
         sees("CM-001001-1")
+        val days = listOf(1L, 3L).map { formatDay(kathmanduToday().plusDays(it).toString(), Language.EN, bs = true) }
+        sees("Expected ${days[0]} to ${days[1]}")
         sees("Keep this number")
 
         val (key, order) = fake.till.orders.single()

@@ -68,9 +68,17 @@ class CartModel(private val shop: ShopContainer) : ViewModel() {
         }
     }
 
-    fun remove(item: CartItem, onDone: () -> Unit) = line(item.id).start {
-        cart.remove(item)
-        onDone()
+    fun remove(item: CartItem, onDone: () -> Unit) {
+        // How many there should be does not matter any more.
+        sending.remove(item.id)?.cancel()
+        wanted.remove(item.id)
+        viewModelScope.launch {
+            line(item.id).free()
+            line(item.id).start {
+                cart.remove(item)
+                onDone()
+            }
+        }
     }
 
     fun putBack(item: CartItem, onFailed: (IOException) -> Unit) {

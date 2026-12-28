@@ -58,7 +58,10 @@
     "discount": "Discount",
     "discountFrom": "{{percent}}% or more",
     "forgetSearch": "Remove “{{q}}” from your searches",
-    "toTop": "Back to the top"
+    "toTop": "Back to the top",
+    "about": "Help and about this app",
+    "allOrders": "All",
+    "moreOrders": "More"
   },
   "catalog": {
     "sort": {

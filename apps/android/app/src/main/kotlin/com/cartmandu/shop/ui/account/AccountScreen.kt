@@ -17,31 +17,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.BuildConfig
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.User
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
-import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
-import com.cartmandu.shop.ui.openWebsite
-import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.GAP
-import com.cartmandu.shop.ui.parts.InLine
-import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
-import com.cartmandu.shop.ui.parts.PromiseStrip
-import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.TitleBar
@@ -71,12 +61,8 @@ fun AccountScreen(go: Go) {
             }
             Text(t("language.label"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
             Languages()
-            OnTheWebsite(signedIn = user != null)
-            PromiseStrip()
-            Text(t("app.demoNote"), style = Shop.type.small, color = Colours.inkSoft)
-            val version = digits(BuildConfig.VERSION_NAME, t.language)
-            Text(t("app.version", "version" to version), style = Shop.type.small, color = Colours.inkSoft)
-            WordButton(t("app.licences"), { go(Route.Licences) }, InLine)
+            if (user != null) OnTheWebsite()
+            Links(Link(t("app.about"), Icons.shield) { go(Route.About) })
         }
     }
 }
@@ -125,39 +111,13 @@ private fun Visitor(go: Go) {
     Links(Link(t("track.link"), Icons.box) { go(Route.Track) })
 }
 
-/** Pages that only the website has. */
+/** What the app does not have yet. */
 @Composable
-private fun OnTheWebsite(signedIn: Boolean) {
+private fun OnTheWebsite() {
     val t = LocalTexts.current
-    val context = LocalContext.current
-    val shop = LocalShop.current
-
-    fun page(words: String, path: String) = Link(t(words)) { openWebsite(context, shop.api.address(path)) }
     Text(t("app.onWebsite"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
-    if (signedIn) {
-        Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
-        Links(page("chat.title", "/messages"), page("complaints.title", "/complaints"))
-    }
-    Links(
-        page("site.help.title", "/help"),
-        page("site.contact.title", "/contact"),
-        page("site.returns.title", "/returns-policy"),
-        page("site.terms.title", "/terms"),
-        page("site.privacy.title", "/privacy"),
-    )
-}
-
-/** One line of a list that leads to another page. [end]: how many there are. */
-private class Link(val words: String, val icon: ImageVector? = null, val end: String? = null, val open: () -> Unit)
-
-@Composable
-private fun Links(vararg links: Link) {
-    Tile {
-        links.forEachIndexed { i, link ->
-            if (i > 0) HorizontalDivider(color = Colours.rule)
-            LinkRow(link.words, link.open, Modifier.padding(horizontal = 16.dp), link.icon, link.end)
-        }
-    }
+    Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
+    WebsiteLinks("chat.title" to "/messages", "complaints.title" to "/complaints")
 }
 
 @Composable

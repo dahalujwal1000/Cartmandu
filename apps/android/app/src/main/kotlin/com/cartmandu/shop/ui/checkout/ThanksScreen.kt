@@ -23,6 +23,7 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.news.PhoneNewsOffer
+import com.cartmandu.shop.ui.orders.Arrival
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.QuietButton
@@ -67,6 +68,7 @@ fun ThanksScreen(order: Route.Thanks, go: Go) {
                     SelectionContainer {
                         Column { for (number in order.numbers) Text(number, style = Shop.type.price) }
                     }
+                    if (order.earliest != null && order.latest != null) Arrival(order.earliest, order.latest, canCancel = false)
                     if (guest) Text(t("app.keepNumbers", "count" to order.numbers.size), style = Shop.type.lead, color = Colours.inkSoft)
                 }
             }

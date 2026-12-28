@@ -34,10 +34,10 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 | 5 | Buying from another seller | Our website: a button for every seller | "Compare sellers" is only to read; the buyer gets the cheapest | **Done** 2.1.0 |
 | 6 | Recently viewed products | Our website: on the home page | The app remembers 20 and shows them nowhere | **Done** 2.1.0 |
 | 7 | Sort and filter by discount | Daraz: sort choices in one row | The server can do it, the app doesn't offer it | **Done** 2.1.0 |
-| 8 | Orders by status with one tap | – | Hidden behind one button | To do, V6 |
+| 8 | Orders by status with one tap | – | Hidden behind one button | **Done** 2.1.0 |
 | 9 | Search button in the field; removing one old search | 9 of 10 leading apps lack the button (Baymard) | Only the key on the keyboard; only "clear all" | **Done** 2.1.0 |
 | 10 | Running clock on a sale | Daraz: flash sales | Only the end date | **Done** 2.1.0 |
-| 11 | Arrival date after ordering | – | The thank-you page shows only order numbers | To do, V6 |
+| 11 | Arrival date after ordering | – | The thank-you page shows only order numbers | **Done** 2.1.0 |
 | 12 | Messages with the seller | Daraz: chat about a product | Opens the browser, sign in again | To do, V11 |
 | 13 | Writing a review with stars and photos, "helpful" votes, sorting | Daraz: stars on the cards | Opens the browser. The live shop has 695 products and no review yet | To do, V10 |
 | 14 | Shop page of a seller | Daraz: "Visit Store" | Seller names lead nowhere | To do, V9 |
@@ -65,7 +65,7 @@ Left out because the owner decided so earlier: online payment, SMS codes, an iPh
 | # | What | Why | Suggestion | Status |
 |---|---|---|---|---|
 | 29 | EN/ने button on every shopping page | The best place in the bar, for something you set once | Keep it on Home and in Account | **Done** 2.1.0 |
-| 30 | Promise, demo note, version, licences and five website links in Account | They make the page long, and nobody needs them daily | One line, "Help and about this app", with a page of its own | To do, V6 |
+| 30 | Promise, demo note, version, licences and five website links in Account | They make the page long, and nobody needs them daily | One line, "Help and about this app", with a page of its own | **Done** 2.1.0 |
 | 31 | SKU number under "About this item" | Says nothing to a buyer | Take it out | **Done** 2.1.0 |
 | 32 | "Cash on delivery" on nearly every card | 657 of 695 products have it, so it tells you nothing | Say it only where it is not possible, on the website too | Later |
 | 33 | "Mobile number" at sign-in | The live shop sends no SMS | Hide it until it does. Needs a server change | Later |
@@ -117,12 +117,12 @@ An animation must show that a tap was heard, where something went, or what chang
 
 | # | New | Today | Status |
 |---|---|---|---|
-| 46 | Swipe a cart line away, with "Undo" | Only the button | To do, V6 |
+| 46 | Swipe a cart line away, with "Undo" | Only the button | **Done** 2.1.0 |
 | 47 | Two fingers on the product photo zoom at once | Only after opening it large. 8 of 10 leading apps miss this too (Baymard) | **Done** 2.1.0 |
 | 48 | Pull down on the product page to load it again | Works on lists, not here | **Done** 2.1.0 |
 | 49 | Filter and sort row stays while you scroll | Scrolls away | **Done** 2.1.0 |
 | 50 | Button "to the top" in long lists | Only by tapping the tab again, which few people know | **Done** 2.1.0 |
-| 51 | Plus and minus vibrate lightly, and are off without internet | No vibration; can be pressed without internet | To do, V6 |
+| 51 | Plus and minus vibrate lightly, and are off without internet | No vibration; can be pressed without internet | **Done** 2.1.0 |
 
 ## 7. Words, look and loading
 
@@ -131,7 +131,7 @@ An animation must show that a tap was heard, where something went, or what chang
 | 52 | New filter or sort | The list turns into grey boxes | Old results stay, pale, until the new ones are there | **Done** 2.1.0 |
 | 53 | Price line | "Rs. 3,830 item + Rs. 0 estimated delivery" | "with free delivery" once a district is chosen; before that "with free delivery in the seller's area", because further away it costs something | **Done** 2.1.0 |
 | 54 | Behind the large photo | Black | White, as `DESIGN.md` says: many product photos have a white ground | **Done** 2.1.0 |
-| 55 | Order that is being returned | "Track order" | "View order" | To do, V6 |
+| 55 | Order that is being returned | "Track order" | "View order" | **Done** 2.1.0 |
 | 56 | District names | English, also in the Nepali app | Nepali | Later |
 | 57 | Product page held sideways | Upper half almost empty | Photo left, price right | Later |
 

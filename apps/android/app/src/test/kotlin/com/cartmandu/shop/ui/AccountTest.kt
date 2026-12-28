@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.cartmandu.shop.data.NewsSetting
@@ -117,16 +118,28 @@ class AccountTest : ScreenTest() {
     fun `what the app does not have is on the website, and a guest can find an order`() {
         start()
         tap("Account")
-        for (page in listOf("Help", "Contact", "Privacy")) reach(page)
         seesNot("Messages")
         tap("Find an order by its number")
         sees("Order number")
     }
 
     @Test
+    fun `help, the promise and the version have a page of their own`() {
+        start()
+        tap("Account")
+        sees("Help and about this app")
+        for (words in listOf("Contact", "Privacy", "Version", "Demo with sample data")) seesNot(words)
+        tap("Help and about this app")
+        for (words in listOf("Sellers are paid after", "Contact", "Privacy", "Version", "Demo with sample data")) reach(words)
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("Find an order by its number")
+    }
+
+    @Test
     fun `shows the licences of what is in the app`() {
         start()
         tap("Account")
+        tap("Help and about this app")
         tap("Licences")
         tap("Hind")
         sees("SIL OPEN FONT LICENSE")

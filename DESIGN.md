@@ -387,7 +387,7 @@ There are eleven themes: Classic (Cartmandu's own navy) and ten festivals. They 
 
 On the product page the photos sit side by side in one rounded frame and the browser does the swiping (scroll snap). A small white badge in the corner of each photo shows a magnifier and "2/5"; there are no dots and no arrows on the page. From 48rem up, small photos under the frame pick one. The first photo is the only one that downloads until the shopper swipes.
 
-A tap opens the photo full screen on white, the photo's own background, so its colours are true. The close button is top right; previous, "Photo 2 of 5" and next sit together at the bottom, near the thumb. A second tap zooms in on that spot. Nothing animates: the only movement is the shopper's own. A photo that is missing or fails says "No photo yet" and does not open.
+A tap opens the photo full screen on white, the photo's own background, so its colours are true. The close button is top right; previous, "Photo 2 of 5" and next sit together at the bottom, near the thumb. A second tap zooms in on that spot. On the website nothing animates: the only movement is the shopper's own. A photo that is missing or fails says "No photo yet" and does not open.
 
 From 48rem up the photos and the buy box stand side by side and both scroll with the page. "About this item" fills whichever side is shorter. With a size choice or a single photo the buying side is longer, so the text stands under the photos in one column. Otherwise it runs below both across the full width, with its points in two columns.
 
@@ -409,6 +409,23 @@ The buyer protection dialog explains payment, receipt and OTP confirmation witho
 ### At-Door Card (signature)
 A full-width navy feature card at the top of the order page while the rider waits: Merriweather headline "Your rider is at the door", the cash due in gold, then the instruction to give the code only once the parcel is in hand. It is the largest element on the page in that state. Where no SMS is sent, one gold button, “Show my code”, opens the six digits in white Merriweather (3rem, 3.75rem from 640px) with the time they work until, large enough for the rider to read from the buyer’s phone.
 
+### Movement in the Android app
+The app follows this document and has a few movements that the website doesn't. A movement may only show that a tap was heard, where something went, or what changed. It is short, happens once and never makes anybody wait.
+
+| What | How |
+|---|---|
+| Anything pressed | Gives to 97% in 120ms; with "Remove animations" only the shade changes |
+| Heart, number on the cart | One small pop (180ms), one hop when something was added (200ms) |
+| A line that is removed or put back | Its gap closes or opens in 220ms. A cart line can also be pulled away to the left; the button stays, and "Undo" brings it back |
+| Grey boxes to content | 150ms fade; nothing changes its place |
+| Card to product page | The photo travels to its place, the rest fades in, 300ms |
+| Page to page | 280ms slide, and back under the finger. Tabs and the search fade in 140ms, the checkout's steps slide in 250ms |
+| Large photo | Grows out of the page in 220ms, on white; two fingers zoom, a pull down closes it |
+| Order placed | The tick is drawn once, 400ms, with one short vibration |
+| Money thread | Fills in 350ms, and only when the status is new to the buyer |
+
+The phone's own setting "Remove animations" ends all of them at once, and takes the seconds off a sale's clock. Vibration is for a choice that counts: hearts, plus and minus, adding to the cart, an order. Not for scrolling or opening. No banner moves by itself, no card flies in while scrolling, no price counts up, and nothing celebrates with confetti.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -423,7 +440,7 @@ A full-width navy feature card at the top of the order page while the rider wait
 ### Don't:
 - **Don't** put a bordered box inside a surface; use hairlines or a full-bleed band.
 - **Don't** give an element both a border and a shadow.
-- **Don't** add authored motion beyond the thread, home carousel, ad banner and festivals. All stop under reduced motion. Festival motion and the home carousel also stop off screen. While the shop wears a festival, one button pauses both; otherwise the carousel has its own.
+- **Don't** add authored motion to the website beyond the thread, home carousel, ad banner and festivals. (The app has its own short list, see "Movement in the Android app".) All stop under reduced motion. Festival motion and the home carousel also stop off screen. While the shop wears a festival, one button pauses both; otherwise the carousel has its own.
 - **Don't** let a festival theme recolour an ad, a product card or the navy header, dress a seller, admin or rider screen, or move anything where a buyer pays, tracks an order or chats; and don't add a theme whose ground fails the contrast and ΔE rules.
 - **Don't** put a label or kicker above a heading.
 - **Don't** use gold for waiting or pending; waiting is navy.

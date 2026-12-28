@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -131,12 +133,17 @@ fun RadioRow(words: String, on: Boolean, onChoose: () -> Unit, modifier: Modifie
 
 /** How many: one less, the number, one more. */
 @Composable
-fun Stepper(value: Int, most: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Stepper(value: Int, most: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val t = LocalTexts.current
+    val touch = LocalHapticFeedback.current
+    fun change(to: Int) {
+        touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onChange(to)
+    }
     val spoken = "${t("cart.quantityLabel")}: ${formatNumber(value.toLong(), t.language)}"
     Surface(modifier, Corners.small, Colours.white, Colours.ink, border = BorderStroke(1.dp, Colours.border)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.minus, t("app.fewer"), { onChange(value - 1) }, enabled = value > 1)
+            RoundIcon(Icons.minus, t("app.fewer"), { change(value - 1) }, enabled = enabled && value > 1)
             Text(
                 formatNumber(value.toLong(), t.language),
                 style = Shop.type.label,
@@ -146,7 +153,7 @@ fun Stepper(value: Int, most: Int, onChange: (Int) -> Unit, modifier: Modifier =
                     liveRegion = LiveRegionMode.Polite
                 },
             )
-            RoundIcon(Icons.plus, t("app.more"), { onChange(value + 1) }, enabled = value < most)
+            RoundIcon(Icons.plus, t("app.more"), { change(value + 1) }, enabled = enabled && value < most)
         }
     }
 }

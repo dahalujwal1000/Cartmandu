@@ -59,12 +59,13 @@ class OrdersModel(shop: ShopContainer) : ViewModel() {
         typing?.cancel()
         typing = viewModelScope.launch {
             delay(TYPING_MS)
-            orders.load()
+            orders.change()
         }
     }
 
     fun choose(status: String?) {
+        if (status == this.status) return
         this.status = status
-        orders.load()
+        orders.change()
     }
 }

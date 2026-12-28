@@ -58,7 +58,10 @@
     "discount": "छुट",
     "discountFrom": "{{percent}}% वा बढी",
     "forgetSearch": "तपाईंका खोजबाट “{{q}}” हटाउनुहोस्",
-    "toTop": "माथि फर्कनुहोस्"
+    "toTop": "माथि फर्कनुहोस्",
+    "about": "सहायता र यो एपबारे",
+    "allOrders": "सबै",
+    "moreOrders": "थप"
   },
   "catalog": {
     "sort": {

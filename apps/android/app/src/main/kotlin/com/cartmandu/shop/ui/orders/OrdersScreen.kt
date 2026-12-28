@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui.orders
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -66,6 +69,7 @@ import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.keys
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.outOfMargin
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
@@ -75,6 +79,10 @@ import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
 private const val WAITING_ROWS = 3
+private const val PALE = 0.5f
+
+/** One tap each. What is asked for less often is behind "More". */
+private val USUAL = listOf(null, OrderStatus.SHIPPED, OrderStatus.DELIVERED, OrderStatus.RETURNING, OrderStatus.CANCELLED)
 
 /** A buyer's orders, or those that a guest placed with this phone. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +92,8 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
     val guest = LocalShop.current.session.user == null
     val list = rememberLazyListState()
     val toTop = LocalToTop.current
-    val arrival = rememberArrival(model.orders.state is Load.Waiting)
+    val old = model.orders.outdated
+    val arrival = rememberArrival(model.orders.state is Load.Waiting || old)
     WhileShown(model) { model.follow() }
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
     Column(Modifier.fillMaxSize()) {
@@ -105,7 +114,10 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
                         val rows = model.rows
                         if (model.filtering) item(key = "found") { Found(rows.size) }
                         if (rows.isEmpty() && !model.filtering) item(key = "empty") { Empty(guest, go) }
-                        items(rows, key = { it.id }) { OrderRow(it, model.buyAgain, go, Modifier.arriving(arrival)) }
+                        items(rows, key = { it.id }) {
+                            val look = if (old) Modifier.alpha(PALE) else Modifier.arriving(arrival)
+                            OrderRow(it, model.buyAgain, go, look)
+                        }
                         listEnd(model.orders)
                         if (guest && rows.isNotEmpty()) item(key = "guest") { GuestNote(go) }
                     }
@@ -120,10 +132,17 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
 private fun Search(model: OrdersModel) {
     val t = LocalTexts.current
     var choosing by remember { mutableStateOf(false) }
-    fun words(status: String?) = if (status == null) t("shopUI.all") else t("orders.status.$status")
+    fun words(status: String?) = if (status == null) t("app.allOrders") else t("orders.status.$status")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(t("shopUI.orders"), model.search, model::type, keyboard = keys(done = true))
-        Chip(words(model.status), { choosing = true }, selected = model.status != null, icon = Icons.filter)
+        Row(
+            Modifier.outOfMargin(SIDE).horizontalScroll(rememberScrollState()).padding(horizontal = SIDE),
+            Arrangement.spacedBy(8.dp),
+        ) {
+            for (status in USUAL) Chip(words(status), { model.choose(status) }, selected = status == model.status)
+            val other = model.status !in USUAL
+            Chip(if (other) words(model.status) else t("app.moreOrders"), { choosing = true }, selected = other, icon = Icons.filter)
+        }
     }
     if (choosing) {
         ChoiceSheet(
@@ -194,7 +213,7 @@ private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go, modifier: Mod
                         !again.task.running && !LocalShop.current.net.offline
                 )
             } else {
-                WordButton(t("home.yours.track"), open)
+                WordButton(t(if (order.status in OrderStatus.TRACKED) "home.yours.track" else "orders.view"), open)
             }
         }
     }

@@ -1,18 +1,24 @@
 package com.cartmandu.shop.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.cartmandu.shop.data.ChangeItem
 import com.cartmandu.shop.refusal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private const val STEPS = 10
 
 class CartTest : ScreenTest() {
     private fun startWithShoes() {
@@ -136,5 +142,78 @@ class CartTest : ScreenTest() {
         tap("Browse products")
         sees("Goldstar 032 Shoes")
         assertTrue(fake.till.changes.isEmpty())
+    }
+
+    /** A finger on the line, that goes [far] of the way to the left. */
+    private fun swipeLine(far: Float) {
+        val y = screen.onNodeWithText("Size: EU 41").fetchSemanticsNode().boundsInRoot.center.y
+        screen.onRoot().performTouchInput {
+            down(Offset(width * 0.9f, y))
+            repeat(STEPS) { moveBy(Offset(-width * far / STEPS, 0f), delayMillis = 40) }
+            advanceEventTime(200) // it rests, so this is no flick
+            up()
+        }
+    }
+
+    @Test
+    fun `a line can be swiped away, and comes back with undo`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Size: EU 41")
+        swipeLine(0.7f)
+        sees("Your cart is empty.")
+        assertTrue(fake.till.items.isEmpty())
+        tap("Undo")
+        sees("Size: EU 41")
+        assertEquals(1, fake.till.items.size)
+    }
+
+    @Test
+    fun `a short swipe takes nothing away`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Size: EU 41")
+        swipeLine(0.2f)
+        later(400)
+        sees("Size: EU 41")
+        assertEquals(1, fake.till.items.size)
+    }
+
+    @Test
+    fun `a swiped line comes back when the shop could not remove it`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Size: EU 41")
+        val before = screen.onNodeWithText("Size: EU 41").fetchSemanticsNode().boundsInRoot
+        fake.instead["/cart/items"] = { refusal(500, "internal") }
+        swipeLine(0.7f)
+        sees("Something went wrong")
+        until("the line in its place") { screen.onNodeWithText("Size: EU 41").fetchSemanticsNode().boundsInRoot.left == before.left }
+        assertEquals(1, fake.till.items.size)
+    }
+
+    @Test
+    fun `one more is felt lightly`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Size: EU 41")
+        touch.felt.clear()
+        screen.onNodeWithContentDescription("One more").performClick()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), touch.felt)
+    }
+
+    @Test
+    fun `without internet the number stays as it is`() {
+        startWithShoes()
+        tap("View cart")
+        sees("Size: EU 41")
+        screen.onNodeWithContentDescription("One more").assertIsEnabled()
+        cutOff()
+        screen.runOnIdle { shop.net.lost() }
+        screen.onNodeWithContentDescription("One more").assertIsNotEnabled()
+        swipeLine(0.7f)
+        later(400)
+        sees("Size: EU 41")
+        assertEquals(1, fake.till.items.size)
     }
 }

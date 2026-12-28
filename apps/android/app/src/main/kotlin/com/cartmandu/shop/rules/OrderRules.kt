@@ -24,6 +24,9 @@ object OrderStatus {
     /** Nothing more comes, so the same things can be bought again. */
     val FINISHED = setOf(DELIVERED, CANCELLED, REFUNDED)
     val ON_ITS_WAY = setOf(PLACED, CASH, PAID, SHIPPED, FAILED)
+
+    /** A parcel can be followed. The others are only looked at: they wait for money, or go back. */
+    val TRACKED = ON_ITS_WAY + AT_DOOR
     val MOVING = setOf(TO_PAY, PAID, CASH, SHIPPED, AT_DOOR)
 }
 
