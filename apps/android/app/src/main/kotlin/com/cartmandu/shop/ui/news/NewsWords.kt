@@ -60,7 +60,7 @@ fun newsWords(kind: String, number: String, t: Texts, vararg more: Pair<String, 
     return if (t.has(key)) t(key, "number" to number, *more) else t("notifications.fallback", "number" to number)
 }
 
-/** Where a tap leads. Questions and complaints have their pages on the website only. */
+/** Where a tap leads. Complaints have their page on the website only. */
 sealed interface Place {
     data class InApp(val route: Route) : Place
 
@@ -69,7 +69,7 @@ sealed interface Place {
 
 fun whereTo(item: NewsItem): Place? = when {
     item.kind == "buyer.complaint_answered" -> Place.Website("/complaints")
-    item.kind == "buyer.question_answered" -> Place.Website("/products/${item.productSlug}#questions")
+    item.kind == "buyer.question_answered" -> item.productSlug?.let { Place.InApp(Route.Questions(it, item.productName)) }
     item.productSlug != null -> Place.InApp(Route.Product(item.productSlug))
     item.orderId != null -> Place.InApp(Route.Order(item.orderId))
     else -> null

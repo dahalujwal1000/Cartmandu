@@ -3,10 +3,17 @@ import { resolve } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { DeliveryEstimate, Offer, OrderDetail, OrderStatus } from "../api/client";
+import type {
+  DeliveryEstimate,
+  Offer,
+  OrderDetail,
+  OrderStatus,
+  ProductDetail,
+} from "../api/client";
 import { describeChoices, hasChoice, onePerSeller, type Variant } from "../features/catalog/choice";
 import { cheapestFirst, delivered } from "../features/catalog/offers";
 import { priceTicks } from "../features/catalog/priceTicks";
+import { inCentimetres, sizeChart, sizeFor } from "../features/catalog/sizeChart";
 import { fieldErrors } from "../features/auth/schemas";
 import {
   addressSchema,
@@ -26,6 +33,12 @@ import { productName } from "../lib/productName";
 interface Both<T = string> {
   en: T;
   ne: T;
+}
+interface SizesExample {
+  sizes: string[];
+  parent: string;
+  category: string;
+  sold_out?: string[];
 }
 interface OfferExample {
   id: string;
@@ -71,6 +84,16 @@ interface Examples {
     asks: boolean;
   } & Both<{ heading: string; labels: string[] }>)[];
   priceAxis: { prices: number[]; ticks: number[] }[];
+  sizeCharts: (SizesExample & {
+    measure: string | null;
+    rows: { label: string; from: number; to: number; uk?: number }[];
+  })[];
+  sizeAnswers: (SizesExample & {
+    text: string;
+    cm: number | null;
+    inches: number | null;
+    fits: string | null;
+  })[];
   orders: {
     status: OrderStatus;
     history: OrderStatus[];
@@ -89,6 +112,17 @@ const LANGUAGES = ["en", "ne"] as const;
 
 function toOffer({ units_left, ...offer }: OfferExample): Offer {
   return { ...offer, sale: units_left == null ? null : { units_left } } as Offer;
+}
+function inSizes({ sizes, parent, category, sold_out = [] }: SizesExample) {
+  return {
+    category: { slug: category },
+    parent_category: { slug: parent },
+    variants: sizes.map((size) => ({
+      id: size,
+      attributes: size ? { size } : {},
+      offers: [{ stock: sold_out.includes(size) ? 0 : 5 }],
+    })),
+  } as unknown as ProductDetail;
 }
 const ids = (offers: Offer[]) => offers.map((offer) => offer.id);
 
@@ -163,6 +197,27 @@ describe("the sums that app and website share", () => {
 
   it("draws the price history on the same scale", () => {
     for (const { prices, ticks } of examples.priceAxis) expect(priceTicks(prices)).toEqual(ticks);
+  });
+
+  it("gives the same measures for a size, and the same size for a measure", () => {
+    const tenth = (cm: number) => Math.round(cm * 10) / 10;
+    for (const { measure, rows, sold_out, ...sizes } of examples.sizeCharts) {
+      const chart = sizeChart(inSizes({ ...sizes, sold_out }));
+      expect(chart?.measure ?? null).toBe(measure);
+      const found = chart?.rows.map(({ label, from, to, uk }) => {
+        return { label, from: tenth(from), to: tenth(to), ...(uk === undefined ? {} : { uk }) };
+      });
+      expect(found ?? []).toEqual(rows);
+      const gone = chart?.rows.filter((row) => row.soldOut).map((row) => row.size);
+      expect(gone ?? []).toEqual(sold_out);
+    }
+    for (const { text, cm, inches, fits, ...sizes } of examples.sizeAnswers) {
+      const chart = sizeChart(inSizes(sizes))!;
+      const measured = inCentimetres(chart, text);
+      expect([text, measured?.cm ?? null, measured?.inches ?? null]).toEqual([text, cm, inches]);
+      const found = measured && sizeFor(chart, measured.cm);
+      expect(typeof found === "object" ? (found?.label ?? null) : found).toBe(fits);
+    }
   });
 
   it("puts an order at the same step, and in the same place of the list", () => {

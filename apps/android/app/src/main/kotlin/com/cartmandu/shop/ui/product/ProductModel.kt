@@ -23,6 +23,7 @@ import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.rules.inSize
 import com.cartmandu.shop.rules.pickOffers
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.questions.QuestionList
 import com.cartmandu.shop.ui.reviews.ReviewList
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -54,6 +55,8 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     val similar = Loader(viewModelScope) { shop.catalogue.similar(route.slug, SIMILAR).items }.load()
 
     val reviews = ReviewList(viewModelScope, shop, route.slug)
+    val questions = QuestionList(viewModelScope, shop, route.slug)
+    val goesWell = GoesWell(viewModelScope, shop, route.slug)
 
     init {
         // The stars at the top come with the product.
@@ -65,6 +68,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         product.refresh()
         similar.load()
         reviews.refresh()
+        questions.items.load(keep = true)
     }
 
     /** Without internet nothing came, so all of it is asked for again. */
@@ -72,6 +76,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         product.load()
         similar.load()
         reviews.retry()
+        questions.items.load()
     }
 
     private var chosenId by mutableStateOf(route.variant)

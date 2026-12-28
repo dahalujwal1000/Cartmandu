@@ -1110,5 +1110,290 @@
       "current": 0,
       "rank": 2
     }
+  ],
+  "sizeCharts": [
+    {
+      "sizes": ["EU 36", "EU 39", "EU 41", "EU 44"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "sold_out": ["EU 39"],
+      "measure": "foot",
+      "rows": [
+        { "label": "36", "from": 22.0, "to": 22.7, "uk": 4 },
+        { "label": "39", "from": 24.0, "to": 24.7, "uk": 6 },
+        { "label": "41", "from": 25.3, "to": 26.0, "uk": 7.5 },
+        { "label": "44", "from": 27.3, "to": 28.0, "uk": 10 }
+      ]
+    },
+    {
+      "sizes": ["EU 41", "EU 40.5"],
+      "parent": "womens-fashion",
+      "category": "womens-footwear",
+      "sold_out": [],
+      "measure": "foot",
+      "rows": [
+        { "label": "40.5", "from": 25.0, "to": 25.7, "uk": 7.5 },
+        { "label": "41", "from": 25.3, "to": 26.0, "uk": 7.5 }
+      ]
+    },
+    {
+      "sizes": ["S", "M", "XXL"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "sold_out": ["S", "M"],
+      "measure": "chest",
+      "rows": [
+        { "label": "S", "from": 86, "to": 94 },
+        { "label": "M", "from": 94, "to": 102 },
+        { "label": "XXL", "from": 118, "to": 129 }
+      ]
+    },
+    {
+      "sizes": ["S", "M", "XL"],
+      "parent": "womens-fashion",
+      "category": "womens-clothing",
+      "sold_out": [],
+      "measure": "bust",
+      "rows": [
+        { "label": "S", "from": 82, "to": 90 },
+        { "label": "M", "from": 90, "to": 98 },
+        { "label": "XL", "from": 107, "to": 119 }
+      ]
+    },
+    {
+      "sizes": ["28", "30", "32"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "sold_out": [],
+      "measure": "waist",
+      "rows": [
+        { "label": "28", "from": 68.6, "to": 73.7 },
+        { "label": "30", "from": 73.7, "to": 78.7 },
+        { "label": "32", "from": 78.7, "to": 83.8 }
+      ]
+    },
+    {
+      "sizes": ["30", "31"],
+      "parent": "womens-fashion",
+      "category": "womens-clothing",
+      "sold_out": [],
+      "measure": "waist",
+      "rows": [
+        { "label": "30", "from": 74.9, "to": 77.5 },
+        { "label": "31", "from": 77.5, "to": 80.0 }
+      ]
+    },
+    {
+      "sizes": ["Free size"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
+      "sizes": ["S", "M"],
+      "parent": "sports",
+      "category": "sports-clothing",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
+      "sizes": [""],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
+      "sizes": ["26", "28"],
+      "parent": "sports-outdoor",
+      "category": "bicycles",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
+      "sizes": ["10", "11"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
+      "sizes": ["EU 41", "42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    }
+  ],
+  "sizeAnswers": [
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "25",
+      "cm": 25,
+      "inches": null,
+      "fits": "40"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "25.4",
+      "cm": 25.4,
+      "inches": null,
+      "fits": "41"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "26",
+      "cm": 26,
+      "inches": null,
+      "fits": "41"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "24.6",
+      "cm": 24.6,
+      "inches": null,
+      "fits": "smaller"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "26.8",
+      "cm": 26.8,
+      "inches": null,
+      "fits": "larger"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "26,5",
+      "cm": 26.5,
+      "inches": null,
+      "fits": "42"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "२६.५",
+      "cm": 26.5,
+      "inches": null,
+      "fits": "42"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "10",
+      "cm": 25.4,
+      "inches": 10,
+      "fits": "41"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": " 26 ",
+      "cm": 26,
+      "inches": null,
+      "fits": "41"
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "abc",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "-4",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "0",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "26.555",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["EU 40", "EU 41", "EU 42"],
+      "parent": "mens-fashion",
+      "category": "mens-footwear",
+      "text": "1000",
+      "cm": null,
+      "inches": null,
+      "fits": null
+    },
+    {
+      "sizes": ["M", "L"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "text": "102",
+      "cm": 102,
+      "inches": null,
+      "fits": "L"
+    },
+    {
+      "sizes": ["M", "L"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "text": "40",
+      "cm": 101.6,
+      "inches": 40,
+      "fits": "M"
+    },
+    {
+      "sizes": ["M", "L"],
+      "parent": "mens-fashion",
+      "category": "mens-clothing",
+      "text": "110",
+      "cm": 110,
+      "inches": null,
+      "fits": "larger"
+    }
   ]
 }

@@ -98,6 +98,15 @@ class FakeTill(private val shop: FakeShop) {
     }
 
     private fun add(wanted: AddItem): MockResponse {
+        shop.together.firstOrNull { it.offerId == wanted.offerId }?.let {
+            val new = CartItem(
+                id = "line-${it.offerId}", offerId = it.offerId, productSlug = it.product.slug, nameEn = it.product.nameEn,
+                nameNe = it.product.nameNe, variantAttributes = emptyMap(), unitPricePaisa = it.pricePaisa, quantity = wanted.quantity,
+                lineTotalPaisa = it.pricePaisa * wanted.quantity, maxQuantity = 5, codAvailable = true,
+            )
+            items = items + new
+            return json(cart())
+        }
         val variant = shop.detail.variants.first { v -> v.offers.any { it.id == wanted.offerId } }
         val offer = variant.offers.first { it.id == wanted.offerId }
         val before = items.firstOrNull { it.offerId == offer.id }

@@ -1,15 +1,18 @@
 package com.cartmandu.shop
 
 import com.cartmandu.shop.data.AddressInput
+import com.cartmandu.shop.data.CategoryRef
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.OfferSale
+import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.data.shopJson
 import com.cartmandu.shop.rules.AddressField
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.OrderStep
 import com.cartmandu.shop.rules.OrderThread
+import com.cartmandu.shop.rules.SizeFound
 import com.cartmandu.shop.rules.TypedAddress
 import com.cartmandu.shop.rules.cheapestFirst
 import com.cartmandu.shop.rules.delivered
@@ -22,6 +25,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatTime
 import com.cartmandu.shop.rules.hasChoice
+import com.cartmandu.shop.rules.inCentimetres
 import com.cartmandu.shop.rules.kathmanduDay
 import com.cartmandu.shop.rules.missingHelp
 import com.cartmandu.shop.rules.nprInput
@@ -29,12 +33,16 @@ import com.cartmandu.shop.rules.onePerSeller
 import com.cartmandu.shop.rules.orderRank
 import com.cartmandu.shop.rules.parseNpr
 import com.cartmandu.shop.rules.productName
+import com.cartmandu.shop.rules.sizeChart
+import com.cartmandu.shop.rules.sizeFor
 import com.cartmandu.shop.rules.threadOf
 import com.cartmandu.shop.rules.toAddress
 import com.cartmandu.shop.rules.wrongFields
 import com.cartmandu.shop.texts.testTexts
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -183,6 +191,54 @@ class SharedRulesTest {
                 threadOf(status, history, example.text("payment_method")),
             )
             assertEquals(example.int("rank"), orderRank(status))
+        }
+    }
+
+    private fun inSizes(example: JsonElement): ProductDetail {
+        val soldOut = example.jsonObject["sold_out"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
+        return ProductDetail(
+            id = "p", slug = "p", nameEn = "P", images = emptyList(),
+            category = CategoryRef(example.text("category"), ""),
+            parentCategory = CategoryRef(example.text("parent"), ""),
+            variants = example.list("sizes").map { it.jsonPrimitive }.map { size ->
+                val offer = Offer(
+                    id = size.content, sellerId = "s", sellerName = "S", pricePaisa = 1, deliveryFeePaisa = 0,
+                    stock = if (size.content in soldOut) 0 else 5, deliveryDaysMin = 1, deliveryDaysMax = 2,
+                )
+                Variant(size.content, "SKU", if (size.content.isEmpty()) emptyMap() else mapOf("size" to size), listOf(offer))
+            },
+        )
+    }
+
+    private fun number(example: JsonElement, key: String): Double? = example.jsonObject[key]?.jsonPrimitive?.doubleOrNull
+
+    @Test
+    fun `gives the same measures for a size as the website`() {
+        for (example in examples.list("sizeCharts")) {
+            val chart = sizeChart(inSizes(example))
+            assertEquals("$example", example.textOrNull("measure"), chart?.measure?.key)
+            val rows = chart?.rows.orEmpty()
+            fun tenth(cm: Double) = Math.round(cm * 10) / 10.0
+            assertEquals(
+                example.list("rows").map { listOf(it.text("label"), number(it, "from"), number(it, "to"), number(it, "uk")) },
+                rows.map { listOf(it.label, tenth(it.from), tenth(it.to), it.uk) },
+            )
+            assertEquals(example.list("sold_out").map { it.jsonPrimitive.content }, rows.filter { it.soldOut }.map { it.size })
+        }
+    }
+
+    @Test
+    fun `finds the same size for a measure as the website`() {
+        for (example in examples.list("sizeAnswers")) {
+            val chart = checkNotNull(sizeChart(inSizes(example)))
+            val measured = inCentimetres(chart.measure, example.text("text"))
+            assertEquals("$example", number(example, "cm") to number(example, "inches"), measured?.cm to measured?.inches)
+            val fits = when (val found = measured?.let { sizeFor(chart, it.cm) }) {
+                null -> null
+                is SizeFound.Take -> found.row.label
+                is SizeFound.None -> if (found.smaller) "smaller" else "larger"
+            }
+            assertEquals("$example", example.textOrNull("fits"), fits)
         }
     }
 

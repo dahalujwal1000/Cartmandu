@@ -16,6 +16,10 @@ fun delivered(offer: Offer, estimate: DeliveryEstimate? = null, quantity: Int = 
     return unit * quantity + (estimate?.feePaisa ?: offer.deliveryFeePaisa)
 }
 
+/** A shop sends its things in one parcel, for the highest of their fees (as in the cart). [fees] by seller. */
+fun feeTogether(fees: List<Pair<String, Long>>): Long =
+    fees.groupBy({ it.first }, { it.second }).values.sumOf { it.max() }
+
 /** Sellers with stock first, the cheapest of them on top. */
 fun cheapestFirst(offers: List<Offer>, price: (Offer) -> Long = { delivered(it) }): List<Offer> =
     offers.sortedWith(compareByDescending<Offer> { it.stock > 0 }.thenBy(price))

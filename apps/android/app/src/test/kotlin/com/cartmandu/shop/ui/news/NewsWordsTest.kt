@@ -41,7 +41,8 @@ class NewsWordsTest {
     fun `leads to what it is about`() {
         assertEquals(Place.InApp(Route.Order("o1")), whereTo(item("buyer.order_shipped")))
         assertEquals(Place.InApp(Route.Product("khukuri")), whereTo(aboutProduct("buyer.back_in_stock")))
-        assertEquals(Place.Website("/products/khukuri#questions"), whereTo(aboutProduct("buyer.question_answered")))
+        val answered = aboutProduct("buyer.question_answered")
+        assertEquals(Place.InApp(Route.Questions("khukuri", answered.productName)), whereTo(answered))
         assertEquals(Place.Website("/complaints"), whereTo(item("buyer.complaint_answered").copy(orderId = null)))
         assertNull(whereTo(item("buyer.order_confirmed").copy(orderId = null)))
     }

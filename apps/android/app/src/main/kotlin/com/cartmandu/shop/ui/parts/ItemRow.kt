@@ -26,22 +26,23 @@ import kotlinx.serialization.json.JsonPrimitive
 fun ItemRow(
     name: String,
     image: ProductImage?,
-    onOpen: () -> Unit,
+    onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     before: @Composable RowScope.() -> Unit = {},
     about: @Composable ColumnScope.() -> Unit,
 ) {
+    val opens = if (onOpen == null) Modifier else Modifier.clickable(onClick = onOpen)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         before()
         // The name beside it opens the same page: a screen reader needs only one of them.
-        Photo(image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.clickable(onClick = onOpen))
+        Photo(image, Modifier.size(72.dp).clip(Corners.small).clearAndSetSemantics {}.then(opens))
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(
                 name,
                 style = Shop.type.bodyBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable(onClick = onOpen),
+                modifier = opens,
             )
             about()
         }

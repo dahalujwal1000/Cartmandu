@@ -5,12 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -19,23 +26,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.data.CategoryRef
 import com.cartmandu.shop.data.FitSummary
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Variant
+import com.cartmandu.shop.rules.SizeChart
 import com.cartmandu.shop.rules.describeChoices
+import com.cartmandu.shop.rules.isGarment
+import com.cartmandu.shop.rules.sizeChart
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
+import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
-
-private val FASHION = setOf("mens-fashion", "womens-fashion")
-
-/** Clothes: there a plain number is the waist in inches. */
-private fun isGarment(category: CategoryRef, parent: CategoryRef?) =
-    parent?.slug in FASHION && "footwear" !in category.slug
 
 /** The sizes of a shoe or a shirt. Nothing is chosen in advance: a size that the buyer did not pick
  *  is an order that comes back. */
@@ -45,7 +50,7 @@ fun Options(model: ProductModel, product: ProductDetail) {
     val choices = describeChoices(product.variants, isGarment(product.category, product.parentCategory), t)
     val chosen = model.chosen(product)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(choices.heading, style = Shop.type.bodyBold)
+        Heading(choices.heading, remember(product) { sizeChart(product) }, model::choose)
         FlowRow(
             Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -63,6 +68,18 @@ fun Options(model: ProductModel, product: ProductDetail) {
             )
         }
         product.fit?.let { Fit(it) }
+    }
+}
+
+/** What there is to choose, and the size guide when the sizes have a known measure. */
+@Composable
+private fun Heading(words: String, chart: SizeChart?, onChoose: (Variant) -> Unit) {
+    var guide by rememberSaveable { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(words, Modifier.weight(1f), style = Shop.type.bodyBold)
+        if (chart == null) return@Row
+        WordButton(LocalTexts.current("sizeGuide.title"), { guide = true }, Modifier.offset(x = 8.dp), icon = Icons.ruler)
+        if (guide) SizeGuide(chart, onChoose = { onChoose(it); guide = false }, onClose = { guide = false })
     }
 }
 

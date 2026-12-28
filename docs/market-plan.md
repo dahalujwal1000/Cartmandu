@@ -305,7 +305,7 @@ without a new yes. Round 3 of the list waits for the owner's word.
 | V9 | A seller's shop page | 14 | **Done** |
 | V10 | Writing reviews, sorting them, "helpful" | 13 | **Done** |
 | V11 | Messages with the seller | 12 | **Done** |
-| V12 | Questions, size guide, "Goes well with this" | 16 to 18 | To do |
+| V12 | Questions, size guide, "Goes well with this" | 16 to 18 | **Done** |
 | V13 | ADR 0052, guides, check, and hand over `Cartmandu-2.2.0.apk` | | To do |
 
 ## Log

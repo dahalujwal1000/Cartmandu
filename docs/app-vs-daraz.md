@@ -42,9 +42,9 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 | 13 | Writing a review with stars and photos, "helpful" votes, sorting | Daraz: stars on the cards | Opens the browser. The live shop has 695 products and no review yet | **Done** 2.2.0 |
 | 14 | Shop page of a seller | Daraz: "Visit Store" | Seller names lead nowhere | **Done** 2.2.0 |
 | 15 | Photos with a return or a problem | Our website has it | Only words | **Done** 2.2.0 |
-| 16 | Questions on the product page | Our website has it | Missing | To do, V12 |
-| 17 | Size guide | Daraz: in the description or a photo | Our website has a real one, the app none | To do, V12 |
-| 18 | "Goes well with this": add two or three things together | Our website has it | Missing | To do, V12 |
+| 16 | Questions on the product page | Our website has it | Missing | **Done** 2.2.0 |
+| 17 | Size guide | Daraz: in the description or a photo | Our website has a real one, the app none | **Done** 2.2.0 |
+| 18 | "Goes well with this": add two or three things together | Our website has it | Missing | **Done** 2.2.0 |
 | 19 | Festival look, gifts by person and budget | Daraz: themed sales; our website has both | Missing | Later |
 | 20 | Complaints with a number, receipt, gift slip | Our website has them | Opens the browser | Later |
 | 21 | Forgotten password, two-step sign-in, deleting the account | Our website has them | Opens the browser | Later |

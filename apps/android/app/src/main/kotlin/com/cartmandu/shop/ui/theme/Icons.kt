@@ -36,6 +36,7 @@ object Icons {
     val tag by icon("M3 12V4h8l10 10-8 8L3 12Zm5-4h.01")
     val shield by icon("M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6L12 3Zm-3 9 2 2 4-4")
     val pin by icon("M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z")
+    val ruler by icon("M3 17 17 3l4 4L7 21zM14 6l2 2m-5 1 2 2m-5 1 2 2m-5 1 2 2")
     val globe by icon("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20")
     val clock by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4.5l3 2")
     val filter by icon("M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5")

@@ -134,8 +134,8 @@ class Api(
     private suspend fun <T> read(answer: DeserializationStrategy<T>, body: String, url: HttpUrl): T =
         withContext(Dispatchers.Default) {
             try {
-                // "Done, and nothing to say" (204) has no body.
-                shopJson.decodeFromString(answer, body.ifEmpty { "{}" })
+                // "Done, and nothing to say" has no body (204), or only the word null (200).
+                shopJson.decodeFromString(answer, if (body.isEmpty() || body == "null") "{}" else body)
             } catch (e: SerializationException) {
                 throw IOException("The shop's answer to ${url.encodedPath} can't be read", e)
             }

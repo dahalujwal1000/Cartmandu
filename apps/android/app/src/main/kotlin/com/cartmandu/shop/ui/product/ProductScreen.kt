@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,6 +64,7 @@ import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.questions.Questions
 import com.cartmandu.shop.ui.reviews.Reviews
 import com.cartmandu.shop.ui.shareLink
 import com.cartmandu.shop.ui.theme.Colours
@@ -98,6 +100,7 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
     val list = rememberLazyListState()
     val arrival = rememberArrival(product == null)
     val scope = rememberCoroutineScope()
+    val toOptions: () -> Unit = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } }
     PullToRefreshBox(model.product.refreshing, model::refresh, modifier) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "photos") {
@@ -107,10 +110,16 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
                     Gallery(images, photos, model.ticket) { corner -> Save(product, model.glimpse, corner) }
                 }
             }
-            if (product == null) onItsWay(model.glimpse) else everything(model, product, go, Modifier.arriving(arrival))
+            if (product == null) {
+                onItsWay(model.glimpse)
+            } else {
+                everything(model, product, go, Modifier.arriving(arrival), toOptions)
+            }
         }
     }
-    BuyBar(product, model, go, onChoiceMissing = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } })
+    val best = product?.let { model.offers(it).best }
+    LaunchedEffect(best?.id, model.district) { model.goesWell.look(best, model.district) }
+    BuyBar(product, model, go, onChoiceMissing = toOptions)
     if (images != null) photos.viewing?.let { LargePhoto(images, start = it, photos) }
 }
 
@@ -135,7 +144,13 @@ private fun Save(product: ProductDetail?, glimpse: Glimpse?, modifier: Modifier)
 }
 
 /** [new] fades in what was not there yet; price and name stood on the card already. */
-private fun LazyListScope.everything(model: ProductModel, product: ProductDetail, go: Go, new: Modifier) {
+private fun LazyListScope.everything(
+    model: ProductModel,
+    product: ProductDetail,
+    go: Go,
+    new: Modifier,
+    onChoiceMissing: () -> Unit,
+) {
     val picked = model.offers(product)
     val known = if (model.glimpse == null) new else Modifier
     part("price") { PriceBlock(model, product, known, new) }
@@ -143,9 +158,14 @@ private fun LazyListScope.everything(model: ProductModel, product: ProductDetail
     if (hasChoice(product.variants)) part("options", new) { Options(model, product) }
     part("offer", new) { BestOffer(model, product, picked, go) }
     section("about", new) { About(product, model.chosen(product)) }
+    val best = picked.best
+    if (best != null && model.goesWell.others.isNotEmpty()) {
+        section("together") { Together(model, product, best, go, onChoiceMissing) }
+    }
     if (picked.offers.isNotEmpty()) section("sellers", new) { Sellers(model, picked) }
     if (product.priceHistory.isNotEmpty()) section("prices", new) { PriceHistory(product.priceHistory) }
     section("reviews", new) { Reviews(model.reviews, product, go) }
+    section("questions", new) { Questions(model.questions, product, go) }
     val similar = model.similar.state.value.orEmpty()
     if (similar.isNotEmpty()) {
         section("similar") {

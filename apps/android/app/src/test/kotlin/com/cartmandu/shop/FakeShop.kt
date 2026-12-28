@@ -6,6 +6,8 @@ import com.cartmandu.shop.data.DealItem
 import com.cartmandu.shop.data.DealPage
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.DeliveryEstimates
+import com.cartmandu.shop.data.GoesWith
+import com.cartmandu.shop.data.GoesWithList
 import com.cartmandu.shop.data.Locations
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.PricePoint
@@ -93,6 +95,10 @@ class FakeShop : Dispatcher() {
     val account = FakeAccount()
     val reviews = FakeReviews()
     val talks = FakeTalks()
+    val questions = FakeQuestions()
+
+    /** What goes well with the shoes. */
+    var together = emptyList<GoesWith>()
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
@@ -100,7 +106,8 @@ class FakeShop : Dispatcher() {
         slow[path]?.await()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
         val people = wishes.answer(path, request) ?: reviews.answer(path, request) ?: account.answer(path, request)
-        (people ?: talks.answer(path, request) ?: till.answer(path, request))?.let { return it }
+        val words = people ?: talks.answer(path, request) ?: questions.answer(path, request)
+        (words ?: till.answer(path, request))?.let { return it }
         return when {
             path.startsWith("/media/") -> MockResponse.Builder().body(Buffer().write(DOT)).build()
             path == "/categories" -> json(categories)
@@ -115,6 +122,7 @@ class FakeShop : Dispatcher() {
             path.startsWith("/products/") && path.endsWith("/recommendations") -> json(
                 Recommendations(listOf(Recommendation(khukuri, "chosen_together"))),
             )
+            path == "/products/${shoes.slug}/together" -> json(GoesWithList(together))
             path == "/recommendations" -> json(Recommendations(listOf(Recommendation(khukuri, "popular"))))
             path == "/deals" -> json(DealPage(listOf(DealItem(khukuri, "o-k", "Asha Store", 380_000, 3_000, 450_000, 15))))
             path == "/sales/current" -> MockResponse(body = "[]")

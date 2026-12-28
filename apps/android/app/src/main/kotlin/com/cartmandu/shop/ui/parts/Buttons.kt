@@ -117,7 +117,14 @@ val InLine = Modifier.offset(x = -WORD_SIDE)
 
 /** A small thing to do beside others: only words. [spoken] says more to a screen reader. */
 @Composable
-fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, spoken: String? = null, enabled: Boolean = true) {
+fun WordButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    spoken: String? = null,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+) {
     val touch = rememberTouch()
     TextButton(
         onClick,
@@ -125,7 +132,10 @@ fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         enabled = enabled,
         interactionSource = touch,
         contentPadding = PaddingValues(horizontal = WORD_SIDE),
-    ) { Text(text, style = Shop.type.label) }
+    ) {
+        icon?.let { Icon(it, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp)) }
+        Text(text, style = Shop.type.label)
+    }
 }
 
 /** Leads to another page, as one line of a list. [end]: how many there are. */

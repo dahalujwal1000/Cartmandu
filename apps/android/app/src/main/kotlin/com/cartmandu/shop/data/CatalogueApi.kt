@@ -77,6 +77,10 @@ class Catalogue(private val api: Api) {
     suspend fun similar(slug: String, limit: Int): Recommendations =
         api.get(Recommendations.serializer(), "/products/$slug/recommendations", "limit" to limit)
 
+    /** Things to buy with it, best from the seller of this [offer]. */
+    suspend fun together(slug: String, offer: String): List<GoesWith> =
+        api.get(GoesWithList.serializer(), "/products/$slug/together", "offer" to offer).items
+
     /** For this visitor, from what was [seen] on this phone. The server doesn't keep the list. */
     suspend fun recommended(seen: List<String>, limit: Int): Recommendations =
         api.get(Recommendations.serializer(), "/recommendations", "seen" to seen, "limit" to limit)

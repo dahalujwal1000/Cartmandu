@@ -40,7 +40,8 @@ class FakeTalks {
             path.endsWith("/messages") -> json(write(shopJson.decodeFromString<NewMessage>(body)), 201)
             path.endsWith("/report") -> {
                 reports += id to shopJson.decodeFromString<ChatReport>(body).reason
-                MockResponse(code = 204)
+                // As the server does it here, instead of an empty answer.
+                MockResponse(body = "null")
             }
             else -> read(id)
         }

@@ -217,6 +217,20 @@ data class DeliveryEstimate(
 @Serializable
 data class DeliveryEstimates(val estimates: List<DeliveryEstimate>)
 
+/** What goes with a product, from the server's best offer for it. */
+@Serializable
+data class GoesWith(
+    val product: ProductSummary,
+    val reason: String,
+    val offerId: String,
+    val sellerId: String,
+    val pricePaisa: Long,
+    val deliveryFeePaisa: Long,
+)
+
+@Serializable
+data class GoesWithList(val items: List<GoesWith>)
+
 @Serializable
 data class Province(val nameEn: String, val nameNe: String, val districts: List<String>)
 

@@ -33,7 +33,7 @@ An app for buyers with its own screens, in English and Nepali. It uses the same 
 and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
 data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-2.1.0.apk`. It is not in Google Play. It installs over an older
+**Install it.** You get a file, `Cartmandu-2.2.0.apk`. It is not in Google Play. It installs over an older
 Cartmandu app; you don't have to remove that one, and you stay signed in.
 
 1. Open the file on the phone, from the chat or from Files, Downloads.
@@ -65,6 +65,11 @@ shop and Cartmandu see them. The shop's answer comes to the same page.
 **Reviews.** **Write a review** on a delivered order, or on the product's page. Give one to five stars, a
 few words and up to three photos, which everybody can see. You can change or delete your review there later.
 Reviews can be sorted, shown by number of stars, and marked as **Helpful**.
+
+**Before you buy.** On clothes and shoes, **Size guide** beside the sizes tells you how to measure and which
+size fits; type your measure in cm or inches. **Goes well with this** puts two or three things in the cart
+with one tap; take the tick off what you don't want. Under **Questions and answers** you can ask those who
+sell the product. You get a notification when somebody answers.
 
 **Messages.** **Message** and the shop's name stand on a product, on a shop's page and on an order. All
 conversations are under Account, **Messages**, with the number of new ones. While a conversation is open,

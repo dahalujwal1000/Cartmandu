@@ -2,6 +2,7 @@ package com.cartmandu.shop.data
 
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.serializer
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -72,6 +73,14 @@ class ApiTest {
     fun `an answer that makes no sense is an error, not a crash`() {
         answer("<html>sign in to the hotel's Wi-Fi</html>")
         assertThrows(IOException::class.java) { runBlocking { catalogue.product("lamp") } }
+    }
+
+    @Test
+    fun `done, and nothing to say, is no error`() = runBlocking {
+        for (answer in listOf(MockResponse(code = 204), MockResponse(body = "null"))) {
+            server.enqueue(answer)
+            api.change(Unit.serializer(), "POST", "/chat/messages/m-1/report")
+        }
     }
 
     @Test

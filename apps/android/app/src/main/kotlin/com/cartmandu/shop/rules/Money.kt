@@ -21,6 +21,11 @@ fun digits(text: String, language: Language): String = when (language) {
     }
 }
 
+/** What was typed in Nepali digits, in English ones. */
+fun latinDigits(text: String): String = buildString(text.length) {
+    for (c in text) append(if (c in NEPALI_ZERO..NEPALI_ZERO + 9) '0' + (c - NEPALI_ZERO) else c)
+}
+
 /** Groups as Nepal does: the last three, then pairs (1,27,375). */
 private fun grouped(value: Long): String {
     val all = value.toString()
@@ -68,3 +73,10 @@ fun nprInput(paisa: Long): String {
 /** An average of stars with one decimal at most: "4.5", "4". */
 fun formatRating(average: Double, language: Language): String =
     digits("%.1f".format(null, average).removeSuffix(".0"), language)
+
+/** A measure as it is, without zeros at its end: "25.4", "10". */
+fun formatMeasure(value: Double, language: Language): String =
+    digits(value.toBigDecimal().stripTrailingZeros().toPlainString(), language)
+
+/** Always with one decimal, for a column of measures: "26.0". */
+fun formatTenths(value: Double, language: Language): String = digits("%.1f".format(null, value), language)

@@ -93,6 +93,8 @@ import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.isOffline
 import com.cartmandu.shop.ui.product.ProductModel
 import com.cartmandu.shop.ui.product.ProductScreen
+import com.cartmandu.shop.ui.questions.QuestionsModel
+import com.cartmandu.shop.ui.questions.QuestionsScreen
 import com.cartmandu.shop.ui.reviews.ReviewModel
 import com.cartmandu.shop.ui.reviews.ReviewScreen
 import com.cartmandu.shop.ui.search.SearchModel
@@ -312,6 +314,10 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     page<Route.Review> {
         val route = it.toRoute<Route.Review>()
         Own(shop, back(it)) { ReviewScreen(own(shop) { ReviewModel(shop, route.slug) }, route, go, back(it)) }
+    }
+    page<Route.Questions> {
+        val route = it.toRoute<Route.Questions>()
+        QuestionsScreen(viewModel { QuestionsModel(shop, route.slug) }, route, go, back(it))
     }
     page<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
         Own(shop, back(it)) { WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it)) }
