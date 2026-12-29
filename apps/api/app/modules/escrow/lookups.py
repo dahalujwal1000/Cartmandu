@@ -20,6 +20,12 @@ def parse_number(text: str) -> tuple[int, int] | None:
     return (int(match[1]), int(match[2])) if match else None
 
 
+def guest_has_orders(session: Session, token_hash: str) -> bool:
+    """Whether the key of a guest's device opens an order, and must not be thrown away."""
+    placed = select(Checkout.id).where(Checkout.guest_token_hash == token_hash)
+    return bool(session.scalar(select(placed.exists())))
+
+
 def guest_order(session: Session, number: str, phone: str) -> Order | None:
     """An order placed without an account, by its number and the phone in its address."""
     parsed = parse_number(number)

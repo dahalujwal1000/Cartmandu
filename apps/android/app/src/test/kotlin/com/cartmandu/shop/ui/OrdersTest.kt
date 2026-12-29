@@ -195,7 +195,9 @@ class OrdersTest : ScreenTest() {
         sees("Rider at your door")
         sees("The parcel is there. The delivery code is not shown here")
         reach("Goldstar 032 Shoes")
+        sees("If you have signed in there since, sign out first.")
         reach("Here you can only look.")
+        reach("Complaints")
         assertEquals(OrderStatus.AT_DOOR, orders.all.single().status)
     }
 

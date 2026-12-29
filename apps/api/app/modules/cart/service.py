@@ -303,14 +303,18 @@ def remove_saved(session: Session, shopper: Shopper, saved_id: uuid.UUID) -> Car
     return _build(session, cart)
 
 
-def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> None:
+def merge_guest_cart(
+    session: Session, user_id: uuid.UUID, guest_token: str, *, keep_token: bool = False
+) -> None:
     """Move a guest cart into the buyer's cart after sign-in, then delete the guest cart.
 
-    Quantities of the same offer are added, capped at the per-item limit and the stock left,
-    so merging never creates a line the buyer could not have added by hand.
+    With `keep_token` it stays, empty: a token without a cart is replaced when something is added,
+    and the guest's orders would be lost with it. Quantities of the same offer are added, capped at
+    the per-item limit and the stock left, so merging never creates a line the buyer could not have
+    added by hand.
     """
     guest = repository.get_by_token_hash(session, hash_token(guest_token))
-    if guest is None:
+    if guest is None or (keep_token and not guest.items and not guest.saved):
         return
     cart, _ = _get_or_create(session, Shopper(user_id=user_id))
     infos = catalog_service.get_offer_infos(session, [i.offer_id for i in guest.items])
@@ -337,7 +341,11 @@ def merge_guest_cart(session: Session, user_id: uuid.UUID, guest_token: str) -> 
                 SavedItem(offer_id=guest_saved.offer_id, quantity=guest_saved.quantity)
             )
             have.add(guest_saved.offer_id)
-    repository.delete(session, guest)
+    if keep_token:
+        guest.items.clear()
+        guest.saved.clear()
+    else:
+        repository.delete(session, guest)
     session.commit()
 
 

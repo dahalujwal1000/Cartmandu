@@ -1968,7 +1968,7 @@
     "finding": "Looking…",
     "notFound": "No order has this number and mobile number. Check both.",
     "account": "Were you signed in when you ordered? Then sign in to see it.",
-    "code": "The parcel is there. The delivery code is not shown here: it is on the order page on the device you ordered with.",
+    "code": "The parcel is there. The delivery code is not shown here: it is on the order page on the device you ordered with. If you have signed in there since, sign out first.",
     "onlyLook": "Here you can only look. The delivery code, cancelling and returns are on the device you ordered with.",
     "link": "Find an order by its number",
     "lost": "No longer have it?"

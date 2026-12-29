@@ -12,9 +12,19 @@ private const val KEPT = "tokens"
 private const val NOT_SIGNED_IN = 401
 private const val PROBLEM_BYTES = 4_096L
 
-/** What this phone shows the server: the session, and the cart of somebody without an account. */
+/** What this phone shows the server: the session, and the [cart] of somebody without an account. What a
+ *  guest has ordered hangs on that key too. [guest] keeps it while somebody is signed in and the server has
+ *  no more use for it. */
 @Serializable
-data class Tokens(val access: String? = null, val refresh: String? = null, val cart: String? = null)
+data class Tokens(
+    val access: String? = null,
+    val refresh: String? = null,
+    val cart: String? = null,
+    val guest: String? = null,
+) {
+    /** What stays when the session ends: the phone is the guest's again, with what they ordered. */
+    fun signedOut() = Tokens(cart = cart ?: guest)
+}
 
 /** Keeps the tokens in the [vault]. Reading it takes a moment, so ask on a background thread. */
 class TokenBox(private val vault: Vault) {
@@ -64,8 +74,9 @@ class Pass(private val box: TokenBox, private val shop: String, private val onOv
         if (access != null && refresh != null) {
             box.change { if (it.refresh == before.refresh) it.copy(access = access, refresh = refresh) else it }
         }
+        val cart = answer.header("X-Cart-Token") ?: return
         // Empty: the guest's cart is now part of the account's.
-        answer.header("X-Cart-Token")?.let { cart -> box.change { it.copy(cart = cart.ifEmpty { null }) } }
+        box.change { if (cart.isEmpty()) it.copy(cart = null, guest = it.cart ?: it.guest) else it.copy(cart = cart) }
     }
 
     /** Wrong passwords answer with 401 as well. Only this one means that the token is too old. */
@@ -84,7 +95,7 @@ class Pass(private val box: TokenBox, private val shop: String, private val onOv
             // A busy server is no reason to sign somebody out.
             if (it.code != NOT_SIGNED_IN) throw IOException("The session could not be renewed: ${it.code}")
         }
-        box.change { it.copy(access = null, refresh = null) }
+        box.change(Tokens::signedOut)
         onOver()
         return null
     }

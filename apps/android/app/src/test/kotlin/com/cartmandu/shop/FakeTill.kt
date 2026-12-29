@@ -84,7 +84,7 @@ class FakeTill(private val shop: FakeShop) {
         val body = request.body?.utf8().orEmpty()
         val id = path.split("/").getOrNull(3).orEmpty()
         return when {
-            path == "/cart/items" -> add(shopJson.decodeFromString(body))
+            path == "/cart/items" -> add(shopJson.decodeFromString(body), guest = request.headers["Authorization"] == null)
             path.startsWith("/cart/items/") -> line(id, path, request.method, body)
             path.startsWith("/cart/saved/") -> later(id, back = path.endsWith("/move-to-cart"))
             path == "/cart" -> json(cart())
@@ -121,7 +121,7 @@ class FakeTill(private val shop: FakeShop) {
         return Cart(groups, items.size, sum, fees, sum + fees, ready, saved)
     }
 
-    private fun add(wanted: AddItem): MockResponse {
+    private fun add(wanted: AddItem, guest: Boolean): MockResponse {
         shop.together.firstOrNull { it.offerId == wanted.offerId }?.let {
             val new = CartItem(
                 id = "line-${it.offerId}", offerId = it.offerId, productSlug = it.product.slug, nameEn = it.product.nameEn,
@@ -144,7 +144,7 @@ class FakeTill(private val shop: FakeShop) {
         val others = items.filter { it.offerId != offer.id }
         items = (if (wanted.buyNow) others.map { it.copy(selected = false) } else others) + line
         // The first thing in the cart gives a guest a cart of their own.
-        return json(cart()).newBuilder().addHeader("X-Cart-Token", "guest-1").build()
+        return if (!guest) json(cart()) else json(cart()).newBuilder().addHeader("X-Cart-Token", "guest-1").build()
     }
 
     private fun line(id: String, path: String, method: String, body: String): MockResponse {
@@ -176,7 +176,7 @@ class FakeTill(private val shop: FakeShop) {
 
     private fun later(id: String, back: Boolean): MockResponse {
         saved = saved.filter { it.id != id }
-        if (back) add(AddItem(id.removePrefix("saved-line-"), 1))
+        if (back) add(AddItem(id.removePrefix("saved-line-"), 1), guest = false)
         return json(cart())
     }
 

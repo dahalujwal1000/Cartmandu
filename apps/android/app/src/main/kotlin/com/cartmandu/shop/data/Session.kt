@@ -90,9 +90,10 @@ class Session(
         scope.launch { signOut() }
     }
 
-    /** The guest's cart goes too: the phone may be in other hands next. */
+    /** Of the account nothing stays: the phone may be in other hands next. A guest who ordered here before
+     *  has their orders again, with the code for the rider. */
     suspend fun signOut() {
-        end { Tokens() }
+        end(Tokens::signedOut)
         become(null)
     }
 
@@ -113,7 +114,7 @@ class Session(
 
     private suspend fun enter(user: User) {
         if (user.role != BUYER) {
-            end { Tokens(cart = it.cart) }
+            end(Tokens::signedOut)
             throw NotABuyer(user.role)
         }
         become(user)

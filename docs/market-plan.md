@@ -348,7 +348,7 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 | # | Weight | What a buyer meets | Status |
 |---|---|---|---|
 | Q1 | P0 | A change of the place that can't be priced, and the order goes to the old place | **Done** in the app. The website never had it, now proven by tests |
-| Q2 | P1 | After signing in and out, a guest's phone no longer shows the delivery code | Open |
+| Q2 | P1 | After signing in and out, a guest's phone no longer shows the delivery code | **Done**, on the website too: the guest's orders are there again after signing out, with the code. Whoever signs in on that device never sees them. The lookup says where the code is, and leads to the complaints page if the device is gone. With the live server as it is, the app alone brings them back, but only until the guest puts something new in the cart; a deploy closes that gap |
 | Q3 | P1 | The cart shows the seller's own fee and cash on delivery, not those of the chosen district | **Done**, on the website too. Page, cart and checkout ask the same for a district, and the cart lets you change it. Cards, which can't know, say "with local delivery" and no longer promise cash |
 | Q4 | P1 | "Buy now" leads to a checkout where nothing can be paid with | **Done.** In the app the product page, the cart and the last look say why there is no cash on delivery, right above the button, with the next step (collect it at a counter, a seller who takes cash, sign in or change what the deposit is for). On the website the last look does |
 | Q5 | P1 | Old delivery days stay after a change of the district without internet | **Done.** Days, fee and cash are shown for the chosen district only, on whichever page it was chosen. "Buy now" waits until the shop has confirmed them. The product page of the website no longer shows the seller's own days while the chosen district is being checked |
@@ -367,6 +367,9 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 
 ## Log
 
+- **2026-12-29, QA report of 2.4.0: 14 of 17 points done, work paused.** Open: Q11 and Q14; Q12 needs a deploy.
+  Each fix was tested on its own. Still to do before a new version is handed over: the complete test runs, a
+  try by hand in the emulator, and the signed APK (version code 8). Not pushed, not deployed.
 - **2026-12-29, the app behaves better: version 2.4.0 (B1 to B6), not pushed, not deployed.** The owner asked
   how the app behaves beside Daraz and Amazon, and approved the five weak points that were found (part 9 of
   `docs/app-vs-daraz.md`). Most of it works with the live shop as it is. Spelling (B2) and the hint about a

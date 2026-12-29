@@ -38,6 +38,7 @@ import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.account.WebsiteLinks
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.ItemRow
@@ -185,6 +186,7 @@ private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
         }
     }
     History(order.events.map { Happened(it.status, it.at) }, order.pickup)
-    Text(t("track.onlyLook"), style = Shop.type.lead, color = Colours.inkSoft)
+    Text("${t("track.onlyLook")} ${t("track.lost")}", style = Shop.type.lead, color = Colours.inkSoft)
+    WebsiteLinks("complaints.title" to "/complaints?order=${order.number}")
     QuietButton(t("track.link"), model::another, Modifier.fillMaxWidth())
 }

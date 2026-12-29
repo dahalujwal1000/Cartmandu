@@ -74,10 +74,10 @@ class SessionTest {
             }
             "/auth/me" -> if (sent == "Bearer $access") MockResponse(body = user) else MockResponse(code = 401, body = OUT_OF_DATE)
             "/auth/logout" -> MockResponse(code = 204)
-            "/cart" -> if (sent == null || sent == "Bearer $access") {
-                MockResponse(headers = headersOf("X-Cart-Token", ""), body = CART)
-            } else {
-                MockResponse(code = 401, body = OUT_OF_DATE)
+            "/cart" -> when (sent) {
+                null -> MockResponse(body = CART)
+                "Bearer $access" -> MockResponse(headers = headersOf("X-Cart-Token", ""), body = CART)
+                else -> MockResponse(code = 401, body = OUT_OF_DATE)
             }
             "/cart/items" -> MockResponse(headers = headersOf("X-Cart-Token", "guest-1"), body = CART)
             else -> MockResponse(code = 404)
@@ -240,6 +240,59 @@ class SessionTest {
         val headers = requests().last().headers
         assertEquals("guest-1", headers["X-Cart-Token"])
         assertNull(headers["Authorization"])
+    }
+
+    /** Orders a guest has placed hang on the key of their cart, and so does the code for the rider. */
+    private suspend fun signedInWhereAGuestWas(): ShopContainer {
+        val shop = shop()
+        shop.cart.add("offer-1", 1)
+        shop.session.signIn("asha@example.com", "secret-words")
+        until { shop.cart.state is Load.Ready }
+        shop.cart.load()
+        return shop
+    }
+
+    private suspend fun ShopContainer.keyOfTheNextQuestion(): String? {
+        requests()
+        api.get(Cart.serializer(), "/cart")
+        return requests().single().headers["X-Cart-Token"]
+    }
+
+    @Test
+    fun `the guest who was here before has their key again after signing out`() = runBlocking {
+        signedInWhereAGuestWas()
+        closeApp()
+        val shop = shop()
+        assertNull("not for the account", shop.keyOfTheNextQuestion())
+
+        shop.session.signOut()
+
+        assertNull(shop.session.user)
+        until { shop.cart.state is Load.Ready }
+        assertEquals("guest-1", shop.keyOfTheNextQuestion())
+    }
+
+    @Test
+    fun `the guest has their key again when the session has ended by itself`() = runBlocking {
+        val shop = signedInWhereAGuestWas()
+        access = "none"
+        renewal = 401
+        shop.api.get(Cart.serializer(), "/cart")
+        until { shop.session.user == null }
+
+        assertEquals("guest-1", shop.keyOfTheNextQuestion())
+    }
+
+    @Test
+    fun `the key also stays when the server leaves it with the phone`() = runBlocking {
+        val shop = shop()
+        shop.cart.add("offer-1", 1)
+        shop.session.signIn("asha@example.com", "secret-words")
+
+        shop.session.signOut()
+
+        until { shop.cart.state is Load.Ready }
+        assertEquals("guest-1", shop.keyOfTheNextQuestion())
     }
 
     @Test

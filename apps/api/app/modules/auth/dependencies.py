@@ -17,6 +17,7 @@ from app.core.rate_limit import RateLimiter
 from app.modules.auth import service as auth_service
 from app.modules.auth import transport
 from app.modules.cart import service as cart_service
+from app.modules.escrow import lookups
 from app.modules.users.service import User, UserRole
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -54,7 +55,8 @@ def get_shopper(request: Request, response: Response, session: DbSession) -> car
     """For endpoints open to guests (cart, checkout quote). The ONLY other way past default deny.
 
     - Signed in: the same checks as `get_current_user` (token, CSRF), and the role must be buyer.
-      A guest cart left in this browser is merged into the buyer's cart and its token dropped.
+      A guest cart left in this browser is merged into the buyer's cart. Its token is dropped,
+      unless the guest has ordered with it: then it opens those orders again after signing out.
     - Not signed in: a guest, identified by the cart token if it has one.
     `test_rbac.py` lists these routes in GUEST_ROUTES and checks they depend on this function.
     """
@@ -66,8 +68,10 @@ def get_shopper(request: Request, response: Response, session: DbSession) -> car
     if user.role is not UserRole.BUYER:
         raise BuyersOnlyError()
     if guest_token:
-        cart_service.merge_guest_cart(session, user.id, guest_token)
-        transport.forget_cart_token(request, response)
+        ordered = lookups.guest_has_orders(session, cart_service.hash_token(guest_token))
+        cart_service.merge_guest_cart(session, user.id, guest_token, keep_token=ordered)
+        if not ordered:
+            transport.forget_cart_token(request, response)
     return cart_service.Shopper(user_id=user.id)
 
 

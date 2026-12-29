@@ -14,6 +14,8 @@ These two are no secret here. The rider and the shop know both, order numbers co
 
 **What it leaves out.** The delivery code, prices, the name and address, reasons, and the order's internal id. For an order that is collected it says so, but not at which counter (2026-12-29). The page says that the code, cancelling and returns stay on the device used for ordering.
 
+**The device keeps its key (2026-12-29).** Signing in used to move the guest's cart to the account and throw the key away, and the orders were out of reach on the very device they were placed on. Now a key that has orders stays, with an empty cart, and opens them again after signing out. The orders are not moved to the account: on a shared phone they would show somebody else's address and code.
+
 **Only orders without an account.** A buyer with an account signs in, which works on every device and proves more than a phone number does.
 
 **One answer for "no".** A wrong number, a wrong phone and an order from an account give the same 404, so nobody can learn which orders or phones exist.
@@ -34,4 +36,4 @@ These two are no secret here. The rider and the shop know both, order numbers co
 
 ## Tests
 
-`tests/integration/test_order_lookup.py`; web `src/tests/trackOrder.test.tsx`.
+`tests/integration/test_order_lookup.py`, `tests/integration/test_guest_orders_after_sign_in.py`; app `SessionTest.kt`; web `src/tests/trackOrder.test.tsx`.
