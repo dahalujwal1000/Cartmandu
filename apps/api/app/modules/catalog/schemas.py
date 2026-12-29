@@ -123,6 +123,11 @@ class ProductPage(BaseModel):
         "every word and the results fall back to products matching some of them, "
         "or 'similar' when nothing matched and these only look alike (a bigger misspelling)",
     )
+    corrected: str | None = Field(
+        default=None,
+        description="What these results are for when a word of the search is misspelled: 'shoes' "
+        "for 'shose'. Null when the search was read as it was typed",
+    )
 
 
 class SuggestProduct(BaseModel):

@@ -60,6 +60,11 @@ def _has(column: SQLColumnExpression[str], term: str, *, starts: bool) -> Column
     return column.op("~*")(_start_of_word(term) if starts else _whole_word(term))
 
 
+def has_word(term: str, *, starts: bool = False) -> ColumnElement[bool]:
+    """The product has the term letter for letter, in any spelling that sounds the same."""
+    return or_(*[_has(text, fold(term), starts=starts) for text in SPELLED])
+
+
 def starts_a_word(term: str, text: str) -> bool:
     """The same for a text at hand: a longer term may also be inside a word."""
     term, text = fold(term), fold(text)
@@ -84,12 +89,8 @@ def term_matches(
     """True when the product has any term. The first one is what the shopper typed: a word that is
     close to it counts too, unless it is short. `starts` is for a word that is still being typed;
     `similar` is looser in both ways."""
-    typed, *synonyms = map(fold, terms)
-    conditions = [
-        _has(text, term, starts=starts or similar)
-        for term in (typed, *synonyms)
-        for text in SPELLED
-    ]
+    typed = fold(terms[0])
+    conditions = [has_word(term, starts=starts or similar) for term in terms]
     if len(typed) >= (SIMILAR_MIN_LENGTH if similar else SHORT_WORD + 1):
         least = SIMILAR_THRESHOLD if similar else _fuzzy_threshold(typed)
         conditions += [func.word_similarity(typed, text) >= least for text in SPELLED]

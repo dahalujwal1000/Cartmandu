@@ -6816,6 +6816,11 @@ export interface components {
        * @enum {string}
        */
       match: "all" | "any" | "similar" | "none";
+      /**
+       * Corrected
+       * @description What these results are for when a word of the search is misspelled: 'shoes' for 'shose'. Null when the search was read as it was typed
+       */
+      corrected?: string | null;
     };
     /**
      * ProductSort
@@ -9745,6 +9750,8 @@ export interface operations {
       query?: {
         /** @description Search: English, Nepali or Romanized (juta, जुत्ता) */
         q?: string | null;
+        /** @description Search for exactly this: do not correct its spelling */
+        as_typed?: boolean;
         /** @description Category or subcategory slug */
         category?: string | null;
         /** @description Paisa, landed price */

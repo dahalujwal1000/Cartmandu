@@ -6,6 +6,7 @@ import { Loading } from "../../components/Skeletons";
 import { type Room, usePageSize } from "../../hooks/useColumns";
 import { KeepShopping } from "../storefront/KeepShopping";
 import { PAGE_SIZE, type ProductFilters, useProducts } from "./api";
+import { AS_TYPED } from "./browse";
 import { CardGrid } from "./CardGrid";
 import { ProductCard } from "./ProductCard";
 import { SkeletonCards } from "./SkeletonCards";
@@ -56,14 +57,14 @@ export function ProductGrid({ filters, room, paged = true }: Props) {
   if (products.length === 0) {
     return <NothingFound filters={filters} room={room} />;
   }
-  const match = query.data.pages[0]?.match;
+  const { match, corrected } = query.data.pages[0]!;
   // A search in one size opens the product in that size.
   const size = filters.sizes?.length === 1 ? filters.sizes[0] : undefined;
   const note =
     match === "any"
       ? t("search.partialMatch")
       : match === "similar"
-        ? t("search.similar", { q: filters.q })
+        ? t("search.similar", { q: corrected ?? filters.q })
         : null;
 
   return (
@@ -100,7 +101,7 @@ function NothingFound({ filters, room }: Pick<Props, "filters" | "room">) {
   if (filters.seller) return <EmptyState title={t("shops.nothing")} />;
   const narrowed = [filters.minPrice, filters.maxPrice, filters.minRating].some((v) => v != null);
   const base = filters.q
-    ? `/products?q=${encodeURIComponent(filters.q)}`
+    ? `/products?q=${encodeURIComponent(filters.q)}${filters.asTyped ? `&${AS_TYPED}=true` : ""}`
     : filters.category
       ? `/products?category=${filters.category}`
       : "/products";

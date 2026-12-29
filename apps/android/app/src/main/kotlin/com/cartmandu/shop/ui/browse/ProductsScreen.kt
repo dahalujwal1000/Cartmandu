@@ -35,11 +35,13 @@ import com.cartmandu.shop.ui.parts.ChoiceSheet
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.FromTheTop
+import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.LoadMore
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.outOfMargin
@@ -60,7 +62,7 @@ fun ProductsScreen(
     go: Go,
     onBack: () -> Unit,
     onRefresh: () -> Unit = {},
-    head: @Composable () -> Unit = { Title(model) },
+    head: @Composable () -> Unit = { Title(model, go) },
 ) {
     val t = LocalTexts.current
     val state = rememberLazyGridState()
@@ -108,37 +110,46 @@ fun ProductsScreen(
     }
 }
 
+/** What the list is of. When a word of the search is misspelled, it says what was read instead. */
 @Composable
-private fun Title(model: ProductsModel) {
+private fun Title(model: ProductsModel, go: Go) {
     val t = LocalTexts.current
-    val q = model.query.q
+    val query = model.query
+    val q = query.q
+    val corrected = model.first?.corrected
     val category = model.place?.first
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             when {
-                q != null -> t("search.resultsFor", "q" to q)
+                q != null -> t("search.resultsFor", "q" to (corrected ?: q))
                 category != null -> t.categoryName(category.nameEn, category.nameNe)
-                model.query.category != null -> "" // its name is on the way
+                query.category != null -> "" // its name is on the way
                 else -> t("catalog.allProducts")
             },
             style = Shop.type.title,
             modifier = Modifier.semantics { heading() },
         )
-        val howWell = when (model.first?.match) {
-            "any" -> t("search.partialMatch")
-            "similar" -> t("search.similar", "q" to q.orEmpty())
-            else -> null
+        if (q == null) return@Column
+        if (corrected != null) {
+            HowWell(t("search.corrected", "q" to corrected))
+            val asTyped = Route.Products(q, query.category, query.sort, asTyped = true)
+            WordButton(t("search.asTyped", "q" to q), { go(asTyped) }, InLine)
         }
-        if (q != null && howWell != null) {
-            Text(
-                howWell,
-                style = Shop.type.lead,
-                color = Colours.inkSoft,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+        when (model.first?.match) {
+            "any" -> HowWell(t("search.partialMatch"))
+            "similar" -> HowWell(t("search.similar", "q" to (corrected ?: q)))
         }
     }
 }
+
+/** How well a search was met; also read out when it comes. */
+@Composable
+private fun HowWell(words: String) = Text(
+    words,
+    style = Shop.type.lead,
+    color = Colours.inkSoft,
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+)
 
 /** One row from edge to edge: filters, order, and the parts of the category. It stays at the top while
  *  the products go away under it. */

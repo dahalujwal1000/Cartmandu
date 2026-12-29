@@ -6,7 +6,10 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.cartmandu.shop.data.ProductPage
+import com.cartmandu.shop.json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchTest : ScreenTest() {
@@ -25,6 +28,30 @@ class SearchTest : ScreenTest() {
         screen.onNode(hasSetTextAction()).performTextInput("shoe")
         button.performClick()
         sees("Results for “shoe”")
+    }
+
+    @Test
+    fun `a misspelled search says what it was read as, and can be searched as it was typed`() {
+        fake.instead["/products"] = {
+            val asTyped = "as_typed=true" in fake.asked.last { it.startsWith("/products?") }
+            json(ProductPage(fake.shelf, corrected = "shoes".takeIf { !asTyped }))
+        }
+        start("/products?q=shose")
+        sees("Results for “shoes”")
+        sees("Showing results for “shoes”.")
+        tap("Search instead for “shose”")
+        sees("Results for “shose”")
+        sees("Khukuri")
+        seesNot("Showing results for “shoes”.")
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("Showing results for “shoes”.")
+    }
+
+    @Test
+    fun `a link can ask for a search as it was typed`() {
+        start("/products?q=shose&as_typed=true")
+        sees("Results for “shose”")
+        assertTrue(fake.asked.any { "q=shose" in it && "as_typed=true" in it })
     }
 
     @Test

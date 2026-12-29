@@ -11,6 +11,9 @@ export function wantsFilters(state: unknown): boolean {
   return typeof state === "object" && state !== null && "filters" in state;
 }
 
+/** In the address of a search whose spelling should not be corrected. */
+export const AS_TYPED = "as_typed";
+
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
 function rupeesParam(value: string | null): number | undefined {
   if (!value) return undefined;
@@ -27,6 +30,7 @@ export function readFilters(params: URLSearchParams) {
   const sort = params.get("sort") as ProductSort | null;
   const filters: ProductFilters = {
     q,
+    asTyped: params.get(AS_TYPED) === "true" || undefined,
     category: params.get("category") ?? undefined,
     sort: sort && sorts.includes(sort) ? sort : defaultSort,
     minPrice: rupeesParam(params.get("min")),

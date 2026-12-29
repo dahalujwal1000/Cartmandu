@@ -34,7 +34,7 @@ fun ProductQuery.withoutFilters() =
 /** A list of products: a search, a category, a shop or everything, with its filters and order. */
 class ProductsModel(shop: ShopContainer, start: ProductQuery) : ViewModel() {
     constructor(shop: ShopContainer, route: Route.Products) :
-        this(shop, ProductQuery(q = route.q, category = route.category, sort = route.sort))
+        this(shop, ProductQuery(route.q, route.asTyped, route.category, route.sort))
 
     val sorts = if (start.q == null) BROWSE_SORTS else listOf(BEST_MATCH) + BROWSE_SORTS
 

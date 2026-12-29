@@ -333,7 +333,7 @@ server, so on the live shop they work only after a deploy.
 | # | What | Status |
 |---|---|---|
 | B1 | The page of the last time is there at once, and a broken server no longer empties the screen | **Done** |
-| B2 | Spelling mistakes: "Showing results for shoes", also on the website | Open |
+| B2 | Spelling mistakes: "Showing results for shoes", also on the website. Of 100 mistakes, the first three products were right for 68, now for 99 | **Done** |
 | B3 | The place in a list and a half-filled sign-up stay when Android closes the app | Open |
 | B4 | The app says that there is a newer version | Open |
 | B5 | The largest text size: no broken words on Home | Open |

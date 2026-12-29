@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
-import { categoryName, findCategory, useCategories } from "./api";
+import { categoryName, findCategory, PAGE_SIZE, useCategories, useProducts } from "./api";
 import { formatNumber } from "../../lib/money";
 import { Drawer } from "../../components/Drawer";
+import { usePageSize } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { readFilters, toggled, wantsFilters, withParams } from "./browse";
+import { AS_TYPED, readFilters, toggled, wantsFilters, withParams } from "./browse";
 import { CategoryNav, FilterColumn, FilterFields } from "./FilterColumn";
 import { ProductGrid } from "./ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
@@ -18,6 +19,9 @@ export function ProductListPage() {
 
   const { filters, sorts, defaultSort } = readFilters(params);
   const q = filters.q;
+  // What the search was read as when a word of it is misspelled; from the request of the list below.
+  const corrected = useProducts(filters, usePageSize(PAGE_SIZE, "filtered")).data?.pages[0]
+    ?.corrected;
   const hasPrice = Boolean(params.get("min") || params.get("max"));
   const phone = useMediaQuery("(width < 64rem)", false);
   const asked = wantsFilters(useLocation().state);
@@ -42,7 +46,7 @@ export function ProductListPage() {
   const categoryTitle = selected
     ? categoryName(selected.current, i18n.language)
     : t("catalog.allProducts");
-  const title = q ? t("search.resultsFor", { q }) : categoryTitle;
+  const title = q ? t("search.resultsFor", { q: corrected ?? q }) : categoryTitle;
   usePageTitle(q || selected ? title : undefined);
   const categoriesNav = <CategoryNav filters={filters} hrefOf={categoryHref} />;
   const applied = [
@@ -164,6 +168,17 @@ export function ProductListPage() {
             </>
           ) : null}
           <h2 className="sr-only">{t("catalog.results")}</h2>
+          {corrected && (
+            <p className="flex flex-wrap items-center gap-x-3 text-stone-700">
+              {t("search.corrected", { q: corrected })}
+              <Link
+                to={`/products?${withParams(params, { [AS_TYPED]: "true" }).toString()}`}
+                className="inline-flex min-h-11 items-center font-medium text-brand-700 underline"
+              >
+                {t("search.asTyped", { q })}
+              </Link>
+            </p>
+          )}
           <ProductGrid filters={filters} room="filtered" />
         </div>
       </div>

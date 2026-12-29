@@ -53,6 +53,28 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
    test compares both sides. Folding during each search took three times as long.
 7. **Only the typed word can have a typo.** Synonyms are compared letter for letter, which more than
    halves the time of a search.
+8. **A misspelled word is corrected, and the page says so** (added 2026-12-29). Trigrams compare
+   groups of three letters, and in a short word one slip changes most of them: "moblie" found nothing,
+   and the first result for "shose" was a garage stool.
+   - *Which words:* those that neither the synonym tables nor any product has letter for letter. They
+     are compared with the words the shop uses: the search words and brands of its products, and
+     words that at least three products have in their name. A word of one or two names could itself
+     be the mistake. The words are read from the products when they are needed, which takes 27 ms for
+     695 products, so there is no list to keep up to date.
+   - *Which word was meant* (`search/typos.py`, pure): the one with the cheapest slips. A vowel, a
+     doubled letter or a consonant that sounds alike costs least; a missing or swapped letter costs
+     double; any other consonant makes another word ("mask" is not "musk"). The first letter has to be
+     right, and words with fewer than four letters or with a digit are never changed.
+   - *Measured on lists written for this:* of 132 mistakes in English and Romanized Nepali, 114 are
+     corrected rightly and 3 wrongly; of 423 real words, most of which the shop does not sell, 5 are
+     changed ("vodka" to "vedaka", a rice). In Nepali letters, 29 of 40 mistakes, and 1 of 105 real
+     words is changed.
+   - *What the buyer sees:* `corrected` in the answer names the search that was made, and the website
+     and the app say "Showing results for “shoes”" with a way to search for exactly what was typed
+     (`as_typed`). Suggestions are for the corrected words too. The search still counts in the
+     admin's report, because a wrong correction can only be noticed there.
+   - The corrected words are tried first (all of them, some, look-alikes), then the typed ones in the
+     same order.
 
 ## Alternatives considered
 
@@ -60,6 +82,8 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
   and explain, for a catalogue of 195 products. Rejected for scope (AGENTS.md rule 8).
 - **PostgreSQL full-text search (`tsvector`):** no Nepali dictionary or stemmer ships with
   PostgreSQL, and it does not tolerate typos. Rejected.
+- **A spelling dictionary (hunspell):** it knows English, but not "kurtha", "Goldstar" or what this
+  shop sells, and it is one more package. Rejected (2026-12-29).
 - **Machine transliteration library:** general Romanized-to-Devanagari conversion is ambiguous
   (juta / jutta / jutaa) and adds a dependency; a curated table is predictable and testable.
 

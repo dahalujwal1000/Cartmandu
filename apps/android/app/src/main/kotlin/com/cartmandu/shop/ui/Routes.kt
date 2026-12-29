@@ -3,6 +3,7 @@ package com.cartmandu.shop.ui
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.cartmandu.shop.data.Address
 import com.cartmandu.shop.rules.typed
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -26,7 +27,12 @@ sealed interface Route {
 
     /** A list: what was searched for, a category, or everything. */
     @Serializable
-    data class Products(val q: String? = null, val category: String? = null, val sort: String? = null) : Route
+    data class Products(
+        val q: String? = null,
+        val category: String? = null,
+        val sort: String? = null,
+        @SerialName("as_typed") val asTyped: Boolean = false,
+    ) : Route
 
     /** [offer] is the seller's offer that was tapped, [variant] or [size] what to choose at once. */
     @Serializable

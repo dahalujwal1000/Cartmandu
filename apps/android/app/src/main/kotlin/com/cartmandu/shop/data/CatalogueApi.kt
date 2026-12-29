@@ -13,9 +13,11 @@ private const val MAX_ESTIMATES = 100
 /** One of the first products nearly always knows the shop. */
 private const val MOST_LOOKED_UP = 3
 
-/** Which products, in which order. [sort]: relevance, newest, rating, discount, price_asc, price_desc, name. */
+/** Which products, in which order. [sort]: relevance, newest, rating, discount, price_asc, price_desc, name.
+ *  [asTyped]: [q] is not misspelled. */
 data class ProductQuery(
     val q: String? = null,
+    val asTyped: Boolean = false,
     val category: String? = null,
     val sort: String? = null,
     val minPricePaisa: Long? = null,
@@ -42,6 +44,7 @@ class Catalogue(private val api: Api) {
             ProductPage.serializer(),
             "/products",
             "q" to query.q,
+            "as_typed" to true.takeIf { query.asTyped },
             "category" to query.category,
             "sort" to query.sort,
             "min_price" to query.minPricePaisa,

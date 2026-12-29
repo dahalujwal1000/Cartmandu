@@ -46,21 +46,22 @@ def misses(client: TestClient) -> list[Any]:
 def test_counts_searches_that_find_nothing(
     client: TestClient, shop: None, admin: dict[str, str]
 ) -> None:
-    assert search(client, "Joota") == []
-    search(client, "joota  ")
+    assert search(client, "Paduka") == []
+    search(client, "paduka  ")
     search(client, "shoes")  # found: not a miss
 
     rows = misses(client)
 
-    assert [(m["query"], m["count"]) for m in rows] == [("joota", 2)]
+    assert [(m["query"], m["count"]) for m in rows] == [("paduka", 2)]
 
 
-def test_a_search_that_only_finds_similar_products_still_counts(
-    client: TestClient, shop: None, admin: dict[str, str]
+@pytest.mark.parametrize("typed", ["xshoes", "shooes"])  # looks alike; corrected
+def test_a_search_that_does_not_find_its_own_words_still_counts(
+    client: TestClient, shop: None, admin: dict[str, str], typed: str
 ) -> None:
-    assert search(client, "shooes") != []
+    assert search(client, typed) != []
 
-    assert [m["query"] for m in misses(client)] == ["shooes"]
+    assert [m["query"] for m in misses(client)] == [typed]
 
 
 def test_never_stores_a_query_that_looks_like_a_phone_number(
@@ -83,18 +84,18 @@ def test_filtered_searches_and_later_pages_are_not_misses(
 def test_an_admin_synonym_makes_the_next_search_find_products(
     client: TestClient, db_session: Session, shop: None, admin: dict[str, str]
 ) -> None:
-    assert search(client, "joota") == []
+    assert search(client, "paduka") == []
 
     r = client.post(
         f"{API}/admin/search-synonyms",
-        json={"term": "Joota", "expands_to": ["shoes"]},
+        json={"term": "Paduka", "expands_to": ["shoes"]},
         headers=admin,
     )
 
     assert r.status_code == 201, r.text
-    assert [p["name_en"] for p in search(client, "joota")] == ["Leather Shoes"]
+    assert [p["name_en"] for p in search(client, "paduka")] == ["Leather Shoes"]
     synonyms = client.get(f"{API}/admin/search-synonyms").json()
-    assert [(s["term"], s["expands_to"]) for s in synonyms] == [("joota", ["shoes"])]
+    assert [(s["term"], s["expands_to"]) for s in synonyms] == [("paduka", ["shoes"])]
     audit = client.get(f"{API}/admin/audit-log", params={"entity_type": "search_synonym"}).json()[
         "items"
     ]
@@ -102,11 +103,11 @@ def test_an_admin_synonym_makes_the_next_search_find_products(
 
     deleted = client.delete(f"{API}/admin/search-synonyms/{synonyms[0]['id']}", headers=admin)
     assert deleted.status_code == 204
-    assert search(client, "joota") == []
+    assert search(client, "paduka") == []
 
 
 def test_a_synonym_term_is_unique(client: TestClient, shop: None, admin: dict[str, str]) -> None:
-    body = {"term": "joota", "expands_to": ["shoes"]}
+    body = {"term": "paduka", "expands_to": ["shoes"]}
     assert client.post(f"{API}/admin/search-synonyms", json=body, headers=admin).status_code == 201
     r = client.post(f"{API}/admin/search-synonyms", json=body, headers=admin)
     assert r.status_code == 409

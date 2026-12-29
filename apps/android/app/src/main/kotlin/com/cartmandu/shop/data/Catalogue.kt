@@ -56,7 +56,8 @@ data class BrandCount(val brand: String, val count: Int)
 @Serializable
 data class SizeGroup(val kind: String, val sizes: List<String>)
 
-/** [match] says how well a search was met: all, any, similar or none. */
+/** [match] says how well a search was met: all, any, similar or none. [corrected]: what a misspelled
+ *  search was read as. */
 @Serializable
 data class ProductPage(
     val items: List<ProductSummary>,
@@ -64,6 +65,7 @@ data class ProductPage(
     val brands: List<BrandCount> = emptyList(),
     val sizes: List<SizeGroup> = emptyList(),
     val match: String = "all",
+    val corrected: String? = null,
 )
 
 @Serializable

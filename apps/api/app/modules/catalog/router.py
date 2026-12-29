@@ -38,6 +38,9 @@ def list_products(
         str | None,
         Query(max_length=200, description="Search: English, Nepali or Romanized (juta, जुत्ता)"),
     ] = None,
+    as_typed: Annotated[
+        bool, Query(description="Search for exactly this: do not correct its spelling")
+    ] = False,
     category: Annotated[str | None, Query(description="Category or subcategory slug")] = None,
     min_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
     max_price: Annotated[int | None, Query(ge=0, description="Paisa, landed price")] = None,
@@ -65,6 +68,7 @@ def list_products(
     page = service.list_products(
         session,
         q=q,
+        as_typed=as_typed,
         category=category,
         min_price=min_price,
         max_price=max_price,
@@ -79,7 +83,7 @@ def list_products(
     )
     filters = (category, min_price, max_price, min_rating, brand, size, min_discount, seller)
     unfiltered = not any(filters)
-    if q and (not page.items or page.match == "similar") and cursor is None and unfiltered:
+    if q and cursor is None and unfiltered and not service.has_what_was_typed(page):
         search_service.record_miss(session, q)  # N3: what shoppers look for and cannot find
     return page
 

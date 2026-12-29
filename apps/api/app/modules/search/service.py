@@ -145,10 +145,18 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()[:MAX_QUERY_LENGTH]
 
 
+def _one_or_many(token: str) -> set[str]:
+    """ "shoes" and "shoe", "phones" and "phone"."""
+    return {token, token[:-1]} if len(token) > 3 and token.endswith("s") else {token}
+
+
+def is_a_word(token: str, extra: Mapping[str, frozenset[str]]) -> bool:
+    """The tables know it, so it is not a mistake, also when the shop has nothing of the kind."""
+    return any(fold(one) in _INDEX or one in extra for one in _one_or_many(token))
+
+
 def _synonyms(token: str, extra: Mapping[str, frozenset[str]]) -> tuple[str, ...]:
-    candidates = {token}
-    if len(token) > 3 and token.endswith("s"):
-        candidates.add(token[:-1])  # "shoes" -> "shoe", "phones" -> "phone"
+    candidates = _one_or_many(token)
     found: set[str] = set(candidates)
     for candidate in candidates:
         found |= _INDEX.get(fold(candidate), frozenset())

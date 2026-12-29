@@ -5,13 +5,14 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.modules.catalog.importing import ProductRecord, import_catalogue
 from app.modules.catalog.models import Product
+from app.modules.search.service import add_synonym, clear_synonym_cache
 from app.modules.search.spelling import fold
-from tests.factories.catalog import offer, product, seller
+from tests.factories.catalog import NOW, offer, product, seller
 
 API = "/api/v1"
 
@@ -155,8 +156,8 @@ class TestSearch:
         assert len(body["items"]) == 2
 
     def test_later_pages_of_similar_products_stay_similar(self, client: TestClient) -> None:
-        first = search(client, "shooes", limit="1")
-        second = search(client, "shooes", limit="1", cursor=first["next_cursor"])
+        first = search(client, "xshoes", limit="1")
+        second = search(client, "xshoes", limit="1", cursor=first["next_cursor"])
 
         assert (first["match"], second["match"]) == ("similar", "similar")
         assert sorted(names(first) + names(second)) == [
@@ -180,6 +181,96 @@ class TestSearch:
 
     def test_query_length_is_limited(self, client: TestClient) -> None:
         assert client.get(f"{API}/products", params={"q": "a" * 201}).status_code == 422
+
+
+@pytest.mark.usefixtures("catalogue")
+class TestMisspelled:
+    """A word that the shop does not have, and that is close to one it has."""
+
+    @pytest.mark.parametrize(
+        ("typed", "meant"),
+        [
+            ("moblie", "mobile"),
+            ("Shose", "shoes"),
+            ("joota", "juta"),
+            ("motorbyke", "motorbike"),
+        ],
+    )
+    def test_finds_what_was_meant_and_says_so(
+        self, client: TestClient, typed: str, meant: str
+    ) -> None:
+        body = search(client, typed)
+
+        assert body["corrected"] == meant
+        assert body["match"] == "all"
+        assert names(body) == names(search(client, meant)) != []
+
+    def test_can_be_searched_as_it_was_typed(self, client: TestClient) -> None:
+        body = search(client, "moblie", as_typed="true")
+
+        assert body["corrected"] is None
+        assert names(body) == []
+
+    def test_only_the_wrong_word_changes(self, client: TestClient) -> None:
+        body = search(client, "Sports shose goldstar")
+
+        assert body["corrected"] == "sports shoes goldstar"
+        assert names(body) == ["Goldstar G10 Sports Shoes"]
+
+    def test_beside_a_word_that_nothing_has(self, client: TestClient) -> None:
+        body = search(client, "moblie zzzz")
+
+        assert body["corrected"] == "mobile zzzz"
+        assert body["match"] == "any"
+        assert names(body) == ["Samsung Galaxy A15", "Bike Phone Holder"]
+
+    @pytest.mark.parametrize(
+        "typed",
+        [
+            "shoes",
+            "holder",
+            "mobil",  # the start of one
+            "samsung galaxy",
+            "cycle",  # a word that the shop knows, and has nothing of
+            "holdar",  # only one product has this word: its own name could be the mistake
+        ],
+    )
+    def test_other_searches_stay_as_they_are(self, client: TestClient, typed: str) -> None:
+        assert search(client, typed)["corrected"] is None
+
+    def test_an_admin_synonym_is_a_word_too(self, client: TestClient, db_session: Session) -> None:
+        assert search(client, "moblie")["corrected"] == "mobile"
+
+        add_synonym(db_session, "moblie", ["tea"], created_by=None)
+        clear_synonym_cache()
+        body = search(client, "moblie")
+
+        assert (body["corrected"], names(body)) == (None, ["Ilam Orthodox Tea 250g"])
+
+    def test_later_pages_stay_corrected(self, client: TestClient) -> None:
+        first = search(client, "shose", limit="1")
+        second = search(client, "shose", limit="1", cursor=first["next_cursor"])
+
+        assert (first["corrected"], second["corrected"]) == ("shoes", "shoes")
+        assert sorted(names(first) + names(second)) == [
+            "Bata Formal Leather Shoes",
+            "Goldstar G10 Sports Shoes",
+        ]
+
+    def test_products_that_are_gone_do_not_count(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        db_session.execute(update(Product).values(deleted_at=NOW))
+
+        assert search(client, "moblie")["corrected"] is None
+
+    @pytest.mark.parametrize("typed", ["moblie", "mobl"])  # and before it is finished
+    def test_suggestions_are_for_what_was_meant(self, client: TestClient, typed: str) -> None:
+        body = client.get(f"{API}/search/suggest", params={"q": typed}).json()
+
+        assert body["query"] == typed
+        assert body["products"][0]["name_en"] == "Samsung Galaxy A15"
+        assert [c["slug"] for c in body["categories"]] == ["electronic-devices-mobiles"]
 
 
 @pytest.fixture
@@ -270,6 +361,16 @@ class TestNepaliSpelling:
 
         assert names(body) == ["The one"]
         assert body["match"] == "all"
+
+    def test_a_correction_shows_the_spelling_of_the_shop(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        blanket = item("N1", "Fleece Blanket", "न्यानो कम्बल", "blanket कम्बल")
+        import_catalogue(db_session, [seller("S1")], [blanket], demo_password="x" * 12)
+
+        body = search(client, "कम्बाल")
+
+        assert (body["corrected"], names(body)) == ("कम्बल", ["Fleece Blanket"])
 
     def test_the_database_folds_like_the_search_does(self, db_session: Session) -> None:
         """A new rule in spelling.py needs a migration that writes the columns again."""

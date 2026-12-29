@@ -197,6 +197,42 @@ describe("results page", () => {
     ).toBeInTheDocument();
   });
 
+  it("says what a misspelled search was read as, and offers the search as it was typed", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/products": () =>
+        json({ items: [card(1)], next_cursor: null, match: "all", corrected: "shoes" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/products?q=shose&category=mens-fashion-footwear");
+
+    expect(await screen.findByText("Showing results for “shoes”.")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Results for “shoes”" })).toBeVisible();
+    expect(searchBox()).toHaveValue("shose");
+
+    await user.click(screen.getByRole("link", { name: "Search instead for “shose”" }));
+
+    await waitFor(() => {
+      const last = new URL(requests.filter((r) => r.url.includes("/api/v1/products")).at(-1)!.url);
+      expect(last.searchParams.get("as_typed")).toBe("true");
+      expect(last.searchParams.get("q")).toBe("shose");
+      expect(last.searchParams.get("category")).toBe("mens-fashion-footwear");
+    });
+  });
+
+  it("keeps the search as it was typed when the filters leave nothing", async () => {
+    mockApi({
+      "GET /api/v1/products": () => json({ items: [], next_cursor: null, match: "all" }),
+    });
+
+    renderApp("/products?q=shose&as_typed=true&min=9000");
+
+    expect(await screen.findByRole("link", { name: "Clear all filters" })).toHaveAttribute(
+      "href",
+      "/products?q=shose&as_typed=true",
+    );
+  });
+
   it("suggests trying another spelling when nothing matches", async () => {
     mockApi({
       "GET /api/v1/products": () => json({ items: [], next_cursor: null, match: "all" }),

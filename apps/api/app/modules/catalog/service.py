@@ -67,6 +67,7 @@ from app.modules.catalog.schemas import (
     VariantResponse,
 )
 from app.modules.catalog.search_match import SearchMatch, starts_a_word
+from app.modules.catalog.searching import Reading, first_that_finds, readings, same_reading
 from app.modules.catalog.sizes import (
     MAX_SIZES,
     by_kind,
@@ -127,19 +128,20 @@ def category_tree(session: Session) -> list[CategoryResponse]:
 
 
 _CURSOR_MATCH: dict[str, SearchMatch] = {"o": "all", "a": "any", "s": "similar"}
+_CORRECTED = "c"
 
 
-def encode_cursor(offset: int, *, match: SearchMatch = "all") -> str:
-    """`match` remembers that page 1 fell back to looser matching, so later pages do too."""
+def encode_cursor(offset: int, *, match: SearchMatch = "all", corrected: bool = False) -> str:
+    """`match` and `corrected` remember how page 1 read the search, so later pages do the same."""
     prefix = next(p for p, m in _CURSOR_MATCH.items() if m == match)
-    return base64.urlsafe_b64encode(f"{prefix}:{offset}".encode()).decode()
+    text = f"{prefix}{_CORRECTED if corrected else ''}:{offset}"
+    return base64.urlsafe_b64encode(text.encode()).decode()
 
 
-def _cursor_match(cursor: str | None) -> SearchMatch:
-    """How the page behind this (already decoded, so valid) cursor matched."""
-    if cursor is None:
-        return "all"
-    return _CURSOR_MATCH[base64.urlsafe_b64decode(cursor.encode()).decode()[0]]
+def _cursor_reading(cursor: str) -> tuple[SearchMatch, bool]:
+    """How the page behind this (already decoded, so valid) cursor was read."""
+    prefix = base64.urlsafe_b64decode(cursor.encode()).decode().partition(":")[0]
+    return _CURSOR_MATCH[prefix[0]], prefix[1:] == _CORRECTED
 
 
 def decode_cursor(cursor: str | None) -> int:
@@ -151,7 +153,7 @@ def decode_cursor(cursor: str | None) -> int:
         offset = int(value)
     except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
         raise InvalidCursorError() from exc
-    if prefix not in _CURSOR_MATCH or offset < 0:
+    if prefix.removesuffix(_CORRECTED) not in _CURSOR_MATCH or offset < 0:
         raise InvalidCursorError()
     return offset
 
@@ -160,6 +162,7 @@ def list_products(
     session: Session,
     *,
     q: str | None = None,
+    as_typed: bool = False,
     category: str | None = None,
     min_price: int | None = None,
     max_price: int | None = None,
@@ -180,69 +183,74 @@ def list_products(
         if shop is None:
             raise ShopNotFoundError()
         seller_id = shop.user_id
-    query = search_service.parse_query(q, search_service.admin_synonyms(session))
-    if query.is_empty and sort is ProductSort.RELEVANCE:
+    synonyms = search_service.admin_synonyms(session)
+    typed = search_service.parse_query(q, synonyms)
+    if typed.is_empty and sort is ProductSort.RELEVANCE:
         sort = ProductSort.NEWEST
-    category_ids = _category_ids(session, category) if category is not None else None
-
     offset = decode_cursor(cursor)
     limit = max(1, min(limit, MAX_PAGE_SIZE))
     now = datetime.now(UTC)
+    wanted = repository.ProductFilters(
+        typing=typing,
+        category_ids=_category_ids(session, category) if category is not None else None,
+        min_price=min_price,
+        max_price=max_price,
+        min_rating=min_rating,
+        brands=tuple(b.strip() for b in brands if b.strip()),
+        sizes=tuple(s.strip() for s in sizes if s.strip()),
+        min_discount=min_discount,
+        seller_id=seller_id,
+    )
 
-    def filters(match: SearchMatch) -> repository.ProductFilters:
-        return repository.ProductFilters(
-            search=query.expansions,
-            match=match,
-            typing=typing,
-            category_ids=category_ids,
-            min_price=min_price,
-            max_price=max_price,
-            min_rating=min_rating,
-            brands=tuple(b.strip() for b in brands if b.strip()),
-            sizes=tuple(s.strip() for s in sizes if s.strip()),
-            min_discount=min_discount,
-            seller_id=seller_id,
-        )
-
-    def fetch(match: SearchMatch) -> list[repository.ProductRow]:
+    def fetch(reading: Reading) -> list[repository.ProductRow]:
         return repository.list_products(
             session,
-            filters(match),
+            _worded(wanted, reading),
             sort=sort,
             offset=offset,
             limit=limit + 1,  # one extra row tells us whether another page exists
             at=now,
         )
 
-    match = _cursor_match(cursor)
-    rows = fetch(match)
-    if not query.is_empty and offset == 0:
-        # Nothing matched every word: some of them, then words that look alike, and say so.
-        fallbacks: list[SearchMatch] = ["any"] if len(query.tokens) > 1 else []
-        if not typing:  # look-alikes need the note on the results page
-            fallbacks.append("similar")
-        for looser in fallbacks:
-            if rows:
-                break
-            found = fetch(looser)
-            if found:
-                rows, match = found, looser
-    items = [_summary(row) for row in rows[:limit]]
-    next_cursor = encode_cursor(offset + limit, match=match) if len(rows) > limit else None
+    if cursor is None:
+        ways = readings(session, typed, synonyms, typing=typing, as_typed=as_typed)
+    else:
+        ways = iter([same_reading(session, typed, synonyms, *_cursor_reading(cursor))])
+    reading, rows = first_that_finds(ways, fetch) or (Reading(typed), [])
+    after = encode_cursor(offset + limit, match=reading.match, corrected=reading.corrected)
     page = ProductPage(
-        items=items, next_cursor=next_cursor, match="none" if query.is_empty else match
+        items=[_summary(row) for row in rows[:limit]],
+        next_cursor=after if len(rows) > limit else None,
+        match="none" if typed.is_empty else reading.match,
+        corrected=reading.query.text if reading.corrected else None,
     )
     if include_facets and offset == 0:
-        page.brands = [
-            BrandCount(brand=b, count=n)
-            for b, n in repository.brand_counts(session, filters(match), limit=20, at=now)
-        ]
-        page.sizes = [
-            SizeGroup(kind=kind, sizes=found)
-            for kind, found in by_kind(repository.sizes_in_stock(session, filters(match), at=now))
-        ]
-        page.categories = repository.categories_with_results(session, filters(match), at=now)
+        _add_facets(session, page, _worded(wanted, reading), now)
     return page
+
+
+def has_what_was_typed(page: ProductPage) -> bool:
+    """Not only products that look alike, or that fit a corrected spelling."""
+    return bool(page.items) and page.match != "similar" and page.corrected is None
+
+
+def _worded(wanted: repository.ProductFilters, reading: Reading) -> repository.ProductFilters:
+    return replace(wanted, search=reading.query.expansions, match=reading.match)
+
+
+def _add_facets(
+    session: Session, page: ProductPage, filters: repository.ProductFilters, now: datetime
+) -> None:
+    """What the results can be narrowed to."""
+    page.brands = [
+        BrandCount(brand=b, count=n)
+        for b, n in repository.brand_counts(session, filters, limit=20, at=now)
+    ]
+    page.sizes = [
+        SizeGroup(kind=kind, sizes=found)
+        for kind, found in by_kind(repository.sizes_in_stock(session, filters, at=now))
+    ]
+    page.categories = repository.categories_with_results(session, filters, at=now)
 
 
 def _summary(row: repository.ProductRow) -> ProductSummary:
@@ -342,18 +350,20 @@ def price_watch(
 
 def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     """Autosuggest: up to 3 matching categories and `limit` best-matching products."""
-    query = search_service.parse_query(q, search_service.admin_synonyms(session))
-    if query.is_empty:
+    synonyms = search_service.admin_synonyms(session)
+    typed = search_service.parse_query(q, synonyms)
+    if typed.is_empty:
         return SuggestResponse(query="", categories=[], products=[])
 
-    terms = {term for terms in query.expansions for term in terms}
+    # Typeahead never renders brand counts. Avoid a second full search on each keystroke.
+    page = list_products(session, q=q, limit=limit, include_facets=False, typing=True)
+    meant = search_service.parse_query(page.corrected, synonyms) if page.corrected else typed
+    terms = {term for terms in meant.expansions for term in terms}
     categories = [
         CategoryRef.model_validate(cat)
         for cat in repository.visible_categories(session)
         if any(starts_a_word(term, f"{cat.name_en} {cat.name_ne or ''}") for term in terms)
     ][:3]
-    # Typeahead never renders brand counts. Avoid a second full search on each keystroke.
-    page = list_products(session, q=q, limit=limit, include_facets=False, typing=True)
     products = [
         SuggestProduct(
             slug=item.slug,
@@ -365,7 +375,7 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
         )
         for item in page.items
     ]
-    return SuggestResponse(query=query.text, categories=categories, products=products)
+    return SuggestResponse(query=typed.text, categories=categories, products=products)
 
 
 @dataclass(frozen=True)

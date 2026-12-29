@@ -21,6 +21,7 @@ import {
 
 export interface ProductFilters {
   q?: string;
+  asTyped?: boolean; // do not correct the spelling of q
   category?: string;
   sort?: ProductSort;
   minPrice?: number; // paisa
@@ -56,6 +57,7 @@ function productsQuery(filters: ProductFilters, limit: number) {
         params: {
           query: {
             q: filters.q,
+            as_typed: filters.asTyped,
             category: filters.category,
             sort: filters.sort,
             min_price: filters.minPrice,
