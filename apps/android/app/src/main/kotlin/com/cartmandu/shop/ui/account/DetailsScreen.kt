@@ -9,8 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.rules.isMobile
@@ -31,9 +34,10 @@ import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-class DetailsModel(private val shop: ShopContainer) : ViewModel() {
-    var name by mutableStateOf(shop.session.user?.fullName.orEmpty())
-    var phone by mutableStateOf(shop.session.user?.phone.orEmpty())
+@OptIn(SavedStateHandleSaveableApi::class)
+class DetailsModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewModel() {
+    var name by kept.saveable { mutableStateOf(shop.session.user?.fullName.orEmpty()) }
+    var phone by kept.saveable { mutableStateOf(shop.session.user?.phone.orEmpty()) }
     val saving = Task(viewModelScope)
 
     /** After the first try the messages follow the fields. */

@@ -45,6 +45,46 @@ class ListsTest : ScreenTest() {
     }
 
     @Test
+    fun `and when the internet was away for a moment`() {
+        fake.pageSize = 10
+        start("/products")
+        scrollTo(LAST)
+        cutOffUntil("the strip") { texts("You're offline").isNotEmpty() }
+        fake.instead.clear()
+        fake.asked.clear()
+        screen.runOnIdle { shop.net.back() }
+        until("the start of the list again") { fake.asked.any { it.startsWith("/products?") } }
+        later(300)
+        screen.onNodeWithText(LAST).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the end that did not load comes by itself when the internet is back`() {
+        withoutItsEnd()
+        cutOffUntil("the strip") { texts("You're offline").isNotEmpty() }
+        fake.instead.clear()
+        fake.onlyFirstPages = false
+        screen.runOnIdle { shop.net.back() }
+        scrollTo(LAST)
+    }
+
+    @Test
+    fun `and when another order is chosen`() {
+        withoutItsEnd()
+        fake.onlyFirstPages = false
+        tap("Newest")
+        tap("Price: low to high")
+        scrollTo(LAST)
+    }
+
+    private fun withoutItsEnd() {
+        fake.pageSize = 10
+        fake.onlyFirstPages = true
+        start("/products")
+        scrollTo("Try again")
+    }
+
+    @Test
     fun `with another order the old list stays until the new one is here`() {
         start("/products")
         sees("Thing 1")

@@ -26,6 +26,8 @@ The first app (ADR 0049) opened the website in the phone's Chrome, without an ad
 
 **The page of the last time comes first** (added 2026-12-29). The live server sleeps when nobody visits and needs about 10 seconds to wake up. So a page shows what the phone still has from the last visit, and the server's answer takes its place. If the server answers with an error or not at all, the old page stays, and a line says that the shop doesn't answer. Two answers do replace it: "this is gone" and "you may not see this". Forms and choices (address, pickup point, own review, message settings) wait for the server, because they must not change under the buyer's hands. Prices and stock are checked by the server at checkout, as before.
 
+**After Android has closed the app, everything is where it was** (added 2026-12-29). Android closes apps in the background when it needs the memory, and the buyer must not notice. Every list remembers how long it was and loads that much again before it goes to the old place. Filters, order, chosen size, search words and half-filled forms are kept with it. A password and a code from a message are not kept. What was kept belongs to one person: the phone counts who signs in and out, and the next person's pages start empty.
+
 **Nothing secret in the APK.** Anybody can open and read one. `make android` searches every build for local addresses, passwords and keys, compares its key with the one the shop publishes, and refuses permissions that are not on its list.
 
 **The server can say that an app is too old** (`app_oldest_version` in `GET /site/policies`), because without Google Play nobody gets updates by themselves. The app then shows "Please update".

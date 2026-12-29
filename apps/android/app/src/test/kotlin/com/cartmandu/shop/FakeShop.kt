@@ -63,8 +63,12 @@ class FakeShop : Dispatcher() {
     val shoes = summary("goldstar-032", "Goldstar 032 Shoes", "गोल्डस्टार जुत्ता", 169_000)
     val khukuri = summary("khukuri", "Khukuri", "खुकुरी", 383_000)
 
-    /** What a list shows. */
+    /** What a list shows, and how much of it at once. */
     var shelf = listOf(shoes, khukuri)
+    var pageSize = 100
+
+    /** The start of a list comes, what follows it doesn't. */
+    @Volatile var onlyFirstPages = false
     private val categories = listOf(
         Category("mens-fashion", "Men's Fashion", "पुरुष फेसन", listOf(Category("mens-footwear", "Men's Footwear", "पुरुष जुत्ता"))),
         Category("nepali-handicrafts", "Nepali Handicrafts", "नेपाली हस्तकला"),
@@ -120,9 +124,7 @@ class FakeShop : Dispatcher() {
         return when {
             path.startsWith("/media/") -> MockResponse.Builder().body(Buffer().write(DOT)).build()
             path == "/categories" -> json(categories)
-            path == "/products" -> json(
-                ProductPage(shelf, sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))),
-            )
+            path == "/products" -> page(request.url.queryParameter("cursor")?.toInt() ?: 0)
             path == "/search/suggest" -> json(
                 Suggestions("shoe", listOf(footwear), listOf(SuggestProduct(shoes.slug, shoes.nameEn, shoes.nameNe, 169_000))),
             )
@@ -143,6 +145,13 @@ class FakeShop : Dispatcher() {
             )
             else -> MockResponse(code = 404, body = "{}")
         }
+    }
+
+    fun page(from: Int): MockResponse {
+        if (from > 0 && onlyFirstPages) return MockResponse(code = 503)
+        val next = (from + pageSize).takeIf { it < shelf.size }?.toString()
+        val sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))
+        return json(ProductPage(shelf.drop(from).take(pageSize), next, sizes = sizes))
     }
 
     fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(

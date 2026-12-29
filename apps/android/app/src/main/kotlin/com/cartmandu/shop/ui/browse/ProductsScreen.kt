@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.outOfMargin
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberGridPlace
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -65,14 +65,15 @@ fun ProductsScreen(
     head: @Composable () -> Unit = { Title(model, go) },
 ) {
     val t = LocalTexts.current
-    val state = rememberLazyGridState()
+    val state = rememberGridPlace(model.products.whole)
     var open by rememberSaveable { mutableStateOf<Open?>(null) }
     val query = model.query
     val old = model.products.outdated
     val arrival = rememberArrival(model.products.state is Load.Waiting || old)
     Screen({ SearchBar(onSearch = { go(Route.Search(query.q)) }, onBack = onBack, query = query.q) }) {
         val refresh = { model.products.load(keep = true); onRefresh() }
-        CardPage(model.products.refreshing, refresh, state = state) {
+        val lookAgain = { model.products.lookAgain(); onRefresh() }
+        CardPage(model.products.refreshing, refresh, state = state, lookAgain = lookAgain) {
             wide("title", head)
             stickyHeader("choices") { Choices(model, stuck = { state.firstVisibleItemIndex > 0 }, onOpen = { open = it }) }
             when (val products = model.products.state) {

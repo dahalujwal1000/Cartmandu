@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -86,23 +88,26 @@ fun AddressBookScreen(model: AddressBookModel, go: Go, onBack: () -> Unit) {
     val arrival = rememberArrival(model.book.state is Load.Waiting)
     OwnPage(t("address.bookTitle"), onBack, Icons.pin, t("address.bookHint"), go) {
         WhileShown(model) { model.book.lookAgain() }
-        Column(
-            Modifier.weight(1f).aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
-            Arrangement.spacedBy(GAP),
-        ) {
-            when (val state = model.book.state) {
-                Load.Waiting -> repeat(2) { WaitingBox(Modifier.fillMaxWidth().height(150.dp), Corners.card) }
-                is Load.Failed -> FailedState(state.error, { model.book.load() })
-                is Load.Ready -> Column(Modifier.arriving(arrival), Arrangement.spacedBy(GAP)) { Book(state.value, model, go) }
-            }
+        when (val state = model.book.state) {
+            Load.Waiting -> Rows { repeat(2) { WaitingBox(Modifier.fillMaxWidth().height(150.dp), Corners.card) } }
+            is Load.Failed -> Rows { FailedState(state.error, { model.book.load() }) }
+            is Load.Ready -> Rows(Modifier.arriving(arrival)) { Book(state.value, model, go) }
         }
     }
 }
 
+/** The boxes that wait scroll on their own: they are too few to keep the place in the book. */
+@Composable
+private fun ColumnScope.Rows(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.weight(1f).aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
+    Arrangement.spacedBy(GAP),
+    content = content,
+)
+
 @Composable
 private fun Book(book: List<Address>, model: AddressBookModel, go: Go) {
     val t = LocalTexts.current
-    var removing by remember { mutableStateOf<Address?>(null) }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val add: @Composable () -> Unit = {
         MainButton(t("address.add"), { go(Route.AddressEdit()) }, Modifier.fillMaxWidth())
     }
@@ -111,12 +116,12 @@ private fun Book(book: List<Address>, model: AddressBookModel, go: Go) {
     }
     model.changing.error?.let { if (removing == null) Note(t(cartProblem(it)), Tone.BAD) }
     for (address in book) {
-        Saved(address, model, onEdit = { go(Route.AddressEdit(address)) }, onRemove = { removing = address })
+        Saved(address, model, onEdit = { go(Route.AddressEdit(address)) }, onRemove = { removing = address.id })
     }
     if (book.isNotEmpty()) {
         if (book.size < MOST_ADDRESSES) add() else Note(t("checkout.errors.addressLimit"), Tone.LOOK)
     }
-    removing?.let { RemoveSheet(it, model) { removing = null } }
+    book.firstOrNull { it.id == removing }?.let { RemoveSheet(it, model) { removing = null } }
 }
 
 @Composable

@@ -27,6 +27,7 @@ class Session(
     private val api: Api,
     private val box: TokenBox,
     private val vault: Vault,
+    private val prefs: Prefs,
     private val scope: CoroutineScope,
     private val makeWay: suspend (User?) -> Unit,
     private val onChange: (User?) -> Unit,
@@ -40,9 +41,9 @@ class Session(
     var user by mutableStateOf<User?>(null)
         private set
 
-    /** Counts the people at this phone since the app was opened. A screen with somebody's own things
-     *  is made anew for the next one. */
-    var turn by mutableIntStateOf(0)
+    /** Counts the people at this phone. A screen with somebody's own things is made anew for the next one,
+     *  who doesn't get what Android kept of it for the last one either. */
+    var turn by mutableIntStateOf(prefs.turn)
         private set
 
     /** What the phone remembers counts at once; then the server is asked whether it is still so. */
@@ -51,7 +52,7 @@ class Session(
             val last = withContext(Dispatchers.IO) { vault.read(KEPT)?.let { Json.decodeFromString<User>(it) } }
             val goesOn = withContext(Dispatchers.IO) { box.now.refresh != null }
             // Without the session nothing of that person stays either.
-            if (last != null) put(last.takeIf { goesOn }, other = true)
+            if (last != null) put(last.takeIf { goesOn }, other = true, nextTurn = !goesOn)
             user
         }
         known = true
@@ -124,11 +125,10 @@ class Session(
         if (next != user) put(next, other = next?.id != user?.id)
     }
 
-    private suspend fun put(next: User?, other: Boolean) {
-        if (other) {
-            makeWay(next)
-            turn++
-        }
+    /** [other]: than the screens show. When the app opens that can still be the one from the last time. */
+    private suspend fun put(next: User?, other: Boolean, nextTurn: Boolean = other) {
+        if (other) makeWay(next)
+        if (nextTurn) prefs.turn = ++turn
         user = next
         withContext(Dispatchers.IO) { vault.write(KEPT, next?.let { Json.encodeToString(it) }) }
         if (other) onChange(next)

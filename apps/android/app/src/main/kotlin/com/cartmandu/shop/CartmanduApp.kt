@@ -109,6 +109,7 @@ class ShopContainer(
         api,
         box,
         vault,
+        prefs,
         scope,
         // What somebody read is not for the next one on this phone.
         makeWay = { user -> withContext(Dispatchers.IO) { shelf.belongsTo(user?.id) } },

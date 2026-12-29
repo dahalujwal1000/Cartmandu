@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.questions.Questions
 import com.cartmandu.shop.ui.reviews.Reviews
 import com.cartmandu.shop.ui.shareLink
@@ -99,7 +99,7 @@ fun ProductScreen(model: ProductModel, go: Go, onBack: () -> Unit) {
 private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, modifier: Modifier) {
     val images = product?.images ?: model.glimpse?.let { listOfNotNull(it.image) }
     val photos = rememberPhotos(images.orEmpty().size)
-    val list = rememberLazyListState()
+    val list = rememberListPlace(product != null && model.settled)
     val arrival = rememberArrival(product == null)
     val scope = rememberCoroutineScope()
     val toOptions: () -> Unit = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } }

@@ -5,8 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Task
@@ -31,26 +34,28 @@ enum class PhoneStep { NUMBER, CODE, NAME }
 
 enum class Box { PHONE, CODE, EMAIL, PASSWORD, NAME }
 
-/** Signing in, or a new account. The session itself is in data/Session.kt. */
-class SignInModel(shop: ShopContainer) : ViewModel() {
+/** Signing in, or a new account. The session itself is in data/Session.kt. When Android closes the app while
+ *  the buyer looks up the code, everything that they typed is still there, except the code and the password. */
+@OptIn(SavedStateHandleSaveableApi::class)
+class SignInModel(shop: ShopContainer, kept: SavedStateHandle) : ViewModel() {
     private val session = shop.session
     private val google = shop.google
     val task = Task(viewModelScope)
 
     /** Email first: in this demo no SMS is sent, so a code never reaches a phone. */
-    var way by mutableStateOf(Way.EMAIL)
+    var way by kept.saveable { mutableStateOf(Way.EMAIL) }
         private set
-    var step by mutableStateOf(PhoneStep.NUMBER)
+    var step by kept.saveable { mutableStateOf(PhoneStep.NUMBER) }
         private set
-    var phone by mutableStateOf("")
+    var phone by kept.saveable { mutableStateOf("") }
         private set
     var code by mutableStateOf("")
         private set
-    var email by mutableStateOf("")
+    var email by kept.saveable { mutableStateOf("") }
         private set
     var password by mutableStateOf("")
         private set
-    var name by mutableStateOf("")
+    var name by kept.saveable { mutableStateOf("") }
         private set
 
     /** The key of the text under a field that is not right. */
@@ -61,6 +66,11 @@ class SignInModel(shop: ShopContainer) : ViewModel() {
     var wait by mutableIntStateOf(0)
         private set
     private var clock: Job? = null
+
+    init {
+        // The name goes out together with the code, which has to be typed once more.
+        if (step == PhoneStep.NAME) step = PhoneStep.CODE
+    }
 
     fun go(next: Way) {
         way = next

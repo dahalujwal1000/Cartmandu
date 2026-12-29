@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.DeliveryEstimate
@@ -38,7 +41,8 @@ private const val SIMILAR = 8
 /** The server's limit for one line of the cart. */
 private const val MAX_QUANTITY = 10
 
-class ProductModel(private val shop: ShopContainer, private val route: Route.Product) : ViewModel() {
+@OptIn(SavedStateHandleSaveableApi::class)
+class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, private val route: Route.Product) : ViewModel() {
     val glimpse = shop.glimpse?.takeIf { it.slug == route.slug }
 
     /** Delivery to the chosen district by offer; nothing until a district is chosen. */
@@ -56,9 +60,14 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
 
     val similar = Loader(viewModelScope) { shop.catalogue.similar(route.slug, SIMILAR).items }.load()
 
-    val reviews = ReviewList(viewModelScope, shop, route.slug)
-    val questions = QuestionList(viewModelScope, shop, route.slug)
+    val reviews = ReviewList(viewModelScope, kept, shop, route.slug)
+    val questions = QuestionList(viewModelScope, kept, shop, route.slug)
     val goesWell = GoesWell(viewModelScope, shop, route.slug)
+
+    /** No part comes in any more between the others: a place on the page can be found again. */
+    val settled: Boolean
+        get() = goesWell.answered && similar.state !is Load.Waiting &&
+            listOf(reviews.items, questions.items).all { it.whole || it.state is Load.Failed }
 
     init {
         // The stars at the top come with the product.
@@ -81,10 +90,10 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         questions.items.load()
     }
 
-    private var chosenId by mutableStateOf(route.variant)
+    private var chosenId by kept.saveable { mutableStateOf(route.variant) }
 
     /** A size from a search counts until the buyer chooses one. */
-    private var size by mutableStateOf(route.size)
+    private var size by kept.saveable { mutableStateOf(route.size) }
 
     /** Null while the buyer still has to choose. The shop never does it for them. */
     fun chosen(product: ProductDetail): Variant? = when {
@@ -100,7 +109,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     }
 
     /** An offer of the seller to buy from: from a sale card, or tapped on the page. Null: the cheapest. */
-    private var sellersOffer by mutableStateOf(route.offer)
+    private var sellersOffer by kept.saveable { mutableStateOf(route.offer) }
 
     fun buyFrom(offer: Offer) {
         sellersOffer = offer.id
@@ -108,7 +117,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     }
 
     /** Pieces to buy. Another size can have less in stock, so ask [quantity] what counts. */
-    private var wanted by mutableIntStateOf(1)
+    private var wanted by kept.saveable { mutableIntStateOf(1) }
 
     fun most(product: ProductDetail): Int {
         val stock = offers(product).best?.stock ?: 0

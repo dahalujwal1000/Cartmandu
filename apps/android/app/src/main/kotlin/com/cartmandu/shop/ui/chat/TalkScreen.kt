@@ -83,7 +83,7 @@ fun TalkScreen(model: TalkModel, name: String?, go: Go, onBack: () -> Unit) {
 @Composable
 private fun ColumnScope.Conversation(model: TalkModel, page: TalkPage, go: Go) {
     val t = LocalTexts.current
-    var reported by remember { mutableStateOf<ChatMessage?>(null) }
+    var reported by rememberSaveable { mutableStateOf<String?>(null) }
     val about = pageOf(page.thread)
     Column(Modifier.background(Colours.white)) {
         if (about != null) LinkRow(subjectOf(page.thread, t), { go(about) }, Modifier.padding(horizontal = SIDE))
@@ -99,7 +99,7 @@ private fun ColumnScope.Conversation(model: TalkModel, page: TalkPage, go: Go) {
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
     ) {
         items(page.messages.asReversed(), key = ChatMessage::id) { message ->
-            Bubble(message, newest = message === page.messages.last()) { reported = message }
+            Bubble(message, newest = message === page.messages.last()) { reported = message.id }
         }
         if (page.messages.isEmpty()) {
             item(key = "none") { Text(t("chat.noMessages"), style = Shop.type.lead, color = Colours.inkSoft) }
@@ -107,7 +107,7 @@ private fun ColumnScope.Conversation(model: TalkModel, page: TalkPage, go: Go) {
         item(key = "safety") { Note(t("chat.safety"), Tone.LOOK) }
     }
     Answer(model)
-    reported?.let { ReportSheet(model, it) { reported = null } }
+    page.messages.firstOrNull { it.id == reported }?.let { ReportSheet(model, it) { reported = null } }
 }
 
 /** New messages come into view, unless the buyer is reading further up. Their own always do. */

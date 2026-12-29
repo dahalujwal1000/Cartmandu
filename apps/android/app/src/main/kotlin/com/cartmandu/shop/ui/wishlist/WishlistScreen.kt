@@ -27,6 +27,7 @@ import com.cartmandu.shop.ui.parts.TickRow
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberGridPlace
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -40,7 +41,8 @@ fun WishlistScreen(model: WishlistModel, go: Go, onBack: () -> Unit) {
     val arrival = rememberArrival(model.wishes.state is Load.Waiting)
     OwnPage(t("wishlist.title"), onBack, Icons.heart, t("app.wishlistInAccount"), go) {
         WhileShown(model) { model.follow() }
-        CardPage(model.wishes.refreshing, model::refresh, Modifier.weight(1f)) {
+        val place = rememberGridPlace(model.wishes.state is Load.Ready)
+        CardPage(model.wishes.refreshing, model::refresh, Modifier.weight(1f), place, model.wishes::lookAgain) {
             when (val state = model.wishes.state) {
                 Load.Waiting -> waitingCards()
                 is Load.Failed -> wide("failed") { FailedState(state.error, model.wishes::load) }

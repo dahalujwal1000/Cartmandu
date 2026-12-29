@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import com.cartmandu.shop.ui.parts.cardWords
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberGridPlace
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
@@ -58,7 +58,7 @@ import com.cartmandu.shop.ui.theme.Shop
 
 @Composable
 fun HomeScreen(model: HomeModel, go: Go) {
-    val state = rememberLazyGridState()
+    val state = rememberGridPlace(model.settled)
     Screen({ SearchBar(onSearch = { go(Route.Search()) }, end = { LanguageButton() }) }) {
         HomePage(model, state, go)
     }
@@ -73,7 +73,7 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
     val dealsNow = rememberArrival(model.deals.isEmpty())
     val craftsNow = rememberArrival(model.crafts.isEmpty())
     val newNow = rememberArrival(model.arrivals.isEmpty())
-    CardPage(model.refreshing, model::refresh, state = state, top = 12.dp) {
+    CardPage(model.refreshing, model::refresh, state = state, lookAgain = model::lookAgain, top = 12.dp) {
         wide("banners") { Banners(model, go) }
         wide("promise") { PromiseStrip() }
         wide("shortcuts") { Shortcuts(go) }

@@ -1,8 +1,12 @@
 package com.cartmandu.shop.ui
 
+import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +26,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -30,6 +34,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.net.toUri
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -119,6 +126,11 @@ class FakeKeyboard : SoftwareKeyboardController {
     }
 }
 
+/** The app from its start until it is closed. What its screens know by then goes with it. */
+private class Life(val shop: ShopContainer, val number: Int) : ViewModelStoreOwner {
+    override val viewModelStore = ViewModelStore()
+}
+
 /** The oldest Android that the app works on, 7.0. For the few tests that matter there as well. */
 const val OLDEST = 24
 
@@ -133,7 +145,7 @@ abstract class ScreenTest {
     protected var animations = 1f
 
     @get:Rule
-    val screen = createComposeRule(
+    val screen = createAndroidComposeRule<ComponentActivity>(
         ComposeUiTestConfig(
             effectContext = object : MotionDurationScale {
                 override val scaleFactor get() = animations
@@ -141,8 +153,8 @@ abstract class ScreenTest {
         ),
     )
     protected val fake = FakeShop()
-    private val opened = mutableStateOf<ShopContainer?>(null)
-    protected val shop: ShopContainer get() = checkNotNull(opened.value)
+    private val life = mutableStateOf<Life?>(null)
+    protected val shop: ShopContainer get() = checkNotNull(life.value).shop
     protected lateinit var nav: NavHostController
     protected lateinit var pages: Pages
     protected val finger = FakeFinger()
@@ -157,6 +169,7 @@ abstract class ScreenTest {
 
     @Before
     fun open() {
+        ApplicationProvider.getApplicationContext<Application>().registerActivityLifecycleCallbacks(AsBytes)
         fake.server.start()
         openShop()
     }
@@ -164,14 +177,27 @@ abstract class ScreenTest {
     @After
     fun close() = fake.server.close()
 
-    /** Also a second time, like an app that was closed. */
-    protected fun openShop() {
+    /** Also a second time, like an app that was closed, and is opened anew. */
+    protected fun openShop() = open((life.value?.number ?: 0) + 1)
+
+    private fun open(number: Int) {
+        life.value?.viewModelStore?.clear()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val address = fake.server.url("/").toString().trimEnd('/')
-        opened.value = ShopContainer(
+        val shop = ShopContainer(
             context, address, OkHttpClient(), Vault(context, ::testKey),
             google = google, courier = courier, phonePhotos = photos,
         )
+        life.value = Life(shop, number)
+    }
+
+    /** Android has closed the app in the background, to save memory. Now the buyer is back in it: the
+     *  screens start anew, with no more than what they gave the phone to keep. */
+    protected fun closedByAndroid() {
+        screen.waitForIdle()
+        screen.activityRule.scenario.recreate()
+        open(checkNotNull(life.value).number)
+        draw()
     }
 
     /** Asha Rai is signed in already when the app opens. */
@@ -182,25 +208,36 @@ abstract class ScreenTest {
     }
 
     protected fun start(link: String? = null) {
-        screen.setContent {
-            key(shop) {
-                val language = shop.prefs.language
-                CompositionLocalProvider(
-                    LocalShop provides shop,
-                    LocalAsk provides finger::ask,
-                    LocalHapticFeedback provides touch,
-                    LocalSoftwareKeyboardController provides keyboard,
-                    LocalActivityResultRegistryOwner provides if (picksPhotos) photos else LocalActivityResultRegistryOwner.current!!,
-                ) {
-                    ShopTheme(remember(language) { shop.texts(language) }) {
-                        nav = rememberNavController()
-                        pages = rememberPages()
-                        AppFrame(remember { Channel() }, nav, pages)
-                    }
+        draw()
+        if (link != null) follow(link)
+    }
+
+    /** Only here: what a screen has saved is found again by the place in the code that drew it. */
+    private fun draw() {
+        screen.activity.setContent { App() }
+        screen.waitForIdle()
+    }
+
+    @Composable
+    private fun App() {
+        val life = checkNotNull(life.value)
+        key(life.number) {
+            val language = shop.prefs.language
+            CompositionLocalProvider(
+                LocalShop provides shop,
+                LocalViewModelStoreOwner provides life,
+                LocalAsk provides finger::ask,
+                LocalHapticFeedback provides touch,
+                LocalSoftwareKeyboardController provides keyboard,
+                LocalActivityResultRegistryOwner provides if (picksPhotos) photos else LocalActivityResultRegistryOwner.current!!,
+            ) {
+                ShopTheme(remember(language) { shop.texts(language) }) {
+                    nav = rememberNavController()
+                    pages = rememberPages()
+                    AppFrame(remember { Channel() }, nav, pages)
                 }
             }
         }
-        if (link != null) follow(link)
     }
 
     protected fun follow(link: String) = screen.runOnIdle { openLink(nav, "${shop.api.shop}$link".toUri()) }

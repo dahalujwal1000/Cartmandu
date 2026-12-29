@@ -288,6 +288,7 @@ class SessionTest {
             Api(OkHttpClient(), server.url("/").toString().trimEnd('/')),
             TokenBox(vault),
             vault,
+            Prefs(context),
             scope,
             makeWay = { steps += "way for ${it?.id}, screens still show ${session.user?.id}" },
         ) { steps += "now ${session.user?.id}" }
@@ -318,12 +319,44 @@ class SessionTest {
                 delay(50)
             }
         }
-        session = Session(Api(OkHttpClient(), server.url("/").toString().trimEnd('/')), box, vault, scope, refused) {}
+        session = Session(Api(OkHttpClient(), server.url("/").toString().trimEnd('/')), box, vault, Prefs(context), scope, refused) {}
 
         runBlocking { session.start().join() }
 
         until { session.user == null }
         assertNull(vault.read("user"))
+    }
+
+    /** What a screen has saved is found again under the turn of its owner. */
+    @Test
+    fun `the same person keeps their turn when the app was closed`() = runBlocking {
+        val before = shop().session.also { it.signIn("asha@example.com", "right-words") }.turn
+        closeApp()
+        assertEquals(before, shop().session.turn)
+    }
+
+    @Test
+    fun `but nobody gets the turn that somebody else had`() = runBlocking {
+        val turns = mutableListOf<Int>()
+        repeat(3) {
+            val session = shop().session
+            turns += session.turn
+            session.signIn("asha@example.com", "right-words")
+            turns += session.turn
+            session.signOut()
+            turns += session.turn
+            closeApp()
+        }
+        // The one who has signed out is also the guest at the next start.
+        assertEquals(listOf(0, 1, 2, 2, 3, 4, 4, 5, 6), turns)
+    }
+
+    @Test
+    fun `nor the one of somebody whose session ended while the app was closed`() {
+        val before = shop().session.also { runBlocking { it.signIn("asha@example.com", "right-words") } }.turn
+        runBlocking { closeApp() }
+        TokenBox(Vault(context, ::testKey)).change { Tokens() }
+        assertEquals(before + 1, shop().session.turn)
     }
 
     @Test

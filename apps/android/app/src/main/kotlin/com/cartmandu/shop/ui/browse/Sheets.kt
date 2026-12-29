@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -45,9 +46,9 @@ private val DISCOUNTS = listOf(10, 20, 30)
 @Composable
 fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery) -> Unit, onClose: () -> Unit) {
     val t = LocalTexts.current
-    var draft by remember { mutableStateOf(query) }
-    var min by remember { mutableStateOf(query.minPricePaisa?.let(::nprInput).orEmpty()) }
-    var max by remember { mutableStateOf(query.maxPricePaisa?.let(::nprInput).orEmpty()) }
+    var draft by rememberSaveable(stateSaver = QUERY_SAVER) { mutableStateOf(query) }
+    var min by rememberSaveable { mutableStateOf(query.minPricePaisa?.let(::nprInput).orEmpty()) }
+    var max by rememberSaveable { mutableStateOf(query.maxPricePaisa?.let(::nprInput).orEmpty()) }
     Sheet(t("catalog.filters"), onClose) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).imePadding()

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.LocalShop
@@ -66,6 +67,7 @@ import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -76,9 +78,9 @@ import java.time.LocalDate
 
 private const val WAITING_ROWS = 4
 
-class NewsModel(shop: ShopContainer) : ViewModel() {
+class NewsModel(shop: ShopContainer, kept: SavedStateHandle) : ViewModel() {
     val news = shop.news
-    val list = Pager(viewModelScope, NewsItem::id) { news.page(it) }
+    val list = Pager(viewModelScope, kept, "news", NewsItem::id) { news.page(it) }
     val marking = Task(viewModelScope)
 
     fun markAll() = marking.start { news.readAll(list.state.value.orEmpty()) }
@@ -100,10 +102,11 @@ private fun News(model: NewsModel, go: Go) {
     val t = LocalTexts.current
     val list = model.list
     val arrival = rememberArrival(list.state is Load.Waiting)
-    WhenBackOnline { list.load(keep = true) }
+    WhenBackOnline(list::lookAgain)
     PullToRefreshBox(list.refreshing, { list.load(keep = true) }, Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
+            rememberListPlace(list.whole),
             contentPadding = PaddingValues(SIDE, SIDE, SIDE, SIDE + LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
@@ -111,13 +114,15 @@ private fun News(model: NewsModel, go: Go) {
                 Load.Waiting -> item(key = "waiting") { Waiting() }
                 is Load.Failed -> item(key = "failed") { FailedState(state.error, { list.load() }) }
                 is Load.Ready -> {
-                    if (state.value.isEmpty()) {
-                        item(key = "empty") { EmptyState(Icons.bell, t("notifications.empty")) }
-                    } else if (model.news.unread > 0) {
-                        item(key = "all") { MarkAll(model) }
-                    }
+                    if (state.value.isEmpty()) item(key = "empty") { EmptyState(Icons.bell, t("notifications.empty")) }
                     val days = state.value.groupBy { kathmanduDay(it.createdAt) }.toList()
-                    items(days, key = { it.first.toString() }) { (day, news) -> Day(day, news, model, go, Modifier.arriving(arrival)) }
+                    itemsIndexed(days, key = { _, it -> it.first.toString() }) { i, (day, news) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                            // Not a row of its own: it comes later than the others, and would move the place in the list.
+                            if (i == 0 && model.news.unread > 0) MarkAll(model)
+                            Day(day, news, model, go, Modifier.arriving(arrival))
+                        }
+                    }
                     listEnd(list)
                 }
             }

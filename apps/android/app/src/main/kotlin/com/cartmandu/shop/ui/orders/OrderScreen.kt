@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +95,7 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
 @Composable
 private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     val t = LocalTexts.current
-    var cancelling by remember { mutableStateOf(false) }
+    var cancelling by rememberSaveable { mutableStateOf(false) }
     PlacedLine(order.status, order.placedAt)
     if (order.status == OrderStatus.TO_PAY) ToPay(order)
     if (order.status == OrderStatus.AT_DOOR) DoorPanel(model, order)
@@ -167,7 +168,7 @@ private fun Closed(order: OrderDetail) {
 private fun CancelSheet(model: OrderModel, onClose: () -> Unit) {
     val t = LocalTexts.current
     val notices = LocalNotices.current
-    var reason by remember { mutableStateOf("") }
+    var reason by rememberSaveable { mutableStateOf("") }
     val task = model.cancelling
     Sheet(t("orders.cancelConfirm"), onClose) {
         Column(

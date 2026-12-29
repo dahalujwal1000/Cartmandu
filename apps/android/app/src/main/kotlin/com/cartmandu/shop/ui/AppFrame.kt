@@ -230,11 +230,11 @@ private fun Screens(nav: NavHostController, pages: Pages, shop: ShopContainer) {
                 deepLinks = listOf(navDeepLink<Route.Product>(basePath = "${shop.api.shop}/products")),
             ) {
                 val route = it.toRoute<Route.Product>()
-                ProductScreen(viewModel { ProductModel(shop, route) }, go, back(it))
+                ProductScreen(viewModel { ProductModel(shop, createSavedStateHandle(), route) }, go, back(it))
             }
             page<Route.Search> {
                 val route = it.toRoute<Route.Search>()
-                SearchScreen(viewModel { SearchModel(shop, route.q) }, go, back(it))
+                SearchScreen(viewModel { SearchModel(shop, createSavedStateHandle(), route.q) }, go, back(it))
             }
         }
         BackWhileComing(pages)
@@ -245,7 +245,7 @@ private fun Screens(nav: NavHostController, pages: Pages, shop: ShopContainer) {
 private typealias Back = (NavBackStackEntry) -> () -> Unit
 
 private fun NavGraphBuilder.tabs(shop: ShopContainer, go: Go) {
-    page<Route.Home> { HomeScreen(viewModel { HomeModel(shop) }, go) }
+    page<Route.Home> { HomeScreen(viewModel { HomeModel(shop, createSavedStateHandle()) }, go) }
     page<Route.Categories>(
         deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/categories" }),
     ) { CategoriesScreen(viewModel { CategoriesModel(shop) }, go) }
@@ -261,10 +261,10 @@ private fun NavGraphBuilder.lists(shop: ShopContainer, go: Go, back: Back) {
         ),
     ) {
         val route = it.toRoute<Route.Products>()
-        ProductsScreen(viewModel { ProductsModel(shop, route) }, go, back(it))
+        ProductsScreen(viewModel { ProductsModel(shop, createSavedStateHandle(), route) }, go, back(it))
     }
     page<Route.Deals>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/deals" })) {
-        DealsScreen(viewModel { DealsModel(shop) }, go, back(it))
+        DealsScreen(viewModel { DealsModel(shop, createSavedStateHandle()) }, go, back(it))
     }
     page<Route.Sale>(deepLinks = listOf(navDeepLink<Route.Sale>(basePath = "${shop.api.shop}/sale"))) {
         val route = it.toRoute<Route.Sale>()
@@ -285,7 +285,8 @@ private fun NavGraphBuilder.sellers(shop: ShopContainer, go: Go, back: Back) {
 }
 
 @Composable
-private fun productsOf(shop: ShopContainer, seller: String) = viewModel { ProductsModel(shop, ProductQuery(seller = seller)) }
+private fun productsOf(shop: ShopContainer, seller: String) =
+    viewModel { ProductsModel(shop, createSavedStateHandle(), ProductQuery(seller = seller)) }
 
 private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, go: Go, back: Back) {
     page<Route.CartNow> {
@@ -312,12 +313,14 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
         }
     }
     page<Route.Thanks> { ThanksScreen(it.toRoute(), go) }
-    page<Route.SignIn> { SignInScreen(viewModel { SignInModel(shop) }, it.toRoute<Route.SignIn>().save, back(it)) }
+    page<Route.SignIn> {
+        SignInScreen(viewModel { SignInModel(shop, createSavedStateHandle()) }, it.toRoute<Route.SignIn>().save, back(it))
+    }
 }
 
 private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     page<Route.Orders>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/orders" })) {
-        Own(shop) { OrdersScreen(own(shop) { OrdersModel(shop) }, go) }
+        Own(shop) { OrdersScreen(own(shop) { OrdersModel(shop, createSavedStateHandle()) }, go) }
     }
     page<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
@@ -329,13 +332,13 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     }
     page<Route.Questions> {
         val route = it.toRoute<Route.Questions>()
-        QuestionsScreen(viewModel { QuestionsModel(shop, route.slug) }, route, go, back(it))
+        QuestionsScreen(viewModel { QuestionsModel(shop, createSavedStateHandle(), route.slug) }, route, go, back(it))
     }
     page<Route.Wishlist>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/wishlist" })) {
         Own(shop, back(it)) { WishlistScreen(own(shop) { WishlistModel(shop) }, go, back(it)) }
     }
     page<Route.News>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/notifications" })) {
-        Own(shop, back(it)) { NewsScreen(own(shop) { NewsModel(shop) }, go, back(it)) }
+        Own(shop, back(it)) { NewsScreen(own(shop) { NewsModel(shop, createSavedStateHandle()) }, go, back(it)) }
     }
     page<Route.Talks>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/messages" })) {
         Own(shop, back(it)) { TalksScreen(own(shop) { TalksModel(shop) }, go, back(it)) }
@@ -355,7 +358,9 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
 
 /** What a buyer can change about their account. */
 private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
-    page<Route.Details> { Own(shop, back(it)) { DetailsScreen(own(shop) { DetailsModel(shop) }, go, back(it)) } }
+    page<Route.Details> {
+        Own(shop, back(it)) { DetailsScreen(own(shop) { DetailsModel(shop, createSavedStateHandle()) }, go, back(it)) }
+    }
     page<Route.Password> { Own(shop, back(it)) { PasswordScreen(own(shop) { PasswordModel(shop) }, go, back(it)) } }
     page<Route.NewsSettings> {
         Own(shop, back(it)) { NewsSettingsScreen(own(shop) { NewsSettingsModel(shop) }, go, back(it)) }

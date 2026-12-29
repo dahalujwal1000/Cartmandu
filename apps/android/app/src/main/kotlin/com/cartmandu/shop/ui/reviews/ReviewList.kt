@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Helpful
 import com.cartmandu.shop.data.Loader
@@ -22,13 +25,19 @@ import kotlinx.coroutines.launch
 val REVIEW_SORTS = listOf("helpful", "recent")
 
 /** What buyers wrote about one product, and what the one who reads it may do. */
+@OptIn(SavedStateHandleSaveableApi::class)
 @Stable
-class ReviewList(private val scope: CoroutineScope, private val shop: ShopContainer, private val slug: String) {
-    var sort by mutableStateOf(REVIEW_SORTS.first())
+class ReviewList(
+    private val scope: CoroutineScope,
+    kept: SavedStateHandle,
+    private val shop: ShopContainer,
+    private val slug: String,
+) {
+    var sort by kept.saveable { mutableStateOf(REVIEW_SORTS.first()) }
         private set
 
     /** Only reviews with so many stars; null for all of them. */
-    var stars by mutableStateOf<Int?>(null)
+    var stars by kept.saveable { mutableStateOf<Int?>(null) }
         private set
 
     /** About all reviews, and how many of them have the chosen stars. */
@@ -37,7 +46,7 @@ class ReviewList(private val scope: CoroutineScope, private val shop: ShopContai
     var total by mutableIntStateOf(0)
         private set
 
-    val items = Pager(scope, Review::id) { cursor ->
+    val items = Pager(scope, kept, "reviews", Review::id) { cursor ->
         val page = shop.reviews.list(slug, sort, stars, cursor?.toInt() ?: 0)
         summary = page.summary
         total = page.total

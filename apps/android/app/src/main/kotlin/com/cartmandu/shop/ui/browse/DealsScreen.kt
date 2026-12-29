@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
@@ -47,6 +47,7 @@ import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.cardWords
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberGridPlace
 import com.cartmandu.shop.ui.parts.waitingCards
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
@@ -54,7 +55,7 @@ import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-class DealsModel(shop: ShopContainer) : ViewModel() {
+class DealsModel(shop: ShopContainer, private val kept: SavedStateHandle) : ViewModel() {
     val deals = pager(shop, small = false)
 
     /** Too small to be called a deal. */
@@ -65,22 +66,28 @@ class DealsModel(shop: ShopContainer) : ViewModel() {
         smaller.load(keep = true)
     }
 
-    private fun pager(shop: ShopContainer, small: Boolean) = Pager(viewModelScope, DealItem::offerId) { cursor ->
-        val page = shop.catalogue.deals(small, cursor)
-        Page(page.items, page.nextCursor)
-    }.load()
+    fun lookAgain() {
+        deals.lookAgain()
+        smaller.lookAgain()
+    }
+
+    private fun pager(shop: ShopContainer, small: Boolean) =
+        Pager(viewModelScope, kept, if (small) "smaller" else "deals", DealItem::offerId) { cursor ->
+            val page = shop.catalogue.deals(small, cursor)
+            Page(page.items, page.nextCursor)
+        }.load()
 }
 
 /** Prices at least 10% below their own usual price of the last 30 days, then the smaller drops. */
 @Composable
 fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
-    val state = rememberLazyGridState()
     val deals = model.deals
+    val state = rememberGridPlace(deals.whole && (deals.hasMore || model.smaller.whole))
     val arrival = rememberArrival(deals.state is Load.Waiting)
     val later = rememberArrival(model.smaller.state is Load.Waiting)
     Screen({ SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack) }) {
-        CardPage(deals.refreshing, model::refresh, state = state) {
+        CardPage(deals.refreshing, model::refresh, state = state, lookAgain = model::lookAgain) {
             wide("title") { DealsTitle() }
             when (val now = deals.state) {
                 Load.Waiting -> waitingCards()
@@ -154,7 +161,7 @@ fun SaleScreen(model: SaleModel, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val arrival = rememberArrival(model.sale.state is Load.Waiting)
     Screen({ SearchBar(onSearch = { go(Route.Search()) }, onBack = onBack) }) {
-        CardPage(model.sale.refreshing, model.sale::refresh) {
+        CardPage(model.sale.refreshing, model.sale::refresh, state = rememberGridPlace(model.sale.state is Load.Ready)) {
             when (val sale = model.sale.state) {
                 Load.Waiting -> waitingCards()
                 is Load.Failed -> wide("failed") { FailedState(sale.error, { model.sale.load() }) }

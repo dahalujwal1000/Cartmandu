@@ -2,6 +2,7 @@ package com.cartmandu.shop.data
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 /** As many as the website asks for at once. */
@@ -15,6 +16,7 @@ private const val MOST_LOOKED_UP = 3
 
 /** Which products, in which order. [sort]: relevance, newest, rating, discount, price_asc, price_desc, name.
  *  [asTyped]: [q] is not misspelled. */
+@Serializable
 data class ProductQuery(
     val q: String? = null,
     val asTyped: Boolean = false,

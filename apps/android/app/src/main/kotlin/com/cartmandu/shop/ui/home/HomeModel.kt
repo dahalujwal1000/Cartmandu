@@ -1,10 +1,12 @@
 package com.cartmandu.shop.ui.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.DealItem
 import com.cartmandu.shop.data.Glimpse
+import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Page
 import com.cartmandu.shop.data.Pager
@@ -30,7 +32,7 @@ val COLLECTIONS = listOf(
     "home-lifestyle" to "home.hero.home",
 )
 
-class HomeModel(private val shop: ShopContainer) : ViewModel() {
+class HomeModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewModel() {
     private val catalogue = shop.catalogue
 
     /** The buyer's own list: it may repeat what another row shows. */
@@ -51,7 +53,7 @@ class HomeModel(private val shop: ShopContainer) : ViewModel() {
         catalogue.sales().firstOrNull { it.status == "running" && OffsetDateTime.parse(it.endsAt).toInstant() > now }
     }.load()
 
-    val newest = Pager(viewModelScope, ProductSummary::id) { cursor ->
+    val newest = Pager(viewModelScope, kept, "newest", ProductSummary::id) { cursor ->
         val page = catalogue.products(ProductQuery(sort = "newest"), cursor)
         Page(page.items, page.nextCursor)
     }.load()
@@ -76,6 +78,10 @@ class HomeModel(private val shop: ShopContainer) : ViewModel() {
             return newest.state.value.orEmpty().filter { it.id !in above }
         }
 
+    /** No row comes in any more above the new arrivals: a place on the page can be found again. */
+    val settled: Boolean
+        get() = newest.whole && listOf(picked, dealsAnswer, craftsAnswer).none { it.state is Load.Waiting }
+
     val refreshing: Boolean get() = picked.refreshing
 
     fun photos(collection: String): List<ProductSummary> =
@@ -93,6 +99,12 @@ class HomeModel(private val shop: ShopContainer) : ViewModel() {
         craftsAnswer.refresh()
         sale.refresh()
         newest.load(keep = true)
+    }
+
+    /** The same without a sign of it, and without cutting the list to its first page. */
+    fun lookAgain() {
+        for (row in listOf(picked, dealsAnswer, craftsAnswer, sale)) row.lookAgain()
+        newest.lookAgain()
     }
 
     private fun collection(slug: String) = Loader(viewModelScope) {

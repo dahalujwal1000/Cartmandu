@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Page
 import com.cartmandu.shop.data.Pager
@@ -16,11 +17,16 @@ import kotlinx.coroutines.launch
 
 /** What was asked about one product: first what has an answer, then the newest. */
 @Stable
-class QuestionList(scope: CoroutineScope, private val shop: ShopContainer, private val slug: String) {
+class QuestionList(
+    scope: CoroutineScope,
+    kept: SavedStateHandle,
+    private val shop: ShopContainer,
+    private val slug: String,
+) {
     var total by mutableIntStateOf(0)
         private set
 
-    val items = Pager(scope, Question::id) { cursor ->
+    val items = Pager(scope, kept, "questions", Question::id) { cursor ->
         val page = shop.questions.list(slug, cursor?.toInt() ?: 0)
         total = page.total
         Page(page.items, page.nextOffset?.toString())

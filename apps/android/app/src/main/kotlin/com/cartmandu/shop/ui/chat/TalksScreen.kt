@@ -42,6 +42,7 @@ import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
@@ -82,6 +83,7 @@ private fun Talks(talks: Loader<List<Talk>>, go: Go) {
     PullToRefreshBox(talks.refreshing, talks::refresh, Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
+            rememberListPlace(talks.state is Load.Ready),
             contentPadding = PaddingValues(SIDE, SIDE, SIDE, SIDE + LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {

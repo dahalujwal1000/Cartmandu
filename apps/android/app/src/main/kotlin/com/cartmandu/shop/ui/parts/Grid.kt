@@ -54,9 +54,9 @@ import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Two columns from 360 dp on, as on the website; more on wide screens. */
@@ -87,7 +87,8 @@ fun Modifier.aboveTabs(): Modifier {
 /** Says when the buyer taps the tab they are in already: the page goes back to its top. */
 val LocalToTop = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
 
-/** A page of cards that can be pulled down to load again. */
+/** A page of cards that can be pulled down to load again. [lookAgain]: the same without a sign of it, for
+ *  the moment when the internet is back. The buyer may be far down in the list, and stays there. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CardPage(
@@ -95,12 +96,13 @@ fun CardPage(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
+    lookAgain: () -> Unit = onRefresh,
     top: Dp = SIDE,
     content: LazyGridScope.() -> Unit,
 ) {
     val toTop = LocalToTop.current
     LaunchedEffect(toTop, state) { toTop.collect { state.toTop() } }
-    WhenBackOnline(onRefresh)
+    WhenBackOnline(lookAgain)
     PullToRefreshBox(refreshing, onRefresh, modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(CARD_LEAST),
@@ -156,7 +158,7 @@ fun LazyGridScope.listEnd(pager: Pager<*>) {
 fun LazyListScope.listEnd(pager: Pager<*>) {
     if (!pager.hasMore) return
     item(key = "list-end") {
-        LaunchedEffect(pager.state.value?.size) { pager.more() }
+        LaunchedEffect(pager.turns) { pager.more() }
         ListEnd(pager)
     }
 }
@@ -175,14 +177,15 @@ private fun ListEnd(pager: Pager<*>) {
 /** Loads the next page a little before the buyer gets there. */
 @Composable
 fun LoadMore(state: LazyGridState, pager: Pager<*>) {
-    LaunchedEffect(state, pager) {
-        snapshotFlow {
-            val last = state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0
-            // The length too: a short page that doesn't fill the screen must ask again.
-            (last >= state.layoutInfo.totalItemsCount - BEFORE_THE_END) to pager.state.value?.size
-        }.distinctUntilChanged().collect { (near, size) -> if (near && size != null) pager.more() }
+    // Once after every page: only then the list has its new length, and its end is near or far.
+    LaunchedEffect(state, pager, pager.turns) {
+        snapshotFlow { state.isNearItsEnd }.first { it }
+        pager.more()
     }
 }
+
+private val LazyGridState.isNearItsEnd: Boolean
+    get() = (layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0) >= layoutInfo.totalItemsCount - BEFORE_THE_END
 
 /** Another filter or order shows its list from the top. A page that only comes back keeps its place. */
 @Composable

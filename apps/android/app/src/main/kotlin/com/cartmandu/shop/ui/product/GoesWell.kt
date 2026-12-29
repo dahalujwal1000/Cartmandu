@@ -12,6 +12,7 @@ import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.Task
+import com.cartmandu.shop.data.oldThenNew
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -45,32 +46,52 @@ class Thing(
 /** What goes with a product, to put in the cart in one go (ADR 0045). */
 @Stable
 class GoesWell(private val scope: CoroutineScope, private val shop: ShopContainer, private val slug: String) {
-    private var found by mutableStateOf<List<GoesWith>>(emptyList())
-    private var estimates by mutableStateOf<Map<String, DeliveryEstimate>>(emptyMap())
+    private class Found(val things: List<GoesWith>, val estimates: Map<String, DeliveryEstimate>)
+
+    private var found by mutableStateOf(Found(emptyList(), emptyMap()))
     private var job: Job? = null
 
-    val others: List<Thing> get() = found.map { Thing(it, estimates[it.offerId]) }
+    /** Whether it is known by now that there is something, or that there is nothing. */
+    var answered by mutableStateOf(false)
+        private set
+
+    val others: List<Thing> get() = found.things.map { Thing(it, found.estimates[it.offerId]) }
 
     /** Whether others bought them together, or the shop only thinks that they fit. */
-    val bought: Boolean get() = found.all { it.reason == "bought_together" }
+    val bought: Boolean get() = found.things.all { it.reason == "bought_together" }
 
     /** Another size, seller or district: what was found stays until the new answer is here. */
     fun look(offer: Offer?, district: String?) {
         job?.cancel()
         if (offer == null || offer.stock <= 0) {
-            found = emptyList()
+            show(Found(emptyList(), emptyMap()))
             return
         }
         job = scope.launch {
             try {
-                found = shop.catalogue.together(slug, offer.id)
-                if (district != null && found.isNotEmpty()) {
-                    estimates = shop.catalogue.estimates(district, found.map { it.offerId })
-                }
+                show(oldThenNew({ find(offer.id, district) }, ::show))
             } catch (e: IOException) {
                 Log.i("GoesWell", "The page does without it: ${e.message}")
+                answered = true
             }
         }
+    }
+
+    private fun show(now: Found) {
+        found = now
+        answered = true
+    }
+
+    private suspend fun find(offer: String, district: String?): Found {
+        val things = shop.catalogue.together(slug, offer)
+        if (district == null || things.isEmpty()) return Found(things, emptyMap())
+        val estimates = try {
+            shop.catalogue.estimates(district, things.map { it.offerId })
+        } catch (e: IOException) {
+            Log.i("GoesWell", "With the sellers' own fees: ${e.message}")
+            emptyMap()
+        }
+        return Found(things, estimates)
     }
 
     private var without by mutableStateOf(emptySet<String>())

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +73,7 @@ import com.cartmandu.shop.ui.parts.keys
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.outOfMargin
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
@@ -93,14 +94,14 @@ private val USUAL = listOf(null, OrderStatus.SHIPPED, OrderStatus.DELIVERED, Ord
 fun OrdersScreen(model: OrdersModel, go: Go) {
     val t = LocalTexts.current
     val guest = LocalShop.current.session.user == null
-    val list = rememberLazyListState()
+    val list = rememberListPlace(model.orders.whole)
     val toTop = LocalToTop.current
     val old = model.orders.outdated
     val arrival = rememberArrival(model.orders.state is Load.Waiting || old)
     WhileShown(model) { model.follow() }
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
     Screen({ TitleBar(t(if (guest) "orders.guestTitle" else "orders.title")) }) {
-        WhenBackOnline { model.orders.load(keep = true) }
+        WhenBackOnline(model.orders::lookAgain)
         PullToRefreshBox(model.orders.refreshing, { model.orders.load(keep = true) }, Modifier.weight(1f)) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -133,7 +134,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
 @Composable
 private fun Search(model: OrdersModel) {
     val t = LocalTexts.current
-    var choosing by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     fun words(status: String?) = if (status == null) t("app.allOrders") else t("orders.status.$status")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(t("shopUI.orders"), model.search, model::type, keyboard = keys(done = true))

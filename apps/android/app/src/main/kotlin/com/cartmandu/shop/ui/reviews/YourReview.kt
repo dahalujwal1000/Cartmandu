@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -63,7 +64,7 @@ fun YourReview(list: ReviewList, product: ProductDetail, go: Go) {
 @Composable
 private fun Written(list: ReviewList, review: Review, onEdit: () -> Unit) {
     val t = LocalTexts.current
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
     Tile {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             Text(t("reviews.yours"), style = Shop.type.bodyBold)

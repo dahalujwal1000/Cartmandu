@@ -37,6 +37,7 @@ Look at these before you send a new version, in English and Nepali, and once wit
 - Sign in, close the app completely, open it again: still signed in.
 - Back: a product, the list, the start page, out of the app.
 - Flight mode: "You're offline", opened pages can be read, nothing can be bought, and it goes on by itself afterwards.
+- Closed by Android: scroll far down in a list with a filter, open a product, leave the app with the Home button, run `adb shell am kill com.cartmandu.shop.test`, and open it again from the list of recent apps. The product is there, and behind it the list at the same place. Do the same with a half-filled sign-up.
 - The fingerprint lock: a wrong finger stays out, the right one and the PIN open the orders.
 - A link to a product in a message opens in the app.
 - A return with a photo, a review with a photo, a message and a question: they arrive on the seller's pages, and the answer comes back.

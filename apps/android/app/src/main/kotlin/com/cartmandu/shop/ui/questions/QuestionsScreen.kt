@@ -13,6 +13,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
@@ -32,11 +33,12 @@ import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.listEnd
+import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 
-class QuestionsModel(shop: ShopContainer, slug: String) : ViewModel() {
-    val list = QuestionList(viewModelScope, shop, slug)
+class QuestionsModel(shop: ShopContainer, kept: SavedStateHandle, slug: String) : ViewModel() {
+    val list = QuestionList(viewModelScope, kept, shop, slug)
 }
 
 /** All questions about one product. */
@@ -45,11 +47,12 @@ class QuestionsModel(shop: ShopContainer, slug: String) : ViewModel() {
 fun QuestionsScreen(model: QuestionsModel, route: Route.Questions, go: Go, onBack: () -> Unit) {
     val t = LocalTexts.current
     val pager = model.list.items
-    WhenBackOnline { pager.load(keep = true) }
+    WhenBackOnline(pager::lookAgain)
     Screen({ TitleBar(t("questions.title"), onBack) }) {
         PullToRefreshBox(pager.refreshing, { pager.load(keep = true) }, Modifier.weight(1f)) {
             LazyColumn(
                 Modifier.fillMaxSize(),
+                rememberListPlace(pager.whole),
                 contentPadding = PaddingValues(SIDE, SIDE, SIDE, SIDE + LocalBottomSpace.current),
                 verticalArrangement = Arrangement.spacedBy(GAP),
             ) {

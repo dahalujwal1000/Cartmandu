@@ -46,8 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Category
@@ -80,8 +83,9 @@ import kotlinx.coroutines.launch
 private const val PAUSE_MS = 220L
 private const val LEAST_LETTERS = 2
 
-class SearchModel(private val shop: ShopContainer, start: String?) : ViewModel() {
-    val typed = TextFieldState(start.orEmpty())
+@OptIn(SavedStateHandleSaveableApi::class)
+class SearchModel(private val shop: ShopContainer, kept: SavedStateHandle, start: String?) : ViewModel() {
+    val typed: TextFieldState by kept.saveable(saver = TextFieldState.Saver) { TextFieldState(start.orEmpty()) }
     val q: String get() = typed.text.trim().toString()
 
     var suggestions by mutableStateOf<Suggestions?>(null)
