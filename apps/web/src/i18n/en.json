@@ -1638,6 +1638,26 @@
       "dataTitle": "What we keep",
       "data": "An anonymous cookie lets us count how often an ad was shown and clicked, so we can keep to the limit of 3. It holds a random number, not your name or account, and we store only a scrambled form of it. No other company's ads or trackers run on Cartmandu. This is a student project: no shop is charged real money."
     },
+    "app": {
+      "title": "Get the app",
+      "lede": "Cartmandu as an app for Android phones, in English and Nepali. It has the same products, account, cart and orders as this website.",
+      "download": "Download for Android",
+      "needs": "About 4 MB, free, for Android 7 or newer.",
+      "onPhone": "Open this page on your Android phone to install it: {{address}}",
+      "missing": "The app can't be downloaded right now. Try again in a moment.",
+      "iPhone": "The app is for Android phones. On an iPhone or iPad you can do everything here on the website.",
+      "toShop": "Go to the shop",
+      "installTitle": "How to install it",
+      "steps": {
+        "open": "Open the downloaded file: tap the browser's message, or look in Files under Downloads.",
+        "allow": "The first time, the phone asks whether your browser may install apps. Tap Settings, switch on \"Allow from this source\" and go back.",
+        "install": "Tap Install, then Open. If Play Protect offers to scan the app, let it."
+      },
+      "whyTitle": "Why does my phone ask about it?",
+      "why": "The app is not in Google Play, so your phone wants to be sure that you trust where it comes from. Get it only from this page. When it is installed, you can switch the permission for your browser off again.",
+      "updatesTitle": "New versions",
+      "updates": "From version 2.6.0 on, the app tells you about a new version and installs it when you tap \"Update now\". If yours is older, install this file over it. You stay signed in, and your cart stays too."
+    },
     "about": {
       "title": "About Cartmandu",
       "lede": "Cartmandu is a marketplace for Nepal with many sellers. It holds your payment and gives it to the seller only after your parcel has reached you.",

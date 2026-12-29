@@ -68,6 +68,7 @@ const DEFAULTS: [string, string][] = [
   ["/register", "auth.register.title"],
   ["/reset-password", "auth.reset.title"],
   ["/about", "site.about.title"],
+  ["/app", "site.app.title"],
   ["/help", "site.help.title"],
   ["/returns-policy", "site.returns.title"],
   ["/terms", "site.terms.title"],

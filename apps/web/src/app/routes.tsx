@@ -35,6 +35,7 @@ export const routes: RouteObject[] = [
           { path: "/gifts", element: gifts("GiftsNowPage") },
           { path: "/gifts/:festival", element: gifts("GiftPage") },
           { path: "/about", element: site("AboutPage") },
+          { path: "/app", element: site("GetAppPage") },
           { path: "/help", element: site("HelpPage") },
           { path: "/returns-policy", element: site("ReturnsPolicyPage") },
           { path: "/terms", element: site("TermsPage") },

@@ -27,6 +27,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // never cached: always the network
+  // The Android app. Opened as an address it counts as a page, and would be kept in place of the shop's.
+  if (url.pathname.startsWith("/downloads/")) return;
 
   if (request.mode === "navigate") {
     // Network first, so a new release shows at once; the cached shell only when offline.

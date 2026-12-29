@@ -97,8 +97,9 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     ...routes,
   };
   const requests: Request[] = [];
-  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-    const request = input instanceof Request ? input : new Request(String(input));
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const request =
+      input instanceof Request ? input : new Request(new URL(String(input), location.href), init);
     requests.push(request.clone());
     const key = `${request.method} ${new URL(request.url).pathname}`;
     const handler = handlers[key];

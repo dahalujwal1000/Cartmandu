@@ -58,6 +58,7 @@ function allows(schema: Schema, value: string): boolean {
 /** What the API would refuse in this request's address; empty when it is fine. */
 export function refusals(request: Request): string[] {
   const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/")) return []; // a file of the website, not a question to the API
   const method = request.method.toLowerCase();
   const operation = operations.find((o) => o.matches.test(url.pathname) && o.methods[method]);
   if (!operation) return [`${request.method} ${url.pathname} is not in the API`];
