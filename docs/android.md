@@ -1,6 +1,6 @@
 # The Android app
 
-A real app for buyers (ADR 0051 and 0052), in Kotlin with Jetpack Compose. It lives in `apps/android` and gets its data from the live shop's API. How to install and use it is in the [user guide](user-guide.md#the-android-app).
+A real app for buyers (ADR 0051, 0052 and 0053), in Kotlin with Jetpack Compose. It lives in `apps/android` and gets its data from the live shop's API. How to install and use it is in the [user guide](user-guide.md#the-android-app).
 
 ## Build it
 
@@ -12,9 +12,19 @@ make android
 
 This builds and signs the app, then checks that it is signed with the key the shop publishes, holds no local address, password or key, and asks for no permission that is not on the list in `scripts/android.sh`. The result is `apps/android/app/build/Cartmandu-<version>.apk`.
 
-Send it by a chat app, Google Drive or a cable; Gmail refuses APK files.
+## Release a new version
 
-For a new version, raise `versionCode` by one and set `versionName` in `apps/android/app/build.gradle.kts`. Phones refuse a file whose `versionCode` is lower. Raise `app_newest_version` in `apps/api/app/core/config.py` to the same number; a test compares them. Older apps (from 2.4.0 on) then say that there is a new version, as soon as that server is live, so hand out the file before you deploy. When an old app can't work with the shop any more, set `APP_OLDEST_VERSION` on the server to the lowest `versionCode` that can. Older apps then say "This app is too old".
+The shop carries the file, and the apps fetch it from there (ADR 0053).
+
+1. Raise `versionCode` by one and set `versionName` in `apps/android/app/build.gradle.kts`. Phones refuse a file whose `versionCode` is lower.
+2. Raise `app_newest_version` in `apps/api/app/core/config.py` to the same number. A test compares them.
+3. Run `make android`, and try the file on a phone.
+4. Package and deploy the shop ([Railway](railway.md)). `infra/railway/package.sh` puts the file into the package as `/downloads/cartmandu-<versionCode>.apk`, and stops if it is missing, has another number or isn't signed with the shop's key.
+5. After the deploy, open `/app` on the live shop and download it once.
+
+Then everybody who has 2.6.0 or newer reads "There is a new version of this app" and gets it with one tap. Apps from 2.4.0 to 2.5.1 say that there is one, but can't fetch it: send their owners the link to `/app`. Older ones say nothing. To hand out the file itself, use a chat app, Google Drive or a cable; Gmail refuses APK files.
+
+When an old app can't work with the shop any more, set `APP_OLDEST_VERSION` on the server to the lowest `versionCode` that can. Older apps then say "This app is too old", with the same button.
 
 ## Test it
 
@@ -42,6 +52,7 @@ Look at these before you send a new version, in English and Nepali, and once wit
 - A link to a product in a message opens in the app.
 - A return with a photo, a review with a photo, a message and a question: they arrive on the seller's pages, and the answer comes back.
 - An order message with the app closed: a tap opens the order.
+- An update, when something about it has changed: two signed builds with different numbers that talk to a throwaway shop, once with an Android before 12. Allow it, say no, cut the line in the middle; afterwards you are still signed in and the cart is there.
 
 If links open in the browser although the shop is online: open `/.well-known/assetlinks.json` on the live shop and compare the fingerprint with the output of `apksigner verify --print-certs`.
 
@@ -96,7 +107,7 @@ It can take from five minutes to a few hours until Google knows the entry. Test 
 ## When the shop gets a new address
 
 1. Change `shop` in `apps/android/app/build.gradle.kts`.
-2. Raise the version, run `make android`, and send the new file.
+2. Raise the version and release it from the old address, as above.
 3. Leave the old address online until people have the new app.
 
 `/.well-known/assetlinks.json` stays the same: it names the app, not the address.

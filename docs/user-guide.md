@@ -33,14 +33,15 @@ An app for buyers with its own screens, in English and Nepali. It uses the same 
 and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
 data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-2.5.1.apk`. It is not in Google Play. It installs over an older
-Cartmandu app; you don't have to remove that one, and you stay signed in.
+**Install it.** Open the shop's website on the phone and tap **Get the app** at the bottom of a page, then
+**Download for Android**. The app is not in Google Play. It installs over an older Cartmandu app; you don't
+have to remove that one, and you stay signed in.
 
-1. Open the file on the phone, from the chat or from Files, Downloads.
-2. The first time, the phone asks whether this source may install apps. Tap **Settings**, switch on
-   **Allow from this source** and go back.
-3. Tap **Install**. If Play Protect offers to scan the app, let it. Then tap **Open**.
-4. Switch the permission from step 2 off again; the app doesn't need it.
+1. Open the file: tap the browser's message, or look in Files, Downloads.
+2. The first time, the phone asks whether your browser may install apps. Tap **Settings**, switch on
+   **Allow from this source** and go back. If nothing opens then, open the file once more.
+3. Tap **Install** or **Update**. If Play Protect offers to scan the app, let it. Then tap **Open**.
+4. Switch the permission for the browser off again; you don't need it any more.
 
 **Shop.** Five tabs: Home, Categories, Cart, Orders and Account. You can order without an account and
 pay in cash when the parcel comes. Keep the order number: with it and your mobile number you find the
@@ -86,16 +87,19 @@ connection.
 app in the meantime, you still come back to the same place in a list, with your filters and what you had typed.
 A password you type again.
 
-**A new version.** When there is a newer app, this one says so once. After that, Account, **Help and about this
-app** says how to get it.
+**A new version.** When there is a newer app, this one says so once. Tap **Update**, or later Account, **Help and
+about this app**, and then **Update now**. The first time, the phone wants to know whether Cartmandu may install
+apps: switch on **Allow from this source** and go back. The app closes for a moment while the phone installs it.
+You stay signed in, and your cart stays too. Older phones ask **Install?** each time. This works from version
+2.6.0 on; if yours is older, install the new one from the website as above.
 
 **On the website.** Complaints, downloading your data and deleting the account open in the browser, and so
 do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more.
 
 - After a quiet time the server sleeps. A page that you open for the first time can then take up to half a
   minute.
-- "This app is too old": ask whoever gave you the app for the newest file. New products, prices and sales
-  need no new file.
+- "This app is too old": tap **Update now**, or get the app from the website again. New products, prices and
+  sales need no new version.
 - Signing out removes your searches, the products you looked at and the saved pages from the phone. To
   remove the app, do it like with any other; orders and account stay in the shop.
 - It is a demo with sample data and no real money. Do not enter real personal details.

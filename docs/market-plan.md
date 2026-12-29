@@ -365,8 +365,40 @@ has an older version. Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, 
 | Q16 | P3 | Delivery days and cash are missing when sellers are compared | **Done**, on the website too: every seller's row says the days and whether cash is taken in the chosen district. Sellers with nothing left stand last, and the size stays chosen |
 | Q17 | P3 | A product page that waits doesn't say what for | **Done.** After a short wait it says that price, delivery and stock are being checked, above buttons that stay where they are. If it fails it can be tried again |
 
+### Updates inside the app (U1 to U6)
+
+The owner asked whether an update can go straight to the app, for free, and approved the plan (29 Dec 2026).
+Decision: ADR 0053. Branch `feat/app-updates`, on this computer only: not pushed, not deployed. For people it
+works after a deploy.
+
+| # | What | Status |
+|---|---|---|
+| U1 | The signed app goes online with the shop; packing stops if it is missing or the wrong one | **Done** |
+| U2 | The app fetches the file from the shop and hands it to Android | **Done** |
+| U3 | "Update now" under Account, Help and about this app, and on the page "This app is too old" | **Done** |
+| U4 | The two permissions it needs, with the reason | **Done** |
+| U5 | The website's page `/app`, "Get the app", linked in the footer | **Done** |
+| U6 | Check, write it down, and hand over `Cartmandu-2.6.0.apk` | **Done** 2026-12-29. The owner's test on a real phone is open |
+| | Push and deploy | Open, needs the owner's yes |
+| | Register at Google as a hobby or student developer (free, up to 50 devices) | Open, only the owner can |
+
 ## Log
 
+- **2026-12-29, updates inside the app: version 2.6.0, not pushed, not deployed.** Until now the app only said
+  that there is a new version, and the owner sent the file around. Now the shop carries the file, and the app
+  brings and installs it with one tap (U1 to U6 above, ADR 0053). Whoever has 2.5.1 or older installs one more
+  file by hand, from the new page `/app`.
+  - Tried by hand with signed test builds and a throwaway shop on Android 11 and Android 17: updates with and
+    without the permission, a line that breaks off, a missing file, "Cancel", a file with a stranger's key and
+    an older one. The wrong files were refused, and after the updates sign-in and cart were still there. Android
+    11 closes the app when the permission is switched on; it opens again on the same page.
+  - Found on the way: the page "This app is too old" had dark words on the navy window and could not be read.
+    It was so in the versions before, too, but no shop has ever called an app too old.
+  - The website's steps now say what Android 17 does: after the permission the file has to be opened once more.
+  - Not tested: a real phone, Android 12 to 16, and an update from the live shop, which needs the deploy.
+  - Suites: 1,932 API, 1,185 web, 509 app, 107 ML and 27 end-to-end tests pass, and lint. The live package was
+    built with the app inside and tested as a container, where the file was downloaded once. The signed 2.6.0
+    installs over 2.5.1 and shows the live shop.
 - **2026-12-29, a last check for bugs before the push: version 2.5.1.** The owner asked for the check and said
   yes to the push to `main`. The deploy is not part of it. Everything since 2.3.0 was reviewed once more, and three faults were found.
   Each has tests that failed first.

@@ -8,7 +8,9 @@ full demonstrations with background processing.
 ## Prepare locally
 
 Use Node 22, the installed web dependencies, the downloaded ABO photos and the four
-trusted models built by this project. Run from the repository root.
+trusted models built by this project. The Android app goes online with the shop, so run
+`make android` first ([how to release it](android.md#release-a-new-version)). Run from the
+repository root.
 
 ```sh
 bash infra/railway/package.sh
@@ -18,7 +20,8 @@ The script builds the current working tree and prints a new temporary folder. On
 its two service directories are deployment roots. Photos that no product uses are left out. Their contents include ignored
 photos and models that a Git checkout alone cannot reproduce. Regenerate after
 edits or a reboot. It stops if a photo named in the catalogue is missing: run
-`make abo-catalogue` first. The photos add about 130 MB to the web package, so check
+`make abo-catalogue` first. It also stops if the signed app is missing or isn't the version
+that the server names as the newest. The photos add about 130 MB to the web package, so check
 Railway's upload limit before deploying. Keep the packages outside Git. Never include real user data,
 private uploads or environment files. Review the public Vite settings before building.
 
@@ -33,7 +36,7 @@ bash infra/railway/smoke.sh
 
 The test creates an isolated temporary pod, migrates a fresh database, seeds synthetic
 accounts with a random password and checks readiness, catalogue, SPA routing, security
-headers, missing assets and all four models. It removes its own pod on exit.
+headers, missing assets, the download of the Android app and all four models. It removes its own pod on exit.
 
 ## When publication is approved
 

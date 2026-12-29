@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # The oldest app (version code) that still works with this API; older ones ask for an update.
     app_oldest_version: int = 1
     # The newest one, as in apps/android/app/build.gradle.kts; older ones say that it is there.
-    app_newest_version: int = 9
+    app_newest_version: int = 10
     ml_service_url: str = "http://localhost:8001"
     ml_timeout_ms: int = 500  # COD risk (AGENTS.md 9.5)
     ml_recommend_timeout_ms: int = 300

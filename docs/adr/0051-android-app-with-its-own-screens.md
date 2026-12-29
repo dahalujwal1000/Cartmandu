@@ -30,9 +30,9 @@ The first app (ADR 0049) opened the website in the phone's Chrome, without an ad
 
 **Nothing secret in the APK.** Anybody can open and read one. `make android` searches every build for local addresses, passwords and keys, compares its key with the one the shop publishes, and refuses permissions that are not on its list.
 
-**The server can say that an app is too old** (`app_oldest_version` in `GET /site/policies`), because without Google Play nobody gets updates by themselves. The app then shows "Please update".
+**The server can say that an app is too old** (`app_oldest_version` in `GET /site/policies`), because without Google Play nobody gets updates by themselves. The app then shows that it is too old, and since 2.6.0 the button that updates it (ADR 0053).
 
-**It also names the newest app** (`app_newest_version`, added 2026-12-29). An older app says so once and keeps a note in the account; it doesn't stand in anybody's way. Apps before 2.4.0 don't ask for it.
+**It also names the newest app** (`app_newest_version`, added 2026-12-29). An older app says so once and keeps a note in the account; it doesn't stand in anybody's way. Apps before 2.4.0 don't ask for it. Since 2.6.0 the app fetches and installs that version itself (ADR 0053).
 
 **Cash on delivery only**, the one method that is on at the live shop. Returns with photos, complaints, messages to sellers, gift pages, help and deleting the account open the website.
 
