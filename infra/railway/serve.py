@@ -15,6 +15,7 @@ from starlette.types import Receive, Scope, Send
 
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("application/vnd.android.package-archive", ".apk")
 
 headers = re.findall(
     r'^add_header (\S+) "(.+)" always;',

@@ -5,9 +5,10 @@ cd "$(dirname "$0")/../.."
 out=$(mktemp -d /tmp/cartmandu-railway.XXXXXXXX)
 web="$out/web"
 ml="$out/ml"
-mkdir -p "$web"/{scripts,data/catalogue} "$ml/artifacts"
+mkdir -p "$web"/{public,scripts,data/catalogue} "$ml/artifacts"
+infra/railway/app.sh "$web/public"
 npm --prefix apps/web run build
-cp -R apps/web/dist "$web/public"
+cp -R apps/web/dist/. "$web/public/"
 cp apps/web/nginx/security-headers.conf "$web/"
 cp scripts/import_catalogue.py "$web/scripts/"
 # All of them: a list of names here once missed a new file, and the migration needs every one.

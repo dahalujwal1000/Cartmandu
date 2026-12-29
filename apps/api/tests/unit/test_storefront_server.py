@@ -16,7 +16,9 @@ A_MONTH = "public, max-age=2592000"
 A_YEAR = "public, max-age=31536000, immutable"
 
 ASK = """
-import json, sys
+import json, mimetypes, sys
+
+mimetypes.knownfiles.clear()  # the live image has no such list, unlike most computers
 from starlette.testclient import TestClient
 from serve import app
 
@@ -107,4 +109,20 @@ def test_the_android_app_gets_its_proof_as_json_and_never_a_page(site: Path) -> 
     assert sent["status"] == 200
     assert sent["content-type"] == "application/json"
     assert json.loads(sent["body"]) == json.loads(proof.read_text())
+    assert missing["status"] == 404
+
+
+def test_the_android_app_is_sent_as_an_app_and_a_missing_one_never_as_a_page(site: Path) -> None:
+    # An older app hands to the phone what it gets here (ADR 0053).
+    (site / "public/downloads").mkdir()
+    (site / "public/downloads/cartmandu-7.apk").write_text("the app")
+
+    sent, missing = ask(
+        site, ("/downloads/cartmandu-7.apk", "identity"), ("/downloads/cartmandu-8.apk", "identity")
+    )
+
+    assert sent["status"] == 200
+    assert sent["content-type"] == "application/vnd.android.package-archive"
+    # Without its size the older app couldn't say how much has come.
+    assert sent["content-length"] == str(len("the app"))
     assert missing["status"] == 404

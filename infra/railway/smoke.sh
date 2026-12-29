@@ -46,6 +46,11 @@ for path in ["/", "/products/demo", "/robots.txt", "/sitemap.xml", "/sw.js"]:
 with urlopen(base + "/.well-known/assetlinks.json", timeout=10) as r:
     assert r.headers["Content-Type"] == "application/json"
     print("Android app", json.load(r)[0]["target"]["package_name"])
+newest = json.load(urlopen(base + "/api/v1/site/policies"))["app_newest_version"]
+with urlopen(f"{base}/downloads/cartmandu-{newest}.apk", timeout=10) as r:
+    assert r.headers["Content-Type"] == "application/vnd.android.package-archive"
+    assert r.read(2) == b"PK"
+    print("Its version", newest, "to download,", int(r.headers["Content-Length"]) // 1000, "KB")
 script = re.search(rb"/assets/index-[^\"]+\.js", shop).group().decode()
 with urlopen(Request(base + script, headers={"Accept-Encoding": "br"}), timeout=10) as r:
     assert r.headers["Content-Encoding"] == "br"
