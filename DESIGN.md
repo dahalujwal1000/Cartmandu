@@ -437,6 +437,7 @@ A phone can double the text. The app follows it. No word is broken in the middle
 - Words that share a line in equal parts, such as the tabs, the shortcuts and the steps of the checkout, all get the same size: as large as the longest one allows.
 - In a narrow place, such as the list of categories, a text gets only as much smaller as its longest word needs. The title in the bar never gets smaller than 16.
 - Buttons side by side stay equally high.
+- The number on the cart grows only a little: the cart below it has to be seen.
 
 ## Do's and Don'ts
 

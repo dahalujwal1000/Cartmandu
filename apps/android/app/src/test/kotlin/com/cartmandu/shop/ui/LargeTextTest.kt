@@ -3,8 +3,12 @@ package com.cartmandu.shop.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.rules.Language
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,8 +47,22 @@ class LargeTextTest : ScreenTest() {
         sees(promise)
         val drawn = mutableListOf<TextLayoutResult>()
         val node = screen.onNodeWithText(promise, useUnmergedTree = true).fetchSemanticsNode()
-        checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(drawn)
+        assertTrue(checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(drawn))
         assertTrue("${drawn.single().lineCount} lines", drawn.single().lineCount <= 3)
+    }
+
+    @Test
+    fun `the number on the cart leaves the cart to be seen`() {
+        fun number() = screen.onNode(hasContentDescription("(1 item)"), useUnmergedTree = true).fetchSemanticsNode()
+        start("/products/goldstar-032?variant=v-41")
+        tap("Add to cart")
+        until("one in the cart") { shop.cart.count == 1 }
+        val onPage = number().size.height
+        screen.onNodeWithContentDescription("Back").performClick()
+        sees("Orders")
+        val onTab = number().size.height
+        val picture = with(screen.density) { 23.dp.roundToPx() } // the smaller of the two carts
+        assertTrue("$onPage and $onTab of $picture px", maxOf(onPage, onTab) < picture)
     }
 
     /** The words that don't fit where they stand: cut off, or broken in the middle. */

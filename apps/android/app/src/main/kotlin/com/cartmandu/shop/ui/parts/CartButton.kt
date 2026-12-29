@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.rules.formatNumber
@@ -35,6 +36,9 @@ import com.cartmandu.shop.ui.theme.Shop
 private const val MOST_SHOWN = 99
 private const val HOP_MS = 200
 private const val HIGHEST = 1.15f
+
+/** With large text the number may grow a little, but the cart below it has to be seen. */
+private val HIGHEST_COUNT = 22.dp
 
 /** The way to the cart from a page without tabs. */
 @Composable
@@ -77,7 +81,7 @@ fun Count(count: Int, words: String, modifier: Modifier) {
     val shown = formatNumber(count.coerceAtMost(MOST_SHOWN).toLong(), t.language)
     Text(
         shown,
-        style = Shop.type.smallBold,
+        style = Shop.type.smallBold.fitting(listOf(shown), Dp.Infinity, HIGHEST_COUNT),
         color = Colours.navyShell,
         textAlign = TextAlign.Center,
         modifier = modifier.defaultMinSize(minWidth = 20.dp).background(Colours.gold, Corners.pill)
