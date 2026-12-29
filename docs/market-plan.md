@@ -337,10 +337,46 @@ server, so on the live shop they work only after a deploy.
 | B3 | When Android closes the app, the buyer comes back to the same place in every list, with filters, order, size, search and half-filled forms (never a password or code). Also fixed on the way: the end of a list could load for ever | **Done** |
 | B4 | The app says that there is a newer version: once, and then as a note in the account. It begins to help with the version after 2.4.0 | **Done** |
 | B5 | The largest text size: no broken words on any page, in both languages. Prices, titles and buttons side by side too | **Done** |
-| B6 | Check, and hand over `Cartmandu-2.4.0.apk` | Open |
+| B6 | Check, and hand over `Cartmandu-2.4.0.apk` | **Done** 2026-12-29. The owner's test on a real phone is open |
 
 ## Log
 
+- **2026-12-29, the app behaves better: version 2.4.0 (B1 to B6), not pushed, not deployed.** The owner asked
+  how the app behaves beside Daraz and Amazon, and approved the five weak points that were found (part 9 of
+  `docs/app-vs-daraz.md`). Most of it works with the live shop as it is. Spelling (B2) and the hint about a
+  new version (B4) also change the server, so they need a deploy.
+  - **The last page at once.** With every answer three seconds late, Home and a list stood there without grey
+    boxes. With a broken or a stuck server the page of the last time is there within about a second, and a
+    strip says that the shop doesn't answer. Before, it was an error page or half a minute of boxes.
+  - **Spelling.** Of 100 mistakes, the first three products were right for 68, now for 99, and no page stays
+    empty (10 before). A search with a mistake takes 118 ms instead of 82.
+  - **Closed by Android.** Far down in a filtered list with a product open, the app was ended the way Android
+    does it: same product, and behind it the same place, order and filter. A last look at everything a buyer
+    can set found four things that still got lost: the chosen delivery address (the usual one quietly
+    took its place), photos already added to a review or a return, an order found by its number, and what was
+    unticked under "Goes well with this". All four stay now. Tried by hand as well, with the app really ended
+    each time: the first three with a throwaway shop, the last one with the signed app on the live shop. Of
+    two photos, one was added before and one after, and both arrived with the return.
+  - **The next person at the phone** gets nothing of the last one. Two gaps, each found with a test that failed
+    first. After somebody else had tapped "Sign out" on the lock page and signed in, half a review was still
+    there, and so was the address typed at the checkout, as soon as that person had something in the cart.
+    The review was also tried by hand.
+  - **Largest text.** A test draws every page with doubled text and fails when a line ends inside a word.
+    Looked at on the test phone too: there the number on the cart hid the cart, so it now stays small.
+  - All suites: 1,887 API, 1,120 web, 107 ML, 386 app and 27 end-to-end tests pass, with lint, types, the API
+    contract and the production build of the website.
+  - Found and corrected on the way: the end of a list could load for ever; the page with the deals could
+    crash right after a price had changed; new messages were not always scrolled into view.
+  - Two app tests failed once each although the app was right. They tapped before the page was ready: one hit
+    a box that had moved out of view, one left a product before it had come. Both now wait, and the whole
+    app suite then passed three times in a row on a busy computer.
+  - Measured in the emulator with the live shop, 2.4.0 (and 2.3.0): a cold start 250 and 254 ms (263 and 265),
+    memory with a product open 63 to 65 MB (64 to 68), late pictures while scrolling 3 to 4 % (6 to 13 %), the
+    file 3.36 MB (3.33). Measured once or twice each, so this only says that nothing got worse. Starts count
+    only in a freshly started emulator: with every start it takes more memory, and a longer series ended in a
+    crash of the emulator.
+  - Not seen: a real phone. The signed 2.4.0 was put over 2.3.0 and kept its data; on the live shop it was
+    only looked at.
 - **2026-12-28, versions 2.1.0 to 2.3.0 of the app go to `main`, with a new README.** The owner asked for a
   test of everything new, the push, the deploy and the README.
   - All suites were run again: 1,832 API, 1,118 web, 107 ML, 329 app and 27 end-to-end tests pass, with

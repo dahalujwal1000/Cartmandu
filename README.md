@@ -40,7 +40,7 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 | Version | What is available |
 | --- | --- |
 | [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 28 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.3.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is sent as a signed APK file and is not in Google Play. Tested in the emulator; a check on a real phone is open. |
+| [Android app 2.4.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is sent as a signed APK file and is not in Google Play. Tested in the emulator; a check on a real phone is open. |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **90 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
@@ -66,6 +66,7 @@ uses temporary disk for uploaded files, so they are lost with the next deploy.
 
 - Search **695 products from 15 demo sellers** using Devanagari, Romanized Nepali or English.
   Suggestions, fuzzy matches, synonyms and category filters help narrow the results.
+  A misspelled search such as `shose` shows the results for `shoes`, and says so.
 - Compare the same product across sellers by **item price plus delivery**. Check 30-day price
   history, discounts against the seller's own median price, stock by size and up to five photos.
 - Browse festival gifts by recipient and budget. District delivery estimates show when to order
@@ -97,8 +98,9 @@ The app covers the whole path of a buyer, in English and Nepali. It asks for no 
   wishlist, and cash on delivery with or without an account.
 - **Talk to sellers:** a page for every shop, messages with contact details hidden, and product questions.
 - **After delivery:** reviews with stars and photos, and returns or problem reports with photos.
-- **On the phone:** pages grow out of the card you tap and shrink back into it, pages you opened stay
-  readable offline, and a fingerprint can lock the account and orders.
+- **On the phone:** pages grow out of the card you tap and shrink back into it. Pages you opened are there
+  at once the next time, also offline or while the server is starting. If Android closes the app, you come
+  back to the same place. A fingerprint can lock the account and orders.
 
 Order messages on the phone are built, but stay hidden until a Firebase project is connected.
 [Decision 0052](docs/adr/0052-buying-matters-stay-in-the-app.md) explains what is in the app and what stays on the website.
@@ -185,16 +187,16 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 28 December 2026, before version 2.3.0 went to `main`.
+These counts come from the full run on 29 December 2026, for version 2.4.0 of the app.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 1,832 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,118 | `make test-web` |
+| API unit and PostgreSQL integration tests | 1,887 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,120 | `make test-web` |
 | ML service and training tests | 107 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 27 | `make e2e` |
-| Android app (rules, data and screens, without a phone) | 329 | `make test-android` |
+| Android app (rules, data and screens, without a phone) | 386 | `make test-android` |
 
 The [20 December load test](docs/performance.md#p0-verification-2026-12-20) met the 500 ms
 p95 target on all nine endpoints. Search suggestions had the highest p95 at **320 ms**.
