@@ -233,7 +233,7 @@ private fun Forgotten() {
     val t = LocalTexts.current
     val context = LocalContext.current
     val shop = LocalShop.current
-    if (shop.rules.passwordReset) {
+    if (!shop.noNewPassword) {
         WordButton(t("app.forgotOnWebsite"), { openWebsite(context, shop.api.address("/login?forgot=1")) }, InLine)
         return
     }

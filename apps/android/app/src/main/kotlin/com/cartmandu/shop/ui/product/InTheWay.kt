@@ -60,13 +60,18 @@ private fun NoCash(model: ProductModel, product: ProductDetail, offer: Offer, go
     val t = LocalTexts.current
     val other = model.cashSeller(product)
     val district = model.delivery.district.orEmpty()
+    val collect = t("checkout.pickup.collect") to onCollect
+    fun buyFrom(seller: Offer) =
+        t("app.buyFrom", "seller" to seller.sellerName, "price" to formatNpr(model.price(seller), t.language)) to { model.buyFrom(seller) }
     when (model.noCash(offer)) {
         null -> Unit
-        NoCash.AREA -> WayOut(t("app.noCashArea", "district" to district), t("checkout.pickup.collect") to onCollect)
+        NoCash.AREA -> if (other != null && model.noCash(other) == null) {
+            WayOut(t("app.noCashSellerHere", "seller" to offer.sellerName, "district" to district), buyFrom(other), collect)
+        } else {
+            WayOut(t("app.noCashArea", "district" to district), collect)
+        }
         NoCash.SELLER -> if (other != null) {
-            val price = formatNpr(model.price(other), t.language)
-            val instead = t("app.buyFrom", "seller" to other.sellerName, "price" to price)
-            WayOut(t("app.noCashSeller", "seller" to offer.sellerName), instead to { model.buyFrom(other) })
+            WayOut(t("app.noCashSeller", "seller" to offer.sellerName), buyFrom(other))
         } else {
             val category = product.category
             val similar = t("categoryPage.everything", "name" to t.categoryName(category.nameEn, category.nameNe))

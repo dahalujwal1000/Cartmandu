@@ -14,6 +14,7 @@
     "onlineOnly": "This order has to be paid online. The app takes cash on delivery only.",
     "noCashArea": "There is no cash on delivery in {{district}}, and the app takes only cash. Choose another place, or collect it at a pickup point.",
     "noCashSeller": "{{seller}} doesn't take cash on delivery, and the app takes only cash.",
+    "noCashSellerHere": "{{seller}} takes no cash on delivery in {{district}}, and the app takes only cash.",
     "noCashAnybody": "No seller takes cash on delivery for this, and the app takes only cash.",
     "noCashItem": "{{name}} can't be paid in cash, and the app takes only cash. Untick it, or buy it from another seller.",
     "buyFrom": "Buy from {{seller}} for {{price}}",

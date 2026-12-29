@@ -107,6 +107,14 @@ class OrderTest : ScreenTest() {
     }
 
     @Test
+    fun `an order that came back is not said to be waiting for the first time`() {
+        open("PLACED", "COD_PENDING", "SHIPPED", "FAILED_DELIVERY") { promisedBy(today, byTomorrow) }
+        sees("Now expected ")
+        sees("It has to be sent again, so it comes later than planned.")
+        seesNot("It has not left yet")
+    }
+
+    @Test
     fun `an order that left too late has new days`() {
         open("PLACED", "COD_PENDING", "SHIPPED") { promisedBy(today, byTomorrow).copy(shipBy = null) }
         sees("Now expected ")

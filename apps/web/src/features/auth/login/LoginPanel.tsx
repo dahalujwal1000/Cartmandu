@@ -507,7 +507,7 @@ function ForgotPassword({
   const forgot = useForgotPassword();
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const linksArrive = policies.data?.password_reset ?? false;
+  const linksArrive = policies.data?.password_reset;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -538,7 +538,9 @@ function ForgotPassword({
           </p>
         )}
       </div>
-      {policies.isPending ? null : !linksArrive ? (
+      {linksArrive === undefined ? (
+        policies.isError && <NotKnown onRetry={() => void policies.refetch()} />
+      ) : !linksArrive ? (
         <NoReset />
       ) : sentTo ? (
         <p role="status" className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
@@ -581,6 +583,23 @@ function ForgotPassword({
           <path d="M15 18l-6-6 6-6" />
         </svg>
         {t("auth.panel.backToSignIn")}
+      </button>
+    </div>
+  );
+}
+
+/** Without an answer nobody knows whether a link would arrive. */
+function NotKnown({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="rounded-lg bg-stone-100 px-3 py-2 text-stone-700">
+      <p>{t("common.loadFailed.hint")}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4"
+      >
+        {t("common.retry")}
       </button>
     </div>
   );

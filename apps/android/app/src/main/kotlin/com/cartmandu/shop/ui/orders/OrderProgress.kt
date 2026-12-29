@@ -195,13 +195,13 @@ private fun moneyLine(order: OrderDetail) = LocalTexts.current.let { t ->
 }
 
 /** The days an order is expected on: the promised ones, and those [now] that it leaves too late for them,
- *  or [left] too late. [pickup]: at the counter, or null if nobody says. */
+ *  or left too late: the [status] says which. [pickup]: at the counter, or null if nobody says. */
 data class Arriving(
     val earliest: String,
     val latest: String,
     val pickup: Boolean?,
     val now: ExpectedDays? = null,
-    val left: Boolean = false,
+    val status: String = OrderStatus.PLACED,
 )
 
 /** When it should come or, after the last promised day, that it is late. */
@@ -226,11 +226,17 @@ fun Arrival(days: Arriving, canCancel: Boolean = false) {
         return
     }
     Text(now ?: between(days.earliest, days.latest, "orders.expected"), style = Shop.type.label)
-    if (now != null) Text(t(if (days.left) "orders.movedSent" else "orders.movedWaiting"), style = Shop.type.lead)
+    if (now != null) Text(t(whyLater(days.status)), style = Shop.type.lead)
+}
+
+private fun whyLater(status: String) = when (status) {
+    OrderStatus.SHIPPED -> "orders.movedSent"
+    OrderStatus.FAILED -> "orders.movedAgain"
+    else -> "orders.movedWaiting"
 }
 
 private fun OrderDetail.arriving() =
-    Arriving(earliestDate, latestDate, collected, expectedNow, left = status == OrderStatus.SHIPPED)
+    Arriving(earliestDate, latestDate, collected, expectedNow, status)
 
 /** Until the parcel leaves: the seller's last day to send it, and what the buyer gets back if they
  *  let it pass (ADR 0041). After that day the order is being closed, and nothing is said. */

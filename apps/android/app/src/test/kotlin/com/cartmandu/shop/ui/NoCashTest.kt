@@ -7,6 +7,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.PaymentOption
 import org.junit.Assert.assertEquals
@@ -70,6 +71,40 @@ class NoCashTest : TillTest() {
         tap("Buy now")
         sees("1. Delivery address")
         assertEquals("o-41-bina", fake.till.items.single().offerId)
+    }
+
+    /** On a far road nobody is paid in cash, except by a neighbour. */
+    private fun cashInDolpaOnlyFrom(seller: String) {
+        fake.terms = { _, offer -> DeliveryEstimate(offer, 5, 8, 35_000, codAvailable = offer.endsWith(seller)) }
+        shop.prefs.district = "Dolpa"
+    }
+
+    @Test
+    fun `where one seller does take cash it says so, and not that there is none`() {
+        cashInDolpaOnlyFrom("bina")
+        start("/products/goldstar-032?variant=v-41")
+        sees("Asha Store takes no cash on delivery in Dolpa")
+        seesNot("There is no cash on delivery in Dolpa")
+        sees("Collect from a pickup point")
+        waits("Buy now")
+        tap("Buy from Bina Traders for Rs. 2,100")
+        seesNot("no cash on delivery")
+        tap("Buy now")
+        sees("1. Delivery address")
+        assertEquals("o-41-bina", fake.till.items.single().offerId)
+    }
+
+    @Test
+    fun `it names a seller who takes cash at this door, not a cheaper one who only takes it elsewhere`() {
+        val (asha, bina) = fake.detail.variants.first().offers
+        val chet = bina.copy(id = "o-41-chet", sellerId = "chet", sellerSlug = "chet", sellerName = "Chet Shoes", pricePaisa = 199_000)
+        val offers = listOf(asha.copy(codAvailable = false), bina, chet)
+        fake.detail = fake.detail.copy(variants = listOf(fake.detail.variants.first().copy(offers = offers)))
+        cashInDolpaOnlyFrom("chet")
+        start("/products/goldstar-032?variant=v-41")
+        sees("Asha Store doesn't take cash on delivery")
+        sees("Buy from Chet Shoes for")
+        assertEquals(emptyList<String>(), texts("Buy from Bina Traders for"))
     }
 
     @Test

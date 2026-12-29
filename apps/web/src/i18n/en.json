@@ -1017,6 +1017,7 @@
     "expectedNowOn": "Now expected {{date}}",
     "expectedNowOn_pickup": "Now expected at the counter {{date}}",
     "movedWaiting": "It has not left yet, so it comes later than planned.",
+    "movedAgain": "It has to be sent again, so it comes later than planned.",
     "movedSent": "It left later than planned.",
     "late": "This order is late. It was due by {{date}}.",
     "lateCancel": "You can still cancel it.",

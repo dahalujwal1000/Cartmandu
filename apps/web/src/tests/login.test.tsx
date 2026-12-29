@@ -366,6 +366,24 @@ describe("where no messages are sent", () => {
     expect(await screen.findByText(/"Continue with Google" opens it/)).toBeVisible();
   });
 
+  it("claims nothing about a forgotten password while the shop doesn't answer", async () => {
+    let up = false;
+    mockApi({
+      "GET /api/v1/site/policies": () =>
+        up ? json({ phone_sign_in: true, password_reset: true }) : problem(503, "unavailable"),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/login?forgot=1");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Check your connection");
+    expect(screen.queryByText(/a password can't be reset here/)).not.toBeInTheDocument();
+    up = true;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Send reset link" })).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("offers no way that it doesn't know to work", async () => {
     mockApi({ "GET /api/v1/site/policies": () => problem(503, "unavailable") });
 

@@ -151,8 +151,12 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
     /** The app takes cash only, so without it there is nothing to buy with. */
     fun noCash(offer: Offer): NoCash? = noCash(offer.codAvailable, delivery[offer.id]?.codAvailable)
 
-    /** The cheapest at this door who takes cash. */
-    fun cashSeller(product: ProductDetail): Offer? = offers(product).offers.firstOrNull { it.stock > 0 && it.codAvailable }
+    /** The cheapest who takes cash at this door or, if nobody does, who takes it at all: a counter can be
+     *  somewhere else. */
+    fun cashSeller(product: ProductDetail): Offer? {
+        val forCash = offers(product).offers.filter { it.stock > 0 && it.codAvailable }
+        return forCash.firstOrNull { noCash(it) == null } ?: forCash.firstOrNull()
+    }
 
     val adding = Task(viewModelScope)
 

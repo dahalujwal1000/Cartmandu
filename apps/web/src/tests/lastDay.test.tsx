@@ -147,6 +147,14 @@ describe("what the buyer is promised", () => {
     expect(progress).not.toHaveTextContent("it also comes later");
   });
 
+  it("doesn't say of a parcel that came back that it never left", async () => {
+    const back = { status: "FAILED_DELIVERY", latest_date: "2026-12-09", expected_now: TOMORROW };
+    const progress = await progressOf(back);
+    expect(progress).toHaveTextContent(/Now expected Wed 9 Dec/);
+    expect(progress).toHaveTextContent("It has to be sent again, so it comes later than planned.");
+    expect(progress).not.toHaveTextContent("It has not left yet");
+  });
+
   it("has new days when the parcel left too late", async () => {
     const sent = { status: "SHIPPED", latest_date: "2026-12-09", ship_by: null };
     const progress = await progressOf({ ...sent, expected_now: TOMORROW });

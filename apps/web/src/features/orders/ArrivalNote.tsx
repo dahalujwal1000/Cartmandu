@@ -9,6 +9,11 @@ type Arriving = Pick<
   "status" | "earliest_date" | "latest_date" | "expected_now" | "can_cancel" | "pickup"
 >;
 
+function whyLater(status: Arriving["status"]) {
+  if (status === "SHIPPED") return "orders.movedSent";
+  return status === "FAILED_DELIVERY" ? "orders.movedAgain" : "orders.movedWaiting";
+}
+
 /** For an order on its way: when it should arrive. Once the last promised day has passed, that it
  * is late. When it leaves too late for these days, the new ones and why. */
 export function ArrivalNote({ order }: { order: Arriving }) {
@@ -33,11 +38,10 @@ export function ArrivalNote({ order }: { order: Arriving }) {
     );
   }
   if (now) {
-    const why = order.status === "SHIPPED" ? "orders.movedSent" : "orders.movedWaiting";
     return (
       <div className="text-stone-800">
         <p className="font-medium">{now}</p>
-        <p>{t(why)}</p>
+        <p>{t(whyLater(order.status))}</p>
       </div>
     );
   }

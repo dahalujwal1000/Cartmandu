@@ -140,6 +140,9 @@ class ShopContainer(
     /** The shop can say that this version no longer works with it. Without an answer it does. */
     private val policies: Loader<Policies> = Loader(scope) { api.get(Policies.serializer(), DOOR) }
     val rules: Policies get() = policies.value ?: Policies()
+
+    /** The shop has said that its links for a new password reach nobody. Without an answer nobody knows. */
+    val noNewPassword: Boolean get() = policies.value?.passwordReset == false
     val tooOld: Boolean get() = rules.appOldestVersion > BuildConfig.VERSION_CODE
 
     /** The number of a newer version of the app, if there is one. */

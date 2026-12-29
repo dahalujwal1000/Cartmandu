@@ -159,6 +159,17 @@ class SignInTest : ScreenTest() {
     }
 
     @Test
+    fun `while the shop doesn't answer nobody is told that it sends no emails`() {
+        fake.instead["/site/policies"] = { MockResponse(code = 503) }
+        openShop()
+        startSigningIn()
+        until("the shop was asked") { "/site/policies" in fake.asked }
+        tap("Forgot password? Reset it on the website")
+        seesNot("a password can't be reset here")
+        assertEquals("/login", shadowOf(screen.activity).nextStartedActivity.data?.path)
+    }
+
+    @Test
     fun `a version that the shop no longer knows asks for the next one`() {
         fake.instead["/site/policies"] = { MockResponse(body = """{"app_oldest_version": 999}""") }
         openShop()
