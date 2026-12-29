@@ -70,6 +70,21 @@ class DeliveryTest : ScreenTest() {
     }
 
     @Test
+    fun `a product that takes a while says what is being asked, and its buttons stay where they are`() {
+        val answer = fake.hold("/products/goldstar-032")
+        shop.prefs.district = "Kathmandu"
+        start(PAGE)
+        sees("Checking price, delivery and stock")
+        val place = buyNow().fetchSemanticsNode().positionInRoot
+        buyNow().assertIsNotEnabled()
+        screen.onNodeWithText("Add to cart").assertIsNotEnabled()
+        answer.countDown()
+        scrollTo(NEAR)
+        seesNot("Checking price")
+        assertEquals(place, buyNow().fetchSemanticsNode().positionInRoot)
+    }
+
+    @Test
     fun `a late answer for the district before changes nothing`() {
         val late = CountDownLatch(1)
         fake.heldTerms = { district -> late.takeIf { district == "Lalitpur" } }

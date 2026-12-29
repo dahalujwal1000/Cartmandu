@@ -351,7 +351,7 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 | Q2 | P1 | After signing in and out, a guest's phone no longer shows the delivery code | Open |
 | Q3 | P1 | The cart shows the seller's own fee and cash on delivery, not those of the chosen district | **Done**, on the website too. Page, cart and checkout ask the same for a district, and the cart lets you change it. Cards, which can't know, say "with local delivery" and no longer promise cash |
 | Q4 | P1 | "Buy now" leads to a checkout where nothing can be paid with | **Done.** In the app the product page, the cart and the last look say why there is no cash on delivery, right above the button, with the next step (collect it at a counter, a seller who takes cash, sign in or change what the deposit is for). On the website the last look does |
-| Q5 | P1 | Old delivery days stay after a change of the district without internet | **Done.** Days, fee and cash are shown for the chosen district only, on whichever page it was chosen. "Buy now" waits until the shop has confirmed them |
+| Q5 | P1 | Old delivery days stay after a change of the district without internet | **Done.** Days, fee and cash are shown for the chosen district only, on whichever page it was chosen. "Buy now" waits until the shop has confirmed them. The product page of the website no longer shows the seller's own days while the chosen district is being checked |
 | Q6 | P1 | An order for a pickup counter says that a rider is at the door | Open |
 | Q7 | P2 | Counters far away look like the ones nearby | **Done**, on the website too: counters of the buyer's district first, the others behind a tap with a search, and the chosen counter leads the last look and stands above the button. |
 | Q8 | P2 | "Rs. 50 less" at a counter where nothing is saved | **Done**, on the website too: each counter says its fee and the exact difference to the door. |
@@ -362,8 +362,8 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 | Q13 | P2 | The saved address silently wins over the chosen district | **Done**, on the website too: a saved address elsewhere has to be tapped first and the last look names both districts and both fees. In the app, what a guest typed also stays the place after signing in |
 | Q14 | P2 | The seller's last day to send overlaps the promised arrival | Open |
 | Q15 | P2 | District names stay English in Nepali | **Done**, on the website too. The app's list shows both names and finds a district in Nepali or English, also with other usual spellings |
-| Q16 | P3 | Delivery days and cash are missing when sellers are compared | Open |
-| Q17 | P3 | A product page that waits doesn't say what for | Open |
+| Q16 | P3 | Delivery days and cash are missing when sellers are compared | **Done**, on the website too: every seller's row says the days and whether cash is taken in the chosen district. Sellers with nothing left stand last, and the size stays chosen |
+| Q17 | P3 | A product page that waits doesn't say what for | **Done.** After a short wait it says that price, delivery and stock are being checked, above buttons that stay where they are. If it fails it can be tried again |
 
 ## Log
 

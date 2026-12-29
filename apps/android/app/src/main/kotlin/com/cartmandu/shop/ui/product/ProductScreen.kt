@@ -248,7 +248,7 @@ private fun PriceBlock(model: ProductModel, product: ProductDetail, modifier: Mo
 /** Stands under the price. A seller's own fee holds in their area only: further away it costs more. */
 private fun whatIsInIt(offer: Offer, delivery: DeliveryTerms, t: Texts): String {
     val item = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
-    if (!delivery.known(offer.id)) return t("app.plusDelivery", "item" to item, "district" to delivery.district.orEmpty())
+    if (!delivery.known(offer.id)) return t("catalog.plusDelivery", "item" to item, "district" to delivery.district.orEmpty())
     val estimate = delivery[offer.id]
     val fee = estimate?.feePaisa ?: offer.deliveryFeePaisa
     if (fee == 0L) return t(if (estimate == null) "app.freeDeliveryNear" else "app.freeDelivery")

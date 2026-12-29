@@ -518,6 +518,7 @@
     "breadcrumb": "Breadcrumb",
     "madeInNepal": "Made in Nepal",
     "estimateBreakdown": "{{item}} item + {{fee}} estimated delivery",
+    "plusDelivery": "{{item}} item + delivery to {{district}}, not known yet",
     "deliveryBreakdown": "{{item}} item + {{fee}} delivery",
     "lowestIn30Days": "Lowest price in 30 days",
     "deliveryDays": "Delivery in {{min}}–{{max}} days",
@@ -729,7 +730,8 @@
     "chooseDistrict": "Choose district",
     "noCod": "No cash on delivery",
     "checkingTerms": "Checking days, fee and cash on delivery…",
-    "termsMissing": "Days, fee and cash on delivery are not known yet."
+    "termsMissing": "Days, fee and cash on delivery are not known yet.",
+    "daysNear": "{{min}}–{{max}} days near the seller"
   },
   "address": {
     "fields": {

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
-import type { Cart, DeliveryEstimate, Offer } from "../../api/client";
+import type { Cart, Offer } from "../../api/client";
 import { BuyerProtection } from "../../components/BuyerProtection";
 import { Icon } from "../../components/icons";
 import { formatNpr, formatNumber } from "../../lib/money";
@@ -13,7 +13,7 @@ import { saleName } from "../sales/api";
 import { FestivalArrival } from "../sales/FestivalArrival";
 import { RecordLine } from "../shops/ShopRecord";
 import { delivered, fitsSale } from "./offers";
-import { EstimateText, ShopLink } from "./OfferParts";
+import { DeliveryTerms, type DeliveryWords, ShopLink } from "./OfferParts";
 
 /** The server's limit for one line of the cart. */
 const MAX_QUANTITY = 10;
@@ -24,9 +24,8 @@ type Props = {
   offer: Offer;
   quantity: number;
   onQuantity: (quantity: number) => void;
-  district: string;
+  delivery: DeliveryWords;
   onDistrict: (district: string) => void;
-  estimate: DeliveryEstimate | undefined;
   /** Set while the buyer still has to choose a size: the buttons ask for it. */
   onNeedChoice: (() => void) | undefined;
 };
@@ -41,11 +40,11 @@ export function BuyBox({
   offer,
   quantity: wanted,
   onQuantity,
-  district,
+  delivery,
   onDistrict,
-  estimate,
   onNeedChoice,
 }: Props) {
+  const { district, estimate } = delivery;
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const navigate = useNavigate();
@@ -117,7 +116,7 @@ export function BuyBox({
         )}
       </p>
       <SaleNote offer={offer} quantity={quantity} />
-      <DeliverTo district={district} onChange={onDistrict} estimate={estimate} offer={offer} />
+      <DeliverTo delivery={delivery} onChange={onDistrict} offer={offer} />
       {inStock && (
         <QuantityPicker
           most={most}
@@ -244,16 +243,15 @@ function QuantityPicker({ most, stock, value, onChange, children }: QuantityProp
 }
 
 function DeliverTo({
-  district,
+  delivery,
   onChange,
-  estimate,
   offer,
 }: {
-  district: string;
+  delivery: DeliveryWords;
   onChange: (district: string) => void;
-  estimate: DeliveryEstimate | undefined;
   offer: Offer;
 }) {
+  const { district, estimate } = delivery;
   const { t } = useTranslation();
   const id = useId();
 
@@ -273,17 +271,7 @@ function DeliverTo({
       </div>
       <div className="space-y-1 text-stone-700" aria-live="polite">
         <p>
-          {estimate ? (
-            <EstimateText estimate={estimate} />
-          ) : (
-            <>
-              {t("catalog.deliveryDays", {
-                min: offer.delivery_days_min,
-                max: offer.delivery_days_max,
-              })}
-              {offer.cod_available && ` · ${t("catalog.cod")}`}
-            </>
-          )}
+          <DeliveryTerms offer={offer} delivery={delivery} />
         </p>
         {district && offer.stock > 0 && <FestivalArrival estimate={estimate} />}
       </div>

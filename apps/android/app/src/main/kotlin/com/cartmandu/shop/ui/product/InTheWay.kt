@@ -32,13 +32,21 @@ import com.cartmandu.shop.ui.theme.Shop
 fun InTheWay(model: ProductModel, product: ProductDetail?, offer: Offer?, go: Go, onCollect: () -> Unit) {
     val t = LocalTexts.current
     val error = model.adding.error
-    if (error != null) Note(t(cartProblem(error)), Tone.BAD)
-    if (error != null || product == null || offer == null) return
+    if (error != null) {
+        Note(t(cartProblem(error)), Tone.BAD)
+        return
+    }
     val district = model.delivery.district.orEmpty()
-    when (model.delivery.about(offer.id)) {
+    val about = offer?.let { model.delivery.about(it.id) }
+    if (product == null || about == Terms.ON_THEIR_WAY) {
+        // One wait for the buyer, although the shop is asked twice.
+        Checking(if (product == null) t("app.checkingProduct") else t("app.checkingDelivery", "district" to district))
+        return
+    }
+    if (offer == null) return
+    when (about) {
         Terms.NO_DISTRICT, Terms.CONFIRMED -> NoCash(model, product, offer, go, onCollect)
-        Terms.ON_THEIR_WAY -> Checking(t("app.checkingDelivery", "district" to district))
-        Terms.MISSING -> Column {
+        else -> Column {
             Note(t("app.deliveryMissing", "district" to district), Tone.LOOK)
             // Without internet it asks by itself as soon as it can.
             if (!LocalShop.current.net.offline) WordButton(t("catalog.retry"), model::askForDelivery, InLine)

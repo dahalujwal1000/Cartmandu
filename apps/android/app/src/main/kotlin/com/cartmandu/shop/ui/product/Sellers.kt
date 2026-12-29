@@ -90,11 +90,20 @@ private fun whatItIsLike(delivery: DeliveryTerms, offer: Offer, t: Texts): Strin
     delivery[offer.id]?.let {
         return listOf(daysWords(it.daysMin, it.daysMax, t), feeWords(it.feePaisa, t), cashWords(it.codAvailable, t)).joinToString(" · ")
     }
-    return when (delivery.about(offer.id)) {
-        Terms.NO_DISTRICT -> t("app.nearSeller", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
-        Terms.MISSING -> t("delivery.termsMissing")
-        else -> t("delivery.checkingTerms")
-    }
+    if (delivery.district != null) return notYet(delivery, offer, t)
+    return t("app.nearSeller", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
+}
+
+private fun notYet(delivery: DeliveryTerms, offer: Offer, t: Texts): String =
+    t(if (delivery.about(offer.id) == Terms.MISSING) "delivery.termsMissing" else "delivery.checkingTerms")
+
+/** For a list of sellers: who is quicker, and who takes cash. The fee stands beside the price. */
+private fun daysAndCash(delivery: DeliveryTerms, offer: Offer, t: Texts): String {
+    val known = delivery[offer.id]
+    if (known == null && delivery.district != null) return notYet(delivery, offer, t)
+    val days = known?.let { daysWords(it.daysMin, it.daysMax, t) }
+        ?: t("delivery.daysNear", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
+    return "$days · ${cashWords(known?.codAvailable ?: offer.codAvailable, t)}"
 }
 
 /** A running festival sale, with a way to everything in it. */
@@ -199,4 +208,5 @@ private fun About(offer: Offer, delivery: DeliveryTerms, comparesRecords: Boolea
     val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
     val fee = if (delivery.known(offer.id)) " + " + feeWords(delivery[offer.id]?.feePaisa ?: offer.deliveryFeePaisa, t) else ""
     Text("$price$fee · $stock", style = Shop.type.small, color = Colours.inkSoft)
+    if (offer.stock > 0) Text(daysAndCash(delivery, offer, t), style = Shop.type.small, color = Colours.inkSoft)
 }

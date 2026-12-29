@@ -21,6 +21,24 @@ export function EstimateText({ estimate }: { estimate: Terms }) {
   );
 }
 
+/** What delivery to the chosen district is like, as far as the shop has said. */
+export interface DeliveryWords {
+  district: string;
+  estimate: DeliveryEstimate | undefined;
+  /** The shop was asked and could not say. */
+  failed: boolean;
+}
+
+/** Never the seller's own days, fee or cash under the name of another district. */
+export function DeliveryTerms({ offer, delivery }: { offer: Offer; delivery: DeliveryWords }) {
+  const { t } = useTranslation();
+  if (delivery.estimate) return <EstimateText estimate={delivery.estimate} />;
+  if (delivery.district)
+    return t(delivery.failed ? "delivery.termsMissing" : "delivery.checkingTerms");
+  const near = { min: offer.delivery_days_min, max: offer.delivery_days_max };
+  return `${t("delivery.daysNear", near)} · ${t(offer.cod_available ? "catalog.cod" : "delivery.noCod")}`;
+}
+
 /** The seller's name, linking to their shop page when it has one (M5). */
 export function ShopLink({ offer, className = "" }: { offer: Offer; className?: string }) {
   if (!offer.seller_slug) return <span className={className}>{offer.seller_name}</span>;

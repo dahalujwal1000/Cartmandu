@@ -2,26 +2,26 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import type { DeliveryEstimate, Offer } from "../../api/client";
+import type { Offer } from "../../api/client";
 import { formatNpr } from "../../lib/money";
 import { useAddToCart, useCanBuy } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { ChatButton } from "../chat/ChatButton";
 import { RecordLine } from "../shops/ShopRecord";
 import { delivered } from "./offers";
-import { EstimateText, ShopLink } from "./OfferParts";
+import { DeliveryTerms, type DeliveryWords, ShopLink } from "./OfferParts";
 
 type Props = {
   offers: Offer[];
   cheapest: Offer | undefined;
-  estimates: Map<string, DeliveryEstimate> | undefined;
+  delivery: (offer: Offer) => DeliveryWords;
   productSlug: string;
   /** Set while the buyer still has to choose a size: the buttons ask for it. */
   onNeedChoice: (() => void) | undefined;
 };
 
 /** Every seller of the product, the cheapest at the buyer's door first. */
-export function SellerOffers({ offers, cheapest, estimates, productSlug, onNeedChoice }: Props) {
+export function SellerOffers({ offers, cheapest, delivery, productSlug, onNeedChoice }: Props) {
   const { t } = useTranslation();
   const anyRecord = offers.some((o) => o.seller_record);
   return (
@@ -39,7 +39,7 @@ export function SellerOffers({ offers, cheapest, estimates, productSlug, onNeedC
                 key={offer.id}
                 offer={offer}
                 best={offer === cheapest}
-                estimate={estimates?.get(offer.id)}
+                delivery={delivery(offer)}
                 productSlug={productSlug}
                 onNeedChoice={onNeedChoice}
                 comparesRecords={anyRecord}
@@ -58,14 +58,15 @@ export function SellerOffers({ offers, cheapest, estimates, productSlug, onNeedC
 type RowProps = {
   offer: Offer;
   best: boolean;
-  estimate: DeliveryEstimate | undefined;
+  delivery: DeliveryWords;
   productSlug: string;
   onNeedChoice: (() => void) | undefined;
   /** Another seller here has a record, so a missing one needs a word. */
   comparesRecords: boolean;
 };
 
-function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRecords }: RowProps) {
+function OfferRow({ offer, best, delivery, productSlug, onNeedChoice, comparesRecords }: RowProps) {
+  const { district, estimate } = delivery;
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const add = useAddToCart();
@@ -101,7 +102,7 @@ function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRe
         )}
         <p className="text-xs text-stone-600">
           {formatNpr(unit, lang)}
-          {!estimate && (
+          {!estimate && !district && (
             <>
               {" + "}
               {offer.delivery_fee_paisa > 0
@@ -116,16 +117,18 @@ function OfferRow({ offer, best, estimate, productSlug, onNeedChoice, comparesRe
               ? t("options.inStock")
               : t("catalog.inStock", { count: offer.stock })}
         </p>
-        {estimate && (
+        {inStock && (
           <p className="text-xs text-stone-600">
-            <EstimateText estimate={estimate} />
+            <DeliveryTerms offer={offer} delivery={delivery} />
           </p>
         )}
       </div>
       <div className="flex items-center gap-4">
         <div className="text-right">
           {/* With a district chosen, the total uses that area's delivery fee. */}
-          <p className="money font-semibold">{formatNpr(delivered(offer, estimate), lang)}</p>
+          <p className={`money font-semibold ${district && !estimate ? "opacity-50" : ""}`}>
+            {formatNpr(delivered(offer, estimate), lang)}
+          </p>
           {best && (
             <p className="text-xs font-semibold text-juniper-700">{t("catalog.bestPrice")}</p>
           )}

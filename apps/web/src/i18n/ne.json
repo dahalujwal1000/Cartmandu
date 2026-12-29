@@ -518,6 +518,7 @@
     "breadcrumb": "मार्ग",
     "madeInNepal": "नेपालमा बनेको",
     "estimateBreakdown": "सामान {{item}} + अनुमानित डेलिभरी {{fee}}",
+    "plusDelivery": "सामान {{item}} + {{district}} सम्मको डेलिभरी, अझै थाहा छैन",
     "deliveryBreakdown": "सामान {{item}} + डेलिभरी {{fee}}",
     "lowestIn30Days": "३० दिनमै सबैभन्दा कम मूल्य",
     "deliveryDays": "{{min}}–{{max}} दिनमा डेलिभरी",
@@ -729,7 +730,8 @@
     "chooseDistrict": "जिल्ला छान्नुहोस्",
     "noCod": "क्यास अन डेलिभरी छैन",
     "checkingTerms": "दिन, शुल्क र क्यास अन डेलिभरी जाँचिँदै छ…",
-    "termsMissing": "दिन, शुल्क र क्यास अन डेलिभरी अझै थाहा छैन।"
+    "termsMissing": "दिन, शुल्क र क्यास अन डेलिभरी अझै थाहा छैन।",
+    "daysNear": "विक्रेताको नजिक {{min}}–{{max}} दिन"
   },
   "address": {
     "fields": {

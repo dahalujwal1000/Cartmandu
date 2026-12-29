@@ -23,6 +23,7 @@ import { BuyBox } from "./BuyBox";
 import { hasChoice, inSize, onePerSeller, type Variant } from "./choice";
 import { FitNote } from "./FitNote";
 import { cheapestFirst, delivered } from "./offers";
+import type { DeliveryWords } from "./OfferParts";
 import { OptionPicker } from "./OptionPicker";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { ProductGallery } from "./ProductGallery";
@@ -92,6 +93,11 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
     linkedId,
     estimates.data,
   );
+  const delivery = (offer: Offer): DeliveryWords => ({
+    district,
+    estimate: estimates.data?.get(offer.id),
+    failed: estimates.isError || (estimates.isSuccess && !estimates.isPlaceholderData),
+  });
   const quoted = !!district && offers.every((o) => o.stock <= 0 || estimates.data?.has(o.id));
   const total = best ? price(best) : null;
   const low = product.lowest_in_30_days && total === product.best_price_paisa;
@@ -201,9 +207,8 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
               offer={best}
               quantity={quantity}
               onQuantity={setQuantity}
-              district={district}
+              delivery={delivery(best)}
               onDistrict={setDistrict}
-              estimate={estimates.data?.get(best.id)}
               onNeedChoice={onNeedChoice}
             />
           )}
@@ -246,7 +251,7 @@ export function ProductView({ product, phone }: { product: ProductDetail; phone:
           <SellerOffers
             offers={offers}
             cheapest={cheapest}
-            estimates={estimates.data}
+            delivery={delivery}
             productSlug={product.slug}
             onNeedChoice={onNeedChoice}
           />
@@ -355,6 +360,7 @@ function PriceBlock({ total, from, offer, estimate, mrp, district, quoted }: Pri
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const off = discountPercent(total, mrp);
+  const unknown = district ? "catalog.plusDelivery" : "catalog.estimateBreakdown";
   return (
     <div className="space-y-1.5">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -374,9 +380,10 @@ function PriceBlock({ total, from, offer, estimate, mrp, district, quoted }: Pri
         )}
       </p>
       <p className="text-sm text-stone-700">
-        {t(estimate ? "catalog.deliveryBreakdown" : "catalog.estimateBreakdown", {
+        {t(estimate ? "catalog.deliveryBreakdown" : unknown, {
           item: formatNpr(offer.sale_price_paisa ?? offer.price_paisa, lang),
           fee: formatNpr(estimate?.fee_paisa ?? offer.delivery_fee_paisa, lang),
+          district,
         })}
       </p>
       {district && (

@@ -140,7 +140,8 @@ describe("a product page near a festival", () => {
     ["the product is out of stock", "2026-12-18", { stock: 0 }],
   ])("says nothing when %s", async (_, day, options) => {
     await open(day, [2, 4], options);
-    await estimated("Delivery in 2.4 days");
+    // Who has nothing left says nothing about delivery either.
+    await estimated("stock" in options ? "Out of stock" : "Delivery in 2.4 days");
     await waitFor(() => expect(screen.queryByText(/arrive (before|after)/)).toBeNull());
   });
 });
