@@ -2,7 +2,6 @@ package com.cartmandu.shop.data
 
 import java.io.IOException
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -14,9 +13,6 @@ private object OnlyKept : CoroutineContext.Element, CoroutineContext.Key<OnlyKep
 }
 
 suspend fun onlyKept(): Boolean = currentCoroutineContext()[OnlyKept] != null
-
-/** For work that goes on elsewhere, and has to ask the same one: the server or only the phone. */
-suspend fun sameSource(): CoroutineContext = currentCoroutineContext()[OnlyKept] ?: EmptyCoroutineContext
 
 class NotAsked : IOException("Only what the phone has was asked for")
 

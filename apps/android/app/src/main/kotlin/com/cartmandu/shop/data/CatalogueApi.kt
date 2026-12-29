@@ -108,14 +108,11 @@ class Catalogue(private val api: Api) {
 
     suspend fun sale(slug: String): SalePage = api.get(SalePage.serializer(), "/sales/$slug")
 
-    /** Delivery to a district, by offer. */
+    /** Delivery to a district, by offer. A product in many sizes from many sellers takes several questions. */
     suspend fun estimates(district: String, offers: List<String>): Map<String, DeliveryEstimate> =
-        api.get(
-            DeliveryEstimates.serializer(),
-            "/delivery/estimate",
-            "district" to district,
-            "offer_id" to offers.take(MAX_ESTIMATES),
-        ).estimates.associateBy { it.offerId }
+        offers.chunked(MAX_ESTIMATES).flatMap {
+            api.get(DeliveryEstimates.serializer(), "/delivery/estimate", "district" to district, "offer_id" to it).estimates
+        }.associateBy { it.offerId }
 }
 
 /** Asks once and keeps the answer. After a failure the next one asks again. */

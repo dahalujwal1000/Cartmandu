@@ -112,6 +112,14 @@ class FakeShop : Dispatcher() {
     /** What goes well with the shoes. */
     var together = emptyList<GoesWith>()
 
+    /** Delivery of an offer to a district. Far from the road it takes long, costs more and nobody takes cash. */
+    @Volatile var terms: (district: String, offer: String) -> DeliveryEstimate = { district, offer ->
+        if (district in FAR) DeliveryEstimate(offer, 5, 8, 35_000, false) else DeliveryEstimate(offer, 1, 2, 5_000, true)
+    }
+
+    /** What delivery to such a district is like stays on the way until the latch is opened. */
+    @Volatile var heldTerms: (district: String) -> CountDownLatch? = { null }
+
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
         asked += path + request.url.query?.let { "?$it" }.orEmpty()
@@ -137,12 +145,16 @@ class FakeShop : Dispatcher() {
             path == "/recommendations" -> json(Recommendations(listOf(Recommendation(khukuri, "popular"))))
             path == "/deals" -> json(DealPage(listOf(DealItem(khukuri, "o-k", "Asha Store", 380_000, 3_000, 450_000, 15))))
             path == "/sales/current" -> MockResponse(body = "[]")
-            path == "/locations" -> json(Locations(listOf(Province("Bagmati", "बागमती", listOf("Kathmandu", "Lalitpur")))))
-            path == "/delivery/estimate" -> json(
-                DeliveryEstimates(
-                    detail.variants.flatMap { it.offers }.map { DeliveryEstimate(it.id, 1, 2, 5_000, true) },
-                ),
+            path == "/locations" -> json(
+                Locations(listOf(Province("Bagmati", "बागमती", listOf("Kathmandu", "Lalitpur")), Province("Karnali", "कर्णाली", FAR))),
             )
+            path == "/delivery/estimate" -> {
+                val district = checkNotNull(request.url.queryParameter("district"))
+                val offers = request.url.queryParameterValues("offer_id").filterNotNull()
+                heldTerms(district)?.await()
+                val answer = DeliveryEstimates(offers.map { terms(district, it) })
+                if (offers.size > MOST_OFFERS) refusal(422, "validation_error") else json(answer)
+            }
             else -> MockResponse(code = 404, body = "{}")
         }
     }
@@ -168,6 +180,11 @@ class FakeShop : Dispatcher() {
         deliveryDaysMin = 2, deliveryDaysMax = 4,
     )
 }
+
+private val FAR = listOf("Dolpa", "Humla")
+
+/** The real server answers about no more of them at once. */
+private const val MOST_OFFERS = 100
 
 /** The smallest photo there is. */
 private val DOT = checkNotNull(

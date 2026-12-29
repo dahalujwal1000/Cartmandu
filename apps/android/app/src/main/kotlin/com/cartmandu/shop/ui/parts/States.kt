@@ -77,21 +77,25 @@ fun WaitingLine(style: TextStyle, width: Dp) {
 /** Tells a screen reader that something is loading, and everybody when it takes long: the shop's
  *  server sleeps when nobody visits. */
 @Composable
-fun WaitingNote(modifier: Modifier = Modifier) {
-    val t = LocalTexts.current
-    var slow by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(SLOW_AFTER_MS)
-        slow = true
-    }
-    if (!slow) return
+fun WaitingNote(modifier: Modifier = Modifier) = After(SLOW_AFTER_MS) {
     Text(
-        t("app.wakingUp"),
+        LocalTexts.current("app.wakingUp"),
         style = Shop.type.lead,
         color = Colours.inkSoft,
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
+}
+
+/** Shows its [content] only when the wait gets longer than this. */
+@Composable
+fun After(ms: Long, content: @Composable () -> Unit) {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(ms)
+        slow = true
+    }
+    if (slow) content()
 }
 
 /** A whole screen or section with nothing in it: what is the matter, and one thing to do. */

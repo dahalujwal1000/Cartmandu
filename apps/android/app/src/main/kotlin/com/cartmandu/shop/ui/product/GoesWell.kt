@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.GoesWith
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
@@ -55,30 +56,29 @@ class GoesWell(
     private val shop: ShopContainer,
     private val slug: String,
 ) {
-    private class Found(val things: List<GoesWith>, val estimates: Map<String, DeliveryEstimate>)
-
-    private var found by mutableStateOf(Found(emptyList(), emptyMap()))
+    private var things by mutableStateOf(emptyList<GoesWith>())
     private var job: Job? = null
+    val delivery = DeliveryTerms(scope, shop) { things.map { it.offerId } }
 
     /** Whether it is known by now that there is something, or that there is nothing. */
     var answered by mutableStateOf(false)
         private set
 
-    val others: List<Thing> get() = found.things.map { Thing(it, found.estimates[it.offerId]) }
+    val others: List<Thing> get() = things.map { Thing(it, delivery[it.offerId]) }
 
     /** Whether others bought them together, or the shop only thinks that they fit. */
-    val bought: Boolean get() = found.things.all { it.reason == "bought_together" }
+    val bought: Boolean get() = things.all { it.reason == "bought_together" }
 
-    /** Another size, seller or district: what was found stays until the new answer is here. */
-    fun look(offer: Offer?, district: String?) {
+    /** Another size or seller: what was found stays until the new answer is here. */
+    fun look(offer: Offer?) {
         job?.cancel()
         if (offer == null || offer.stock <= 0) {
-            show(Found(emptyList(), emptyMap()))
+            show(emptyList())
             return
         }
         job = scope.launch {
             try {
-                show(oldThenNew({ find(offer.id, district) }, ::show))
+                show(oldThenNew({ shop.catalogue.together(slug, offer.id) }, ::show))
             } catch (e: IOException) {
                 Log.i("GoesWell", "The page does without it: ${e.message}")
                 answered = true
@@ -86,21 +86,9 @@ class GoesWell(
         }
     }
 
-    private fun show(now: Found) {
-        found = now
+    private fun show(now: List<GoesWith>) {
+        things = now
         answered = true
-    }
-
-    private suspend fun find(offer: String, district: String?): Found {
-        val things = shop.catalogue.together(slug, offer)
-        if (district == null || things.isEmpty()) return Found(things, emptyMap())
-        val estimates = try {
-            shop.catalogue.estimates(district, things.map { it.offerId })
-        } catch (e: IOException) {
-            Log.i("GoesWell", "With the sellers' own fees: ${e.message}")
-            emptyMap()
-        }
-        return Found(things, estimates)
     }
 
     private var without by kept.saveable { mutableStateOf(emptySet<String>()) }

@@ -35,6 +35,7 @@ import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Tone
+import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -45,7 +46,7 @@ import com.cartmandu.shop.ui.theme.Shop
 fun Together(model: ProductModel, product: ProductDetail, offer: Offer, go: Go, onChoiceMissing: () -> Unit) {
     val t = LocalTexts.current
     val goesWell = model.goesWell
-    val main = Thing(product, offer, model.estimates[offer.id])
+    val main = Thing(product, offer, model.delivery[offer.id])
     val others = goesWell.others
     val chosen = listOf(main) + others.filter(goesWell::ticked)
     SectionTitle(t(if (goesWell.bought) "together.bought" else "together.goesWith"))
@@ -59,12 +60,15 @@ fun Together(model: ProductModel, product: ProductDetail, offer: Offer, go: Go, 
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(4.dp)) {
             val items = chosen.sumOf(Thing::price)
             val fee = feeTogether(chosen.map { it.sellerId to it.fee })
-            Text(formatNpr(items + fee, t.language), style = Shop.type.title)
-            Text(
-                t("together.breakdown", "items" to formatNpr(items, t.language), "fee" to formatNpr(fee, t.language)),
-                style = Shop.type.lead,
-                color = Colours.inkSoft,
-            )
+            val known = model.delivery.known(offer.id) && others.all { goesWell.delivery.known(it.offerId) }
+            Column(Modifier.outOfDateSoon(!known), Arrangement.spacedBy(4.dp)) {
+                Text(formatNpr(items + fee, t.language), style = Shop.type.title)
+                Text(
+                    t("together.breakdown", "items" to formatNpr(items, t.language), "fee" to formatNpr(fee, t.language)),
+                    style = Shop.type.lead,
+                    color = Colours.inkSoft,
+                )
+            }
             if (chosen.size > 1 && chosen.all { it.sellerId == main.sellerId }) {
                 Text(
                     t("together.oneParcel${chosen.size}", "seller" to offer.sellerName),

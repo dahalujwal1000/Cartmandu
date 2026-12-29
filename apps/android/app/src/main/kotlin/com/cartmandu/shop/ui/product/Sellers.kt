@@ -28,8 +28,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
+import com.cartmandu.shop.data.Terms
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
@@ -45,6 +47,7 @@ import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Verified
 import com.cartmandu.shop.ui.parts.leastWidth
+import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -80,7 +83,7 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
             MessageRow(about, go, Modifier.padding(horizontal = 14.dp))
             SaleNote(offer, go)
             HorizontalDivider(color = Colours.rule)
-            DeliverTo(model.district, model.estimates[offer.id], offer) { choosing = true }
+            DeliverTo(model.delivery, offer) { choosing = true }
             if (offer.stock > 0) {
                 HorizontalDivider(color = Colours.rule)
                 HowMany(product, model, offer)
@@ -90,7 +93,7 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
     }
     if (choosing) {
         DistrictSheet(
-            chosen = model.district,
+            chosen = model.delivery.district,
             onChoose = { _, district -> model.deliverTo(district); choosing = false },
             onClose = { choosing = false },
         )
@@ -99,7 +102,7 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
 
 /** The whole row opens the list of districts. */
 @Composable
-private fun DeliverTo(district: String?, estimate: DeliveryEstimate?, offer: Offer, onChange: () -> Unit) {
+private fun DeliverTo(delivery: DeliveryTerms, offer: Offer, onChange: () -> Unit) {
     val t = LocalTexts.current
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onChange).heightIn(min = 60.dp)
@@ -111,21 +114,23 @@ private fun DeliverTo(district: String?, estimate: DeliveryEstimate?, offer: Off
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(t("delivery.deliverTo"), style = Shop.type.lead)
-                Text(district ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
+                Text(delivery.district ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
             }
-            Text(
-                if (estimate == null) roughly(offer, t) else exactly(estimate, t),
-                style = Shop.type.small,
-                color = Colours.inkSoft,
-            )
+            Text(whatItIsLike(delivery, offer, t), style = Shop.type.small, color = Colours.inkSoft)
         }
         Icon(Icons.chevron, contentDescription = null, tint = Colours.inkFaint, modifier = Modifier.size(18.dp))
     }
 }
 
-/** Before a district is chosen: the seller's own days. */
-private fun roughly(offer: Offer, t: Texts) =
-    t("catalog.deliveryDays", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
+/** Never the seller's own days under the name of another district. */
+private fun whatItIsLike(delivery: DeliveryTerms, offer: Offer, t: Texts): String {
+    delivery[offer.id]?.let { return exactly(it, t) }
+    return when (delivery.about(offer.id)) {
+        Terms.NO_DISTRICT -> t("app.nearSeller", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
+        Terms.MISSING -> t("app.termsMissing")
+        else -> t("app.checkingTerms")
+    }
+}
 
 private fun exactly(estimate: DeliveryEstimate, t: Texts) = listOf(
     t("catalog.deliveryDays", "min" to estimate.daysMin, "max" to estimate.daysMax),
@@ -195,7 +200,7 @@ fun Sellers(model: ProductModel, picked: PickedOffers) {
 @Composable
 private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean?, comparesRecords: Boolean) {
     val t = LocalTexts.current
-    val estimate = model.estimates[offer.id]
+    val known = model.delivery.known(offer.id)
     val has = offer.stock > 0
     val tap = if (on == null) {
         Modifier.semantics(mergeDescendants = true) {}
@@ -210,9 +215,9 @@ private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean
         if (on != null) RadioButton(on, onClick = null, enabled = has)
         FlowRow(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).widthIn(min = leastWidth), Arrangement.spacedBy(2.dp)) {
-                About(offer, estimate, comparesRecords)
+                About(offer, model.delivery, comparesRecords)
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Column(Modifier.outOfDateSoon(!known), horizontalAlignment = Alignment.End) {
                 Text(formatNpr(model.price(offer), t.language), style = Shop.type.price)
                 if (best) Text(t("catalog.bestPrice"), style = Shop.type.smallBold, color = Colours.juniper)
             }
@@ -222,7 +227,7 @@ private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean
 
 /** Who sells it, how their orders went, and what the price is made of. */
 @Composable
-private fun About(offer: Offer, estimate: DeliveryEstimate?, comparesRecords: Boolean) {
+private fun About(offer: Offer, delivery: DeliveryTerms, comparesRecords: Boolean) {
     val t = LocalTexts.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(offer.sellerName, style = Shop.type.label)
@@ -236,9 +241,6 @@ private fun About(offer: Offer, estimate: DeliveryEstimate?, comparesRecords: Bo
     }
     val stock = if (offer.stock > 0) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
     val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
-    Text(
-        "$price + ${fee(estimate?.feePaisa ?: offer.deliveryFeePaisa, t)} · $stock",
-        style = Shop.type.small,
-        color = Colours.inkSoft,
-    )
+    val fee = if (delivery.known(offer.id)) " + " + fee(delivery[offer.id]?.feePaisa ?: offer.deliveryFeePaisa, t) else ""
+    Text("$price$fee · $stock", style = Shop.type.small, color = Colours.inkSoft)
 }

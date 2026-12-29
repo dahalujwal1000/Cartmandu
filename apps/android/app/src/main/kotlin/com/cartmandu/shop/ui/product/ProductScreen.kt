@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
-import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Offer
@@ -62,7 +62,9 @@ import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingLine
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.arriving
+import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.rememberListPlace
 import com.cartmandu.shop.ui.questions.Questions
@@ -120,7 +122,8 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
         }
     }
     val best = product?.let { model.offers(it).best }
-    LaunchedEffect(best?.id, model.district) { model.goesWell.look(best, model.district) }
+    LaunchedEffect(best?.id) { model.goesWell.look(best) }
+    WhenBackOnline(model::lookAgain)
     BuyBar(product, model, go, onChoiceMissing = toOptions)
     if (images != null) photos.viewing?.let { LargePhoto(images, start = it, photos) }
 }
@@ -234,20 +237,21 @@ private fun PriceBlock(model: ProductModel, product: ProductDetail, modifier: Mo
     val t = LocalTexts.current
     val best = model.offers(product).best
     val from = model.chosen(product) == null && dependsOnChoice(product.variants, model::price)
-    PriceLine(best?.let(model::price), product.mrpPaisa, modifier, from)
+    val known = best == null || model.delivery.known(best.id)
+    PriceLine(best?.let(model::price), product.mrpPaisa, modifier.outOfDateSoon(!known), from)
     if (best == null) return
-    Text(whatIsInIt(best, model.estimates[best.id], t), new, style = Shop.type.lead, color = Colours.inkSoft)
+    Text(whatIsInIt(best, model.delivery, t), new, style = Shop.type.lead, color = Colours.inkSoft)
 }
 
 /** Stands under the price. A seller's own fee holds in their area only: further away it costs more. */
-private fun whatIsInIt(offer: Offer, estimate: DeliveryEstimate?, t: Texts): String {
+private fun whatIsInIt(offer: Offer, delivery: DeliveryTerms, t: Texts): String {
+    val item = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
+    if (!delivery.known(offer.id)) return t("app.plusDelivery", "item" to item, "district" to delivery.district.orEmpty())
+    val estimate = delivery[offer.id]
     val fee = estimate?.feePaisa ?: offer.deliveryFeePaisa
     if (fee == 0L) return t(if (estimate == null) "app.freeDeliveryNear" else "app.freeDelivery")
-    return t(
-        if (estimate == null) "catalog.estimateBreakdown" else "catalog.deliveryBreakdown",
-        "item" to formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language),
-        "fee" to formatNpr(fee, t.language),
-    )
+    val words = if (estimate == null) "catalog.estimateBreakdown" else "catalog.deliveryBreakdown"
+    return t(words, "item" to item, "fee" to formatNpr(fee, t.language))
 }
 
 /** The price at the door. With [from] another size can cost more. */

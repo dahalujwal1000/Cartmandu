@@ -12,15 +12,16 @@ import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Cart
-import com.cartmandu.shop.data.DeliveryEstimate
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Task
+import com.cartmandu.shop.data.Terms
 import com.cartmandu.shop.data.Variant
-import com.cartmandu.shop.data.sameSource
+import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.hasChoice
@@ -29,10 +30,6 @@ import com.cartmandu.shop.rules.pickOffers
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.questions.QuestionList
 import com.cartmandu.shop.ui.reviews.ReviewList
-import java.io.IOException
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -45,18 +42,11 @@ private const val MAX_QUANTITY = 10
 class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, private val route: Route.Product) : ViewModel() {
     val glimpse = shop.glimpse?.takeIf { it.slug == route.slug }
 
-    /** Delivery to the chosen district by offer; nothing until a district is chosen. */
-    var estimates by mutableStateOf<Map<String, DeliveryEstimate>>(emptyMap())
-        private set
-    val district: String? get() = shop.prefs.district
-    private var job: Job? = null
-
     val product = Loader(viewModelScope) {
-        shop.catalogue.product(route.slug).also {
-            shop.prefs.looked(Glimpse(it))
-            estimate(it, shop.prefs.district, sameSource())
-        }
+        shop.catalogue.product(route.slug).also { shop.prefs.looked(Glimpse(it)) }
     }.load()
+
+    val delivery = DeliveryTerms(viewModelScope, shop) { product.value?.variants.orEmpty().flatMap { it.offers }.map { it.id } }
 
     val similar = Loader(viewModelScope) { shop.catalogue.similar(route.slug, SIMILAR).items }.load()
 
@@ -77,9 +67,21 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
     /** Pulled down: the page stays until the new answers are here. */
     fun refresh() {
         product.refresh()
+        askForDelivery()
         similar.load()
         reviews.refresh()
         questions.items.load(keep = true)
+    }
+
+    /** The connection is back: price and stock can have changed, and so can the district. */
+    fun lookAgain() {
+        product.lookAgain()
+        askForDelivery()
+    }
+
+    fun askForDelivery() {
+        delivery.again()
+        goesWell.delivery.again()
     }
 
     /** Without internet nothing came, so all of it is asked for again. */
@@ -141,6 +143,9 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
         choiceMissing = true
     }
 
+    /** Nobody buys on a guess: with a district chosen, the shop has to say first what delivery there is like. */
+    fun sure(offer: Offer): Boolean = delivery.about(offer.id).let { it == Terms.NO_DISTRICT || it == Terms.CONFIRMED }
+
     val adding = Task(viewModelScope)
 
     /** [buyNow]: this line gets the quantity and is the only one ticked for checkout. */
@@ -150,7 +155,7 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
         adding.start { onDone(shop.cart.add(offer.id, quantity, buyNow), offer) }
     }
 
-    fun price(offer: Offer): Long = delivered(offer, estimates[offer.id])
+    fun price(offer: Offer): Long = delivered(offer, delivery[offer.id])
 
     fun offers(product: ProductDetail): PickedOffers =
         pickOffers(product.variants, chosen(product), sellersOffer, ::price)
@@ -160,20 +165,5 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
 
     fun deliverTo(district: String) {
         shop.prefs.district = district
-        (product.state as? Load.Ready)?.let { estimate(it.value, district) }
-    }
-
-    private fun estimate(product: ProductDetail, district: String?, source: CoroutineContext = EmptyCoroutineContext) {
-        job?.cancel()
-        val offers = product.variants.flatMap { it.offers }.map { it.id }
-        if (district == null || offers.isEmpty()) return
-        job = viewModelScope.launch(source) {
-            // Without an answer the page keeps the sellers' own estimates, and says that they are.
-            estimates = try {
-                shop.catalogue.estimates(district, offers)
-            } catch (_: IOException) {
-                emptyMap()
-            }
-        }
     }
 }

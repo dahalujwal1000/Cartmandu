@@ -22,17 +22,15 @@ import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.fitsSale
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
-import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.ButtonRow
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
-import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.Stepper
-import com.cartmandu.shop.ui.parts.Tone
+import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -44,11 +42,8 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
     val t = LocalTexts.current
     val touch = LocalHapticFeedback.current
     val notices = LocalNotices.current
-    val inStock = if (product == null) {
-        model.glimpse?.inStock != false
-    } else {
-        (model.offers(product).best?.stock ?: 0) > 0
-    }
+    val best = product?.let { model.offers(it).best }
+    val inStock = if (product == null) model.glimpse?.inStock != false else best != null
     val free = product != null && !model.adding.running && !LocalShop.current.net.offline
 
     fun buy(now: Boolean) {
@@ -74,10 +69,11 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = SIDE, vertical = 10.dp),
             Arrangement.spacedBy(8.dp),
         ) {
-            model.adding.error?.let { Note(t(cartProblem(it)), Tone.BAD) }
+            InTheWay(model, best)
             ButtonRow {
                 if (inStock) {
-                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, it.weight(1f), enabled = free)
+                    val sure = best != null && model.sure(best)
+                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, it.weight(1f), enabled = free && sure)
                 }
                 MainButton(
                     t(if (inStock) "cart.add" else "catalog.outOfStock"),
@@ -112,9 +108,10 @@ fun HowMany(product: ProductDetail, model: ProductModel, offer: Offer) {
             Stepper(quantity, model.most(product), model::want)
         }
         if (quantity > 1) {
-            val total = delivered(offer, model.estimates[offer.id], quantity)
+            val total = delivered(offer, model.delivery[offer.id], quantity)
             Text(
                 "${formatNpr(total, t.language)} ${t("catalog.withDelivery")}",
+                Modifier.outOfDateSoon(!model.delivery.known(offer.id)),
                 style = Shop.type.label,
             )
         }

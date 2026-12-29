@@ -339,6 +339,32 @@ server, so on the live shop they work only after a deploy.
 | B5 | The largest text size: no broken words on any page, in both languages. Prices, titles and buttons side by side too | **Done** |
 | B6 | Check, and hand over `Cartmandu-2.4.0.apk` | **Done** 2026-12-29. The owner's test on a real phone is open |
 
+### QA report of 2.4.0 (Q1 to Q17)
+
+The owner passed on a test report about 2.4.0 with 17 findings and the advice to hold the release (29 Dec
+2026). Every point was first checked in the code. 16 hold up; Q12 is no fault in the code, the live shop only
+has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
+
+| # | Weight | What a buyer meets | Status |
+|---|---|---|---|
+| Q1 | P0 | A change of the place that can't be priced, and the order goes to the old place | **Done** in the app. The website never had it, now proven by tests |
+| Q2 | P1 | After signing in and out, a guest's phone no longer shows the delivery code | Open |
+| Q3 | P1 | The cart shows the seller's own fee and cash on delivery, not those of the chosen district | Open |
+| Q4 | P1 | "Buy now" leads to a checkout where nothing can be paid with | Open |
+| Q5 | P1 | Old delivery days stay after a change of the district without internet | **Done.** Days, fee and cash are shown for the chosen district only, on whichever page it was chosen. "Buy now" waits until the shop has confirmed them |
+| Q6 | P1 | An order for a pickup counter says that a rider is at the door | Open |
+| Q7 | P2 | Counters far away look like the ones nearby | Open |
+| Q8 | P2 | "Rs. 50 less" at a counter where nothing is saved | Open |
+| Q9 | P2 | The large order number doesn't work for tracking | Open |
+| Q10 | P2 | Gift and cash words that don't fit how the order is paid | Open |
+| Q11 | P2 | "Send code" and "Forgot password" on a demo that sends nothing | Open |
+| Q12 | P2 | "shose" is not corrected in the signed app | No fault in the code. Needs a deploy |
+| Q13 | P2 | The saved address silently wins over the chosen district | Open |
+| Q14 | P2 | The seller's last day to send overlaps the promised arrival | Open |
+| Q15 | P2 | District names stay English in Nepali | Open |
+| Q16 | P3 | Delivery days and cash are missing when sellers are compared | Open |
+| Q17 | P3 | A product page that waits doesn't say what for | Open |
+
 ## Log
 
 - **2026-12-29, the app behaves better: version 2.4.0 (B1 to B6), not pushed, not deployed.** The owner asked
