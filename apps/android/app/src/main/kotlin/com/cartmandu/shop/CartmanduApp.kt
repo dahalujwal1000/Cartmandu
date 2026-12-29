@@ -136,6 +136,9 @@ class ShopContainer(
     private val policies: Loader<Policies> = Loader(scope) { api.get(Policies.serializer(), DOOR) }
     val tooOld: Boolean get() = (policies.value?.appOldestVersion ?: 0) > BuildConfig.VERSION_CODE
 
+    /** The number of a newer version of the app, if there is one. */
+    val newerApp: Int? get() = policies.value?.appNewestVersion?.takeIf { it > BuildConfig.VERSION_CODE }
+
     private val googleConfig = Loader(scope) { api.get(GoogleConfig.serializer(), "/auth/google/config") }
 
     /** Null while the shop hasn't set up Google for the app. */

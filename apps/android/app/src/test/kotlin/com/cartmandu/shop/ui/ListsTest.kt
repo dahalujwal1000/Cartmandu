@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import mockwebserver3.MockResponse
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -82,6 +83,15 @@ class ListsTest : ScreenTest() {
         fake.onlyFirstPages = true
         start("/products")
         scrollTo("Try again")
+    }
+
+    /** Its price has just changed: one of the lists is from before, the other from now. */
+    @Test
+    fun `an offer that is in both lists of deals is shown once`() {
+        start("/deals")
+        sees("Khukuri")
+        later(300)
+        assertEquals(1, texts("Khukuri").size)
     }
 
     @Test

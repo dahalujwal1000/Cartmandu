@@ -32,6 +32,9 @@ class Policies(BaseModel):
     app_oldest_version: int = Field(
         description="The oldest Android app (version code) that still works; older ones must update"
     )
+    app_newest_version: int = Field(
+        description="The newest Android app (version code); older ones say that there is a new one"
+    )
 
 
 @router.get("/policies", summary="Return days, payment timeout, deposit and delivery rules")
@@ -48,4 +51,5 @@ def policies() -> Policies:
         platform_commission_percent=s.platform_commission_bps / 100,
         delivery_zones=[DeliveryZone(**z) for z in checkout_service.delivery_zones()],
         app_oldest_version=s.app_oldest_version,
+        app_newest_version=s.app_newest_version,
     )

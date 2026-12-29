@@ -61,7 +61,8 @@ fun AccountScreen(go: Go) {
             Text(t("language.label"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
             Languages()
             if (user != null) OnTheWebsite()
-            Links(Link(t("app.about"), Icons.shield) { go(Route.About) })
+            val newer = LocalShop.current.newerApp != null
+            Links(Link(t("app.about"), Icons.shield, if (newer) t("app.update.short") else null) { go(Route.About) })
         }
     }
 }

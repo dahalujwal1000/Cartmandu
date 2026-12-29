@@ -147,6 +147,7 @@ fun AppFrame(links: ReceiveChannel<Uri>, nav: NavHostController = rememberNavCon
         UpdateScreen()
         return
     }
+    SayNewVersion(notices) { nav.navigate(Route.About) }
     // At the start NavHost takes the link itself; one that comes later is ours to open.
     LaunchedEffect(nav, links) { for (link in links) openLink(nav, link) }
     // Every time that the app is in front again, and when the account opens.

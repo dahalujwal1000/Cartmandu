@@ -33,7 +33,7 @@ An app for buyers with its own screens, in English and Nepali. It uses the same 
 and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
 data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-2.3.0.apk`. It is not in Google Play. It installs over an older
+**Install it.** You get a file, `Cartmandu-2.4.0.apk`. It is not in Google Play. It installs over an older
 Cartmandu app; you don't have to remove that one, and you stay signed in.
 
 1. Open the file on the phone, from the chat or from Files, Downloads.
@@ -82,10 +82,18 @@ the phone's PIN before your account and orders open. The shop itself stays open.
 **Without internet** you can read the pages that you opened in the last 7 days. For buying you need a
 connection.
 
+**Coming back.** A page that you opened before is there at once and then renews itself. If the phone closed the
+app in the meantime, you still come back to the same place in a list, with your filters and what you had typed.
+A password you type again.
+
+**A new version.** When there is a newer app, this one says so once. After that, Account, **Help and about this
+app** says how to get it.
+
 **On the website.** Complaints, downloading your data and deleting the account open in the browser, and so
 do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more.
 
-- After a quiet time the first page can take up to half a minute, because the server sleeps.
+- After a quiet time the server sleeps. A page that you open for the first time can then take up to half a
+  minute.
 - "This app is too old": ask whoever gave you the app for the newest file. New products, prices and sales
   need no new file.
 - Signing out removes your searches, the products you looked at and the saved pages from the phone. To
@@ -95,7 +103,8 @@ do help and terms (Account, **Help and about this app**). For the personal ones 
 ## Buyer
 
 1. **Find a product.** Type in the search box in English, Romanized Nepali or Devanagari:
-   `juta` and `जुत्ता` both find shoes, and so does the spelling `जुता`. Narrow the list by category, price, size, rating and brand,
+   `juta` and `जुत्ता` both find shoes, and so does the spelling `जुता`. After a typing mistake such as `shose` you see
+   “Showing results for shoes”, with a link to search for exactly what you typed. Narrow the list by category, price, size, rating and brand,
    then sort it. With a size chosen you see what is in stock in it, at that size's price, and a
    product opens with the size already chosen. On a phone, open **Filters**, enter a price range and tap **Show results**.
    Remove a filter by tapping its chip. Cards show ratings when available and an estimated total including base delivery.

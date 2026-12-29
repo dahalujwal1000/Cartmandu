@@ -15,7 +15,11 @@
     "onlineOnly": "This order has to be paid online. The app takes cash on delivery only.",
     "update": {
       "title": "This app is too old",
-      "hint": "The shop needs a newer version. Ask whoever gave you this app for the newest file. Until then you can shop on the website."
+      "hint": "The shop needs a newer version. Ask whoever gave you this app for the newest file. Until then you can shop on the website.",
+      "ready": "There is a new version of this app.",
+      "how": "How to get it",
+      "steps": "Ask whoever gave you this app for the newest file, and open it on this phone. You stay signed in, and your cart stays too.",
+      "short": "New version"
     },
     "findDistrict": "Find a district",
     "noDistrict": "No district has this name.",

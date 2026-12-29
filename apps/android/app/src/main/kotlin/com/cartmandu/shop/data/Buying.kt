@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** Rules of the shop. An older server doesn't name the oldest app that it still works with. */
 @Serializable
-data class Policies(val appOldestVersion: Int = 0)
+data class Policies(val appOldestVersion: Int = 0, val appNewestVersion: Int = 0)
 
 /** [issue]: unavailable, out_of_stock or exceeds_stock. Only lines that are [selected] are bought. */
 @Serializable

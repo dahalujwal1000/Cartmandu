@@ -14,7 +14,7 @@ This builds and signs the app, then checks that it is signed with the key the sh
 
 Send it by a chat app, Google Drive or a cable; Gmail refuses APK files.
 
-For a new version, raise `versionCode` by one and set `versionName` in `apps/android/app/build.gradle.kts`. Phones refuse a file whose `versionCode` is lower. When an old app can't work with the shop any more, set `APP_OLDEST_VERSION` on the server to the lowest `versionCode` that can. Older apps then say "This app is too old".
+For a new version, raise `versionCode` by one and set `versionName` in `apps/android/app/build.gradle.kts`. Phones refuse a file whose `versionCode` is lower. Raise `app_newest_version` in `apps/api/app/core/config.py` to the same number; a test compares them. Older apps (from 2.4.0 on) then say that there is a new version, as soon as that server is live, so hand out the file before you deploy. When an old app can't work with the shop any more, set `APP_OLDEST_VERSION` on the server to the lowest `versionCode` that can. Older apps then say "This app is too old".
 
 ## Test it
 
@@ -31,7 +31,7 @@ cd apps/android && ./gradlew :app:installDebug
 adb reverse tcp:5184 tcp:5184
 ```
 
-Look at these before you send a new version, in English and Nepali, and once with large text:
+Look at these before you send a new version, in English and Nepali, and once with the phone's largest text:
 
 - Search, choose a size, order with cash on delivery, as a guest and signed in.
 - Sign in, close the app completely, open it again: still signed in.

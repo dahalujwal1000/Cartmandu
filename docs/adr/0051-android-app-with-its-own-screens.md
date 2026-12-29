@@ -32,6 +32,8 @@ The first app (ADR 0049) opened the website in the phone's Chrome, without an ad
 
 **The server can say that an app is too old** (`app_oldest_version` in `GET /site/policies`), because without Google Play nobody gets updates by themselves. The app then shows "Please update".
 
+**It also names the newest app** (`app_newest_version`, added 2026-12-29). An older app says so once and keeps a note in the account; it doesn't stand in anybody's way. Apps before 2.4.0 don't ask for it.
+
 **Cash on delivery only**, the one method that is on at the live shop. Returns with photos, complaints, messages to sellers, gift pages, help and deleting the account open the website.
 
 ## Alternatives considered

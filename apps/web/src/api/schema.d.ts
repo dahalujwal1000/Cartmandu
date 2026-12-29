@@ -6682,6 +6682,11 @@ export interface components {
        * @description The oldest Android app (version code) that still works; older ones must update
        */
       app_oldest_version: number;
+      /**
+       * App Newest Version
+       * @description The newest Android app (version code); older ones say that there is a new one
+       */
+      app_newest_version: number;
     };
     /** PricePoint */
     PricePoint: {

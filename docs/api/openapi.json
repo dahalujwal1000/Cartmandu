@@ -17505,6 +17505,11 @@
             "type": "integer",
             "title": "App Oldest Version",
             "description": "The oldest Android app (version code) that still works; older ones must update"
+          },
+          "app_newest_version": {
+            "type": "integer",
+            "title": "App Newest Version",
+            "description": "The newest Android app (version code); older ones say that there is a new one"
           }
         },
         "type": "object",
@@ -17518,7 +17523,8 @@
           "cod_deposit_min_paisa",
           "platform_commission_percent",
           "delivery_zones",
-          "app_oldest_version"
+          "app_oldest_version",
+          "app_newest_version"
         ],
         "title": "Policies"
       },

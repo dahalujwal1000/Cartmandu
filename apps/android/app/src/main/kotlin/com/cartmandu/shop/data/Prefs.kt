@@ -59,6 +59,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(PHONE_NEWS, false)
         set(value) = store.edit { putBoolean(PHONE_NEWS, value) }
 
+    /** The newest version of the app that the buyer has heard of (UpdateScreen.kt). */
+    var versionSaid: Int
+        get() = store.getInt(VERSION_SAID, 0)
+        set(value) = store.edit { putInt(VERSION_SAID, value) }
+
     /** Counts the people at this phone (Session.kt). */
     var turn: Int
         get() = store.getInt(TURN, 0)
@@ -134,6 +139,7 @@ class Prefs(context: Context) {
         const val DISTRICT = "district"
         const val LOCK = "lock"
         const val PHONE_NEWS = "phoneNews"
+        const val VERSION_SAID = "versionSaid"
         const val TURN = "turn"
         const val SEARCHES = "searches"
         const val VIEWED = "viewed"

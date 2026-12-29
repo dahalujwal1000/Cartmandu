@@ -1,6 +1,8 @@
 """Sessions of the Android app (ADR 0051): they travel in headers, and never mix with cookies."""
 
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -248,5 +250,14 @@ class TestGuestCart:
         assert lines(client.get(f"{API}/cart").json()) == {"Alpha Shoes": 1}
 
 
-def test_the_server_names_the_oldest_app_that_still_works(client: TestClient) -> None:
-    assert client.get(f"{API}/site/policies").json()["app_oldest_version"] >= 1
+def test_the_server_names_the_oldest_app_that_still_works_and_the_newest(
+    client: TestClient,
+) -> None:
+    site = client.get(f"{API}/site/policies").json()
+    build = (Path(__file__).parents[4] / "apps/android/app/build.gradle.kts").read_text()
+    newest = re.search(r"versionCode = (\d+)", build)
+
+    assert newest is not None
+    # Otherwise nobody hears of the new version, or people look for one that doesn't exist.
+    assert site["app_newest_version"] == int(newest[1])
+    assert 1 <= site["app_oldest_version"] <= site["app_newest_version"]

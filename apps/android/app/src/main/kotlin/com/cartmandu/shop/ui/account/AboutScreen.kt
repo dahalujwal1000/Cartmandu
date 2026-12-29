@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.cartmandu.shop.BuildConfig
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.rules.digits
 import com.cartmandu.shop.ui.Go
+import com.cartmandu.shop.ui.NewVersion
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.GAP
@@ -33,6 +35,7 @@ fun AboutScreen(go: Go, onBack: () -> Unit) {
             Modifier.aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
             Arrangement.spacedBy(GAP),
         ) {
+            if (LocalShop.current.newerApp != null) NewVersion()
             PromiseStrip()
             Text(t("app.onWebsite"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
             WebsiteLinks(

@@ -61,6 +61,13 @@ class DealsModel(shop: ShopContainer, private val kept: SavedStateHandle) : View
     /** Too small to be called a deal. */
     val smaller = pager(shop, small = true)
 
+    /** When a price has just changed, its offer can be in both lists for a moment. */
+    val drops: List<DealItem>
+        get() {
+            val large = deals.state.value.orEmpty().map(DealItem::offerId).toSet()
+            return smaller.state.value.orEmpty().filterNot { it.offerId in large }
+        }
+
     fun refresh() {
         deals.load(keep = true)
         smaller.load(keep = true)
@@ -100,7 +107,7 @@ fun DealsScreen(model: DealsModel, go: Go, onBack: () -> Unit) {
                     }
                     cards(now.value, arrival)
                     listEnd(deals)
-                    val drops = model.smaller.state.value.orEmpty()
+                    val drops = model.drops
                     if (!deals.hasMore && drops.isNotEmpty()) {
                         wide("smaller") {
                             Column {
