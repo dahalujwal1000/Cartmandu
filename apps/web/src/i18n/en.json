@@ -654,7 +654,7 @@
     "partialMatch": "No product matched every word, so these match some of them.",
     "heroPlaceholder": "Shoes, juta, जुत्ता…",
     "similar": "Nothing matches “{{q}}”. These are similar.",
-    "corrected": "Showing results for “{{q}}”.",
+    "corrected": "Showing results for “{{q}}”",
     "asTyped": "Search instead for “{{q}}”",
     "noResultsHint": "Try a shorter or more common word."
   },

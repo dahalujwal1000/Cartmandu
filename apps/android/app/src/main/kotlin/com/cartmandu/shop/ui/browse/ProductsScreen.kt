@@ -122,17 +122,20 @@ private fun Title(model: ProductsModel, go: Go) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             when {
-                q != null -> t("search.resultsFor", "q" to (corrected ?: q))
+                corrected != null -> t("search.corrected", "q" to corrected)
+                q != null -> t("search.resultsFor", "q" to q)
                 category != null -> t.categoryName(category.nameEn, category.nameNe)
                 query.category != null -> "" // its name is on the way
                 else -> t("catalog.allProducts")
             },
             style = Shop.type.title,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.semantics {
+                heading()
+                if (corrected != null) liveRegion = LiveRegionMode.Polite
+            },
         )
         if (q == null) return@Column
         if (corrected != null) {
-            HowWell(t("search.corrected", "q" to corrected))
             val asTyped = Route.Products(q, query.category, query.sort, asTyped = true)
             WordButton(t("search.asTyped", "q" to q), { go(asTyped) }, InLine)
         }

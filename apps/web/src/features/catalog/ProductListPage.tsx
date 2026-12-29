@@ -46,7 +46,10 @@ export function ProductListPage() {
   const categoryTitle = selected
     ? categoryName(selected.current, i18n.language)
     : t("catalog.allProducts");
-  const title = q ? t("search.resultsFor", { q: corrected ?? q }) : categoryTitle;
+  const results = corrected
+    ? t("search.corrected", { q: corrected })
+    : t("search.resultsFor", { q });
+  const title = q ? results : categoryTitle;
   usePageTitle(q || selected ? title : undefined);
   const categoriesNav = <CategoryNav filters={filters} hrefOf={categoryHref} />;
   const applied = [
@@ -78,7 +81,17 @@ export function ProductListPage() {
   ];
   return (
     <div className="space-y-2 sm:space-y-5">
-      <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">{title}</h1>
+      <div>
+        <h1 className="text-3xl leading-tight font-semibold text-stone-900 sm:text-4xl">{title}</h1>
+        {corrected && (
+          <Link
+            to={`/products?${withParams(params, { [AS_TYPED]: "true" }).toString()}`}
+            className="inline-flex min-h-11 items-center font-medium text-brand-700 underline"
+          >
+            {t("search.asTyped", { q })}
+          </Link>
+        )}
+      </div>
 
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
         {!phone && (
@@ -168,17 +181,6 @@ export function ProductListPage() {
             </>
           ) : null}
           <h2 className="sr-only">{t("catalog.results")}</h2>
-          {corrected && (
-            <p className="flex flex-wrap items-center gap-x-3 text-stone-700">
-              {t("search.corrected", { q: corrected })}
-              <Link
-                to={`/products?${withParams(params, { [AS_TYPED]: "true" }).toString()}`}
-                className="inline-flex min-h-11 items-center font-medium text-brand-700 underline"
-              >
-                {t("search.asTyped", { q })}
-              </Link>
-            </p>
-          )}
           <ProductGrid filters={filters} room="filtered" />
         </div>
       </div>

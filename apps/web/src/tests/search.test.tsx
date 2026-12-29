@@ -206,11 +206,18 @@ describe("results page", () => {
 
     renderApp("/products?q=shose&category=mens-fashion-footwear");
 
-    expect(await screen.findByText("Showing results for “shoes”.")).toBeVisible();
-    expect(screen.getByRole("heading", { level: 1, name: "Results for “shoes”" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Showing results for “shoes”" }),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Results for/)).toBeNull(); // not the same thing twice
     expect(searchBox()).toHaveValue("shose");
 
-    await user.click(screen.getByRole("link", { name: "Search instead for “shose”" }));
+    const asTyped = screen.getByRole("link", { name: "Search instead for “shose”" });
+    const sorting = screen.getByRole("combobox", { name: "Sort by" });
+    const after = asTyped.compareDocumentPosition(sorting) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after, "it belongs to the heading, so the sorting comes after it").toBeTruthy();
+
+    await user.click(asTyped);
 
     await waitFor(() => {
       const last = new URL(requests.filter((r) => r.url.includes("/api/v1/products")).at(-1)!.url);

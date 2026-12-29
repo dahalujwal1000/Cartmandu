@@ -37,14 +37,14 @@ class SearchTest : ScreenTest() {
             json(ProductPage(fake.shelf, corrected = "shoes".takeIf { !asTyped }))
         }
         start("/products?q=shose")
-        sees("Results for “shoes”")
-        sees("Showing results for “shoes”.")
+        sees("Showing results for “shoes”")
+        seesNot("Results for “shoes”") // not the same thing twice
         tap("Search instead for “shose”")
         sees("Results for “shose”")
         sees("Khukuri")
-        seesNot("Showing results for “shoes”.")
+        seesNot("Showing results for “shoes”")
         screen.onNodeWithContentDescription("Back").performClick()
-        sees("Showing results for “shoes”.")
+        sees("Showing results for “shoes”")
     }
 
     @Test
