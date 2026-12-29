@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -49,13 +51,15 @@ fun PromiseStrip(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(Icons.shield, contentDescription = null, tint = Colours.goldInk, modifier = Modifier.size(24.dp))
-            Text(t("home.hero.protection"), style = Shop.type.label, modifier = Modifier.weight(1f))
-            Text(
-                t("home.hero.how"),
-                style = Shop.type.label,
-                color = Colours.navyAction,
-                textDecoration = TextDecoration.Underline,
-            )
+            FlowRow(Modifier.weight(1f), Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(t("home.hero.protection"), Modifier.weight(1f).widthIn(min = leastWidth), style = Shop.type.label)
+                Text(
+                    t("home.hero.how"),
+                    style = Shop.type.label,
+                    color = Colours.navyAction,
+                    textDecoration = TextDecoration.Underline,
+                )
+            }
         }
     }
     if (open) ProtectionSheet { open = false }

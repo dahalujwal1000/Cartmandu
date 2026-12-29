@@ -22,15 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.ui.parts.CartCount
 import com.cartmandu.shop.ui.parts.Count
+import com.cartmandu.shop.ui.parts.fitting
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.theme.Colours
@@ -55,27 +54,20 @@ fun TabBar(current: Tab, news: Int, onChoose: (Tab) -> Unit) {
     Column(Modifier.background(Colours.white).navigationBarsPadding()) {
         HorizontalDivider(color = Colours.rule)
         BoxWithConstraints {
-            val size = wordSize(maxWidth / Tab.entries.size)
-            Tabs(current, news, size, onChoose)
+            val t = LocalTexts.current
+            val words = Tab.entries.map { t(it.words) }
+            val height = TAB_BAR_HEIGHT - ICON_HEIGHT - WORD_MARGIN
+            val bold = Shop.type.smallBold.fitting(words, maxWidth / words.size - WORD_MARGIN, height)
+            Tabs(current, news, bold, onChoose)
         }
     }
 }
 
-/** One size for all five words: the longest must fit under its icon, also when the phone has large text. */
-@Composable
-private fun wordSize(room: Dp): TextUnit {
-    val t = LocalTexts.current
-    val measure = rememberTextMeasurer()
-    val style = Shop.type.smallBold
-    val longest = Tab.entries.maxOf { measure.measure(t(it.words), style, softWrap = false).size.width }
-    val most = with(LocalDensity.current) { (room - WORD_MARGIN).toPx() }
-    return style.fontSize * (most / longest).coerceAtMost(1f)
-}
-
 private val WORD_MARGIN = 6.dp
+private val ICON_HEIGHT = 30.dp
 
 @Composable
-private fun Tabs(current: Tab, news: Int, wordSize: TextUnit, onChoose: (Tab) -> Unit) {
+private fun Tabs(current: Tab, news: Int, bold: TextStyle, onChoose: (Tab) -> Unit) {
     Row(Modifier.fillMaxWidth().height(TAB_BAR_HEIGHT).selectableGroup()) {
         for (tab in Tab.entries) {
             val on = tab == current
@@ -87,7 +79,7 @@ private fun Tabs(current: Tab, news: Int, wordSize: TextUnit, onChoose: (Tab) ->
                 verticalArrangement = Arrangement.Center,
             ) {
                 val ground = if (on) Colours.navyWash else Color.Transparent
-                Box(Modifier.size(width = 52.dp, height = 30.dp).background(ground, Corners.pill), Alignment.Center) {
+                Box(Modifier.size(width = 52.dp, height = ICON_HEIGHT).background(ground, Corners.pill), Alignment.Center) {
                     Icon(
                         tab.icon(),
                         contentDescription = null,
@@ -100,8 +92,7 @@ private fun Tabs(current: Tab, news: Int, wordSize: TextUnit, onChoose: (Tab) ->
                 }
                 Text(
                     LocalTexts.current(tab.words),
-                    style = if (on) Shop.type.smallBold else Shop.type.small,
-                    fontSize = wordSize,
+                    style = if (on) bold else bold.copy(fontWeight = FontWeight.Normal),
                     color = if (on) Colours.navyDeep else Colours.inkSoft,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -3,6 +3,7 @@ package com.cartmandu.shop.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import com.cartmandu.shop.rules.Language
 import org.junit.Assert.assertEquals
@@ -13,7 +14,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val LARGE = 1.5f
+private const val LARGEST = 2f
 
 /** Who sets the phone to large text still has to read the bars, also on a narrow phone. Drawn with
  *  the real letters; in the other tests each is one pixel wide. */
@@ -21,7 +22,30 @@ private const val LARGE = 1.5f
 @Config(qualifiers = "w360dp-h740dp-xhdpi")
 class LargeTextTest : ScreenTest() {
     @Before
-    fun large() = RuntimeEnvironment.setFontScale(LARGE)
+    fun largest() = RuntimeEnvironment.setFontScale(LARGEST)
+
+    private fun height(button: String) = screen.onNodeWithText(button).fetchSemanticsNode().size.height
+
+    @Test
+    fun `buttons that stand side by side are equally high`() {
+        start("/products/goldstar-032")
+        sees("Add to cart")
+        assertEquals(height("Add to cart"), height("Buy now"))
+        screen.runOnIdle { nav.navigate(Route.SignIn()) }
+        sees("Mobile number")
+        assertEquals(height("Mobile number"), height("Email"))
+    }
+
+    @Test
+    fun `the promise gets the whole line instead of a narrow column`() {
+        start()
+        val promise = "Sellers are paid after you confirm delivery."
+        sees(promise)
+        val drawn = mutableListOf<TextLayoutResult>()
+        val node = screen.onNodeWithText(promise, useUnmergedTree = true).fetchSemanticsNode()
+        checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(drawn)
+        assertTrue("${drawn.single().lineCount} lines", drawn.single().lineCount <= 3)
+    }
 
     /** The words that don't fit where they stand: cut off, or broken in the middle. */
     private fun squeezed(words: List<String>): List<String> {

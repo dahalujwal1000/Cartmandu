@@ -53,6 +53,7 @@ import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WholeWords
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.rememberOpening
@@ -118,6 +119,7 @@ private fun Rail(all: List<Category>, chosen: Category, onChoose: (Category) -> 
                     t.categoryName(category.nameEn, category.nameNe),
                     style = Shop.type.label,
                     color = if (on) Colours.navyDeep else Colours.inkSoft,
+                    autoSize = WholeWords(Shop.type.label.fontSize),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                 )
             }
@@ -135,6 +137,7 @@ private fun Parts(category: Category, go: Go, modifier: Modifier) {
                 Text(
                     name,
                     style = Shop.type.section,
+                    autoSize = WholeWords(Shop.type.section.fontSize),
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
                 )
             }
@@ -151,6 +154,7 @@ private fun Parts(category: Category, go: Go, modifier: Modifier) {
 @Composable
 private fun Part(text: String, onOpen: () -> Unit, strong: Boolean = false) {
     val opening = rememberOpening()
+    val style = if (strong) Shop.type.label else Shop.type.lead
     Surface({ opening(onOpen) }, Modifier.opens(opening), color = Colours.white) {
         Column {
             Row(
@@ -159,7 +163,8 @@ private fun Part(text: String, onOpen: () -> Unit, strong: Boolean = false) {
             ) {
                 Text(
                     text,
-                    style = if (strong) Shop.type.label else Shop.type.lead,
+                    style = style,
+                    autoSize = WholeWords(style.fontSize),
                     color = if (strong) Colours.navyAction else Colours.ink,
                     modifier = Modifier.weight(1f),
                 )

@@ -3,6 +3,7 @@ package com.cartmandu.shop.ui.product
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.priceTicks
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
+import com.cartmandu.shop.ui.parts.WholeWords
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -53,7 +55,7 @@ fun PriceHistory(points: List<PricePoint>) {
                     Text(formatDay(points.last().day, t.language), style = Shop.type.small, color = Colours.inkSoft)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 Figure(t("catalog.priceNow"), money(prices.last()), Modifier.weight(1f))
                 Figure(t("catalog.priceLow"), money(prices.min()), Modifier.weight(1f))
                 Figure(t("catalog.priceHigh"), money(prices.max()), Modifier.weight(1f))
@@ -66,8 +68,8 @@ fun PriceHistory(points: List<PricePoint>) {
 @Composable
 private fun Figure(name: String, value: String, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(name, style = Shop.type.small, color = Colours.inkFaint)
-        Text(value, style = Shop.type.label)
+        Text(name, style = Shop.type.small, color = Colours.inkFaint, autoSize = WholeWords(Shop.type.small.fontSize))
+        Text(value, style = Shop.type.label, autoSize = WholeWords(Shop.type.label.fontSize))
     }
 }
 

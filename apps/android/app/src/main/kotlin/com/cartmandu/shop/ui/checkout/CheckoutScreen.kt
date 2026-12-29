@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.Load
@@ -31,6 +33,7 @@ import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.fitting
 import com.cartmandu.shop.ui.step
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
@@ -75,26 +78,31 @@ private fun FirstStep(model: CheckoutModel, go: Go) {
 @Composable
 private fun Steps(current: Int) {
     val t = LocalTexts.current
-    val steps = listOf("checkout.steps.cart", "checkout.steps.delivery", "checkout.steps.review")
-    Row(Modifier.fillMaxWidth().background(Colours.white).padding(horizontal = SIDE, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        steps.forEachIndexed { i, words ->
-            val colour = when {
-                i == current -> Colours.navyAction
-                i < current -> Colours.juniper
-                else -> Colours.rule
-            }
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { selected = i == current }) {
-                HorizontalDivider(thickness = 3.dp, color = colour)
-                Text(
-                    t(words),
-                    style = if (i == current) Shop.type.smallBold else Shop.type.small,
-                    color = if (i > current) Colours.inkSoft else colour,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+    val steps = listOf("checkout.steps.cart", "checkout.steps.delivery", "checkout.steps.review").map { t(it) }
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Colours.white).padding(horizontal = SIDE, vertical = 8.dp)) {
+        val bold = Shop.type.smallBold.fitting(steps, maxWidth / steps.size - STEP_GAP)
+        Row(horizontalArrangement = Arrangement.spacedBy(STEP_GAP)) {
+            steps.forEachIndexed { i, words ->
+                val colour = when {
+                    i == current -> Colours.navyAction
+                    i < current -> Colours.juniper
+                    else -> Colours.rule
+                }
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { selected = i == current }) {
+                    HorizontalDivider(thickness = 3.dp, color = colour)
+                    Text(
+                        words,
+                        style = if (i == current) bold else bold.copy(fontWeight = FontWeight.Normal),
+                        color = if (i > current) Colours.inkSoft else colour,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
         }
     }
 }
+
+private val STEP_GAP = 8.dp
 
 /** An empty cart, or one that needs a look first. */
 @Composable

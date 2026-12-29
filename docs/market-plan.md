@@ -336,7 +336,7 @@ server, so on the live shop they work only after a deploy.
 | B2 | Spelling mistakes: "Showing results for shoes", also on the website. Of 100 mistakes, the first three products were right for 68, now for 99 | **Done** |
 | B3 | When Android closes the app, the buyer comes back to the same place in every list, with filters, order, size, search and half-filled forms (never a password or code). Also fixed on the way: the end of a list could load for ever | **Done** |
 | B4 | The app says that there is a newer version: once, and then as a note in the account. It begins to help with the version after 2.4.0 | **Done** |
-| B5 | The largest text size: no broken words on Home | Open |
+| B5 | The largest text size: no broken words on any page, in both languages. Prices, titles and buttons side by side too | **Done** |
 | B6 | Check, and hand over `Cartmandu-2.4.0.apk` | Open |
 
 ## Log

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -26,6 +27,13 @@ import com.cartmandu.shop.ui.LocalPage
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Shop
+
+private const val LETTERS = 8
+
+/** Room for a word or two in every line, also with large text. In a FlowRow, what stands beside the text
+ *  goes under it when less than this is left. */
+val leastWidth: Dp
+    @Composable get() = with(LocalDensity.current) { Shop.type.label.fontSize.toDp() } * LETTERS
 
 /** Takes back the margin of the page around it, for rows that scroll from edge to edge. */
 fun Modifier.outOfMargin(margin: Dp): Modifier = layout { measurable, constraints ->

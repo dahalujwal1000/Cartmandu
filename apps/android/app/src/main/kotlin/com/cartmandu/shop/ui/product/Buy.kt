@@ -25,6 +25,7 @@ import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
+import com.cartmandu.shop.ui.parts.ButtonRow
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.Note
@@ -74,14 +75,14 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
             Arrangement.spacedBy(8.dp),
         ) {
             model.adding.error?.let { Note(t(cartProblem(it)), Tone.BAD) }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ButtonRow {
                 if (inStock) {
-                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, Modifier.weight(1f), enabled = free)
+                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, it.weight(1f), enabled = free)
                 }
                 MainButton(
                     t(if (inStock) "cart.add" else "catalog.outOfStock"),
                     { buy(now = false) },
-                    Modifier.weight(1f),
+                    it.weight(1f),
                     enabled = inStock && free,
                 )
             }

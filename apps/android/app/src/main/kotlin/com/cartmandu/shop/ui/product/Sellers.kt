@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +44,7 @@ import com.cartmandu.shop.ui.parts.RecordLine
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Verified
+import com.cartmandu.shop.ui.parts.leastWidth
 import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -107,7 +109,7 @@ private fun DeliverTo(district: String?, estimate: DeliveryEstimate?, offer: Off
     ) {
         Icon(Icons.pin, contentDescription = null, tint = Colours.navyAction, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(t("delivery.deliverTo"), style = Shop.type.lead)
                 Text(district ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
             }
@@ -206,28 +208,37 @@ private fun Seller(offer: Offer, model: ProductModel, best: Boolean, on: Boolean
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (on != null) RadioButton(on, onClick = null, enabled = has)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(offer.sellerName, style = Shop.type.label)
-                if (offer.sellerVerified) Verified()
+        FlowRow(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).widthIn(min = leastWidth), Arrangement.spacedBy(2.dp)) {
+                About(offer, estimate, comparesRecords)
             }
-            if (offer.sellerRecord != null) {
-                RecordLine(offer.sellerRecord.good, offer.sellerRecord.orders)
-            } // Another seller here has a record, so a missing one needs a word.
-            else if (comparesRecords) {
-                Text(t("shops.record.tooFew"), style = Shop.type.small, color = Colours.inkSoft)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatNpr(model.price(offer), t.language), style = Shop.type.price)
+                if (best) Text(t("catalog.bestPrice"), style = Shop.type.smallBold, color = Colours.juniper)
             }
-            val stock = if (has) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
-            val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
-            Text(
-                "$price + ${fee(estimate?.feePaisa ?: offer.deliveryFeePaisa, t)} · $stock",
-                style = Shop.type.small,
-                color = Colours.inkSoft,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(formatNpr(model.price(offer), t.language), style = Shop.type.price)
-            if (best) Text(t("catalog.bestPrice"), style = Shop.type.smallBold, color = Colours.juniper)
         }
     }
+}
+
+/** Who sells it, how their orders went, and what the price is made of. */
+@Composable
+private fun About(offer: Offer, estimate: DeliveryEstimate?, comparesRecords: Boolean) {
+    val t = LocalTexts.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(offer.sellerName, style = Shop.type.label)
+        if (offer.sellerVerified) Verified()
+    }
+    if (offer.sellerRecord != null) {
+        RecordLine(offer.sellerRecord.good, offer.sellerRecord.orders)
+    } // Another seller here has a record, so a missing one needs a word.
+    else if (comparesRecords) {
+        Text(t("shops.record.tooFew"), style = Shop.type.small, color = Colours.inkSoft)
+    }
+    val stock = if (offer.stock > 0) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
+    val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
+    Text(
+        "$price + ${fee(estimate?.feePaisa ?: offer.deliveryFeePaisa, t)} · $stock",
+        style = Shop.type.small,
+        color = Colours.inkSoft,
+    )
 }

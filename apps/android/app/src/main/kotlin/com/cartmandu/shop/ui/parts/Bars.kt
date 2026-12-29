@@ -73,6 +73,7 @@ fun TitleBar(title: String, onBack: (() -> Unit)? = null, end: @Composable () ->
         Text(
             title,
             style = Shop.type.section,
+            autoSize = oneLine(Shop.type.section.fontSize),
             color = Colours.white,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

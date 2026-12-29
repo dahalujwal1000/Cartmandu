@@ -4,11 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -60,7 +63,13 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             disabledContainerColor = Colours.creamShade,
             disabledContentColor = Colours.inkSoft,
         ),
-    ) { Text(text, style = Shop.type.label, textAlign = TextAlign.Center) }
+    ) { ButtonText(text) }
+}
+
+@Composable
+private fun ButtonText(words: String) {
+    val style = Shop.type.label
+    Text(words, style = style, autoSize = WholeWords(style.fontSize), textAlign = TextAlign.Center)
 }
 
 /** Everything else that can be done: white with a line. */
@@ -87,8 +96,14 @@ fun QuietButton(
         ),
     ) {
         picture?.let { Image(it, contentDescription = null, Modifier.padding(end = 10.dp).size(20.dp)) }
-        Text(text, style = Shop.type.label, textAlign = TextAlign.Center)
+        ButtonText(text)
     }
+}
+
+/** Buttons side by side, equally high also when the words of one need two lines. Each takes the modifier. */
+@Composable
+fun ButtonRow(modifier: Modifier = Modifier, buttons: @Composable RowScope.(Modifier) -> Unit) {
+    Row(modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) { buttons(Modifier.fillMaxHeight()) }
 }
 
 /** A small icon in a finger-sized field. [name] is what a screen reader says. */

@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -22,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Recommendation
@@ -43,6 +44,7 @@ import com.cartmandu.shop.ui.parts.SwipeRow
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.cardWords
+import com.cartmandu.shop.ui.parts.fitting
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.listEnd
 import com.cartmandu.shop.ui.parts.rememberArrival
@@ -145,27 +147,29 @@ private fun LazyGridScope.picked(items: List<Recommendation>, go: Go, arrival: S
 private fun Shortcuts(go: Go) {
     val t = LocalTexts.current
     fun category(slug: String) = { go(Route.Products(category = slug)) }
+    val words = listOf("nav.deals", "home.tech", "home.women", "home.living", "catalog.all").map { t(it) }
     Tile {
-        Row(Modifier.padding(4.dp)) {
-            Shortcut(Icons.tag, t("nav.deals"), { go(Route.Deals) }, Modifier.weight(1f), tint = Colours.goldStar)
-            Shortcut(Icons.phone, t("home.tech"), category("electronic-devices"), Modifier.weight(1f))
-            Shortcut(Icons.shirt, t("home.women"), category("womens-fashion"), Modifier.weight(1f))
-            Shortcut(Icons.sofa, t("home.living"), category("home-lifestyle"), Modifier.weight(1f))
-            Shortcut(
-                Icons.layers,
-                t("catalog.all"),
-                { go(Route.Products()) },
-                Modifier.weight(1f),
-                spoken = t("catalog.allProducts"),
-            )
+        BoxWithConstraints(Modifier.padding(4.dp)) {
+            val style = Shop.type.smallBold.fitting(words, maxWidth / words.size - WORD_MARGIN)
+            Row {
+                val part = Modifier.weight(1f)
+                Shortcut(Icons.tag, words[0], style, { go(Route.Deals) }, part, tint = Colours.goldStar)
+                Shortcut(Icons.phone, words[1], style, category("electronic-devices"), part)
+                Shortcut(Icons.shirt, words[2], style, category("womens-fashion"), part)
+                Shortcut(Icons.sofa, words[3], style, category("home-lifestyle"), part)
+                Shortcut(Icons.layers, words[4], style, { go(Route.Products()) }, part, spoken = t("catalog.allProducts"))
+            }
         }
     }
 }
+
+private val WORD_MARGIN = 8.dp
 
 @Composable
 private fun Shortcut(
     icon: ImageVector,
     text: String,
+    style: TextStyle,
     onClick: () -> Unit,
     modifier: Modifier,
     tint: Color = Colours.navyDeep,
@@ -185,14 +189,7 @@ private fun Shortcut(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            Text(
-                text,
-                style = Shop.type.smallBold,
-                color = Colours.navyDeep,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(text, style = style, color = Colours.navyDeep, textAlign = TextAlign.Center)
         }
     }
 }

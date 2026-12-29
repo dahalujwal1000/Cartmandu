@@ -2,8 +2,12 @@ package com.cartmandu.shop.ui.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -79,11 +83,12 @@ fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
                 Way.REGISTER -> NewAccount(model)
             }
             Problem(model)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(t(if (new) "auth.register.haveAccount" else "auth.panel.newHere"), style = Shop.type.lead)
                 WordButton(
                     t(if (new) "auth.login.link" else "auth.panel.createAccount"),
                     { model.go(if (new) Way.EMAIL else Way.REGISTER) },
+                    InLine,
                 )
             }
         }
@@ -113,9 +118,10 @@ private fun WithGoogle(model: SignInModel) {
 private fun Ways(model: SignInModel) {
     val t = LocalTexts.current
     val ways = listOf(Way.EMAIL to "auth.panel.tabEmail", Way.PHONE to "auth.panel.tabPhone")
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
         ways.forEachIndexed { i, (way, words) ->
-            SegmentedButton(way == model.way, { model.go(way) }, SegmentedButtonDefaults.itemShape(i, ways.size)) {
+            val shape = SegmentedButtonDefaults.itemShape(i, ways.size)
+            SegmentedButton(way == model.way, { model.go(way) }, shape, Modifier.fillMaxHeight()) {
                 Text(t(words), style = Shop.type.label)
             }
         }

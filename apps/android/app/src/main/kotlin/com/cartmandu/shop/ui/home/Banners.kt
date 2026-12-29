@@ -34,6 +34,7 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.opens
 import com.cartmandu.shop.ui.parts.Clock
 import com.cartmandu.shop.ui.parts.Photo
+import com.cartmandu.shop.ui.parts.WholeWords
 import com.cartmandu.shop.ui.parts.gives
 import com.cartmandu.shop.ui.parts.rememberTouch
 import com.cartmandu.shop.ui.rememberOpening
@@ -116,11 +117,12 @@ private fun Banner(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             above()
-            Text(title, style = Shop.type.hero, color = Colours.white)
+            Text(title, style = Shop.type.hero, color = Colours.white, autoSize = WholeWords(Shop.type.hero.fontSize))
             Text(
                 action,
                 style = Shop.type.label,
                 color = Colours.navyShell,
+                autoSize = WholeWords(Shop.type.label.fontSize),
                 modifier = Modifier.background(Colours.gold, Corners.small).padding(horizontal = 14.dp, vertical = 9.dp),
             )
         }

@@ -27,6 +27,7 @@ import com.cartmandu.shop.data.ProductPage
 import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.parseNpr
+import com.cartmandu.shop.ui.parts.ButtonRow
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.QuietButton
@@ -81,15 +82,12 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
                 ChipCloud((draft.brands + brands).distinct(), draft.brands, { it }) { draft = draft.copy(brands = it) }
             }
         }
-        Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            QuietButton(t("catalog.clear"), { onApply(query.withoutFilters()) }, Modifier.weight(1f))
+        ButtonRow(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+            QuietButton(t("catalog.clear"), { onApply(query.withoutFilters()) }, it.weight(1f))
             MainButton(
                 t("catalog.showResults"),
                 { onApply(draft.copy(minPricePaisa = parseNpr(min), maxPricePaisa = parseNpr(max))) },
-                Modifier.weight(1.6f),
+                it.weight(1.6f),
             )
         }
     }

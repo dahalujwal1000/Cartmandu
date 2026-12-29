@@ -6,7 +6,8 @@ and M1 to M8 are in `docs/market-plan.md`.
 
 **How it was compared.** Our app was used in the emulator with the live shop and recorded, picture by
 picture. Daraz was judged from public sources: its store pages, its own screenshots, reviews and its blog.
-The Daraz app itself was not run. A "–" means: could not be checked at Daraz.
+The Daraz app itself was not run for parts 1 to 8. A "–" means: could not be checked at Daraz. A day later
+the real Daraz and Amazon apps were run beside ours: part 9.
 
 **In short**
 - The app has the whole buying path. It is small and fast, and has no ads or pop-ups.
@@ -53,7 +54,7 @@ Status: **Done** with the version, **To do** with the step, **Later** (waits for
 | 24 | Pictures for categories | Daraz: small pictures | Only words. Needs a server change | Later |
 | 25 | "Show 34 results" | – | No number. Needs a server change | Later |
 | 26 | Page with vouchers | Daraz: vouchers | Only a code field at checkout. Needs a server change | Later |
-| 27 | Hint that a newer app exists | The Play Store does this for Daraz | Only when the app is too old. Needs a server change | Later |
+| 27 | Hint that a newer app exists | The Play Store does this for Daraz | Said once, then a note in the account. Needs the server that comes with it | **Done** 2.4.0 (B4) |
 | 28 | Search by photo | Daraz has it | None. Too much work for 695 products | Later |
 
 Left out because the owner decided so earlier: online payment, SMS codes, an iPhone app. Flipkart, Meesho and Amazon India also have video, group buying or 10-minute delivery; a shop of our size does not need them.
@@ -148,6 +149,45 @@ An animation must show that a tap was heard, where something went, or what chang
 | Without internet | – | Pages you have seen stay readable for 7 days |
 | Languages | Website in English and Nepali; the App Store names only English | English and Nepali, with Nepali numbers and dates |
 | Order messages on the phone | Yes | Built, but hidden until the owner's Firebase project exists |
+
+## 9. Behaviour beside the real apps
+
+On 2026-12-29 the owner asked how the app behaves next to Daraz and Amazon, apart from product details and
+payment. The real apps were used as a guest beside our 2.3.0 in the same emulator, and their files were
+looked into. Most numbers come from one or two runs, none from a real phone. Daraz crashed in about half of
+its starts, most likely because of the emulator; that is not counted, and starts were not compared.
+
+| Behaviour | Cartmandu 2.3.0 | Daraz | Amazon |
+|---|---|---|---|
+| Download | 3.3 MB | 65.6 MB | 178.3 MB |
+| Space after some use | 12 MB | 139 MB | 283 MB |
+| Memory on the start page (rough) | 65 MB | 500 MB | 650 MB |
+| First start | The shop opens at once | Country and notifications, then login | Notifications, then a sign-in page |
+| Pop-ups and ads | None | Tips over pages, moving banners | Paid results first |
+| Who hears of it | Only our server | Asks for the exact place at a search; Facebook at the start | Ad and tracking tools built in |
+| Data for a search and a product | 0.35 MB | 0.7 MB | 5.2 MB |
+| Weak internet, first products | About 4 s | – | About 18 s |
+| No internet | Pages opened before | The last start page, but no search results | Only an error page |
+| Nepali | Everything | About a third of the texts | None |
+| Large text, and held sideways | Both work | Neither works | Both work |
+| Order without an account | Yes | – | No |
+| First visitor after ten quiet minutes | **Waits 6 to 10 s for the server** | No wait | No wait |
+| Misspelled search | **4 of 12 failed** | "moblie", "shose" understood | "moblie", "shose" understood |
+| Closed by Android in the background | **Lists back at the top, half a sign-up lost** | – | – |
+| Order messages on the phone | **Not yet** | Yes | Yes |
+| Updates | **A new file by hand** | Google Play | Google Play |
+
+What came of it, in version 2.4.0 (B1 to B6 in `docs/market-plan.md`):
+
+| # | What | Status |
+|---|---|---|
+| 58 | While the server wakes up or fails, the page of the last time is there | **Done** 2.4.0 (B1) |
+| 59 | Spelling mistakes in the search. Needs the server that comes with it | **Done** 2.4.0 (B2) |
+| 60 | Closed by Android: back to the same place, with what was chosen or typed (never a password or code) | **Done** 2.4.0 (B3) |
+| 61 | With the largest text, "Women" broke into "Wome / n" | **Done** 2.4.0 (B5) |
+| 62 | A server that never sleeps | The owner decides: it may cost more at Railway |
+
+Order messages wait for the owner's Firebase project, as in part 8. The hint about a new version is point 27.
 
 ## Sources
 

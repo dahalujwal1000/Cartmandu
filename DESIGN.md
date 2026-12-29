@@ -430,6 +430,14 @@ The app follows this document and has a few movements that the website doesn't. 
 
 The phone's own setting "Remove animations" ends all of them at once, and takes the seconds off a sale's clock. Vibration is for a choice that counts: hearts, plus and minus, adding to the cart, an order. Not for scrolling or opening. No banner moves by itself, no card flies in while scrolling, no price counts up, and nothing celebrates with confetti.
 
+### Large text in the Android app
+A phone can double the text. The app follows it. No word is broken in the middle, and no title, price or button is cut off. Only the hint in the search field and the small lines on a product card may end in "…":
+
+- What stands beside a text (a link, a price) goes under it when less than eight letters' width is left for the text.
+- Words that share a line in equal parts, such as the tabs, the shortcuts and the steps of the checkout, all get the same size: as large as the longest one allows.
+- In a narrow place, such as the list of categories, a text gets only as much smaller as its longest word needs. The title in the bar never gets smaller than 16.
+- Buttons side by side stay equally high.
+
 ## Do's and Don'ts
 
 ### Do:
