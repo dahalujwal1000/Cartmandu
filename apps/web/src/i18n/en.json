@@ -796,6 +796,7 @@
     "signIn": "Sign in to use saved addresses",
     "savedAddresses": "Saved addresses",
     "newAddress": "Deliver to a new address",
+    "whichPlace": "You chose delivery to {{district}}, but your saved addresses are somewhere else. Where should this order go?",
     "saveAddress": "Save this address to my account",
     "continue": "Continue",
     "deliveringTo": "Delivering to",
@@ -894,6 +895,9 @@
       "review": "Review & pay"
     },
     "changedFee": "Delivery for this address is {{after}}. The cart estimate was {{before}}.",
+    "otherPlace": "This goes to {{district}}. You had chosen {{chosen}}.",
+    "otherFee": "Delivery costs {{after}} instead of {{before}}.",
+    "sameFee": "Delivery costs the same.",
     "othersStay": "Your other items stay in your cart.",
     "notReady": {
       "title": "Your cart needs a look first",

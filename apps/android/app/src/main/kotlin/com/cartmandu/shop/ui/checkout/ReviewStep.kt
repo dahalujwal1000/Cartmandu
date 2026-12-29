@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +55,7 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -64,8 +66,10 @@ private val FIX_IN_CART = setOf("insufficient_stock", "offer_unavailable", "cart
 @Composable
 fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     val t = LocalTexts.current
-    // What the cart said. Once the order is placed it is empty.
-    val feeBefore = remember { model.feeInCart }
+    // What the cart said first. Once the order is placed it is empty.
+    val feeBefore by produceState(model.feeInCart) {
+        if (value == null) value = snapshotFlow { model.feeInCart }.filterNotNull().first()
+    }
     var gift by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)
@@ -87,11 +91,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
                 if (quote.address.pickupPoint == null) HelpTheRider(quote.address.qualityFlags)
                 WordButton(t("auth.panel.change"), model::backToAddress, InLine)
             }
-            if (feeBefore != null && quote.deliveryFeePaisa != feeBefore && !model.unpriced) {
-                val before = formatNpr(feeBefore, t.language)
-                val after = formatNpr(quote.deliveryFeePaisa, t.language)
-                Note(t("checkout.changedFee", "before" to before, "after" to after), Tone.LOOK)
-            }
+            val changed = notAsSaid(quote, model.shopsDistrict, feeBefore, t)
+            if (changed != null && !model.unpriced && !model.counterMissing) Note(changed, Tone.LOOK)
             val place = Modifier.onPlaced { counters = it.positionInParent().y.roundToInt() }
             Block(t("checkout.pickup.legend"), place) { DoorOrCounter(model, quote) }
             quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t, old) }
@@ -114,6 +115,23 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             enabled = model.canOrder && !LocalShop.current.net.offline,
             amount = old,
         )
+    }
+}
+
+/** Another place or another fee than in the cart. */
+private fun notAsSaid(quote: Quote, chosen: String?, feeBefore: Long?, t: Texts): String? {
+    val place = quote.address.pickupPoint?.district ?: quote.address.district
+    val fees = arrayOf(
+        "before" to formatNpr(feeBefore ?: 0, t.language),
+        "after" to formatNpr(quote.deliveryFeePaisa, t.language),
+    )
+    val sameFee = feeBefore == null || feeBefore == quote.deliveryFeePaisa
+    if (chosen == null || chosen == place) return if (sameFee) null else t("checkout.changedFee", *fees)
+    val goesTo = t("checkout.otherPlace", "district" to place, "chosen" to chosen)
+    return when {
+        feeBefore == null -> goesTo
+        sameFee -> "$goesTo ${t("checkout.sameFee")}"
+        else -> "$goesTo ${t("checkout.otherFee", *fees)}"
     }
 }
 

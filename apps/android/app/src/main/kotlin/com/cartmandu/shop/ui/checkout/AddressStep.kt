@@ -44,7 +44,7 @@ import com.cartmandu.shop.ui.theme.Shop
 fun AddressStep(model: CheckoutModel, cart: Cart, go: Go) {
     val t = LocalTexts.current
     val book = model.addresses
-    val typing = book.state is Load.Ready && model.chosen == null
+    val typing = book.state is Load.Ready && model.chosen == null && !model.undecided
     // After the first try the messages follow the fields: one goes away when its field is right.
     var tried by rememberSaveable { mutableStateOf(false) }
     val wrong = if (tried) wrongFields(model.form) else emptyMap()
@@ -84,7 +84,7 @@ fun AddressStep(model: CheckoutModel, cart: Cart, go: Go) {
             cart.subtotalPaisa,
             t("checkout.continue"),
             ::goOn,
-            enabled = book.state is Load.Ready && !model.pricing.running,
+            enabled = book.state is Load.Ready && !model.undecided && !model.pricing.running,
         )
     }
 }
@@ -102,13 +102,14 @@ private fun Guest(go: Go) {
 private fun SavedAddresses(saved: List<Address>, model: CheckoutModel) {
     if (saved.isEmpty()) return
     val t = LocalTexts.current
+    if (model.undecided) Note(t("checkout.whichPlace", "district" to model.district.orEmpty()), Tone.LOOK)
     for (address in saved) {
         ChoiceBox(address.id == model.chosen, { model.choose(address) }) {
             AddressWords(address, t)
             if (address.isDefault) Text(t("address.default"), style = Shop.type.smallBold, color = Colours.navyAction)
         }
     }
-    ChoiceBox(model.chosen == null, { model.choose(null) }) {
+    ChoiceBox(model.chosen == null && !model.undecided, { model.choose(null) }) {
         Text(t("checkout.newAddress"), style = Shop.type.label)
     }
 }

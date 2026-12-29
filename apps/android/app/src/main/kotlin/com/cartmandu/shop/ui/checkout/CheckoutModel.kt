@@ -23,6 +23,7 @@ import com.cartmandu.shop.data.User
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.TypedAddress
 import com.cartmandu.shop.rules.feePaisa
+import com.cartmandu.shop.rules.ordered
 import com.cartmandu.shop.rules.parcels
 import com.cartmandu.shop.rules.toAddress
 import java.io.IOException
@@ -46,11 +47,16 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     val cart = shop.cart
     val user: User? get() = shop.session.user
 
+    /** For the district that all prices in the shop are for. Asked from the start: who buys at once has not
+     *  been in the cart. */
+    private val delivery = shop.cartDelivery
+    val shopsDistrict: String? get() = delivery.district
+
     /** What the cart says that delivery costs; null while it doesn't know that for the chosen district. */
     val feeInCart: Long?
         get() {
-            val cart = cart.state.value ?: return null
-            return if (shop.prefs.district == null) cart.deliveryFeePaisa else parcels(cart, shop.cartDelivery::get)?.feePaisa
+            val cart = cart.state.value?.takeIf { it.items.ordered.isNotEmpty() } ?: return null
+            return if (shopsDistrict == null) cart.deliveryFeePaisa else parcels(cart, delivery::get)?.feePaisa
         }
 
     /** Stays when the phone closes the app in the background: it is a lot to type twice. */
@@ -64,13 +70,21 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** The saved address that was tapped, or [NEW_ADDRESS] for the one in the [form]. */
     private var tapped by kept.saveable { mutableStateOf<String?>(null) }
 
-    /** Where it goes: a saved address, or null for the one in the [form]. Before a tap it is the usual one. */
+    /** The district that the buyer has chosen here or in the shop. */
+    val district: String? get() = form.district.ifEmpty { shop.prefs.district }
+
+    /** Where it goes: a saved address, or null for the one in the [form]. Before a tap it is the usual one in
+     *  the chosen district. Who collects it at a counter needs no address there. */
     val chosen: String?
         get() {
             if (tapped == NEW_ADDRESS) return null
             val saved = addresses.value.orEmpty()
-            return (saved.firstOrNull { it.id == tapped } ?: saved.firstOrNull { it.isDefault } ?: saved.firstOrNull())?.id
+            val there = saved.filter { collecting || district == null || it.district == district }
+            return (saved.firstOrNull { it.id == tapped } ?: there.firstOrNull { it.isDefault } ?: there.firstOrNull())?.id
         }
+
+    /** All saved addresses are in other districts than the chosen one. Only the buyer knows what they want. */
+    val undecided: Boolean get() = tapped != NEW_ADDRESS && chosen == null && !addresses.value.isNullOrEmpty()
 
     /** Whose address and choice it is; null for a guest's. */
     private var person by kept.saveable { mutableStateOf(user?.id) }
@@ -117,17 +131,18 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         fillIn()
     }
 
-    /** Signing in on the way brings saved addresses, and what a guest has typed stays. What somebody
-     *  with an account has typed is not for the next one at this phone. */
+    /** Signing in on the way brings saved addresses, and what a guest has typed stays: it goes there. What
+     *  somebody with an account has typed is not for the next one at this phone. */
     fun personIs(user: User?) {
         if (user?.id == person) return
+        val typed = person == null && form.municipality.isNotBlank()
         if (person != null) {
             keep(TypedAddress())
             saveNew = true
             collecting = false
         }
         person = user?.id
-        tapped = null
+        tapped = if (typed) NEW_ADDRESS else null
         backToAddress()
         begin()
     }
