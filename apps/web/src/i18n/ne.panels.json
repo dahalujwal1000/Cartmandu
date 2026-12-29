@@ -2,7 +2,7 @@
   "seller": {
     "ordersTitle": "अर्डर",
     "noOrders": "अहिलेसम्म कुनै अर्डर छैन।",
-    "deliverTo": "{{district}} मा",
+    "deliverTo": "{{district}}मा",
     "attempts": "डेलिभरी प्रयास: {{n}}",
     "ship": "पठाउनुहोस्: राइडरलाई दिनुहोस्",
     "shipAgain": "फेरि पठाउनुहोस्",
