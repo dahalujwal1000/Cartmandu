@@ -19,7 +19,8 @@ import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-/** A name and an amount at the ends of a line. The last line of a sum is [strong]. */
+/** A name and an amount at the ends of a line. The last line of a sum is [strong]. An amount that is [late] is
+ *  no longer true, and the new one is on its way. */
 @Composable
 fun AmountRow(
     words: String,
@@ -27,7 +28,7 @@ fun AmountRow(
     strong: Boolean = false,
     colour: Color = Colours.ink,
     off: Boolean = false,
-    amount: Modifier = Modifier,
+    late: Boolean = false,
 ) {
     val t = LocalTexts.current
     Row(
@@ -43,7 +44,7 @@ fun AmountRow(
         )
         Text(
             (if (off) "−" else "") + formatNpr(paisa, t.language),
-            amount,
+            Modifier.outOfDateSoon(late),
             style = if (strong) Shop.type.price else Shop.type.label,
             color = colour,
         )

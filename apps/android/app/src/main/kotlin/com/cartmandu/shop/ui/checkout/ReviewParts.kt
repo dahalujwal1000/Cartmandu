@@ -23,6 +23,7 @@ import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.TickRow
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.keys
+import com.cartmandu.shop.ui.parts.outOfDate
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -73,15 +74,15 @@ fun Gift(on: Boolean, onChange: (Boolean) -> Unit, message: String, onMessage: (
 }
 
 /** The recipient's phone gets the delivery code, so the words say what to do with it. [cash] is what they pay;
- *  null when the order can't be paid like this. */
+ *  null when the order can't be paid like this, and [old] when it may have changed. */
 @Composable
-fun GiftWords(cash: String?, atCounter: Boolean, old: Modifier) {
+fun GiftWords(cash: String?, atCounter: Boolean, old: Boolean) {
     val t = LocalTexts.current
     Text(t(if (atCounter) "checkout.gift.codePickup" else "checkout.gift.code"), style = Shop.type.lead)
     Text(t("checkout.gift.slip"), style = Shop.type.lead)
     if (cash == null) return
     val pays = t(if (atCounter) "checkout.gift.codPickup" else "checkout.gift.cod", "amount" to cash)
-    Text(pays, old, style = Shop.type.label, color = Colours.goldInk)
+    Text(pays, Modifier.outOfDate(old), style = Shop.type.label, color = Colours.goldInk)
 }
 
 @Composable

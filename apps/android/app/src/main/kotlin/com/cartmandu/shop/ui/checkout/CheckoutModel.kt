@@ -1,6 +1,7 @@
 package com.cartmandu.shop.ui.checkout
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -106,7 +107,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     val pricing = Task(viewModelScope)
 
     /** What delivery to the door costs: an address is always priced for that first. */
-    var feeToDoor by mutableStateOf(0L)
+    var feeToDoor by mutableLongStateOf(0L)
         private set
 
     /** What became of the code that was typed last. */

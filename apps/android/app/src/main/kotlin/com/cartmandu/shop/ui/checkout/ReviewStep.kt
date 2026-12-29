@@ -73,7 +73,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)
     // For the place before the last change: no longer true, and the buyer must not act on it.
-    val old = Modifier.outOfDate(model.unpriced || model.counterMissing)
+    val changing = model.unpriced || model.counterMissing
+    val old = Modifier.outOfDate(changing)
     val page = rememberScrollState()
     val scope = rememberCoroutineScope()
     var counters by remember { mutableIntStateOf(0) }
@@ -85,19 +86,19 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             Modifier.weight(1f).verticalScroll(page).padding(SIDE),
             Arrangement.spacedBy(GAP),
         ) {
-            WhereTo(model, quote, old)
+            WhereTo(model, quote, changing)
             val changed = notAsSaid(quote, model.shopsDistrict, feeBefore, t)
-            if (changed != null && !model.unpriced && !model.counterMissing) Note(changed, Tone.LOOK)
+            if (changed != null && !changing) Note(changed, Tone.LOOK)
             val place = Modifier.onPlaced { counters = it.positionInParent().y.roundToInt() }
             Block(t("checkout.pickup.legend"), place) { DoorOrCounter(model, quote) }
             quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t, old) }
             Block(t("checkout.paymentStep"), old) { Payment(model) }
-            Block {
+            Block(null) {
                 Gift(gift, { gift = it }, message, { message = it }) {
-                    GiftWords(total.takeIf { model.canPay }, model.collecting, old)
+                    GiftWords(total.takeIf { model.canPay }, model.collecting, changing)
                 }
             }
-            Block { Coupon(model) }
+            Block(null) { Coupon(model) }
             Block(t("cart.summary"), old) { Sum(quote, t) }
             if (model.canPay) Block(t("checkout.next.title"), old) { WhatNext(total, model.collecting, gift, t) }
         }
@@ -157,7 +158,7 @@ private fun InTheWay(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -
 }
 
 @Composable
-fun Block(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Block(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Tile(modifier) {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             if (title != null) Text(title, style = Shop.type.bodyBold, modifier = Modifier.semantics { heading() })

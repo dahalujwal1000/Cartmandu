@@ -179,14 +179,14 @@ private fun TickAll(model: CartModel, items: List<CartItem>, modifier: Modifier)
 private fun Sum(cart: Cart, parcels: Map<String, Parcel>?, district: String?) {
     val t = LocalTexts.current
     val fee = parcels?.feePaisa ?: cart.deliveryFeePaisa
-    val clear = Modifier.outOfDateSoon(district != null && parcels == null)
+    val late = district != null && parcels == null
     Tile {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             Text(t("cart.summary"), style = Shop.type.section)
             AmountRow(t("cart.subtotal"), cart.subtotalPaisa)
-            AmountRow(district?.let { t("cart.deliveryIn", "district" to it) } ?: t("cart.delivery"), fee, amount = clear)
+            AmountRow(district?.let { t("cart.deliveryIn", "district" to it) } ?: t("cart.delivery"), fee, late = late)
             HorizontalDivider(color = Colours.rule)
-            AmountRow(t("shopUI.estimated"), cart.subtotalPaisa + fee, strong = true, amount = clear)
+            AmountRow(t("shopUI.estimated"), cart.subtotalPaisa + fee, strong = true, late = late)
             Text(t(if (district == null) "cart.deliveryNote" else "cart.addressDecides"), style = Shop.type.small, color = Colours.inkSoft)
         }
     }

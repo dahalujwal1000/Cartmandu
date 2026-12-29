@@ -24,6 +24,10 @@ data class Tokens(
 ) {
     /** What stays when the session ends: the phone is the guest's again, with what they ordered. */
     fun signedOut() = Tokens(cart = cart ?: guest)
+
+    /** The guest's cart is now part of the account's. When the server's word for it comes after signing out,
+     *  the key is the guest's again and stays. */
+    fun withoutCart() = if (refresh == null) this else copy(cart = null, guest = cart ?: guest)
 }
 
 /** Keeps the tokens in the [vault]. Reading it takes a moment, so ask on a background thread. */
@@ -75,8 +79,7 @@ class Pass(private val box: TokenBox, private val shop: String, private val onOv
             box.change { if (it.refresh == before.refresh) it.copy(access = access, refresh = refresh) else it }
         }
         val cart = answer.header("X-Cart-Token") ?: return
-        // Empty: the guest's cart is now part of the account's.
-        box.change { if (cart.isEmpty()) it.copy(cart = null, guest = it.cart ?: it.guest) else it.copy(cart = cart) }
+        box.change { if (cart.isEmpty()) it.withoutCart() else it.copy(cart = cart) }
     }
 
     /** Wrong passwords answer with 401 as well. Only this one means that the token is too old. */

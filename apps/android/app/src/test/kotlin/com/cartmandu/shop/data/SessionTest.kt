@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.testKey
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,10 @@ class SessionTest {
 
     @Volatile private var role = "buyer"
 
+    /** A question with "late" in its address has arrived, and gets its answer when the test says so. */
+    private val asked = CountDownLatch(1)
+    private val answered = CountDownLatch(1)
+
     @Before
     fun start() {
         server.dispatcher = object : Dispatcher() {
@@ -63,6 +68,10 @@ class SessionTest {
 
     private fun answer(request: RecordedRequest): MockResponse {
         val sent = request.headers["Authorization"]
+        if (request.url.queryParameter("late") != null) {
+            asked.countDown()
+            answered.await(10, TimeUnit.SECONDS)
+        }
         val user = """{"id": "u1", "email": "asha@example.com", "full_name": "Asha", "role": "$role"}"""
         return when (request.url.encodedPath.removePrefix("/api/v1")) {
             "/auth/login" -> tokens(user)
@@ -292,6 +301,21 @@ class SessionTest {
         shop.session.signOut()
 
         until { shop.cart.state is Load.Ready }
+        assertEquals("guest-1", shop.keyOfTheNextQuestion())
+    }
+
+    @Test
+    fun `an answer that comes after signing out doesn't take the key away`() = runBlocking {
+        val shop = shop()
+        shop.cart.add("offer-1", 1)
+        shop.session.signIn("asha@example.com", "secret-words")
+        val late = async(Dispatchers.IO) { shop.api.get(Cart.serializer(), "/cart", "late" to 1) }
+        asked.await(10, TimeUnit.SECONDS)
+
+        shop.session.signOut()
+        answered.countDown()
+        late.await()
+
         assertEquals("guest-1", shop.keyOfTheNextQuestion())
     }
 

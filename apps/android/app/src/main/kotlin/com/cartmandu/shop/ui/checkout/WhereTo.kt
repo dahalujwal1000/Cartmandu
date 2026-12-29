@@ -16,15 +16,16 @@ import com.cartmandu.shop.data.PickupPoint
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.parts.outOfDate
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
 /** Where the order goes. For a counter that comes first, and the address only says who the recipient is.
- *  [old] is for what was true before the last change. */
+ *  An [old] counter was right before the last change. */
 @Composable
-fun WhereTo(model: CheckoutModel, quote: Quote, old: Modifier) {
+fun WhereTo(model: CheckoutModel, quote: Quote, old: Boolean) {
     val t = LocalTexts.current
     val point = quote.address.pickupPoint
     if (!model.collecting) {
@@ -36,7 +37,9 @@ fun WhereTo(model: CheckoutModel, quote: Quote, old: Modifier) {
         return
     }
     Block(t("checkout.pickup.at")) {
-        Column(old) { if (point == null) Text(t("checkout.pickup.choose"), style = Shop.type.lead) else CounterWords(point) }
+        Column(Modifier.outOfDate(old)) {
+            if (point == null) Text(t("checkout.pickup.choose"), style = Shop.type.lead) else CounterWords(point)
+        }
         Recipient(quote.address)
         WordButton(t("auth.panel.change"), model::backToAddress, InLine)
     }
