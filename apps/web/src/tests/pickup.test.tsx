@@ -193,6 +193,98 @@ describe("checkout with a pickup point", () => {
   });
 });
 
+describe("a change of place that could not be priced", () => {
+  const COUPON = { code: "DASHAIN", applied: true, reason: null, discount_paisa: 1000 };
+
+  /** The review with a counter that is priced, and a server that then stops answering prices. */
+  async function atTheCounter({ coupon = false } = {}) {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    const server = { broken: false };
+    const { requests } = mockApi({
+      "GET /api/v1/auth/me": () => json(user("buyer")),
+      "GET /api/v1/cart": () => json(CART),
+      "GET /api/v1/addresses": () => json([SAVED]),
+      "GET /api/v1/pickup-points": () =>
+        json({ items: [PULCHOWK, LAKESIDE], discount_paisa: 5000 }),
+      "POST /api/v1/checkout/quote": async (request) => {
+        const body = await request.json();
+        if (server.broken) return json({ status: 500, code: "internal_error" }, 500);
+        // The same total everywhere: the server could not notice a mix-up by the price.
+        const point = [PULCHOWK, LAKESIDE].find((p) => p.id === body.pickup_point_id) ?? null;
+        return json({ ...quote(10000, point), coupon: body.coupon_code ? COUPON : null });
+      },
+      "POST /api/v1/checkout": () =>
+        json(
+          {
+            checkout_id: "c1",
+            number: "CM-001001",
+            payment_method: "cod",
+            total_paisa: 210000,
+            deposit_paisa: 0,
+            orders: [],
+            payment: null,
+          },
+          201,
+        ),
+      "GET /api/v1/orders": () => json({ items: [], next_offset: null }),
+    });
+    const u = userEvent.setup();
+    renderApp("/checkout");
+    const radio = await screen.findByRole("radio", { name: /Pulchowk, Lalitpur Metropolitan/ });
+    await waitFor(() => expect(radio).toBeChecked());
+    await u.click(screen.getByRole("button", { name: "Continue" }));
+    await u.click(await screen.findByRole("radio", { name: /Collect from a pickup point/ }));
+    await u.selectOptions(await screen.findByRole("combobox", { name: "Pickup point" }), "p1");
+    await screen.findByRole("region", { name: "Collect from" });
+    if (coupon) {
+      await u.type(screen.getByLabelText("Coupon code"), "DASHAIN");
+      await u.click(screen.getByRole("button", { name: "Apply" }));
+      await screen.findByText(/DASHAIN applied/);
+    }
+    expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
+    server.broken = true;
+    const placed = async () => {
+      await u.click(await screen.findByRole("button", { name: "Place order" }));
+      const sent = () => requests.find((r) => r.url.endsWith("/api/v1/checkout"));
+      await waitFor(() => expect(sent()).toBeDefined());
+      return sent()!.json();
+    };
+    return { u, server, placed };
+  }
+
+  it.each([false, true])(
+    "from the counter to the door: no order until the door is priced (coupon: %s)",
+    async (coupon) => {
+      const { u, server, placed } = await atTheCounter({ coupon });
+
+      await u.click(screen.getByRole("radio", { name: /Deliver to the address/ }));
+
+      expect(await screen.findByText(/Something went wrong/)).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
+      server.broken = false;
+      await u.click(screen.getByRole("button", { name: "Continue" }));
+      expect(await screen.findByRole("radio", { name: /Deliver to the address/ })).toBeChecked();
+      const body = await placed();
+      expect(body).toMatchObject({ address_id: "a1" });
+      expect(body.pickup_point_id).toBeUndefined();
+    },
+  );
+
+  it("from one counter to another: no order until the new one is priced", async () => {
+    const { u, server, placed } = await atTheCounter();
+
+    await u.selectOptions(screen.getByRole("combobox", { name: "Pickup point" }), "p2");
+
+    expect(await screen.findByText(/Something went wrong/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
+    server.broken = false;
+    // The buyer starts over from the address, and the page says the same as what is ordered.
+    await u.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("radio", { name: /Deliver to the address/ })).toBeChecked();
+    expect((await placed()).pickup_point_id).toBeUndefined();
+  });
+});
+
 describe("rider and pickup points", () => {
   it("sends the rider to the point, not the buyer's door", async () => {
     document.cookie = "tcn_csrf=csrf-token-123; path=/";
