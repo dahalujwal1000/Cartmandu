@@ -107,7 +107,9 @@ class ChosenPlaceTest : TillTest() {
         tap("Continue")
         sees("Place order")
         assertEquals(emptyList<String>(), texts("You had chosen"))
-        collectAt("Patan counter")
+        tap("Collect from a pickup point")
+        tap("Show 1 in other districts")
+        tap("Patan counter")
         sees("This goes to Lalitpur. You had chosen Kathmandu.")
     }
 

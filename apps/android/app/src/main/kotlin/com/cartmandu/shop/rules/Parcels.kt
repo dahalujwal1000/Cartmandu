@@ -21,3 +21,6 @@ fun parcels(cart: Cart, terms: (offer: String) -> DeliveryEstimate?): Map<String
     }
 
 val Map<String, Parcel>.feePaisa: Long get() = values.sumOf { it.feePaisa }
+
+/** What it costs to bring the same parcels to a counter: [off] less for each, but never less than nothing. */
+fun Map<String, Parcel>.feeAtCounter(off: Long): Long = values.sumOf { (it.feePaisa - off).coerceAtLeast(0) }

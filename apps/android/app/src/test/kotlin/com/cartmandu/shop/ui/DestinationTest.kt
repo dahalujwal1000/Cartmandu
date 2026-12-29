@@ -83,7 +83,7 @@ class DestinationTest : TillTest() {
         atTheCounter()
         noPrices()
 
-        reach("Pulchowk counter")
+        tap("Show 1 in other districts")
         tap("Pulchowk counter")
 
         sees("Something went wrong")

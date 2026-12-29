@@ -32,6 +32,11 @@ export function parcels(
   return sent;
 }
 
+/** What it costs to bring the same parcels to a counter: [off] less for each, but never less than
+ *  nothing. */
+export const feeAtCounter = (sent: Iterable<Pick<Parcel, "fee_paisa">>, off: number) =>
+  [...sent].reduce((sum, parcel) => sum + Math.max(0, parcel.fee_paisa - off), 0);
+
 /** What delivery of the cart is like in the district the shopper chose. Without one, the fee is the
  *  sellers' own, the one near them; [fee] is undefined while the one for the district isn't known. */
 export function useCartDelivery(cart: Cart | undefined) {

@@ -42,7 +42,6 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.ActionBar
 import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.GAP
-import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.NumberedSteps
 import com.cartmandu.shop.ui.parts.SIDE
@@ -74,7 +73,7 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)
     // For the place before the last change: no longer true, and the buyer must not act on it.
-    val old = Modifier.outOfDate(model.unpriced)
+    val old = Modifier.outOfDate(model.unpriced || model.counterMissing)
     val page = rememberScrollState()
     val scope = rememberCoroutineScope()
     var counters by remember { mutableIntStateOf(0) }
@@ -86,22 +85,21 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             Modifier.weight(1f).verticalScroll(page).padding(SIDE),
             Arrangement.spacedBy(GAP),
         ) {
-            Block(t("checkout.deliveringTo")) {
-                AddressWords(quote.address, t)
-                if (quote.address.pickupPoint == null) HelpTheRider(quote.address.qualityFlags)
-                WordButton(t("auth.panel.change"), model::backToAddress, InLine)
-            }
+            WhereTo(model, quote, old)
             val changed = notAsSaid(quote, model.shopsDistrict, feeBefore, t)
             if (changed != null && !model.unpriced && !model.counterMissing) Note(changed, Tone.LOOK)
             val place = Modifier.onPlaced { counters = it.positionInParent().y.roundToInt() }
             Block(t("checkout.pickup.legend"), place) { DoorOrCounter(model, quote) }
             quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t, old) }
             Block(t("checkout.paymentStep"), old) { Payment(model) }
-            Block { Gift(gift, { gift = it }, message, { message = it }, total) }
+            Block {
+                Gift(gift, { gift = it }, message, { message = it }) {
+                    GiftWords(total.takeIf { model.canPay }, model.collecting, old)
+                }
+            }
             Block { Coupon(model) }
             Block(t("cart.summary"), old) { Sum(quote, t) }
-            if (model.canPay) Block(t("checkout.next.title"), old) { WhatNext(total, t) }
-            Text(t("checkout.codNote"), style = Shop.type.lead, color = Colours.inkSoft)
+            if (model.canPay) Block(t("checkout.next.title"), old) { WhatNext(total, model.collecting, gift, t) }
         }
         InTheWay(model, quote, go) {
             model.collect()
@@ -114,7 +112,7 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             { model.order(gift, message) },
             enabled = model.canOrder && !LocalShop.current.net.offline,
             amount = old,
-        )
+        ) { if (model.canPay && !model.counterMissing) GoesTo(quote, old) }
     }
 }
 
@@ -126,7 +124,10 @@ private fun notAsSaid(quote: Quote, chosen: String?, feeBefore: Long?, t: Texts)
         "after" to formatNpr(quote.deliveryFeePaisa, t.language),
     )
     val sameFee = feeBefore == null || feeBefore == quote.deliveryFeePaisa
-    if (chosen == null || chosen == place) return if (sameFee) null else t("checkout.changedFee", *fees)
+    if (chosen == null || chosen == place) {
+        val changed = if (quote.address.pickupPoint == null) "checkout.changedFee" else "checkout.pickup.changedFee"
+        return if (sameFee) null else t(changed, *fees)
+    }
     val goesTo = t("checkout.otherPlace", "district" to place, "chosen" to t.district(chosen))
     return when {
         feeBefore == null -> goesTo
@@ -156,7 +157,7 @@ private fun InTheWay(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -
 }
 
 @Composable
-private fun Block(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Block(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Tile(modifier) {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             if (title != null) Text(title, style = Shop.type.bodyBold, modifier = Modifier.semantics { heading() })
@@ -205,12 +206,21 @@ private fun Sum(quote: Quote, t: Texts) {
     AmountRow(t("cart.total"), quote.totalPaisa, strong = true)
 }
 
-/** Before the buyer orders: when the money changes hands. */
+/** Before the buyer orders: when the money changes hands, where, and who has it ready. */
 @Composable
-private fun WhatNext(total: String, t: Texts) = NumberedSteps(
-    listOf(
-        t("checkout.next.place") to t("checkout.next.codPlace"),
-        t("checkout.next.door") to t("checkout.next.doorDetail"),
-        t("checkout.next.code") to t("checkout.next.codCode", "amount" to total),
-    ),
-)
+private fun WhatNext(total: String, atCounter: Boolean, gift: Boolean, t: Texts) {
+    val arrives = if (atCounter) "checkout.next.counter" else "checkout.next.door"
+    val then = when {
+        gift -> if (atCounter) "checkout.next.giftCounter" else "checkout.next.giftDoor"
+        else -> "${arrives}Detail"
+    }
+    val gives = if (gift) "checkout.next.giftCode" else "checkout.next.code"
+    val pays = if (gift) "checkout.next.giftCodCode" else "checkout.next.codCode"
+    NumberedSteps(
+        listOf(
+            t("checkout.next.place") to t("checkout.next.codPlace"),
+            t(arrives) to t(then),
+            t(gives) to t(pays, "amount" to total),
+        ),
+    )
+}

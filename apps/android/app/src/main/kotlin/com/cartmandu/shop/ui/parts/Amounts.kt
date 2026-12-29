@@ -50,7 +50,8 @@ fun AmountRow(
     }
 }
 
-/** The bar at the bottom of cart and checkout: what it costs, and the one button that goes on. */
+/** The bar at the bottom of cart and checkout: what it costs, and the one button that goes on. [above] both
+ *  is room for a line about them. */
 @Composable
 fun ActionBar(
     words: String,
@@ -60,19 +61,22 @@ fun ActionBar(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     amount: Modifier = Modifier,
+    above: @Composable () -> Unit = {},
 ) {
     val t = LocalTexts.current
     Surface(modifier, color = Colours.white, shadowElevation = 8.dp) {
-        Row(
+        Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = SIDE, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Arrangement.spacedBy(6.dp),
         ) {
-            Column(Modifier.weight(1f).then(amount).semantics(mergeDescendants = true) {}) {
-                Text(words, style = Shop.type.small, color = Colours.inkSoft)
-                Text(formatNpr(paisa, t.language), Modifier.changed(paisa), style = Shop.type.price)
+            above()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1f).then(amount).semantics(mergeDescendants = true) {}) {
+                    Text(words, style = Shop.type.small, color = Colours.inkSoft)
+                    Text(formatNpr(paisa, t.language), Modifier.changed(paisa), style = Shop.type.price)
+                }
+                MainButton(button, onClick, Modifier.weight(1.3f), enabled)
             }
-            MainButton(button, onClick, Modifier.weight(1.3f), enabled)
         }
     }
 }

@@ -7,28 +7,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.CouponResult
-import com.cartmandu.shop.data.Load
-import com.cartmandu.shop.data.Loader
-import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.parts.ChoiceBox
-import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.TickRow
-import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.keys
 import com.cartmandu.shop.ui.theme.Colours
@@ -45,50 +37,6 @@ private val WHY_NO_CASH = mapOf(
     "coming_soon" to "checkout.payment.comingSoon",
     "deposit_unavailable" to "checkout.payment.depositUnavailable",
 )
-
-/** To the door, or cheaper to a counter nearby. */
-@Composable
-fun DoorOrCounter(model: CheckoutModel, quote: Quote) {
-    val t = LocalTexts.current
-    ChoiceBox(!model.collecting, model::toTheDoor, enabled = !model.busy) {
-        Text(t("checkout.pickup.door"), style = Shop.type.label)
-    }
-    ChoiceBox(model.collecting, model::collect, enabled = !model.busy) {
-        Text(t("checkout.pickup.collect"), style = Shop.type.label)
-    }
-    if (model.collecting) Counters(model, quote.address.district)
-}
-
-@Composable
-private fun Counters(model: CheckoutModel, district: String) {
-    val t = LocalTexts.current
-    val shop = LocalShop.current
-    val scope = rememberCoroutineScope()
-    val points = remember(district) { Loader(scope, keptFirst = false) { shop.checkout.pickupPoints(district) }.load() }
-    when (val state = points.state) {
-        Load.Waiting -> WaitingNote()
-        is Load.Failed -> FailedState(state.error, { points.load() })
-        is Load.Ready -> {
-            val list = state.value.items
-            if (list.isEmpty()) {
-                Text(t("checkout.pickup.none"), style = Shop.type.lead, color = Colours.inkSoft)
-                return
-            }
-            val saving = formatNpr(state.value.discountPaisa, t.language)
-            Text(t("checkout.pickup.saving", "amount" to saving), style = Shop.type.label, color = Colours.juniper)
-            Text(t("checkout.pickup.choose"), style = Shop.type.lead)
-            for (point in list) {
-                ChoiceBox(point.id == model.counter, { model.collectAt(point.id) }, enabled = !model.busy) {
-                    Text(point.name, style = Shop.type.label)
-                    Text("${point.address}, ${t.district(point.district)}", style = Shop.type.small)
-                    val hours = t("checkout.pickup.hours", "hours" to point.openingHours)
-                    Text("$hours · ${point.phone}", style = Shop.type.small, color = Colours.inkSoft)
-                }
-            }
-            Text(t("checkout.pickup.howItWorks"), style = Shop.type.small, color = Colours.inkSoft)
-        }
-    }
-}
 
 /** Cash on delivery, or why it is not possible for this order. */
 @Composable
@@ -107,9 +55,9 @@ fun Payment(model: CheckoutModel) {
     for (reason in cash.depositReasons) Text("• " + t("risk.reasons.$reason"), style = Shop.type.lead)
 }
 
-/** The recipient's phone gets the delivery code, so the words say what to do with it. */
+/** With [more] about how it gets to the recipient. */
 @Composable
-fun Gift(on: Boolean, onChange: (Boolean) -> Unit, message: String, onMessage: (String) -> Unit, total: String) {
+fun Gift(on: Boolean, onChange: (Boolean) -> Unit, message: String, onMessage: (String) -> Unit, more: @Composable () -> Unit) {
     val t = LocalTexts.current
     TickRow(t("checkout.gift.toggle"), on, onChange)
     if (!on) return
@@ -121,9 +69,19 @@ fun Gift(on: Boolean, onChange: (Boolean) -> Unit, message: String, onMessage: (
         placeholder = t("checkout.gift.placeholder"),
         lines = 3,
     )
-    Text(t("checkout.gift.code"), style = Shop.type.lead)
+    more()
+}
+
+/** The recipient's phone gets the delivery code, so the words say what to do with it. [cash] is what they pay;
+ *  null when the order can't be paid like this. */
+@Composable
+fun GiftWords(cash: String?, atCounter: Boolean, old: Modifier) {
+    val t = LocalTexts.current
+    Text(t(if (atCounter) "checkout.gift.codePickup" else "checkout.gift.code"), style = Shop.type.lead)
     Text(t("checkout.gift.slip"), style = Shop.type.lead)
-    Text(t("checkout.gift.cod", "amount" to total), style = Shop.type.label, color = Colours.goldInk)
+    if (cash == null) return
+    val pays = t(if (atCounter) "checkout.gift.codPickup" else "checkout.gift.cod", "amount" to cash)
+    Text(pays, old, style = Shop.type.label, color = Colours.goldInk)
 }
 
 @Composable

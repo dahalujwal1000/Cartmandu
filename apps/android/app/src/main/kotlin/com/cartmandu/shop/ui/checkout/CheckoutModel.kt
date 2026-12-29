@@ -14,6 +14,7 @@ import com.cartmandu.shop.data.CouponResult
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.OrderRequest
 import com.cartmandu.shop.data.PaymentOption
+import com.cartmandu.shop.data.PickupPoint
 import com.cartmandu.shop.data.PlacedOrder
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.data.QuoteRequest
@@ -104,6 +105,10 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
 
     val pricing = Task(viewModelScope)
 
+    /** What delivery to the door costs: an address is always priced for that first. */
+    var feeToDoor by mutableStateOf(0L)
+        private set
+
     /** What became of the code that was typed last. */
     var coupon by mutableStateOf<CouponResult?>(null)
         private set
@@ -121,6 +126,14 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** The counter that was tapped last; null for the door. */
     val counter: String? get() = wanted.pickupPointId
     val counterMissing: Boolean get() = collecting && counter == null
+
+    /** The district to look for counters in: the one that was chosen in the shop, if the app picked the saved
+     *  address by itself. Null for the one of the address. */
+    val near: String? get() = shopsDistrict.takeIf { priced.addressId != null && tapped == null }
+
+    /** What the price on the screen says for this counter; null when it is for another place. */
+    fun feeAt(point: PickupPoint): Long? =
+        quote?.takeIf { !unpriced && it.address.pickupPoint?.id == point.id }?.deliveryFeePaisa
 
     init {
         if (person == user?.id) begin() else personIs(user)
@@ -220,6 +233,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
 
     private fun take(answer: Quote, request: QuoteRequest) {
         quote = answer
+        if (request.pickupPointId == null) feeToDoor = answer.deliveryFeePaisa
         priced = request
         wanted = request
         key = UUID.randomUUID().toString()

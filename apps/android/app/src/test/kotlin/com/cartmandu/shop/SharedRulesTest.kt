@@ -22,6 +22,7 @@ import com.cartmandu.shop.rules.cheapestFirst
 import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.describeChoices
 import com.cartmandu.shop.rules.discountPercent
+import com.cartmandu.shop.rules.feeAtCounter
 import com.cartmandu.shop.rules.formatDate
 import com.cartmandu.shop.rules.formatDateTime
 import com.cartmandu.shop.rules.formatDay
@@ -51,6 +52,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -177,6 +179,14 @@ class SharedRulesTest {
         for (example in all.list("carts")) {
             val expected = (example.jsonObject["parcels"] as? JsonObject)?.mapValues { parcel(it.value) }
             assertEquals(example.text("why"), expected, parcels(cart(example.list("lines")), terms::get))
+        }
+    }
+
+    @Test
+    fun `takes the same off the fee at a counter`() {
+        for (example in examples.list("counterFees").map { it.jsonObject }) {
+            val sent = example.list("parcels").withIndex().associate { (i, fee) -> "$i" to Parcel(fee.jsonPrimitive.long, 1, 2, true) }
+            assertEquals(example.text("why"), example.long("fee"), sent.feeAtCounter(example.long("off")))
         }
     }
 

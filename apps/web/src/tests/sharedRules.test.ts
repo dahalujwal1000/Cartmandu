@@ -12,7 +12,7 @@ import type {
   OrderStatus,
   ProductDetail,
 } from "../api/client";
-import { parcels, type Parcel } from "../features/cart/parcels";
+import { feeAtCounter, parcels, type Parcel } from "../features/cart/parcels";
 import { describeChoices, hasChoice, onePerSeller, type Variant } from "../features/catalog/choice";
 import { cheapestFirst, delivered } from "../features/catalog/offers";
 import { priceTicks } from "../features/catalog/priceTicks";
@@ -87,6 +87,7 @@ interface Examples {
     total: number;
   }[];
   offerOrder: { offers: OfferExample[]; cheapestFirst: string[]; onePerSeller: string[] };
+  counterFees: { why: string; parcels: number[]; off: number; fee: number }[];
   parcels: {
     terms: Record<string, Parcel>;
     carts: { why: string; lines: LineExample[]; parcels: Record<string, Parcel> | null }[];
@@ -220,6 +221,13 @@ describe("the sums that app and website share", () => {
       }));
       const found = parcels({ groups } as unknown as Cart, terms);
       expect(found ? Object.fromEntries(found) : null, why).toEqual(expected);
+    }
+  });
+
+  it("takes the same off the fee at a counter", () => {
+    for (const { why, parcels: fees, off, fee } of examples.counterFees) {
+      const sent = fees.map((fee_paisa) => ({ fee_paisa }));
+      expect(feeAtCounter(sent, off), why).toBe(fee);
     }
   });
 

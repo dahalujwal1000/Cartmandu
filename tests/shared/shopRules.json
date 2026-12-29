@@ -713,6 +713,33 @@
     ],
     "onePerSeller": ["sale", "tie", "fee", "costly", "sold-out"]
   },
+  "counterFees": [
+    {
+      "why": "each parcel is cheaper",
+      "parcels": [10000, 15000],
+      "off": 5000,
+      "fee": 15000
+    },
+    {
+      "why": "what is free already can't be cheaper",
+      "parcels": [0, 0],
+      "off": 5000,
+      "fee": 0
+    },
+    {
+      "why": "only the paid one is cheaper",
+      "parcels": [0, 10000],
+      "off": 5000,
+      "fee": 5000
+    },
+    {
+      "why": "never less than nothing",
+      "parcels": [3000],
+      "off": 5000,
+      "fee": 0
+    },
+    { "why": "nothing is sent", "parcels": [], "off": 5000, "fee": 0 }
+  ],
   "parcels": {
     "terms": {
       "shawl": {

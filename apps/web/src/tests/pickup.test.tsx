@@ -159,7 +159,7 @@ describe("checkout with a pickup point", () => {
     const how = await screen.findByRole("group", { name: "How you get it" });
     expect(within(how).getByRole("radio", { name: /Deliver to the address/ })).toBeChecked();
     await u.click(within(how).getByRole("radio", { name: /Collect from a pickup point/ }));
-    expect(within(how).getByText("Rs. 50 less delivery per parcel")).toBeVisible();
+    expect(within(how).getByText("Up to Rs. 50 less delivery per parcel")).toBeVisible();
     // Until a point is chosen, the order would go to the door.
     const placeOrder = screen.getByRole("button", { name: "Place order" });
     expect(placeOrder).toBeDisabled();
