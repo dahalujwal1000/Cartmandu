@@ -61,10 +61,13 @@ class KeptFirstTest : ScreenTest() {
 
     @Test
     fun `another order that was looked at before is there at once too`() {
+        fake.shelf = listOf(fake.shoes)
         start("/products")
+        sees(SHOES)
+        fake.shelf = listOf(fake.shoes, fake.khukuri)
         tap("Newest")
         tap("Price: low to high")
-        until("the other order") { fake.asked.any { "sort=price_asc" in it } }
+        sees("Khukuri") // the answer is here, not only asked for
         tap("Price: low to high")
         fake.shelf = listOf(fake.khukuri)
         tap("Newest")
