@@ -127,7 +127,7 @@ private fun notAsSaid(quote: Quote, chosen: String?, feeBefore: Long?, t: Texts)
     )
     val sameFee = feeBefore == null || feeBefore == quote.deliveryFeePaisa
     if (chosen == null || chosen == place) return if (sameFee) null else t("checkout.changedFee", *fees)
-    val goesTo = t("checkout.otherPlace", "district" to place, "chosen" to chosen)
+    val goesTo = t("checkout.otherPlace", "district" to place, "chosen" to t.district(chosen))
     return when {
         feeBefore == null -> goesTo
         sameFee -> "$goesTo ${t("checkout.sameFee")}"

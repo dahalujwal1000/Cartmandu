@@ -155,7 +155,7 @@ private fun DistrictField(district: String, error: String?, modifier: Modifier, 
                         style = Shop.type.small,
                         color = if (error == null) Colours.inkSoft else Colours.madder,
                     )
-                    Text(district.ifEmpty { t("delivery.chooseDistrict") }, style = Shop.type.body)
+                    Text(if (district.isEmpty()) t("delivery.chooseDistrict") else t.district(district), style = Shop.type.body)
                 }
                 Icon(Icons.chevron, contentDescription = null, tint = Colours.inkFaint, modifier = Modifier.size(18.dp))
             }

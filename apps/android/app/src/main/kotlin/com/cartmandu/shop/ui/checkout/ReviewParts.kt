@@ -80,7 +80,7 @@ private fun Counters(model: CheckoutModel, district: String) {
             for (point in list) {
                 ChoiceBox(point.id == model.counter, { model.collectAt(point.id) }, enabled = !model.busy) {
                     Text(point.name, style = Shop.type.label)
-                    Text("${point.address}, ${point.district}", style = Shop.type.small)
+                    Text("${point.address}, ${t.district(point.district)}", style = Shop.type.small)
                     val hours = t("checkout.pickup.hours", "hours" to point.openingHours)
                     Text("$hours · ${point.phone}", style = Shop.type.small, color = Colours.inkSoft)
                 }

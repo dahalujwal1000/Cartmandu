@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, type CheckoutQuote, type PickupPointSnapshot, toApiError } from "../../api/client";
+import { districtName } from "../../lib/districtName";
 import { formatNpr } from "../../lib/money";
 
 /** Active pickup points, the buyer's district first (Nepal roadmap N13). */
@@ -91,7 +92,7 @@ export function DeliveryChoice({
             <option value="">{t("checkout.pickup.choose")}</option>
             {items.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}, {p.district}
+                {p.name}, {districtName(p.district, i18n.language)}
               </option>
             ))}
           </select>
@@ -107,7 +108,7 @@ export function DeliveryChoice({
 
 /** Where a parcel is collected: name, address, hours and the counter's phone. */
 export function PickupSummary({ point, heading }: { point: PickupPointSnapshot; heading: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="space-y-0.5 text-sm">
@@ -116,7 +117,7 @@ export function PickupSummary({ point, heading }: { point: PickupPointSnapshot; 
       </h3>
       <p className="font-medium text-stone-900">{point.name}</p>
       <p className="text-stone-700">
-        {point.address}, {point.district}
+        {point.address}, {districtName(point.district, i18n.language)}
       </p>
       <p className="text-stone-600">
         {t("checkout.pickup.hours", { hours: point.opening_hours })} ·{" "}

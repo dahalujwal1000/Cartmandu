@@ -43,7 +43,7 @@ fun DeliverTo(what: String?) {
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(t("delivery.deliverTo"), style = Shop.type.lead)
-                Text(prefs.district ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
+                Text(prefs.district?.let(t::district) ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
             }
             if (what != null) Text(what, style = Shop.type.small, color = Colours.inkSoft)
         }

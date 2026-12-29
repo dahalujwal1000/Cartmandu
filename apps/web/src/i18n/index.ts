@@ -1,6 +1,7 @@
 import i18n, { type BackendModule, type FormatterModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import { districtName } from "../lib/districtName";
 import { loadAfresh } from "../lib/loadAfresh";
 import { formatNumber } from "../lib/money";
 import en from "./en.json";
@@ -24,15 +25,18 @@ function initialLanguage(): Language {
 const language = initialLanguage();
 document.documentElement.lang = language;
 
-/** Writes every number in a text in the reader's own digits. Text (a name, an order number, an
- *  amount that is already formatted) stays as it is. */
-const digits: FormatterModule = {
+/** Writes every number in a text in the reader's own digits, and every {{district}} in their
+ *  language. Other text (a name, an order number, an amount that is already formatted) stays. */
+const inTheirWords: FormatterModule = {
   type: "formatter",
   init: () => undefined,
   add: () => undefined,
   addCached: () => undefined,
-  format: (value: unknown, _format, lng) =>
-    typeof value === "number" ? formatNumber(value, lng) : (value as string),
+  format: (value: unknown, _format, lng, options) => {
+    if (typeof value === "number") return formatNumber(value, lng);
+    if (options?.interpolationkey === "district" && lng) return districtName(String(value), lng);
+    return value as string;
+  },
 };
 
 /** The texts of the seller, admin and rider panels, in files of their own (`*.panels.json`). */
@@ -40,7 +44,13 @@ const PANELS = "panels";
 
 /** Everything but the shop's English, which comes with the app and stands in for a missing text. */
 const FILES: Record<string, () => Promise<{ default: object }>> = {
-  "ne/translation": () => import("./ne.json"),
+  "ne/translation": async () => {
+    const [words, names] = await Promise.all([
+      import("./ne.json"),
+      import("./districtNames.ne.json"),
+    ]);
+    return { default: { ...words.default, districts: names.default } };
+  },
   "en/panels": () => import("./en.panels.json"),
   "ne/panels": () => import("./ne.panels.json"),
 };
@@ -60,7 +70,7 @@ const files: BackendModule = {
 /** The words for the first page are here. Never fails: without Nepali there is English. */
 export const wordsReady: Promise<unknown> = i18n
   .use(initReactI18next)
-  .use(digits)
+  .use(inTheirWords)
   .use(files)
   .init({
     resources: { en: { translation: en } },
@@ -71,7 +81,7 @@ export const wordsReady: Promise<unknown> = i18n
     react: { useSuspense: false },
     interpolation: {
       escapeValue: false, // React already escapes output
-      alwaysFormat: true, // numbers go through `digits` without `{{count, number}}`
+      alwaysFormat: true, // all go through `inTheirWords`, without `{{count, number}}`
     },
   });
 

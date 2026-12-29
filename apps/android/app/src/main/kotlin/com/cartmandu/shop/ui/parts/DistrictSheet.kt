@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui.parts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Province
 import com.cartmandu.shop.rules.Language
+import com.cartmandu.shop.rules.isMeant
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -55,8 +57,8 @@ private fun Districts(provinces: List<Province>, chosen: String?, onChoose: (Pro
     val t = LocalTexts.current
     var part by rememberSaveable { mutableStateOf("") }
     val found = provinces.mapNotNull { province ->
-        val districts = province.districts.filter { it.contains(part.trim(), ignoreCase = true) }
-        if (districts.isEmpty()) null else province to districts
+        val districts = province.districts.filter { isMeant(part, it, t.nepaliDistrict(it)) }
+        if (districts.isEmpty()) null else province to districts.sortedBy(t::district)
     }
     Field(
         t("app.findDistrict"),
@@ -83,19 +85,19 @@ private fun Districts(provinces: List<Province>, chosen: String?, onChoose: (Pro
     }
 }
 
+/** With its name in the other language, for who knows only that one. */
 @Composable
 private fun District(name: String, on: Boolean, onChoose: () -> Unit) {
+    val t = LocalTexts.current
+    val (first, second) = if (t.language == Language.NE) t.district(name) to name else name to t.nepaliDistrict(name)
     Row(
         Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onChoose)
             .heightIn(min = 48.dp).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            name,
-            style = if (on) Shop.type.bodyBold else Shop.type.body,
-            color = if (on) Colours.navyAction else Colours.ink,
-            modifier = Modifier.weight(1f),
-        )
+        Text(first, style = if (on) Shop.type.bodyBold else Shop.type.body, color = if (on) Colours.navyAction else Colours.ink)
+        Text(second, style = Shop.type.lead, color = Colours.inkSoft, modifier = Modifier.weight(1f))
         if (on) Icon(Icons.check, contentDescription = null, tint = Colours.navyAction)
     }
 }

@@ -112,7 +112,7 @@ fun Destination(order: OrderDetail) {
         Column {
             Text(t("checkout.pickup.at"), style = Shop.type.lead, color = Colours.inkSoft)
             Text(point.name, style = Shop.type.label)
-            Text("${point.address}, ${point.district}", style = Shop.type.lead)
+            Text("${point.address}, ${t.district(point.district)}", style = Shop.type.lead)
             Text(t("checkout.pickup.hours", "hours" to point.openingHours), style = Shop.type.lead)
             Text(point.phone, style = Shop.type.lead)
         }

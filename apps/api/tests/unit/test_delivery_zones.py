@@ -1,6 +1,8 @@
 """Nepal's locations and the delivery estimate rule (ADR 0005)."""
 
+import json
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +21,14 @@ def test_seven_provinces_and_seventy_seven_districts() -> None:
     assert len(PROVINCES) == 7
     assert len(DISTRICT_PROVINCE) == 77
     assert sum(len(p.districts) for p in PROVINCES) == 77  # no district listed twice
+
+
+def test_the_shop_has_a_nepali_name_for_each_district() -> None:
+    texts = Path(__file__).resolve().parents[4] / "apps" / "web" / "src" / "i18n"
+    names = json.loads((texts / "districtNames.ne.json").read_text("utf-8"))
+    assert set(names) == set(DISTRICT_PROVINCE)
+    assert len(set(names.values())) == 77  # no name for two of them
+    assert all(all("\u0900" <= c <= "\u097f" or c == " " for c in name) for name in names.values())
 
 
 def test_district_names_are_matched_case_insensitively() -> None:

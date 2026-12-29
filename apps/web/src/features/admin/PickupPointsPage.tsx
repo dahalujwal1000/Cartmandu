@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "../../components/Panel";
 import { api, type PickupPoint, type PickupPointIn } from "../../api/client";
+import { districtName } from "../../lib/districtName";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { DistrictSelect } from "../checkout/DistrictSelect";
@@ -145,7 +146,7 @@ export function PickupPointsPage() {
 }
 
 function Row({ point }: { point: PickupPoint }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const toggle = useMutation({
     mutationFn: () =>
@@ -161,7 +162,7 @@ function Row({ point }: { point: PickupPoint }) {
     <tr className={point.is_active ? "" : "text-stone-500"}>
       <td className="p-3 font-medium">{point.name}</td>
       <td data-label={t("admin.pickup.district")} className="p-3">
-        {point.district}
+        {districtName(point.district, i18n.language)}
       </td>
       <td data-label={t("admin.pickup.address")} className="p-3">
         <div>

@@ -34,6 +34,7 @@ class Texts(
     private val words: Map<String, String>,
     private val english: Map<String, String>,
     private val categories: Map<String, String> = emptyMap(),
+    private val districts: Map<String, String> = emptyMap(),
 ) {
     val keys: Set<String> get() = words.keys
 
@@ -54,6 +55,11 @@ class Texts(
         return nameNe?.trim()?.ifEmpty { null } ?: categories[nameEn] ?: nameEn
     }
 
+    /** The shop knows a district by its English name. A text with `{{district}}` says it like this by itself. */
+    fun district(name: String): String = if (language == Language.NE) nepaliDistrict(name) else name
+
+    fun nepaliDistrict(name: String): String = districts[name] ?: name
+
     private fun find(from: Map<String, String>, key: String, count: Number?): String? {
         if (count == null) return from[key]
         val form = if (count.toLong() == 1L) "one" else "other"
@@ -71,7 +77,7 @@ class Texts(
                 // "{{said, number}}": the part after the comma is for i18next; numbers are numbers here.
                 val name = text.substring(at + 2, end).substringBefore(',').trim()
                 append(text, done, at)
-                append(values.firstOrNull { it.first == name }?.let { write(it.second) } ?: text.substring(at, end + 2))
+                append(values.firstOrNull { it.first == name }?.let(::write) ?: text.substring(at, end + 2))
                 done = end + 2
                 at = text.indexOf("{{", done)
             }
@@ -79,9 +85,13 @@ class Texts(
         }
     }
 
-    private fun write(value: Any): String = when (value) {
-        is Int -> formatNumber(value.toLong(), language)
-        is Long -> formatNumber(value, language)
-        else -> value.toString()
+    private fun write(named: Pair<String, Any>): String {
+        val (name, value) = named
+        return when {
+            value is Int -> formatNumber(value.toLong(), language)
+            value is Long -> formatNumber(value, language)
+            name == "district" -> district(value.toString())
+            else -> value.toString()
+        }
     }
 }

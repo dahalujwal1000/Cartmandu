@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { CaseOrder, DisputeCase } from "../../api/client";
 import { LastDay } from "../../components/LastDay";
 import { formatDateTime, formatDay } from "../../lib/dates";
+import { districtName } from "../../lib/districtName";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { optionText } from "../../lib/options";
 import { CaseRecord, type Issue } from "../orders/CaseRecord";
@@ -58,7 +59,10 @@ export function CaseFacts({
             phone={delivery.rider_phone}
           />
         )}
-        <Fact label={t("admin.case.deliverTo")} value={order.deliver_to_district} />
+        <Fact
+          label={t("admin.case.deliverTo")}
+          value={districtName(order.deliver_to_district, lang)}
+        />
         <Fact
           label={t("admin.case.payment")}
           value={`${t(`checkout.payment.${order.payment_method}`)} · ${formatNpr(order.total_paisa, lang)}`}

@@ -25,7 +25,7 @@ fun place(address: DeliveryAddress, t: Texts) =
 /** The way a rider reads it: from the door outwards. */
 private fun place(tole: String?, ward: Int?, municipality: String, district: String, t: Texts): String {
     val town = if (ward == null) municipality else t("address.municipalityWard", "municipality" to municipality, "ward" to ward)
-    return listOfNotNull(tole, town, district).joinToString(", ")
+    return listOfNotNull(tole, town, t.district(district)).joinToString(", ")
 }
 
 @Composable

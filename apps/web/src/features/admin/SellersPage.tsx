@@ -13,6 +13,7 @@ import {
 } from "../../components/Panel";
 import { Icon } from "../../components/icons";
 import { formatDateTime } from "../../lib/dates";
+import { districtName } from "../../lib/districtName";
 import { formatNumber } from "../../lib/money";
 import { useDecideSeller, useSellers } from "./api";
 import { adminErrorKey } from "./errors";
@@ -142,7 +143,9 @@ export function SellersPage() {
                 subtitle={seller.kyc_document ? seller.full_name : t("admin.sellers.kycNone")}
               >
                 <span className="truncate text-stone-600">
-                  {seller.ships_from_district ?? t("admin.sellers.noDistrict")}
+                  {seller.ships_from_district
+                    ? districtName(seller.ships_from_district, i18n.language)
+                    : t("admin.sellers.noDistrict")}
                 </span>
                 <span>
                   <StatusChip tone={STATUS_TONE[seller.status]}>
@@ -236,7 +239,9 @@ function SellerDetails({
     { label: t("admin.sellers.pan"), value: seller.pan_vat_number, mono: true },
     {
       label: t("admin.sellers.district"),
-      value: seller.ships_from_district ?? t("admin.sellers.noDistrict"),
+      value: seller.ships_from_district
+        ? districtName(seller.ships_from_district, lang)
+        : t("admin.sellers.noDistrict"),
     },
     // The owner's name only when it says something the business name does not.
     ...(seller.full_name.trim().toLowerCase() !== seller.business_name.trim().toLowerCase()

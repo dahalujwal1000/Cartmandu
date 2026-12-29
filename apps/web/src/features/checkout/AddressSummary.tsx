@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { AddressInput } from "../../api/client";
+import { districtName } from "../../lib/districtName";
 
 /** One address, written the way a rider reads it: from the door outwards. */
 export function AddressSummary({
@@ -10,13 +11,13 @@ export function AddressSummary({
   address: AddressInput;
   showContact?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const place = [
     address.tole,
     address.ward != null
       ? t("address.municipalityWard", { municipality: address.municipality, ward: address.ward })
       : address.municipality,
-    address.district,
+    districtName(address.district, i18n.language),
   ]
     .filter(Boolean)
     .join(", ");

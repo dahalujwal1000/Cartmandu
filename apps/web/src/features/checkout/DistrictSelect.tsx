@@ -1,6 +1,7 @@
 import { type SelectHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 
+import { districtName } from "../../lib/districtName";
 import { useLocations } from "./api";
 
 interface DistrictSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> {
@@ -12,31 +13,31 @@ interface DistrictSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElemen
 /** A district picker fed by GET /locations. */
 export function DistrictSelect({ province, placeholder, ...select }: DistrictSelectProps) {
   const { i18n } = useTranslation();
+  const lang = i18n.language;
   const locations = useLocations();
   const provinces = (locations.data?.provinces ?? []).filter(
     (p) => !province || p.name_en === province,
   );
   const label = (p: { name_en: string; name_ne: string }) =>
-    i18n.language.startsWith("ne") ? p.name_ne : p.name_en;
+    lang.startsWith("ne") ? p.name_ne : p.name_en;
+  const options = (districts: string[]) =>
+    districts
+      .map((d) => [d, districtName(d, lang)] as const)
+      .sort(([, a], [, b]) => a.localeCompare(b, lang))
+      .map(([d, name]) => (
+        <option key={d} value={d}>
+          {name}
+        </option>
+      ));
 
   return (
     <select disabled={locations.isPending || select.disabled} {...select}>
       <option value="">{placeholder}</option>
       {province
-        ? provinces
-            .flatMap((p) => p.districts)
-            .map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))
+        ? options(provinces.flatMap((p) => p.districts))
         : provinces.map((p) => (
             <optgroup key={p.name_en} label={label(p)}>
-              {p.districts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
+              {options(p.districts)}
             </optgroup>
           ))}
     </select>

@@ -177,17 +177,18 @@ class ShopContainer(
     }
 
     private val english by lazy { words(Language.EN) }
+    private val districts by lazy { nepaliNames("districtNames") }
 
     fun texts(language: Language): Texts = when (language) {
-        Language.EN -> Texts(language, english, english)
-        Language.NE -> Texts(language, words(language), english, categoryNames())
+        Language.EN -> Texts(language, english, english, districts = districts)
+        Language.NE -> Texts(language, words(language), english, nepaliNames("categoryNames"), districts)
     }
 
     private fun words(language: Language) =
         readWords(asset("${language.code}.json"), asset("app.${language.code}.json"))
 
-    private fun categoryNames(): Map<String, String> =
-        Json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), asset("categoryNames.ne.json"))
+    private fun nepaliNames(file: String): Map<String, String> =
+        Json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), asset("$file.ne.json"))
 
     private fun asset(name: String) = context.assets.open("texts/$name").bufferedReader().use { it.readText() }
 }

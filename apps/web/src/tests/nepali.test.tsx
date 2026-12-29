@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import i18n from "../i18n";
@@ -44,7 +44,10 @@ const NAME = "केतली · Philips Kettle";
 
 describe("shopping in Nepali", () => {
   beforeEach(async () => void (await i18n.changeLanguage("ne")));
-  afterEach(async () => void (await i18n.changeLanguage("en")));
+  afterEach(async () => {
+    window.localStorage.clear();
+    await i18n.changeLanguage("en");
+  });
 
   it("writes every number in a text with Nepali digits", () => {
     expect(i18n.t("cart.itemCount", { count: 13 })).toBe("(१३ सामान)");
@@ -59,6 +62,32 @@ describe("shopping in Nepali", () => {
     renderApp("/cart");
     expect(await screen.findByRole("link", { name: NAME })).toBeInTheDocument();
     expect(document.querySelector("main")?.textContent).not.toMatch(/\d/);
+  });
+
+  it("names districts in Nepali, and asks the shop with the names it knows", async () => {
+    window.localStorage.setItem("cartmandu.deliveryDistrict", "Kaski");
+    const asked: string[] = [];
+    mockApi({
+      "GET /api/v1/cart": () => json(CART),
+      "GET /api/v1/delivery/estimate": (request) => {
+        asked.push(new URL(request.url).searchParams.get("district")!);
+        const terms = { zone: "city", days_min: 2, days_max: 3, fee_paisa: 15000 };
+        return json({
+          district: "Kaski",
+          estimates: [{ offer_id: "o1", ...terms, cod_available: true }],
+        });
+      },
+    });
+    renderApp("/cart");
+    const kaski = await screen.findByRole("option", { name: "कास्की" });
+    expect(kaski).toHaveValue("Kaski");
+    expect(kaski.closest("select")).toHaveValue("Kaski");
+    expect(within(kaski.closest("select")!).queryByText(/[a-z]/i)).not.toBeInTheDocument();
+    expect(asked).toEqual(["Kaski"]);
+    // Where it ships from, and what the fee is for.
+    expect(screen.getByText(/काठमाडौं/, { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText(/कास्की/, { selector: "dt" })).toBeInTheDocument();
+    expect(document.querySelector("main")?.textContent).not.toMatch(/Kaski|Kathmandu/);
   });
 
   it("names the product in Nepali at checkout", async () => {

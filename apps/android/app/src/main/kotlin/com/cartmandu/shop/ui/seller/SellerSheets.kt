@@ -61,7 +61,7 @@ fun BusinessSheet(seller: SellerShop, onClose: () -> Unit) {
             Line(t("shops.business.name"), seller.name)
             seller.panVatNumber?.let { Line(t("shops.business.pan"), t("shops.business.sample", "pan" to it)) }
             if (seller.vatRegistered) Line(t("shops.business.vat"), t("shops.business.vatYes"))
-            seller.shipsFromDistrict?.let { Line(t("shops.business.district"), it) }
+            seller.shipsFromDistrict?.let { Line(t("shops.business.district"), t.district(it)) }
             Text(
                 t(if (seller.verified) "catalog.verifiedNote" else "shops.business.unchecked"),
                 style = Shop.type.small,

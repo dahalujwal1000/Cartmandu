@@ -361,7 +361,7 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 | Q12 | P2 | "shose" is not corrected in the signed app | No fault in the code. Needs a deploy |
 | Q13 | P2 | The saved address silently wins over the chosen district | **Done** in the app: a saved address elsewhere has to be tapped first, what a guest typed stays the place after signing in, and the last look names both districts and both fees. Website: open |
 | Q14 | P2 | The seller's last day to send overlaps the promised arrival | Open |
-| Q15 | P2 | District names stay English in Nepali | Open |
+| Q15 | P2 | District names stay English in Nepali | **Done**, on the website too. The app's list shows both names and finds a district in Nepali or English, also with other usual spellings |
 | Q16 | P3 | Delivery days and cash are missing when sellers are compared | Open |
 | Q17 | P3 | A product page that waits doesn't say what for | Open |
 
