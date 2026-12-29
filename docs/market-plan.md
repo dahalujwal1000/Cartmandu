@@ -367,9 +367,25 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 
 ## Log
 
-- **2026-12-29, QA report of 2.4.0: 14 of 17 points done, work paused.** Open: Q11 and Q14; Q12 needs a deploy.
-  Each fix was tested on its own. Still to do before a new version is handed over: the complete test runs, a
-  try by hand in the emulator, and the signed APK (version code 8). Not pushed, not deployed.
+- **2026-12-29, QA report of 2.4.0 worked off: version 2.5.0, not pushed, not deployed.** 16 of the 17 points
+  were true and are fixed (Q1 to Q17 above); Q12 is only a missing deploy. The report's advice to hold 2.4.0
+  was right: Q1 was in every version of the app since 2.0.0.
+  - **Already works with today's live server:** Q1, Q3 to Q5, Q7, Q8, Q10, Q11, Q13 and Q15 to Q17 in the app. **Needs a deploy:**
+    everything on the website, Q12, the lasting half of Q2, "Ready for collection" in the list and the
+    lookup (Q6), the number checked before a try is used up (Q9), the new days (Q14).
+  - **Found on the way:** the seller's packing slip showed the home address for an order that goes to a counter
+    (fixed). A late answer could take the guest's key away right after signing out, so the delivery code was
+    gone again. The complete run found it: one test failed once in three runs. A test that forces that order
+    of events failed before the fix and passes since. Nepali endings stood apart from the names of the districts.
+  - All suites: 1,925 API, 1,172 web, 107 ML, 486 app and 27 end-to-end tests pass, with lint, types, the API
+    contract and the production build of the website.
+  - By hand in the emulator with a throwaway shop, set up like the live demo: district changed without a connection,
+    no cash in Jumla, counters with their fees, the counter changed without a connection (the order waits),
+    the order to the new counter, a late order with its new days, ready for collection, signed in and out,
+    the guest's code there again, and Nepali with large text.
+  - The signed 2.5.0 was put over 2.4.0 and kept its data; on the live shop it was only looked at.
+  - Open: a real phone. Small: a guest who has an order open, signs in and goes back to "Orders" reads "We could
+    not find that order" with a button to all orders, because it isn't the account's.
 - **2026-12-29, the app behaves better: version 2.4.0 (B1 to B6), not pushed, not deployed.** The owner asked
   how the app behaves beside Daraz and Amazon, and approved the five weak points that were found (part 9 of
   `docs/app-vs-daraz.md`). Most of it works with the live shop as it is. Spelling (B2) and the hint about a

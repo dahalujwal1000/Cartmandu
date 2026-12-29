@@ -40,7 +40,7 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 | Version | What is available |
 | --- | --- |
 | [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 28 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.4.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is sent as a signed APK file and is not in Google Play. Tested in the emulator; a check on a real phone is open. |
+| [Android app 2.5.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is sent as a signed APK file and is not in Google Play. Tested in the emulator; a check on a real phone is open. |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **90 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
@@ -187,16 +187,16 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 29 December 2026, for version 2.4.0 of the app.
+These counts come from the full run on 29 December 2026, for version 2.5.0 of the app.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 1,887 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,120 | `make test-web` |
+| API unit and PostgreSQL integration tests | 1,925 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,172 | `make test-web` |
 | ML service and training tests | 107 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 27 | `make e2e` |
-| Android app (rules, data and screens, without a phone) | 386 | `make test-android` |
+| Android app (rules, data and screens, without a phone) | 486 | `make test-android` |
 
 The [20 December load test](docs/performance.md#p0-verification-2026-12-20) met the 500 ms
 p95 target on all nine endpoints. Search suggestions had the highest p95 at **320 ms**.
