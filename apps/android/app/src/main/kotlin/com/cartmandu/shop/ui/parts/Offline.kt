@@ -70,7 +70,7 @@ private fun OfflineStrip() {
     }
     Column(Modifier.fillMaxWidth().background(Colours.navyShell).statusBarsPadding()) {
         Text(
-            LocalTexts.current("app.offline"),
+            LocalTexts.current(if (shop.net.shopAway) "app.shopAway" else "app.offline"),
             style = Shop.type.lead,
             color = Colours.goldInk,
             modifier = Modifier.fillMaxWidth().background(Colours.goldWash).padding(horizontal = SIDE, vertical = 8.dp)

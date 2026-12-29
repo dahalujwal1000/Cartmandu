@@ -67,7 +67,7 @@ private fun Counters(model: CheckoutModel, district: String, chosen: PickupPoint
     val t = LocalTexts.current
     val shop = LocalShop.current
     val scope = rememberCoroutineScope()
-    val points = remember(district) { Loader(scope) { shop.checkout.pickupPoints(district) }.load() }
+    val points = remember(district) { Loader(scope, keptFirst = false) { shop.checkout.pickupPoints(district) }.load() }
     when (val state = points.state) {
         Load.Waiting -> WaitingNote()
         is Load.Failed -> FailedState(state.error, { points.load() })

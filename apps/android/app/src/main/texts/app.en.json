@@ -29,6 +29,7 @@
     "licences": "Licences",
     "licencesHint": "The app uses these fonts and libraries. Tap one to read its licence.",
     "offline": "You're offline. You can read what you opened before.",
+    "shopAway": "The shop doesn't answer right now. You can read what you opened before.",
     "lock": {
       "title": "Locked",
       "hint": "Use the fingerprint, face or PIN of this phone to see your account and orders.",

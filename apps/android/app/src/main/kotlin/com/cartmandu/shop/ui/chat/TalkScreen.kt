@@ -90,7 +90,7 @@ private fun ColumnScope.Conversation(model: TalkModel, page: TalkPage, go: Go) {
         HorizontalDivider(color = Colours.rule)
     }
     val list = rememberLazyListState()
-    KeepAtTheEnd(list, page.messages.lastOrNull())
+    KeepAtTheEnd(list, page.messages)
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth(),
         list,
@@ -110,12 +110,16 @@ private fun ColumnScope.Conversation(model: TalkModel, page: TalkPage, go: Go) {
     reported?.let { ReportSheet(model, it) { reported = null } }
 }
 
-/** A new message comes into view, unless the buyer is reading further up. Their own always does. */
+/** New messages come into view, unless the buyer is reading further up. Their own always do. */
 @Composable
-private fun KeepAtTheEnd(list: LazyListState, newest: ChatMessage?) {
+private fun KeepAtTheEnd(list: LazyListState, messages: List<ChatMessage>) {
+    val newest = messages.lastOrNull()
+    var last by remember { mutableStateOf(newest?.id) }
     LaunchedEffect(newest?.id) {
-        // The list holds on to what was the newest one before, which is now the second.
-        if (newest != null && (newest.mine || list.firstVisibleItemIndex <= 1)) list.animateScrollToItem(0)
+        // The list holds on to what was the newest one before, which now stands above these.
+        val new = messages.takeLastWhile { it.id != last }.size
+        last = newest?.id
+        if (newest != null && (newest.mine || list.firstVisibleItemIndex <= new)) list.animateScrollToItem(0)
     }
 }
 

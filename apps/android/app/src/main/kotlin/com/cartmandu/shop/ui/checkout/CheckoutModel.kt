@@ -82,7 +82,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         fillIn()
     }
 
-    private fun book() = Loader(viewModelScope) {
+    private fun book() = Loader(viewModelScope, keptFirst = false) {
         val list = if (shop.session.user == null) emptyList() else shop.checkout.addresses()
         chosen = (list.firstOrNull { it.isDefault } ?: list.firstOrNull())?.id
         list

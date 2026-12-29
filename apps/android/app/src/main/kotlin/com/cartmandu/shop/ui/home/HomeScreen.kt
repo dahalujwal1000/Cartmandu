@@ -74,17 +74,15 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
     val craftsNow = rememberArrival(model.crafts.isEmpty())
     val newNow = rememberArrival(model.arrivals.isEmpty())
     CardPage(model.refreshing, model::refresh, state = state, top = 12.dp) {
-        if (picked is Load.Failed) {
-            wide("failed") { FailedState(picked.error, onRetry = { model.picked.load(); model.refresh() }) }
-            return@CardPage
-        }
         wide("banners") { Banners(model, go) }
         wide("promise") { PromiseStrip() }
         wide("shortcuts") { Shortcuts(go) }
         if (model.recent.isNotEmpty()) wide("recent") { RecentRow(model.recent) }
         when (picked) {
+            Load.Waiting -> waitingCards()
             is Load.Ready -> picked(picked.value, go, pickedNow)
-            else -> waitingCards()
+            // With other products the page goes on without these.
+            is Load.Failed -> if (model.arrivals.isEmpty()) wide("failed") { FailedState(picked.error, model::retry) }
         }
         if (model.deals.isNotEmpty()) {
             wide("deals") {

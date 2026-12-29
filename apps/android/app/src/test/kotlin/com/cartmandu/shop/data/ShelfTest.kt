@@ -61,15 +61,26 @@ class ShelfTest {
     fun `a change makes the pages about it wrong, and no others`() {
         for (page in listOf("/orders", "/orders/o1", "/cart", "/products/topi")) shelf.put(page, "{}", shelf.owner)
 
-        shelf.changed("/orders/o1/cancel")
+        shelf.changed("/orders/o1/cancel", "{}", shelf.owner)
         assertNull(shelf.find("/orders"))
         assertNull(shelf.find("/orders/o1"))
         assertEquals("{}", shelf.find("/cart"))
 
         // An order takes things out of the cart.
-        shelf.changed("/checkout")
+        shelf.changed("/checkout", "{}", shelf.owner)
         assertNull(shelf.find("/cart"))
         assertEquals("{}", shelf.find("/products/topi"))
+    }
+
+    @Test
+    fun `after a change the cart and the wishlist are there as they are now`() {
+        shelf.put("/cart", "one thing", shelf.owner)
+
+        shelf.changed("/cart/items", "two things", shelf.owner)
+        shelf.changed("/wishlist/topi", "a topi", shelf.owner)
+
+        assertEquals("two things", shelf.find("/cart"))
+        assertEquals("a topi", shelf.find("/wishlist"))
     }
 
     @Test
@@ -82,6 +93,7 @@ class ShelfTest {
 
         shelf.belongsTo(null)
         shelf.put("/addresses", "[]", before)
+        shelf.changed("/cart/items", "{}", before)
 
         assertTrue(files().isEmpty())
         assertNull(shelf.find("/addresses"))

@@ -72,13 +72,16 @@ class WishKeeper(private val api: Api, private val scope: CoroutineScope) {
         reading?.cancel()
         reading = scope.launch {
             try {
-                change { api.get(Wishlist.serializer(), "/wishlist") }
+                val nothingYet = state is Load.Waiting
+                change { if (nothingYet) oldThenNew(::ask) { state = Load.Ready(it) } else ask() }
             } catch (e: IOException) {
                 if (state !is Load.Ready) state = Load.Failed(e)
             }
             refreshing = false
         }
     }
+
+    private suspend fun ask(): Wishlist = api.get(Wishlist.serializer(), "/wishlist")
 
     fun save(slug: String, saved: Boolean, onRefused: (IOException) -> Unit) {
         val tap = Tap(saved)

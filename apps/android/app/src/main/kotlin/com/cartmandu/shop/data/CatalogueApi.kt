@@ -118,5 +118,9 @@ private class Once<T : Any>(private val ask: suspend () -> T) {
     private val turn = Mutex()
     private var answer: T? = null
 
-    suspend fun get(): T = turn.withLock { answer ?: ask().also { answer = it } }
+    suspend fun get(): T {
+        // What the phone has from the last time is not the answer yet.
+        if (onlyKept()) return answer ?: ask()
+        return turn.withLock { answer ?: ask().also { answer = it } }
+    }
 }

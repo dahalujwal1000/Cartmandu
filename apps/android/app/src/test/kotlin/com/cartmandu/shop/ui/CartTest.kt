@@ -57,6 +57,7 @@ class CartTest : ScreenTest() {
         startWithShoes()
         tap("View cart")
         sees("Your cart (1 item)")
+        shop.shelf.changed("/products", said = "", shop.shelf.owner) // as if this phone had never opened it
         val answer = fake.hold("/products/goldstar-032")
         tap("Goldstar 032 Shoes")
         seesNot("Your cart (1 item)")

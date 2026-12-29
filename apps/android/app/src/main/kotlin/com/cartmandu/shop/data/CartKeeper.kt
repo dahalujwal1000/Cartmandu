@@ -53,7 +53,9 @@ class CartKeeper(private val api: Api, private val box: TokenBox, private val sc
         reading?.cancel()
         reading = scope.launch {
             try {
-                turn.withLock { state = Load.Ready(ask()) }
+                turn.withLock {
+                    state = Load.Ready(if (state is Load.Waiting) oldThenNew(::ask) { state = Load.Ready(it) } else ask())
+                }
             } catch (e: IOException) {
                 if (state !is Load.Ready) state = Load.Failed(e)
             }

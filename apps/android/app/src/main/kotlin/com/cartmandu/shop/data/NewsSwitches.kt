@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
 /** Which updates also come by email or text. A switch counts at once; the server hears of the taps
  *  one after the other, also after the buyer has left the page. What it refuses goes back. */
 class NewsSwitches(private val desk: AccountDesk, private val scope: CoroutineScope) {
-    val answer = Loader(scope) { desk.newsSettings() }
+    val answer = Loader(scope, keptFirst = false) { desk.newsSettings() }
 
     /** Taps that the server has not answered yet. */
     private val waiting = mutableStateListOf<NewsSettingsChange>()

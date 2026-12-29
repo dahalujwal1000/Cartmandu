@@ -20,8 +20,9 @@ sealed interface Load<out T> {
 
 val <T> Load<T>.value: T? get() = (this as? Load.Ready)?.value
 
-/** Asks the server for one thing and holds the answer for the screen. */
-class Loader<T>(private val scope: CoroutineScope, private val ask: suspend () -> T) {
+/** Asks the server for one thing and holds the answer for the screen. Until it comes, the screen shows
+ *  the one of the last time. Not with [keptFirst] off: a form must not change under the buyer's hands. */
+class Loader<T>(private val scope: CoroutineScope, private val keptFirst: Boolean = true, private val ask: suspend () -> T) {
     var state: Load<T> by mutableStateOf(Load.Waiting)
         private set
 
@@ -61,20 +62,26 @@ class Loader<T>(private val scope: CoroutineScope, private val ask: suspend () -
         job?.cancel()
         job = scope.launch {
             try {
-                state = Load.Ready(ask())
+                val nothingYet = keptFirst && state is Load.Waiting
+                state = Load.Ready(if (nothingYet) oldThenNew(ask) { state = Load.Ready(it) } else ask())
             } catch (e: IOException) {
-                if (state !is Load.Ready) state = Load.Failed(e)
+                if (e.final || state !is Load.Ready) state = Load.Failed(e) else oldOneStays(e)
             }
             refreshing = false
         }
     }
 }
 
+/** The strip at the top says it when the whole shop can't be reached. */
+private fun oldOneStays(e: IOException) {
+    Log.i("Loading", "What was there before stays: ${e.message}")
+}
+
 /** One page of a long list, and where the next one starts. */
 data class Page<T>(val items: List<T>, val next: String?)
 
-/** A list that grows as the buyer scrolls. [id] tells two items apart: while the shop changes, the
- *  same product can come on two pages, and a list must not show it twice. */
+/** A list that grows as the buyer scrolls, and starts with the one of the last time. [id] tells two items
+ *  apart: while the shop changes, the same product can come on two pages, and a list must not show it twice. */
 class Pager<T>(
     private val scope: CoroutineScope,
     private val id: (T) -> Any,
@@ -95,7 +102,10 @@ class Pager<T>(
         private set
 
     private var next: String? = null
+
+    /** On its way: the start of the list, and what comes after it. */
     private var job: Job? = null
+    private var growth: Job? = null
 
     /** Starts from the top. [keep]: the old list stays until the new one is here. */
     fun load(keep: Boolean = false): Pager<T> {
@@ -116,23 +126,29 @@ class Pager<T>(
 
     private fun start() {
         job?.cancel()
+        growth?.cancel()
         job = scope.launch {
             try {
-                val page = ask(null)
-                state = Load.Ready(page.items.distinctBy(id))
-                goOn(page)
+                val nothingYet = outdated || state is Load.Waiting
+                show(if (nothingYet) oldThenNew({ ask(null) }, ::show) else ask(null))
             } catch (e: IOException) {
-                if (outdated || state !is Load.Ready) state = Load.Failed(e)
+                if (e.final || outdated || state !is Load.Ready) state = Load.Failed(e) else oldOneStays(e)
             }
             outdated = false
             refreshing = false
         }
     }
 
+    private fun show(first: Page<T>) {
+        state = Load.Ready(first.items.distinctBy(id))
+        goOn(first)
+        outdated = false
+    }
+
     /** The top of the list again, without a sign of it. What came after the first page stays, so that
      *  the buyer keeps their place. */
     fun lookAgain() {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || growth?.isActive == true) return
         val before = state.value
         if (before == null) {
             load()
@@ -145,18 +161,19 @@ class Pager<T>(
                 state = Load.Ready((if (longer) page.items + before else page.items).distinctBy(id))
                 if (!longer) goOn(page)
             } catch (e: IOException) {
-                Log.i("Pager", "The old list stays: ${e.message}")
+                oldOneStays(e)
             }
         }
     }
 
     /** The end of the list is near. */
     fun more() {
-        val cursor = next ?: return
-        val before = state.value ?: return
-        if (job?.isActive == true) return
-        moreFailed = false
-        job = scope.launch {
+        if (growth?.isActive == true) return
+        growth = scope.launch {
+            job?.join() // it can change what comes next
+            val cursor = next ?: return@launch
+            val before = state.value ?: return@launch
+            moreFailed = false
             try {
                 val page = ask(cursor)
                 state = Load.Ready((before + page.items).distinctBy(id))

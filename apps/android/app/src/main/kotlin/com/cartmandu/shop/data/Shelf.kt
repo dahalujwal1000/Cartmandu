@@ -20,7 +20,10 @@ private const val MOST_BYTES = 10L * 1024 * 1024
 private val KEEP_MS = TimeUnit.DAYS.toMillis(7)
 
 /** The phone knows better, or it is worth nothing tomorrow. */
-private val NOT_KEPT = setOf("/auth/me", "/site/policies", "/search/suggest")
+private val NOT_KEPT = setOf("/auth/me", DOOR, "/search/suggest")
+
+/** Whoever changes something in one of these gets back all of it, as it is now. */
+private val COMES_BACK_WHOLE = setOf("cart", "wishlist")
 
 /** Asked with POST, and nothing is changed by it. */
 private val ONLY_QUESTIONS = setOf("/checkout/quote", "/orders/lookup")
@@ -98,15 +101,16 @@ class Shelf(
         }
     }
 
-    /** The server has changed something at [path]: what was kept about it is no longer true. */
+    /** The server has changed something at [path] and [said] so: what was kept about it is no longer true. */
     @Synchronized
-    fun changed(path: String) {
+    fun changed(path: String, said: String, owner: Int) {
         val wrong = when {
             path in ONLY_QUESTIONS -> return
             path == "/checkout" || path.endsWith("/buy-again") -> listOf("orders", "cart")
             else -> listOf(about(path))
         }
         folder.listFiles().orEmpty().filter { it.name.substringBeforeLast('-') in wrong }.forEach(File::delete)
+        if (about(path) in COMES_BACK_WHOLE) put("/${about(path)}", said, owner)
     }
 
     private fun about(page: String) = page.removePrefix("/").substringBefore('?').substringBefore('/')

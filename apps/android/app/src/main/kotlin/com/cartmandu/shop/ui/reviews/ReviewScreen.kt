@@ -81,7 +81,7 @@ private val FITS = listOf("small", "right", "large")
 class ReviewModel(private val shop: ShopContainer, private val slug: String) : ViewModel() {
     val photos = PhotoTray(viewModelScope, MOST_PHOTOS) { shop.photos.forReview(it) }
 
-    val mine = Loader(viewModelScope) {
+    val mine = Loader(viewModelScope, keptFirst = false) {
         shop.reviews.mine(slug).also { found ->
             val known = found.review?.photos.orEmpty().filter { it.mediaId != null }
             photos.show(known.map { TrayPhoto(shop.api.address(it.thumb), it.mediaId) })

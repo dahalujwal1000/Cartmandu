@@ -84,7 +84,8 @@ class TalkDesk(private val api: Api, private val scope: CoroutineScope) {
     }
 
     suspend fun list(): List<Talk> {
-        val mine = ++turn
+        // How many are new is only true now.
+        val mine = if (onlyKept()) null else ++turn
         val list = api.get(TalkList.serializer(), "/chat/threads")
         if (mine == turn) unread = list.unreadTotal
         return list.items

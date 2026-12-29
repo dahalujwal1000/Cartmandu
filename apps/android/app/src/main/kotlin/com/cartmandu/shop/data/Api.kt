@@ -12,7 +12,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -24,12 +23,26 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 private const val GONE = 404
+private const val BUSY = 429
+private const val BROKEN = 500
+
+/** What something in front of the shop answers when the shop itself doesn't. */
+private val NOBODY_THERE = 502..504
 
 /** The server understood and said no: 404 for something that is gone, 429 for too many requests.
  *  [code] is its own word for the reason, such as "insufficient_stock". */
 class Refused(val status: Int, val code: String = "") : IOException("The shop answered $status $code") {
     val gone: Boolean get() = status == GONE
+
+    /** It says nothing about what was asked for, so what was there before still counts. */
+    val passing: Boolean get() = status == BUSY || status >= BROKEN
+
+    /** The shop's own errors have a word for the reason. */
+    val nobodyThere: Boolean get() = status in NOBODY_THERE && code.isEmpty()
 }
+
+/** The shop's last word: what was there before no longer counts. */
+val IOException.final: Boolean get() = this is Refused && !passing
 
 /** Fields of the server that this version of the app doesn't know are left alone. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -42,7 +55,8 @@ val shopJson = Json {
 /** The reason in an answer that says no. Something between the phone and the shop can answer too,
  *  and then there is none. */
 fun problemCode(body: String): String = try {
-    ((shopJson.parseToJsonElement(body) as? JsonObject)?.get("code") as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val code = (shopJson.parseToJsonElement(body) as? JsonObject)?.get("code") as? JsonPrimitive
+    code?.takeIf { it.isString }?.content.orEmpty()
 } catch (_: SerializationException) {
     ""
 }
@@ -51,8 +65,8 @@ private val JSON = "application/json".toMediaType()
 private val OK = 200..299
 
 /** Talks to the shop's server at [shop], an address without a slash at its end. Everything that
- *  goes wrong is an [IOException]: no connection, a refusal, or an answer that can't be read. Without a
- *  connection the [shelf] answers with what it still has. */
+ *  goes wrong is an [IOException]: no connection, a refusal, or an answer that can't be read. When the
+ *  shop can't answer, the [shelf] does, with what it still has. */
 class Api(
     private val client: OkHttpClient,
     val shop: String,
@@ -72,8 +86,7 @@ class Api(
         val body = try {
             ask(Request.Builder().url(url).build())
         } catch (e: IOException) {
-            // A refusal is an answer: what was there before no longer counts.
-            val kept = if (e is Refused) null else withContext(Dispatchers.IO) { shelf?.find(page) }
+            val kept = if (e.final) null else withContext(Dispatchers.IO) { shelf?.find(page) }
             return read(answer, kept ?: throw e, url)
         }
         return read(answer, body, url).also { withContext(Dispatchers.IO) { shelf?.put(page, body, owner) } }
@@ -98,8 +111,9 @@ class Api(
         val sent = body?.toRequestBody(JSON) ?: "".toRequestBody().takeIf { method != "DELETE" }
         val request = Request.Builder().url(url(path)).method(method, sent)
         for ((name, value) in headers) request.header(name, value)
+        val owner = shelf?.owner ?: 0
         val said = ask(request.build())
-        withContext(Dispatchers.IO) { shelf?.changed(path) }
+        withContext(Dispatchers.IO) { shelf?.changed(path, said, owner) }
         return read(answer, said, url(path))
     }
 
@@ -119,16 +133,22 @@ class Api(
 
     /** The words of the answer, if the shop said yes. */
     private suspend fun ask(request: Request): String {
-        val body = try {
+        if (onlyKept()) throw NotAsked()
+        val (status, said) = try {
             val response = client.newCall(request).await()
             withContext(Dispatchers.IO) { response.use { it.code to it.body.string() } }
         } catch (e: IOException) {
             net?.lost()
             throw e
         }
-        net?.back()
-        if (body.first !in OK) throw Refused(body.first, problemCode(body.second))
-        return body.second
+        val refused = if (status in OK) null else Refused(status, problemCode(said))
+        when {
+            refused?.nobodyThere != true -> net?.back()
+            request.url.encodedPath.endsWith(DOOR) -> net?.lost(shopAway = true)
+            else -> net?.doubt()
+        }
+        if (refused != null) throw refused
+        return said
     }
 
     private suspend fun <T> read(answer: DeserializationStrategy<T>, body: String, url: HttpUrl): T =

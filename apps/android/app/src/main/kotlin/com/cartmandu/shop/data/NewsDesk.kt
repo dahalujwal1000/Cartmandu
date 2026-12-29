@@ -65,7 +65,8 @@ class NewsDesk(private val api: Api, private val scope: CoroutineScope) {
     }
 
     suspend fun page(cursor: String?): Page<NewsItem> {
-        val mine = ++turn
+        // How many are new is only true now.
+        val mine = if (onlyKept()) null else ++turn
         val page = api.get(NewsPage.serializer(), "/notifications", "offset" to cursor)
         if (mine == turn) unread = page.unread
         return Page(page.items, page.nextOffset?.toString())

@@ -17,6 +17,7 @@ import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.Variant
+import com.cartmandu.shop.data.sameSource
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.hasChoice
@@ -26,6 +27,8 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.questions.QuestionList
 import com.cartmandu.shop.ui.reviews.ReviewList
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -47,7 +50,7 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
     val product = Loader(viewModelScope) {
         shop.catalogue.product(route.slug).also {
             shop.prefs.looked(Glimpse(it))
-            estimate(it, shop.prefs.district)
+            estimate(it, shop.prefs.district, sameSource())
         }
     }.load()
 
@@ -151,11 +154,11 @@ class ProductModel(private val shop: ShopContainer, private val route: Route.Pro
         (product.state as? Load.Ready)?.let { estimate(it.value, district) }
     }
 
-    private fun estimate(product: ProductDetail, district: String?) {
+    private fun estimate(product: ProductDetail, district: String?, source: CoroutineContext = EmptyCoroutineContext) {
         job?.cancel()
         val offers = product.variants.flatMap { it.offers }.map { it.id }
         if (district == null || offers.isEmpty()) return
-        job = viewModelScope.launch {
+        job = viewModelScope.launch(source) {
             // Without an answer the page keeps the sellers' own estimates, and says that they are.
             estimates = try {
                 shop.catalogue.estimates(district, offers)

@@ -48,8 +48,16 @@ class FakeShop : Dispatcher() {
     /** The shop takes its time with [path], until the latch is opened. */
     fun hold(path: String) = CountDownLatch(1).also { slow[path] = it }
 
+    @Volatile private var asleep: CountDownLatch? = null
+
+    /** Nothing is answered any more, until the latch is opened. */
+    fun sleep() = CountDownLatch(1).also { asleep = it }
+
     /** The server closes this as well. */
-    override fun close() = slow.values.forEach { it.countDown() }
+    override fun close() {
+        slow.values.forEach { it.countDown() }
+        asleep?.countDown()
+    }
 
     val footwear = CategoryRef("mens-footwear", "Men's Footwear", "पुरुष जुत्ता")
     val shoes = summary("goldstar-032", "Goldstar 032 Shoes", "गोल्डस्टार जुत्ता", 169_000)
@@ -103,6 +111,7 @@ class FakeShop : Dispatcher() {
     override fun dispatch(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath.removePrefix("/api/v1")
         asked += path + request.url.query?.let { "?$it" }.orEmpty()
+        asleep?.await()
         slow[path]?.await()
         instead.entries.firstOrNull { path.startsWith(it.key) }?.let { return it.value() }
         val people = wishes.answer(path, request) ?: reviews.answer(path, request) ?: account.answer(path, request)

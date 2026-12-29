@@ -12,6 +12,8 @@ import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.data.ProductSummary
 import com.cartmandu.shop.data.Recommendation
 import com.cartmandu.shop.data.value
+import java.time.Instant
+import java.time.OffsetDateTime
 
 private const val PICKED = 8
 
@@ -45,7 +47,8 @@ class HomeModel(private val shop: ShopContainer) : ViewModel() {
     private val others = COLLECTIONS.drop(1).associate { (slug, _) -> slug to collection(slug) }
 
     val sale = Loader(viewModelScope) {
-        catalogue.sales().firstOrNull { it.status == "running" }
+        val now = Instant.now()
+        catalogue.sales().firstOrNull { it.status == "running" && OffsetDateTime.parse(it.endsAt).toInstant() > now }
     }.load()
 
     val newest = Pager(viewModelScope, ProductSummary::id) { cursor ->
@@ -77,6 +80,12 @@ class HomeModel(private val shop: ShopContainer) : ViewModel() {
 
     fun photos(collection: String): List<ProductSummary> =
         (if (collection == CRAFTS) craftsAnswer else others.getValue(collection)).value.orEmpty()
+
+    /** After a failure: boxes instead of the error. */
+    fun retry() {
+        picked.load()
+        refresh()
+    }
 
     fun refresh() {
         picked.refresh()

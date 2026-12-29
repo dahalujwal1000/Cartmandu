@@ -19,6 +19,7 @@ import com.cartmandu.shop.data.CartKeeper
 import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Courier
+import com.cartmandu.shop.data.DOOR
 import com.cartmandu.shop.data.Firebase
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.GoogleConfig
@@ -91,7 +92,7 @@ class ShopContainer(
     val prefs = Prefs(context)
     val lock = Lock(prefs, { context.getSystemService(KeyguardManager::class.java).isDeviceSecure })
     val shelf = Shelf(context.cacheDir.resolve("pages"), vault)
-    val net = Net(context, onBack = { scope.launch { catchUp() } })
+    val net = Net(context, onBack = { scope.launch { catchUp() } }, onDoubt = { scope.launch { knock() } })
     val api = Api(signed, address, shelf, net)
     val catalogue = Catalogue(api)
     val cart = CartKeeper(api, box, scope)
@@ -131,7 +132,7 @@ class ShopContainer(
     var glimpse: Glimpse? = null
 
     /** The shop can say that this version no longer works with it. Without an answer it does. */
-    private val policies = Loader(scope) { api.get(Policies.serializer(), "/site/policies") }
+    private val policies: Loader<Policies> = Loader(scope) { api.get(Policies.serializer(), DOOR) }
     val tooOld: Boolean get() = (policies.value?.appOldestVersion ?: 0) > BuildConfig.VERSION_CODE
 
     private val googleConfig = Loader(scope) { api.get(GoogleConfig.serializer(), "/auth/google/config") }

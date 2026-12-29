@@ -324,6 +324,21 @@ on `main` since 2026-12-28.
 | M7 | Back into the card, with the arrow and under the finger | **Done** |
 | M8 | Check, and hand over `Cartmandu-2.3.0.apk` | **Done** 2026-12-28. The owner's test on a real phone is open |
 
+### The app behaves better (B1 to B6)
+
+The owner asked how the app behaves next to Daraz and Amazon, and approved the five weak points that were
+found (29 Dec 2026). Branch `feat/app-behaviour`. Not on GitHub and not live. B2 and B4 also change the
+server, so on the live shop they work only after a deploy.
+
+| # | What | Status |
+|---|---|---|
+| B1 | The page of the last time is there at once, and a broken server no longer empties the screen | **Done** |
+| B2 | Spelling mistakes: "Showing results for shoes", also on the website | Open |
+| B3 | The place in a list and a half-filled sign-up stay when Android closes the app | Open |
+| B4 | The app says that there is a newer version | Open |
+| B5 | The largest text size: no broken words on Home | Open |
+| B6 | Check, and hand over `Cartmandu-2.4.0.apk` | Open |
+
 ## Log
 
 - **2026-12-28, versions 2.1.0 to 2.3.0 of the app go to `main`, with a new README.** The owner asked for a
