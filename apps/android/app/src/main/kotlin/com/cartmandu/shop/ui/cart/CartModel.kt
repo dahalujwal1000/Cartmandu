@@ -20,6 +20,7 @@ private const val POPULAR = 8
 
 class CartModel(private val shop: ShopContainer) : ViewModel() {
     val cart = shop.cart
+    val delivery = shop.cartDelivery
 
     /** For an empty cart. */
     val popular = Loader(viewModelScope) { shop.catalogue.recommended(shop.prefs.viewed, POPULAR).items }
@@ -48,6 +49,12 @@ class CartModel(private val shop: ShopContainer) : ViewModel() {
 
     fun tick(item: CartItem, on: Boolean) =
         want(item, ChangeItem(wanted[item.id]?.quantity, on), 0)
+
+    /** Pulled down: the cart stays until the new answers are here. */
+    fun refresh() {
+        cart.refresh()
+        delivery.again()
+    }
 
     fun tickAll(items: List<CartItem>, on: Boolean) = items.filter { ticked(it) != on }.forEach { tick(it, on) }
 

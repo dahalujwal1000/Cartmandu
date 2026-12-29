@@ -13,6 +13,7 @@ import { moveTo } from "../../lib/moveTo";
 import { useCurrentUser } from "../auth/api";
 import { useCart } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
+import { useCartDelivery } from "../cart/parcels";
 import { KeepShopping } from "../storefront/KeepShopping";
 import { EmptyState } from "../../components/EmptyState";
 import { OptionText } from "../../components/OptionText";
@@ -33,6 +34,7 @@ export function CheckoutPage() {
   const { t } = useTranslation();
   const user = useCurrentUser();
   const cart = useCart();
+  const inCart = useCartDelivery(cart.data);
   const isBuyer = user.data?.role === "buyer";
   const addresses = useAddresses(isBuyer);
   const saveAddress = useSaveAddress();
@@ -226,7 +228,7 @@ export function CheckoutPage() {
           {shown && shownTarget && (
             <Review
               key={quote.submittedAt}
-              estimatedFee={cart.data.delivery_fee_paisa}
+              estimatedFee={inCart.fee}
               quote={shown}
               target={shownTarget}
               busy={quote.isPending || couponQuote.isPending}
@@ -490,7 +492,8 @@ function Review({
   onRequote,
   coupon,
 }: {
-  estimatedFee: number;
+  /** What the cart said, if it knew. */
+  estimatedFee: number | undefined;
   quote: CheckoutQuote;
   target: QuoteTarget;
   busy: boolean;
@@ -551,7 +554,7 @@ function Review({
         {!quote.address.pickup_point && <QualityHints flags={quote.address.quality_flags} />}
       </div>
 
-      {quote.delivery_fee_paisa !== estimatedFee && (
+      {estimatedFee != null && quote.delivery_fee_paisa !== estimatedFee && (
         <p
           role="status"
           className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800 ring-1 ring-brass-200"

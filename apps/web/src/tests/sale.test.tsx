@@ -242,7 +242,7 @@ describe("sale page", () => {
     )!;
     expect(card.querySelector("strong")).toHaveTextContent("Rs. 2,000");
     expect(card.querySelector("s")).toHaveTextContent("Rs. 2,200");
-    expect(card).toHaveTextContent("with delivery");
+    expect(card).toHaveTextContent("with local delivery");
     expect(card).toHaveTextContent("Patan Mart");
     expect(within(card).getByRole("link", { name: "Electric Kettle" })).toHaveAttribute(
       "href",

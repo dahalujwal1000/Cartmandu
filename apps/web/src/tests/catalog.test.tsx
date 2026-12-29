@@ -190,6 +190,18 @@ describe("product list", () => {
     }
   });
 
+  it("says on a card when no seller takes cash, wherever it goes", async () => {
+    mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () =>
+        json({ items: [{ ...summary(1), cod_available: false }], next_cursor: null }),
+    });
+    renderApp("/products");
+
+    const card = (await screen.findByRole("link", { name: "Running Shoe 1" })).closest("li")!;
+    expect(within(card).getByText("2 sellers · No cash on delivery")).toBeVisible();
+  });
+
   it("shows product cards with prices, discount and sellers", async () => {
     mockApi({
       "GET /api/v1/categories": () => json(CATEGORIES),
@@ -202,9 +214,10 @@ describe("product list", () => {
     expect(card).not.toBeNull();
     const scope = within(card as HTMLElement);
     expect(scope.getByText("Rs. 12,50,000")).toBeInTheDocument();
-    expect(scope.getByText("with delivery")).toBeInTheDocument();
+    expect(scope.getByText("with local delivery")).toBeInTheDocument();
     expect(scope.getByText("16% off")).toHaveClass("text-madder-700");
-    expect(scope.getByText(/2 sellers · Cash on delivery/)).toBeInTheDocument();
+    // Whether cash is taken depends on the district too, so a card doesn't promise it.
+    expect(scope.getByText("2 sellers")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Running Shoe 1" })).toHaveAttribute(
       "href",
       "/products/shoe-1",

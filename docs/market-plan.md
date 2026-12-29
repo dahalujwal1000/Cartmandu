@@ -349,7 +349,7 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 |---|---|---|---|
 | Q1 | P0 | A change of the place that can't be priced, and the order goes to the old place | **Done** in the app. The website never had it, now proven by tests |
 | Q2 | P1 | After signing in and out, a guest's phone no longer shows the delivery code | Open |
-| Q3 | P1 | The cart shows the seller's own fee and cash on delivery, not those of the chosen district | Open |
+| Q3 | P1 | The cart shows the seller's own fee and cash on delivery, not those of the chosen district | **Done**, on the website too. Page, cart and checkout ask the same for a district, and the cart lets you change it. Cards, which can't know, say "with local delivery" and no longer promise cash |
 | Q4 | P1 | "Buy now" leads to a checkout where nothing can be paid with | Open |
 | Q5 | P1 | Old delivery days stay after a change of the district without internet | **Done.** Days, fee and cash are shown for the chosen district only, on whichever page it was chosen. "Buy now" waits until the shop has confirmed them |
 | Q6 | P1 | An order for a pickup counter says that a rider is at the door | Open |

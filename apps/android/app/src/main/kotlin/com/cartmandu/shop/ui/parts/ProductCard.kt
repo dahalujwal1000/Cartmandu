@@ -36,6 +36,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatRating
 import com.cartmandu.shop.texts.Texts
+import com.cartmandu.shop.texts.cashWords
 import com.cartmandu.shop.ui.LocalGo
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.opens
@@ -60,12 +61,13 @@ data class Before(val paisa: Long, val percent: Int, val saving: String, val lab
 /** What a card says under the name. */
 data class CardWords(val pricePaisa: Long?, val before: Before?, val line: String, val left: String? = null)
 
-/** Every seller together: the best price at the door and how many sell it. */
+/** Every seller together: the best price at a door near them and how many sell it. Whether cash is taken
+ *  depends on the district too, so a card only says when nobody takes it anywhere. */
 fun cardWords(product: ProductSummary, t: Texts): CardWords {
     val price = product.bestPricePaisa
     val off = price?.let { discountPercent(it, product.mrpPaisa) }
     val sellers = if (product.inStock) t("catalog.sellers", "count" to product.offerCount) else t("catalog.outOfStock")
-    val cash = if (product.codAvailable && product.inStock) " · " + t("catalog.cod") else ""
+    val noCash = if (!product.codAvailable && product.inStock) " · " + cashWords(false, t) else ""
     return CardWords(
         pricePaisa = price,
         before = if (off == null || product.mrpPaisa == null) {
@@ -73,7 +75,7 @@ fun cardWords(product: ProductSummary, t: Texts): CardWords {
         } else {
             Before(product.mrpPaisa, off, t("catalog.percentOff", "percent" to off), t("catalog.mrp"))
         },
-        line = sellers + cash,
+        line = sellers + noCash,
     )
 }
 
@@ -171,13 +173,13 @@ private fun About(product: ProductSummary, name: String, words: CardWords, note:
     }
 }
 
-/** What one costs with delivery, and under it what it cost before. */
+/** What one costs with delivery near the seller, and under it what it cost before. */
 @Composable
 private fun Price(paisa: Long, before: Before?) {
     val t = LocalTexts.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(formatNpr(paisa, t.language), Modifier.alignByBaseline(), style = Shop.type.price)
-        Text(t("catalog.withDelivery"), Modifier.alignByBaseline(), style = Shop.type.small, color = Colours.inkSoft)
+        Text(t("catalog.withLocalDelivery"), Modifier.alignByBaseline(), style = Shop.type.small, color = Colours.inkSoft)
     }
     if (before == null) return
     FlowRow(

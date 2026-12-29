@@ -23,8 +23,13 @@ import com.cartmandu.shop.data.CartItem
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.SavedItem
 import com.cartmandu.shop.data.Task
+import com.cartmandu.shop.rules.Parcel
 import com.cartmandu.shop.rules.formatNpr
+import com.cartmandu.shop.rules.ordered
 import com.cartmandu.shop.texts.cartProblem
+import com.cartmandu.shop.texts.cashWords
+import com.cartmandu.shop.texts.daysWords
+import com.cartmandu.shop.texts.feeWords
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.parts.InLine
@@ -47,9 +52,16 @@ private val ISSUES = mapOf(
     "exceeds_stock" to "cart.issues.exceedsStock",
 )
 
-/** What comes from one shop, in one parcel. */
+/** What comes from one shop, in one [parcel]; null while delivery to the chosen district isn't known. */
 @Composable
-fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem) -> Unit, modifier: Modifier = Modifier) {
+fun SellerGroup(
+    model: CartModel,
+    group: CartGroup,
+    parcel: Parcel?,
+    go: Go,
+    onRemoved: (CartItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val t = LocalTexts.current
     val lines = rememberShown(group.items) { it.id }
     Tile(modifier) {
@@ -76,9 +88,13 @@ fun SellerGroup(model: CartModel, group: CartGroup, go: Go, onRemoved: (CartItem
         }
         HorizontalDivider(color = Colours.rule)
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
-            val fee = group.deliveryFeePaisa
             Text(
-                if (fee > 0) t("catalog.deliveryFee", "fee" to formatNpr(fee, t.language)) else t("cart.freeDelivery"),
+                when {
+                    group.items.ordered.isEmpty() -> ""
+                    model.delivery.district == null -> t("cart.feeNear", "delivery" to feeWords(group.deliveryFeePaisa, t))
+                    parcel == null -> ""
+                    else -> daysWords(parcel.daysMin, parcel.daysMax, t) + " · " + feeWords(parcel.feePaisa, t)
+                },
                 style = Shop.type.small,
                 color = Colours.inkSoft,
                 modifier = Modifier.weight(1f),
@@ -103,8 +119,10 @@ private fun CartLine(model: CartModel, item: CartItem, go: Go, onRemoved: (CartI
             Checkbox(ticked, { model.tick(item, it) }, Modifier.semantics { contentDescription = spoken })
         }) {
             OptionWords(item.variantAttributes)
-            val cash = if (item.codAvailable) " · " + t("catalog.cod") else ""
-            Text(formatNpr(item.unitPricePaisa, t.language) + cash, style = Shop.type.small, color = Colours.inkSoft)
+            // A seller who takes none takes none anywhere. That one takes it holds only where the shop has said so.
+            val cash = model.delivery[item.offerId]?.codAvailable ?: false.takeIf { !item.codAvailable }
+            val words = listOfNotNull(formatNpr(item.unitPricePaisa, t.language), cash?.let { cashWords(it, t) })
+            Text(words.joinToString(" · "), style = Shop.type.small, color = Colours.inkSoft)
             item.issue?.let { issue ->
                 ISSUES[issue]?.let { Text(t(it, "count" to item.maxQuantity), style = Shop.type.label, color = Colours.goldInk) }
             }

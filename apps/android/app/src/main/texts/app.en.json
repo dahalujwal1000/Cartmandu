@@ -60,8 +60,6 @@
     "freeDelivery": "with free delivery",
     "freeDeliveryNear": "with free delivery in the seller's area",
     "nearSeller": "{{min}}–{{max}} days near the seller. Elsewhere it can take longer and cost more.",
-    "checkingTerms": "Checking days, fee and cash on delivery…",
-    "termsMissing": "Days, fee and cash on delivery are not known yet.",
     "checkingDelivery": "Checking delivery to {{district}}…",
     "deliveryMissing": "Delivery to {{district}} can't be checked right now.",
     "plusDelivery": "{{item}} item + delivery to {{district}}, not known yet",

@@ -22,6 +22,8 @@ import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.User
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.TypedAddress
+import com.cartmandu.shop.rules.feePaisa
+import com.cartmandu.shop.rules.parcels
 import com.cartmandu.shop.rules.toAddress
 import java.io.IOException
 import java.util.UUID
@@ -40,6 +42,13 @@ private val OUT_OF_DATE = setOf("price_changed", "coupon_not_applicable", "sale_
 class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStateHandle) : ViewModel() {
     val cart = shop.cart
     val user: User? get() = shop.session.user
+
+    /** What the cart says that delivery costs; null while it doesn't know that for the chosen district. */
+    val feeInCart: Long?
+        get() {
+            val cart = cart.state.value ?: return null
+            return if (shop.prefs.district == null) cart.deliveryFeePaisa else parcels(cart, shop.cartDelivery::get)?.feePaisa
+        }
 
     /** Stays when the phone closes the app in the background: it is a lot to type twice. */
     var form by mutableStateOf(kept.get<String>(FORM)?.let { Json.decodeFromString<TypedAddress>(it) } ?: TypedAddress())

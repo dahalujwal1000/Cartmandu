@@ -4,12 +4,15 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type {
+  Cart,
+  CartItem,
   DeliveryEstimate,
   Offer,
   OrderDetail,
   OrderStatus,
   ProductDetail,
 } from "../api/client";
+import { parcels, type Parcel } from "../features/cart/parcels";
 import { describeChoices, hasChoice, onePerSeller, type Variant } from "../features/catalog/choice";
 import { cheapestFirst, delivered } from "../features/catalog/offers";
 import { priceTicks } from "../features/catalog/priceTicks";
@@ -49,6 +52,12 @@ interface OfferExample {
   sale_price_paisa: number | null;
   units_left: number | null;
 }
+interface LineExample {
+  seller: string;
+  offer: string;
+  selected: boolean;
+  issue: CartItem["issue"];
+}
 interface Examples {
   addresses: {
     typed: AddressFormValues;
@@ -78,6 +87,10 @@ interface Examples {
     total: number;
   }[];
   offerOrder: { offers: OfferExample[]; cheapestFirst: string[]; onePerSeller: string[] };
+  parcels: {
+    terms: Record<string, Parcel>;
+    carts: { why: string; lines: LineExample[]; parcels: Record<string, Parcel> | null }[];
+  };
   choices: ({
     garment: boolean;
     attributes: Record<string, string>[];
@@ -193,6 +206,21 @@ describe("the sums that app and website share", () => {
     const offers = examples.offerOrder.offers.map(toOffer);
     expect(ids(cheapestFirst(offers))).toEqual(examples.offerOrder.cheapestFirst);
     expect(ids(onePerSeller(offers))).toEqual(examples.offerOrder.onePerSeller);
+  });
+
+  it("puts together the same parcels, for the same fee", () => {
+    const terms = new Map(Object.entries(examples.parcels.terms));
+    for (const { why, lines, parcels: expected } of examples.parcels.carts) {
+      const sellers = [...new Set(lines.map((line) => line.seller))];
+      const groups = sellers.map((seller) => ({
+        seller_id: seller,
+        items: lines
+          .filter((line) => line.seller === seller)
+          .map(({ offer, selected, issue }) => ({ offer_id: offer, selected, issue })),
+      }));
+      const found = parcels({ groups } as unknown as Cart, terms);
+      expect(found ? Object.fromEntries(found) : null, why).toEqual(expected);
+    }
   });
 
   it("draws the price history on the same scale", () => {

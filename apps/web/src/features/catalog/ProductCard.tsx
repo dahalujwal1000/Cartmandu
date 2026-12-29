@@ -162,7 +162,8 @@ export function ProductCard({
                 {product.in_stock
                   ? t("catalog.sellers", { count: product.offer_count })
                   : t("catalog.outOfStock")}
-                {product.cod_available && product.in_stock && ` · ${t("catalog.cod")}`}
+                {/* Whether cash is taken depends on the district too: only a plain "never" is sure. */}
+                {!product.cod_available && product.in_stock && ` · ${t("delivery.noCod")}`}
               </p>
             </>
           )}

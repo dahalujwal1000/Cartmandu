@@ -538,6 +538,7 @@
     "categoryNotFound": "This category does not exist.",
     "mrp": "MRP",
     "withDelivery": "with delivery",
+    "withLocalDelivery": "with local delivery",
     "verifiedNote": "Verified means the seller's business details, such as their PAN/VAT number, are on record and approved.",
     "bestOfferFrom": "Best offer from",
     "priceFilter": "Price",
@@ -674,8 +675,10 @@
     "summary": "Order summary",
     "subtotal": "Items",
     "delivery": "Delivery",
+    "deliveryIn": "Delivery to {{district}}",
     "total": "Total",
     "deliveryNote": "Delivery uses the seller’s base rate. Your address determines the final fee at checkout.",
+    "addressDecides": "The address at checkout decides the final fee.",
     "checkout": "Proceed to checkout",
     "fixIssues": "Fix the items marked above to continue to checkout.",
     "fromSeller": "Items from {{seller}}",
@@ -702,6 +705,8 @@
       "savedGone": "That saved item is no longer here."
     },
     "freeDelivery": "Free delivery",
+    "feeNear": "{{delivery}} near the seller",
+    "chooseForTerms": "Then the cart shows days, fees and cash on delivery for your place.",
     "tickOne": "Tick at least one item to check out.",
     "selectAll": "Select all ({{n}})",
     "include": "Include {{name}} in checkout",
@@ -722,7 +727,9 @@
   "delivery": {
     "deliverTo": "Deliver to",
     "chooseDistrict": "Choose district",
-    "noCod": "No cash on delivery"
+    "noCod": "No cash on delivery",
+    "checkingTerms": "Checking days, fee and cash on delivery…",
+    "termsMissing": "Days, fee and cash on delivery are not known yet."
   },
   "address": {
     "fields": {

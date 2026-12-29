@@ -7,11 +7,14 @@ import { Box, Loading, TitleBox } from "../../components/Skeletons";
 import { OptionText } from "../../components/OptionText";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { productName } from "../../lib/productName";
+import { EstimateText } from "../catalog/OfferParts";
 import { ProductImage } from "../catalog/ProductImage";
 import { useCart, useRemoveCartItem, useSaveForLater, useUpdateCartItem } from "./api";
 import { cartErrorKey } from "./errors";
 import { BuyAgainNotice } from "./BuyAgainNotice";
+import { CartSummary } from "./CartSummary";
 import { EmptyCart } from "./EmptyCart";
+import { type CartDelivery, useCartDelivery } from "./parcels";
 import { CART_TITLE_ID, RemovedNotice } from "./RemovedNotice";
 import { SavedList } from "./SavedList";
 
@@ -32,6 +35,7 @@ export function CartPage() {
 function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
   const { t, i18n } = useTranslation();
   const cart = useCart();
+  const delivery = useCartDelivery(cart.data);
   const lang = i18n.language;
 
   if (cart.isPending) {
@@ -72,7 +76,6 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
     );
   }
   const lines = data.groups.flatMap((g) => g.items);
-  const noneTicked = lines.every((i) => i.selected === false);
 
   return (
     <div className="space-y-6">
@@ -93,63 +96,48 @@ function CartContents({ onRemoved }: { onRemoved: OnRemoved }) {
           className="surface flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-brand-700 max-md:hidden lg:hidden"
           href="#summary-heading"
         >
-          {t("cart.summary")} <span>{formatNpr(data.total_paisa, lang)} ↓</span>
+          {t("cart.summary")}{" "}
+          <span>
+            {delivery.fee != null && formatNpr(data.subtotal_paisa + delivery.fee, lang)} ↓
+          </span>
         </a>
       )}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-4">
           <SelectAll lines={lines} />
           {data.groups.map((group) => (
-            <SellerGroup key={group.seller_id} group={group} onRemoved={onRemoved} />
+            <SellerGroup
+              key={group.seller_id}
+              group={group}
+              delivery={delivery}
+              onRemoved={onRemoved}
+            />
           ))}
           {saved.length > 0 && <SavedList saved={saved} />}
         </div>
 
-        <aside
-          aria-labelledby="summary-heading"
-          className="surface space-y-3 p-5 lg:sticky lg:top-24"
-        >
-          <h2 id="summary-heading" className="scroll-mt-28 text-lg font-semibold">
-            {t("cart.summary")}
-          </h2>
-          <dl className="space-y-1.5 text-sm [&_dd]:money">
-            <div className="flex justify-between">
-              <dt>{t("cart.subtotal")}</dt>
-              <dd>{formatNpr(data.subtotal_paisa, lang)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>{t("cart.delivery")}</dt>
-              <dd>{formatNpr(data.delivery_fee_paisa, lang)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-stone-200 pt-2.5 text-lg font-semibold">
-              <dt>{t("shopUI.estimated")}</dt>
-              <dd>{formatNpr(data.total_paisa, lang)}</dd>
-            </div>
-          </dl>
-          <p className="text-sm text-stone-600">{t("cart.deliveryNote")}</p>
-          {data.can_checkout ? (
-            <div className="page-actions">
-              <Link to="/checkout" className="btn-primary w-full gap-2">
-                {t("cart.checkout")}{" "}
-                <span aria-hidden="true" className="md:hidden">
-                  · {formatNpr(data.total_paisa, lang)}
-                </span>
-              </Link>
-            </div>
-          ) : (
-            <p role="status" className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-              {t(noneTicked ? "cart.tickOne" : "cart.fixIssues")}
-            </p>
-          )}
-        </aside>
+        <CartSummary cart={data} delivery={delivery} />
       </div>
     </div>
   );
 }
 
-function SellerGroup({ group, onRemoved }: { group: CartSellerGroup; onRemoved: OnRemoved }) {
+function SellerGroup({
+  group,
+  delivery,
+  onRemoved,
+}: {
+  group: CartSellerGroup;
+  delivery: CartDelivery;
+  onRemoved: OnRemoved;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const parcel = delivery.parcels?.get(group.seller_id);
+  const ownFee =
+    group.delivery_fee_paisa > 0
+      ? t("catalog.deliveryFee", { fee: formatNpr(group.delivery_fee_paisa, lang) })
+      : t("catalog.freeDelivery");
 
   return (
     <section aria-label={t("cart.fromSeller", { seller: group.seller_name })} className="surface">
@@ -175,9 +163,11 @@ function SellerGroup({ group, onRemoved }: { group: CartSellerGroup; onRemoved: 
       </ul>
       <footer className="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-b-xl border-t border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700 sm:px-5">
         <span>
-          {group.delivery_fee_paisa > 0
-            ? t("catalog.deliveryFee", { fee: formatNpr(group.delivery_fee_paisa, lang) })
-            : t("cart.freeDelivery")}
+          {parcel && <EstimateText estimate={parcel} />}
+          {/* A seller's own fee holds near them only. With nothing ticked there is no parcel. */}
+          {!delivery.district &&
+            group.items.some((item) => item.selected !== false) &&
+            t("cart.feeNear", { delivery: ownFee })}
         </span>
         <span>
           <span className="text-stone-500">{t("cart.subtotal")} </span>
@@ -267,8 +257,9 @@ function CartLine({ item, onRemoved }: { item: CartItem; onRemoved: OnRemoved })
           />
           <p className="text-sm text-stone-700">
             {formatNpr(item.unit_price_paisa, lang)}
-            {item.cod_available && (
-              <span className="text-xs text-stone-500"> · {t("catalog.cod")}</span>
+            {/* Never taken for this one. Whether it is elsewhere, the parcel says. */}
+            {!item.cod_available && (
+              <span className="text-xs text-stone-500"> · {t("delivery.noCod")}</span>
             )}
           </p>
           {item.issue && (

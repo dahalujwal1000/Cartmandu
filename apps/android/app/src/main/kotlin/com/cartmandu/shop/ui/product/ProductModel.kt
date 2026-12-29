@@ -162,8 +162,4 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
 
     /** Whether one seller's offer was asked for. */
     val fromOffer: Boolean get() = sellersOffer != null
-
-    fun deliverTo(district: String) {
-        shop.prefs.district = district
-    }
 }

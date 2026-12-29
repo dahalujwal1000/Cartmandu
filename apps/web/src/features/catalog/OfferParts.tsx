@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import type { DeliveryEstimate, Offer } from "../../api/client";
 import { formatNpr } from "../../lib/money";
 
-export function EstimateText({ estimate }: { estimate: DeliveryEstimate }) {
+type Terms = Pick<DeliveryEstimate, "days_min" | "days_max" | "fee_paisa" | "cod_available">;
+
+export function EstimateText({ estimate }: { estimate: Terms }) {
   const { t, i18n } = useTranslation();
   return (
     <>

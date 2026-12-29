@@ -24,11 +24,15 @@ import org.robolectric.annotation.Config
 
 class AppTest : ScreenTest() {
     @Test
-    fun `home shows products with the price at the door`() {
-        start()
+    fun `a card says which delivery is in its price, and promises no cash that it can't know about`() {
+        fake.shelf = listOf(fake.khukuri, fake.shoes.copy(codAvailable = false))
+        start("/products")
         sees("Khukuri")
         sees("Rs. 3,830")
-        sees("with delivery")
+        sees("with local delivery")
+        sees("2 sellers · No cash on delivery")
+        assertEquals("only the shoes are never sold for cash", listOf(false, true), texts("2 sellers").map { "cash" in it })
+        assertEquals(emptyList<String>(), texts("Cash on delivery"))
     }
 
     @Test

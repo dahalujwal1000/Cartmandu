@@ -109,8 +109,9 @@ fun HowMany(product: ProductDetail, model: ProductModel, offer: Offer) {
         }
         if (quantity > 1) {
             val total = delivered(offer, model.delivery[offer.id], quantity)
+            val which = if (model.delivery.district == null) "catalog.withLocalDelivery" else "catalog.withDelivery"
             Text(
-                "${formatNpr(total, t.language)} ${t("catalog.withDelivery")}",
+                "${formatNpr(total, t.language)} ${t(which)}",
                 Modifier.outOfDateSoon(!model.delivery.known(offer.id)),
                 style = Shop.type.label,
             )

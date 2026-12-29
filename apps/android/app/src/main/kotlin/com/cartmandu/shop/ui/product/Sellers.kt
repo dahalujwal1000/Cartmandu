@@ -1,33 +1,24 @@
 package com.cartmandu.shop.ui.product
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Offer
 import com.cartmandu.shop.data.ProductDetail
@@ -35,11 +26,14 @@ import com.cartmandu.shop.data.Terms
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
+import com.cartmandu.shop.texts.cashWords
+import com.cartmandu.shop.texts.daysWords
+import com.cartmandu.shop.texts.feeWords
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.opens
-import com.cartmandu.shop.ui.parts.DistrictSheet
+import com.cartmandu.shop.ui.parts.DeliverTo
 import com.cartmandu.shop.ui.parts.OpenRow
 import com.cartmandu.shop.ui.parts.PromiseStrip
 import com.cartmandu.shop.ui.parts.RecordLine
@@ -51,7 +45,6 @@ import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.rememberOpening
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
-import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
@@ -60,7 +53,6 @@ import com.cartmandu.shop.ui.theme.Shop
 fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers, go: Go) {
     val t = LocalTexts.current
     val offer = picked.best ?: return
-    var choosing by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (model.fromOffer && picked.requested == null) {
             Text(
@@ -83,7 +75,7 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
             MessageRow(about, go, Modifier.padding(horizontal = 14.dp))
             SaleNote(offer, go)
             HorizontalDivider(color = Colours.rule)
-            DeliverTo(model.delivery, offer) { choosing = true }
+            DeliverTo(whatItIsLike(model.delivery, offer, t))
             if (offer.stock > 0) {
                 HorizontalDivider(color = Colours.rule)
                 HowMany(product, model, offer)
@@ -91,55 +83,19 @@ fun BestOffer(model: ProductModel, product: ProductDetail, picked: PickedOffers,
         }
         PromiseStrip()
     }
-    if (choosing) {
-        DistrictSheet(
-            chosen = model.delivery.district,
-            onChoose = { _, district -> model.deliverTo(district); choosing = false },
-            onClose = { choosing = false },
-        )
-    }
-}
-
-/** The whole row opens the list of districts. */
-@Composable
-private fun DeliverTo(delivery: DeliveryTerms, offer: Offer, onChange: () -> Unit) {
-    val t = LocalTexts.current
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onChange).heightIn(min = 60.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(Icons.pin, contentDescription = null, tint = Colours.navyAction, modifier = Modifier.size(22.dp))
-        Column(Modifier.weight(1f)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(t("delivery.deliverTo"), style = Shop.type.lead)
-                Text(delivery.district ?: t("delivery.chooseDistrict"), style = Shop.type.label, color = Colours.navyAction)
-            }
-            Text(whatItIsLike(delivery, offer, t), style = Shop.type.small, color = Colours.inkSoft)
-        }
-        Icon(Icons.chevron, contentDescription = null, tint = Colours.inkFaint, modifier = Modifier.size(18.dp))
-    }
 }
 
 /** Never the seller's own days under the name of another district. */
 private fun whatItIsLike(delivery: DeliveryTerms, offer: Offer, t: Texts): String {
-    delivery[offer.id]?.let { return exactly(it, t) }
+    delivery[offer.id]?.let {
+        return listOf(daysWords(it.daysMin, it.daysMax, t), feeWords(it.feePaisa, t), cashWords(it.codAvailable, t)).joinToString(" · ")
+    }
     return when (delivery.about(offer.id)) {
         Terms.NO_DISTRICT -> t("app.nearSeller", "min" to offer.deliveryDaysMin, "max" to offer.deliveryDaysMax)
-        Terms.MISSING -> t("app.termsMissing")
-        else -> t("app.checkingTerms")
+        Terms.MISSING -> t("delivery.termsMissing")
+        else -> t("delivery.checkingTerms")
     }
 }
-
-private fun exactly(estimate: DeliveryEstimate, t: Texts) = listOf(
-    t("catalog.deliveryDays", "min" to estimate.daysMin, "max" to estimate.daysMax),
-    fee(estimate.feePaisa, t),
-    if (estimate.codAvailable) t("catalog.cod") else t("delivery.noCod"),
-).joinToString(" · ")
-
-private fun fee(paisa: Long, t: Texts) =
-    if (paisa > 0) t("catalog.deliveryFee", "fee" to formatNpr(paisa, t.language)) else t("catalog.freeDelivery")
 
 /** A running festival sale, with a way to everything in it. */
 @Composable
@@ -241,6 +197,6 @@ private fun About(offer: Offer, delivery: DeliveryTerms, comparesRecords: Boolea
     }
     val stock = if (offer.stock > 0) t("catalog.inStock", "count" to offer.stock) else t("catalog.outOfStock")
     val price = formatNpr(offer.salePricePaisa ?: offer.pricePaisa, t.language)
-    val fee = if (delivery.known(offer.id)) " + " + fee(delivery[offer.id]?.feePaisa ?: offer.deliveryFeePaisa, t) else ""
+    val fee = if (delivery.known(offer.id)) " + " + feeWords(delivery[offer.id]?.feePaisa ?: offer.deliveryFeePaisa, t) else ""
     Text("$price$fee · $stock", style = Shop.type.small, color = Colours.inkSoft)
 }

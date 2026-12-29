@@ -13,16 +13,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/** How sure the app is about delivery to the buyer. */
+/** How sure the app is about delivery to the buyer, the least sure first. */
 enum class Terms {
-    /** No district is chosen. What a seller says holds near the seller only. */
-    NO_DISTRICT,
+    /** The shop gave no answer. */
+    MISSING,
 
     /** The shop was asked. */
     ON_THEIR_WAY,
 
-    /** The shop gave no answer. */
-    MISSING,
+    /** No district is chosen. What a seller says holds near the seller only. */
+    NO_DISTRICT,
 
     /** The shop said it just now. */
     CONFIRMED,

@@ -154,7 +154,7 @@ export function SponsoredBrandRow({ row }: { row: NonNullable<HomeAds["brand_row
             {p.best_price_paisa != null && <CardPrice paisa={p.best_price_paisa} />}
             <p className="text-xs text-stone-600">
               {ad.brand}
-              {p.cod_available && ` · ${t("catalog.cod")}`}
+              {!p.cod_available && ` · ${t("delivery.noCod")}`}
             </p>
           </li>
         ))}

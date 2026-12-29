@@ -1,7 +1,6 @@
 package com.cartmandu.shop.ui.parts
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,11 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.delay
 
 private const val FADE_MS = 150
 
 /** What comes sooner needs no sign that something is on its way. */
-const val SHORT_WAIT_MS = 600
+const val SHORT_WAIT_MS = 600L
 
 /** Nothing is quite gone at first, only pale: an empty screen for a moment would flicker. */
 private const val PALE = 0.3f
@@ -33,9 +33,12 @@ fun Modifier.outOfDate(yes: Boolean): Modifier = if (yes) alpha(PALE).clearAndSe
 /** The same where the new words mostly come at once: it gets pale only when they take longer. */
 @Composable
 fun Modifier.outOfDateSoon(yes: Boolean): Modifier {
-    val wait = if (yes) SHORT_WAIT_MS else 0
-    val clear = animateFloatAsState(if (yes) PALE else 1f, tween(FADE_MS, delayMillis = wait), label = "clear")
-    return arriving(clear).then(if (yes) Modifier.clearAndSetSemantics {} else Modifier)
+    val clear = remember { Animatable(1f) }
+    LaunchedEffect(yes) {
+        if (yes) delay(SHORT_WAIT_MS)
+        clear.animateTo(if (yes) PALE else 1f, tween(FADE_MS))
+    }
+    return arriving(clear.asState()).then(if (yes) Modifier.clearAndSetSemantics {} else Modifier)
 }
 
 /** An amount that just changed. */

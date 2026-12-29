@@ -22,9 +22,17 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.CartItem
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Load
+import com.cartmandu.shop.data.Terms
 import com.cartmandu.shop.data.value
+import com.cartmandu.shop.rules.Parcel
+import com.cartmandu.shop.rules.feePaisa
+import com.cartmandu.shop.rules.ordered
+import com.cartmandu.shop.rules.parcels
 import com.cartmandu.shop.texts.cartProblem
+import com.cartmandu.shop.texts.cashWords
+import com.cartmandu.shop.texts.feeWords
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.Screen
@@ -32,10 +40,12 @@ import com.cartmandu.shop.ui.home.onlyDifferent
 import com.cartmandu.shop.ui.home.reason
 import com.cartmandu.shop.ui.parts.ActionBar
 import com.cartmandu.shop.ui.parts.AmountRow
+import com.cartmandu.shop.ui.parts.DeliverTo
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.Gap
+import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
@@ -51,9 +61,12 @@ import com.cartmandu.shop.ui.parts.TitleBar
 import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
+import com.cartmandu.shop.ui.parts.WhenBackOnline
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.aboveTabs
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.keepsNoticesOff
+import com.cartmandu.shop.ui.parts.outOfDateSoon
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.parts.rememberShown
 import com.cartmandu.shop.ui.theme.Colours
@@ -89,8 +102,11 @@ private fun Contents(model: CartModel, cart: Cart, go: Go, modifier: Modifier) {
     val toTop = LocalToTop.current
     val bar = if (empty) LocalBottomSpace.current else 0.dp
     val onRemoved = undo(model)
+    val delivery = model.delivery
+    val parcels = if (delivery.district == null) null else parcels(cart, delivery::get)
     LaunchedEffect(toTop, list) { toTop.collect { list.animateScrollToItem(0) } }
-    PullToRefreshBox(model.cart.refreshing, model.cart::refresh, modifier.fillMaxWidth()) {
+    WhenBackOnline(delivery::again)
+    PullToRefreshBox(model.cart.refreshing, model::refresh, modifier.fillMaxWidth()) {
         LazyColumn(
             Modifier.fillMaxSize(),
             list,
@@ -98,16 +114,38 @@ private fun Contents(model: CartModel, cart: Cart, go: Go, modifier: Modifier) {
         ) {
             // The space between them belongs to each of them, and goes when it goes.
             val apart = Modifier.padding(bottom = GAP)
+            item(key = "place") { Gap(!empty) { Place(cart, parcels, delivery, apart) } }
             item(key = "all") { Gap(cart.items.size > 1) { TickAll(model, cart.items, apart) } }
             items(groups.all, key = { it.sellerId }) { group ->
-                groups.Line(group) { SellerGroup(model, group, go, onRemoved, apart) }
+                groups.Line(group) { SellerGroup(model, group, parcels?.get(group.sellerId), go, onRemoved, apart) }
             }
             if (empty) item(key = "empty") { Empty(model, go, suggest = cart.saved.isEmpty()) }
             item(key = "saved") { Gap(cart.saved.isNotEmpty()) { SavedList(model, saved, go, apart) } }
-            if (!empty) item(key = "sum") { Sum(cart) }
+            if (!empty) item(key = "sum") { Sum(cart, parcels, delivery.district) }
         }
     }
-    if (!empty) CheckoutBar(model, cart, go)
+    if (!empty) CheckoutBar(model, cart, parcels, go)
+}
+
+/** Where it goes, and what delivery of all of it is like there. */
+@Composable
+private fun Place(cart: Cart, parcels: Map<String, Parcel>?, delivery: DeliveryTerms, modifier: Modifier) {
+    val t = LocalTexts.current
+    val sure = cart.items.ordered.minOfOrNull { delivery.about(it.offerId) }
+    Tile(modifier) {
+        DeliverTo(
+            when {
+                delivery.district == null -> t("cart.chooseForTerms")
+                sure == null -> null
+                parcels != null -> feeWords(parcels.feePaisa, t) + " · " + cashWords(parcels.values.all { it.cash }, t)
+                else -> t(if (sure == Terms.MISSING) "delivery.termsMissing" else "delivery.checkingTerms")
+            },
+        )
+        // Without internet it asks by itself as soon as it can.
+        if (sure == Terms.MISSING && !LocalShop.current.net.offline) {
+            WordButton(t("catalog.retry"), delivery::again, Modifier.padding(start = 46.dp).then(InLine))
+        }
+    }
 }
 
 /** Says what is gone, and brings it back. */
@@ -135,24 +173,28 @@ private fun TickAll(model: CartModel, items: List<CartItem>, modifier: Modifier)
     }
 }
 
+/** Without [parcels] the fee is the sellers' own, the one near them. That is right only while no [district] is
+ *  chosen; until the one for it is here the amounts are pale. */
 @Composable
-private fun Sum(cart: Cart) {
+private fun Sum(cart: Cart, parcels: Map<String, Parcel>?, district: String?) {
     val t = LocalTexts.current
+    val fee = parcels?.feePaisa ?: cart.deliveryFeePaisa
+    val clear = Modifier.outOfDateSoon(district != null && parcels == null)
     Tile {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             Text(t("cart.summary"), style = Shop.type.section)
             AmountRow(t("cart.subtotal"), cart.subtotalPaisa)
-            AmountRow(t("cart.delivery"), cart.deliveryFeePaisa)
+            AmountRow(district?.let { t("cart.deliveryIn", "district" to it) } ?: t("cart.delivery"), fee, amount = clear)
             HorizontalDivider(color = Colours.rule)
-            AmountRow(t("shopUI.estimated"), cart.totalPaisa, strong = true)
-            Text(t("cart.deliveryNote"), style = Shop.type.small, color = Colours.inkSoft)
+            AmountRow(t("shopUI.estimated"), cart.subtotalPaisa + fee, strong = true, amount = clear)
+            Text(t(if (district == null) "cart.deliveryNote" else "cart.addressDecides"), style = Shop.type.small, color = Colours.inkSoft)
         }
     }
 }
 
 /** Always in reach, above the tabs. It says what is missing when the cart can't be ordered yet. */
 @Composable
-private fun CheckoutBar(model: CartModel, cart: Cart, go: Go) {
+private fun CheckoutBar(model: CartModel, cart: Cart, parcels: Map<String, Parcel>?, go: Go) {
     val t = LocalTexts.current
     Column(Modifier.aboveTabs().keepsNoticesOff(LocalBottomSpace.current)) {
         if (!cart.canCheckout && model.settled) {
@@ -161,10 +203,11 @@ private fun CheckoutBar(model: CartModel, cart: Cart, go: Go) {
         }
         ActionBar(
             t("shopUI.estimated"),
-            cart.totalPaisa,
+            cart.subtotalPaisa + (parcels?.feePaisa ?: cart.deliveryFeePaisa),
             t("cart.checkout"),
             { go(Route.Checkout) },
             enabled = cart.canCheckout && model.settled && !LocalShop.current.net.offline,
+            amount = Modifier.outOfDateSoon(model.delivery.district != null && parcels == null),
         )
     }
 }

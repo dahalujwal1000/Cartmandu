@@ -713,6 +713,220 @@
     ],
     "onePerSeller": ["sale", "tie", "fee", "costly", "sold-out"]
   },
+  "parcels": {
+    "terms": {
+      "shawl": {
+        "fee_paisa": 5000,
+        "days_min": 2,
+        "days_max": 3,
+        "cod_available": true
+      },
+      "lamp": {
+        "fee_paisa": 20000,
+        "days_min": 1,
+        "days_max": 6,
+        "cod_available": false
+      },
+      "cap": {
+        "fee_paisa": 0,
+        "days_min": 4,
+        "days_max": 4,
+        "cod_available": true
+      }
+    },
+    "carts": [
+      {
+        "why": "highest fee, longest time, and cash only if it is for all of it",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          { "seller": "asha", "offer": "lamp", "selected": true, "issue": null }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 20000,
+            "days_min": 2,
+            "days_max": 6,
+            "cod_available": false
+          }
+        }
+      },
+      {
+        "why": "a parcel for each seller",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          { "seller": "bina", "offer": "cap", "selected": true, "issue": null }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 5000,
+            "days_min": 2,
+            "days_max": 3,
+            "cod_available": true
+          },
+          "bina": {
+            "fee_paisa": 0,
+            "days_min": 4,
+            "days_max": 4,
+            "cod_available": true
+          }
+        }
+      },
+      {
+        "why": "what is not ticked has no part in it",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          {
+            "seller": "asha",
+            "offer": "lamp",
+            "selected": false,
+            "issue": null
+          }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 5000,
+            "days_min": 2,
+            "days_max": 3,
+            "cod_available": true
+          }
+        }
+      },
+      {
+        "why": "nor has what is sold out",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          {
+            "seller": "asha",
+            "offer": "lamp",
+            "selected": true,
+            "issue": "out_of_stock"
+          }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 5000,
+            "days_min": 2,
+            "days_max": 3,
+            "cod_available": true
+          }
+        }
+      },
+      {
+        "why": "nor what is no longer sold",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          {
+            "seller": "asha",
+            "offer": "lamp",
+            "selected": true,
+            "issue": "unavailable"
+          }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 5000,
+            "days_min": 2,
+            "days_max": 3,
+            "cod_available": true
+          }
+        }
+      },
+      {
+        "why": "too many of it can still be put right",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "lamp",
+            "selected": true,
+            "issue": "exceeds_stock"
+          }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 20000,
+            "days_min": 1,
+            "days_max": 6,
+            "cod_available": false
+          }
+        }
+      },
+      {
+        "why": "nothing ticked, nothing sent",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": false,
+            "issue": null
+          }
+        ],
+        "parcels": {}
+      },
+      {
+        "why": "not known while one thing is not",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          { "seller": "asha", "offer": "vase", "selected": true, "issue": null }
+        ],
+        "parcels": null
+      },
+      {
+        "why": "known if that one is not ordered",
+        "lines": [
+          {
+            "seller": "asha",
+            "offer": "shawl",
+            "selected": true,
+            "issue": null
+          },
+          {
+            "seller": "asha",
+            "offer": "vase",
+            "selected": false,
+            "issue": null
+          }
+        ],
+        "parcels": {
+          "asha": {
+            "fee_paisa": 5000,
+            "days_min": 2,
+            "days_max": 3,
+            "cod_available": true
+          }
+        }
+      }
+    ]
+  },
   "choices": [
     {
       "garment": false,

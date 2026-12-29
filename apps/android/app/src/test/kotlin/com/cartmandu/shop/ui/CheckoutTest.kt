@@ -16,6 +16,19 @@ import org.robolectric.annotation.Config
 
 class CheckoutTest : TillTest() {
     @Test
+    fun `delivery costs what the cart said for this district, so there is nothing to explain`() {
+        fake.till.addresses += home("a1", "Sita Rai", default = true)
+        fake.till.feeTo = { 5_000 }
+        shop.prefs.district = "Kathmandu"
+        signedIn()
+        buyNow()
+        tap("Continue")
+        sees("Place order")
+        sees("Rs. 1,640")
+        seesNot("The cart estimate was")
+    }
+
+    @Test
     @Config(sdk = [OLDEST, USUAL])
     fun `a guest orders with cash on delivery`() {
         buyNow()

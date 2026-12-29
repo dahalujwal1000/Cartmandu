@@ -43,6 +43,9 @@ class FakeTill(private val shop: FakeShop) {
 
     @Volatile var fee = 10_000L
 
+    /** What delivery to a district costs in the end. */
+    @Volatile var feeTo: (district: String) -> Long = { fee }
+
     /** What collecting saves. */
     @Volatile var saving = 5_000L
 
@@ -101,12 +104,14 @@ class FakeTill(private val shop: FakeShop) {
     private fun cart(): Cart {
         val ticked = items.filter { it.selected }
         val groups = items.groupBy { it.offerId.substringAfterLast("-") }.map { (seller, lines) ->
-            val sum = lines.filter { it.selected }.sumOf { it.lineTotalPaisa }
-            CartGroup(seller, seller.replaceFirstChar(Char::uppercase), true, "Lalitpur", lines, sum, fee)
+            val going = lines.filter { it.selected }
+            val name = seller.replaceFirstChar(Char::uppercase)
+            CartGroup(seller, name, true, "Lalitpur", lines, going.sumOf { it.lineTotalPaisa }, if (going.isEmpty()) 0 else fee)
         }
         val sum = ticked.sumOf { it.lineTotalPaisa }
+        val fees = groups.sumOf { it.deliveryFeePaisa }
         val ready = ticked.isNotEmpty() && ticked.none { it.issue != null }
-        return Cart(groups, items.size, sum, fee, sum + fee, ready, saved)
+        return Cart(groups, items.size, sum, fees, sum + fees, ready, saved)
     }
 
     private fun add(wanted: AddItem): MockResponse {
@@ -190,7 +195,7 @@ class FakeTill(private val shop: FakeShop) {
             AddressInput(it.recipientName, it.phone, it.province, it.district, it.municipality, it.ward, it.tole, it.landmark)
         }
         val point = points.firstOrNull { it.id == asked.pickupPointId }
-        val delivery = if (point == null) fee else fee - saving
+        val delivery = if (point == null) feeTo(typed.district) else (feeTo(point.district) - saving).coerceAtLeast(0)
         val ticked = items.filter { it.selected }
         val sum = ticked.sumOf { it.lineTotalPaisa }
         val coupon = asked.couponCode?.let {

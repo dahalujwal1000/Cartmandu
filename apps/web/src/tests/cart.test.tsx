@@ -26,6 +26,21 @@ function offer(id: string, seller: string, price: number, fee: number, stock = 4
   };
 }
 
+/** Terms for the one offer in the cart. */
+const estimates = (district: string, { fee, cash }: { fee: number; cash: boolean }) => ({
+  district,
+  estimates: [
+    {
+      offer_id: "o1",
+      zone: cash ? "city" : "remote",
+      days_min: 5,
+      days_max: 8,
+      fee_paisa: fee,
+      cod_available: cash,
+    },
+  ],
+});
+
 const DETAIL = {
   id: "p1",
   slug: "shoe-1",
@@ -274,13 +289,89 @@ describe("cart page", () => {
 
     const group = await screen.findByRole("region", { name: "Items from Patan Mart" });
     expect(within(group).getByText("Ships from Lalitpur")).toBeInTheDocument();
-    expect(within(group).getByText("Rs. 100 delivery")).toBeInTheDocument();
+    expect(within(group).getByText("Rs. 100 delivery near the seller")).toBeInTheDocument();
     const summary = screen.getByRole("complementary", { name: "Order summary" });
     expect(within(summary).getByText("Rs. 5,100")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Proceed to checkout" })).toHaveAttribute(
       "href",
       "/checkout",
     );
+  });
+
+  it("asks what delivery costs in the chosen district, like the product page before it", async () => {
+    window.localStorage.setItem("cartmandu.deliveryDistrict", "Dolpa");
+    const { requests } = mockApi({
+      "GET /api/v1/cart": () => json(cartWith([item()])),
+      "GET /api/v1/delivery/estimate": () => json(estimates("Dolpa", { fee: 35000, cash: false })),
+    });
+
+    renderApp("/cart");
+
+    const group = await screen.findByRole("region", { name: "Items from Patan Mart" });
+    expect(
+      await within(group).findByText(
+        "Delivery in 5–8 days · Rs. 350 delivery · No cash on delivery",
+      ),
+    ).toBeVisible();
+    const summary = screen.getByRole("complementary", { name: "Order summary" });
+    expect(within(summary).getByText("Delivery to Dolpa").parentElement).toHaveTextContent(
+      "Rs. 350",
+    );
+    expect(within(summary).getByText("Estimated total").parentElement).toHaveTextContent(
+      "Rs. 5,350",
+    );
+    expect(screen.queryByText(/Cash on delivery/)).not.toBeInTheDocument();
+    const sent = new URL(requests.find((r) => r.url.includes("/delivery/estimate"))!.url);
+    expect(sent.searchParams.getAll("offer_id")).toEqual(["o1"]);
+  });
+
+  it("lets the district be changed, and the total follows", async () => {
+    mockApi({
+      "GET /api/v1/cart": () => json(cartWith([item()])),
+      "GET /api/v1/delivery/estimate": (request) => {
+        const district = new URL(request.url).searchParams.get("district")!;
+        return json(estimates(district, { fee: district === "Kaski" ? 15000 : 5000, cash: true }));
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/cart");
+
+    const summary = await screen.findByRole("complementary", { name: "Order summary" });
+    expect(within(summary).getByText("Rs. 5,100")).toBeVisible();
+    const picker = within(summary).getByRole("combobox", { name: "Deliver to" });
+    await within(picker).findByRole("option", { name: "Kaski" });
+    await user.selectOptions(picker, "Kaski");
+
+    expect(await within(summary).findByText("Rs. 5,150")).toBeVisible();
+    expect(within(summary).getByText("Cash on delivery")).toBeVisible();
+    expect(window.localStorage.getItem("cartmandu.deliveryDistrict")).toBe("Kaski");
+  });
+
+  it("says that delivery is not known when the answer fails, and asks again", async () => {
+    window.localStorage.setItem("cartmandu.deliveryDistrict", "Kaski");
+    let broken = true;
+    mockApi({
+      "GET /api/v1/cart": () => json(cartWith([item()])),
+      "GET /api/v1/delivery/estimate": () =>
+        broken
+          ? problem(500, "internal_error")
+          : json(estimates("Kaski", { fee: 15000, cash: true })),
+    });
+    const user = userEvent.setup();
+    renderApp("/cart");
+
+    const summary = await screen.findByRole("complementary", { name: "Order summary" });
+    expect(
+      await within(summary).findByText("Days, fee and cash on delivery are not known yet."),
+    ).toBeVisible();
+    // The seller's own fee holds near them only: it must not pass for the one in Kaski.
+    expect(within(summary).getByText("Rs. 5,100")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText(/cash on delivery$/i)).not.toBeInTheDocument();
+
+    broken = false;
+    await user.click(within(summary).getByRole("button", { name: "Try again" }));
+    expect(await within(summary).findByText("Rs. 5,150")).toBeVisible();
+    expect(within(summary).getByText("Rs. 5,150")).not.toHaveAttribute("aria-hidden");
   });
 
   it("names the size of an item", async () => {

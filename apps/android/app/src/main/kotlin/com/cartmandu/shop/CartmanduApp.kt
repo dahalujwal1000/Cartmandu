@@ -20,6 +20,7 @@ import com.cartmandu.shop.data.Catalogue
 import com.cartmandu.shop.data.Checkout
 import com.cartmandu.shop.data.Courier
 import com.cartmandu.shop.data.DOOR
+import com.cartmandu.shop.data.DeliveryTerms
 import com.cartmandu.shop.data.Firebase
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.GoogleConfig
@@ -46,6 +47,7 @@ import com.cartmandu.shop.data.TalkDesk
 import com.cartmandu.shop.data.TokenBox
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.data.WishKeeper
+import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
@@ -96,6 +98,9 @@ class ShopContainer(
     val api = Api(signed, address, shelf, net)
     val catalogue = Catalogue(api)
     val cart = CartKeeper(api, box, scope)
+
+    /** Delivery of what is in the cart to the chosen district. */
+    val cartDelivery by lazy { DeliveryTerms(scope, this) { cart.state.value?.items.orEmpty().map { it.offerId } } }
     val checkout = Checkout(api)
     val orders = OrderDesk(api, box)
     val photos = PhotoDesk(api, phonePhotos)

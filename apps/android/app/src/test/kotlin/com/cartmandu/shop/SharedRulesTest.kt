@@ -1,6 +1,9 @@
 package com.cartmandu.shop
 
 import com.cartmandu.shop.data.AddressInput
+import com.cartmandu.shop.data.Cart
+import com.cartmandu.shop.data.CartGroup
+import com.cartmandu.shop.data.CartItem
 import com.cartmandu.shop.data.CategoryRef
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.Offer
@@ -12,6 +15,7 @@ import com.cartmandu.shop.rules.AddressField
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.OrderStep
 import com.cartmandu.shop.rules.OrderThread
+import com.cartmandu.shop.rules.Parcel
 import com.cartmandu.shop.rules.SizeFound
 import com.cartmandu.shop.rules.TypedAddress
 import com.cartmandu.shop.rules.cheapestFirst
@@ -31,6 +35,7 @@ import com.cartmandu.shop.rules.missingHelp
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.onePerSeller
 import com.cartmandu.shop.rules.orderRank
+import com.cartmandu.shop.rules.parcels
 import com.cartmandu.shop.rules.parseNpr
 import com.cartmandu.shop.rules.productName
 import com.cartmandu.shop.rules.sizeChart
@@ -40,6 +45,7 @@ import com.cartmandu.shop.rules.toAddress
 import com.cartmandu.shop.rules.wrongFields
 import com.cartmandu.shop.texts.testTexts
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
@@ -163,6 +169,18 @@ class SharedRulesTest {
     }
 
     @Test
+    fun `puts together the same parcels as the website, for the same fee`() {
+        val all = examples.part("parcels")
+        val terms = all.part("terms").mapValues { (offer, of) ->
+            with(parcel(of)) { DeliveryEstimate(offer, daysMin, daysMax, feePaisa, cash) }
+        }
+        for (example in all.list("carts")) {
+            val expected = (example.jsonObject["parcels"] as? JsonObject)?.mapValues { parcel(it.value) }
+            assertEquals(example.text("why"), expected, parcels(cart(example.list("lines")), terms::get))
+        }
+    }
+
+    @Test
     fun `checks a typed address like the website`() {
         val names = AddressField.entries.zip(
             listOf("recipient_name", "phone", "province", "district", "municipality", "ward", "tole", "landmark"),
@@ -253,5 +271,29 @@ class SharedRulesTest {
         deliveryDaysMax = 2,
         salePricePaisa = example.longOrNull("sale_price_paisa"),
         sale = example.intOrNull("units_left")?.let { OfferSale("dashain", "Dashain", unitsLeft = it) },
+    )
+
+    private fun parcel(of: JsonElement) =
+        Parcel(of.long("fee_paisa"), of.int("days_min"), of.int("days_max"), of.truth("cod_available"))
+
+    private fun cart(lines: List<JsonElement>) = Cart(
+        lines.groupBy { it.text("seller") }.map { (seller, sold) ->
+            CartGroup(seller, seller, sellerVerified = true, items = sold.map(::line), subtotalPaisa = 0, deliveryFeePaisa = 0)
+        },
+    )
+
+    private fun line(example: JsonElement) = CartItem(
+        id = example.text("offer"),
+        offerId = example.text("offer"),
+        productSlug = "thing",
+        nameEn = "Thing",
+        variantAttributes = emptyMap(),
+        unitPricePaisa = 1,
+        quantity = 1,
+        lineTotalPaisa = 1,
+        maxQuantity = 1,
+        codAvailable = true,
+        issue = example.textOrNull("issue"),
+        selected = example.truth("selected"),
     )
 }

@@ -24,7 +24,6 @@ import com.cartmandu.shop.data.Cart
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Shipment
-import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.formatDay
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
@@ -57,7 +56,7 @@ private val FIX_IN_CART = setOf("insufficient_stock", "offer_unavailable", "cart
 fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     val t = LocalTexts.current
     // What the cart said. Once the order is placed it is empty.
-    val feeBefore = remember { model.cart.state.value?.deliveryFeePaisa }
+    val feeBefore = remember { model.feeInCart }
     var gift by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)

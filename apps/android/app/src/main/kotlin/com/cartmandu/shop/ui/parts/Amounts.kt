@@ -21,7 +21,14 @@ import com.cartmandu.shop.ui.theme.Shop
 
 /** A name and an amount at the ends of a line. The last line of a sum is [strong]. */
 @Composable
-fun AmountRow(words: String, paisa: Long, strong: Boolean = false, colour: Color = Colours.ink, off: Boolean = false) {
+fun AmountRow(
+    words: String,
+    paisa: Long,
+    strong: Boolean = false,
+    colour: Color = Colours.ink,
+    off: Boolean = false,
+    amount: Modifier = Modifier,
+) {
     val t = LocalTexts.current
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -36,6 +43,7 @@ fun AmountRow(words: String, paisa: Long, strong: Boolean = false, colour: Color
         )
         Text(
             (if (off) "−" else "") + formatNpr(paisa, t.language),
+            amount,
             style = if (strong) Shop.type.price else Shop.type.label,
             color = colour,
         )

@@ -56,6 +56,8 @@ export function useDeliveryEstimates(district: string, every: string[]) {
     queryKey: ["delivery-estimate", district, offerIds],
     enabled: Boolean(district) && offerIds.length > 0,
     staleTime: 5 * 60_000,
+    // Fewer or more offers, same district: what is known stays while it asks for the new list.
+    placeholderData: (known, before) => (before?.queryKey[1] === district ? known : undefined),
     queryFn: async (): Promise<Map<string, DeliveryEstimate>> => {
       const { data, error, response } = await api.GET("/api/v1/delivery/estimate", {
         params: { query: { district, offer_id: offerIds } },

@@ -52,7 +52,7 @@ describe("deals page", () => {
     // Like every other card: what the buyer pays, delivery included, and it says so.
     expect(cards[0]?.querySelector("strong")).toHaveTextContent("Rs. 750");
     expect(cards[0]?.querySelector("s")).toHaveTextContent("Rs. 1,050");
-    expect(cards[0]).toHaveTextContent("with delivery");
+    expect(cards[0]).toHaveTextContent("with local delivery");
     expect(cards[0]).toHaveTextContent("Kitchen");
     expect(cards[0]).toHaveTextContent("Patan Mart");
     expect(cards[0]).not.toHaveTextContent("Rs. 900");

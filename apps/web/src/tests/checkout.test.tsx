@@ -6,6 +6,7 @@ import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
 afterEach(() => {
+  window.localStorage.clear();
   document.cookie = "tcn_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 });
 
@@ -165,6 +166,50 @@ describe("guest checkout", () => {
     );
     expect(within(review).getByRole("button", { name: "Place order" })).toBeEnabled();
     expect(within(review).getByText("You pay in cash when the order arrives.")).toBeInTheDocument();
+  });
+
+  it("compares the fee with what the cart said for the chosen district", async () => {
+    window.localStorage.setItem("cartmandu.deliveryDistrict", "Kaski");
+    let known = 15000;
+    mockApi({
+      "GET /api/v1/cart": () => json(READY_CART),
+      "GET /api/v1/delivery/estimate": () =>
+        json({
+          district: "Kaski",
+          estimates: [
+            {
+              offer_id: ITEM.offer_id,
+              zone: "city",
+              days_min: 2,
+              days_max: 3,
+              fee_paisa: known,
+              cod_available: true,
+            },
+          ],
+        }),
+      "POST /api/v1/checkout/quote": async (request) =>
+        json(quoteFor(((await request.json()) as { address: Record<string, unknown> }).address)),
+    });
+    const user = userEvent.setup();
+    const { unmount } = renderApp("/checkout");
+    await screen.findByText("You are checking out as a guest.");
+    await fillAddress(user);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    // The seller's own fee is Rs. 100, but the cart said Rs. 150 for Kaski: nothing changed.
+    expect(await screen.findByRole("region", { name: "2. Review your order" })).toBeVisible();
+    expect(screen.queryByText(/The cart estimate was/)).not.toBeInTheDocument();
+    unmount();
+
+    known = 12000;
+    renderApp("/checkout");
+    await screen.findByText("You are checking out as a guest.");
+    await fillAddress(user);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(
+        "Delivery for this address is Rs. 150. The cart estimate was Rs. 120.",
+      ),
+    ).toBeVisible();
   });
 
   it("names the size of every item, before and in the review", async () => {

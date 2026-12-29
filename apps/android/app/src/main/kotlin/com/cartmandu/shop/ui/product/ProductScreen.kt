@@ -19,9 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -105,6 +103,10 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
     val arrival = rememberArrival(product == null)
     val scope = rememberCoroutineScope()
     val toOptions: () -> Unit = { scope.launch { list.animateScrollToItem(OPTIONS_AT) } }
+    val best = product?.let { model.offers(it).best }
+    // The price from the card, and then the one from the product: both hold near the seller only.
+    val known = if (best == null) product != null || model.delivery.district == null else model.delivery.known(best.id)
+    val sure = Modifier.outOfDateSoon(!known)
     PullToRefreshBox(model.product.refreshing, model::refresh, modifier) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "photos") {
@@ -115,13 +117,12 @@ private fun ProductPage(model: ProductModel, product: ProductDetail?, go: Go, mo
                 }
             }
             if (product == null) {
-                onItsWay(model.glimpse)
+                onItsWay(model.glimpse, sure)
             } else {
-                everything(model, product, go, Modifier.arriving(arrival), toOptions)
+                everything(model, product, go, sure, Modifier.arriving(arrival), toOptions)
             }
         }
     }
-    val best = product?.let { model.offers(it).best }
     LaunchedEffect(best?.id) { model.goesWell.look(best) }
     WhenBackOnline(model::lookAgain)
     BuyBar(product, model, go, onChoiceMissing = toOptions)
@@ -148,17 +149,18 @@ private fun Save(product: ProductDetail?, glimpse: Glimpse?, modifier: Modifier)
     }
 }
 
-/** [new] fades in what was not there yet; price and name stood on the card already. */
+/** [new] fades in what was not there yet; price and name stood on the card already. [sure] is for the price. */
 private fun LazyListScope.everything(
     model: ProductModel,
     product: ProductDetail,
     go: Go,
+    sure: Modifier,
     new: Modifier,
     onChoiceMissing: () -> Unit,
 ) {
     val picked = model.offers(product)
     val known = if (model.glimpse == null) new else Modifier
-    part("price") { PriceBlock(model, product, known, new) }
+    part("price") { PriceBlock(model, product, known.then(sure), new) }
     part("name") { Names(product, low = isLow(model, product), known, new) }
     if (hasChoice(product.variants)) part("options", new) { Options(model, product) }
     part("offer", new) { BestOffer(model, product, picked, go) }
@@ -193,9 +195,10 @@ private fun LazyListScope.everything(
 }
 
 /** In the places where [everything] puts them, so that nothing moves when the rest is here. */
-private fun LazyListScope.onItsWay(glimpse: Glimpse?) {
+private fun LazyListScope.onItsWay(glimpse: Glimpse?, sure: Modifier) {
     part("price") {
-        if (glimpse?.pricePaisa == null) WaitingLine(Shop.type.bigPrice, 170.dp) else PriceLine(glimpse.pricePaisa, glimpse.mrpPaisa)
+        val price = glimpse?.pricePaisa
+        if (price == null) WaitingLine(Shop.type.bigPrice, 170.dp) else PriceLine(price, glimpse.mrpPaisa, sure)
         WaitingLine(Shop.type.lead, 230.dp)
     }
     part("name") {
@@ -237,8 +240,7 @@ private fun PriceBlock(model: ProductModel, product: ProductDetail, modifier: Mo
     val t = LocalTexts.current
     val best = model.offers(product).best
     val from = model.chosen(product) == null && dependsOnChoice(product.variants, model::price)
-    val known = best == null || model.delivery.known(best.id)
-    PriceLine(best?.let(model::price), product.mrpPaisa, modifier.outOfDateSoon(!known), from)
+    PriceLine(best?.let(model::price), product.mrpPaisa, modifier, from)
     if (best == null) return
     Text(whatIsInIt(best, model.delivery, t), new, style = Shop.type.lead, color = Colours.inkSoft)
 }

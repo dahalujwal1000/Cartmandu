@@ -41,7 +41,7 @@ fun InTheWay(model: ProductModel, offer: Offer?) {
 }
 
 @Composable
-private fun Checking(words: String) = After(SHORT_WAIT_MS.toLong()) {
+private fun Checking(words: String) = After(SHORT_WAIT_MS) {
     Text(
         words,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
