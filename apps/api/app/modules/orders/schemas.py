@@ -123,6 +123,18 @@ class IssueRequest(BaseModel):
         return self
 
 
+class ExpectedDays(BaseModel):
+    earliest_date: date
+    latest_date: date
+
+
+EXPECTED_NOW = Field(
+    default=None,
+    description="Only when it leaves, or left, too late for the promised days, which stay as "
+    "they are in earliest_date and latest_date",
+)
+
+
 class OrderDetail(OrderSummary):
     delivery_code_expires_at: datetime | None = None
     delivery_code_on_page: bool = Field(
@@ -146,6 +158,7 @@ class OrderDetail(OrderSummary):
         description="Last day for the seller to send it (Kathmandu); after it the order is "
         "cancelled with a full refund. Null once it is sent, and for orders from before this rule",
     )
+    expected_now: ExpectedDays | None = EXPECTED_NOW
     address: AddressSnapshot
     events: list[OrderEventResponse]
     can_cancel: bool
@@ -198,6 +211,7 @@ class TrackedOrder(BaseModel):
     items: list[TrackedItem]
     earliest_date: date
     latest_date: date
+    expected_now: ExpectedDays | None = EXPECTED_NOW
     pickup: bool = Field(description="Collected at a counter; which one is not said here")
     events: list[TrackedEvent]
 

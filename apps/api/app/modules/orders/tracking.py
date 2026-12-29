@@ -1,11 +1,14 @@
 """A guest finds an order by its number and phone, on any device (ADR 0046)."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
 
 from app.core.phone import parse_mobile
 from app.core.rate_limit import WrongAnswers
 from app.modules.escrow import lookups
 from app.modules.escrow.service import Order, OrderNotFoundError
+from app.modules.orders import arrival
 from app.modules.orders.schemas import TrackedEvent, TrackedItem, TrackedOrder
 from app.modules.users import service as users_service
 
@@ -37,6 +40,7 @@ def _tracked(session: Session, order: Order) -> TrackedOrder:
         items=[TrackedItem.model_validate(i, from_attributes=True) for i in order.items],
         earliest_date=order.earliest_date,
         latest_date=order.latest_date,
+        expected_now=arrival.expected_now(order, datetime.now(UTC)),
         pickup=order.pickup,
         events=[TrackedEvent(status=e.to_status, at=e.created_at) for e in order.events],
     )

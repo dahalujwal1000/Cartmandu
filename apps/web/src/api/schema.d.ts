@@ -4761,6 +4761,19 @@ export interface components {
       /** Problem Orders */
       problem_orders: number;
     };
+    /** ExpectedDays */
+    ExpectedDays: {
+      /**
+       * Earliest Date
+       * Format: date
+       */
+      earliest_date: string;
+      /**
+       * Latest Date
+       * Format: date
+       */
+      latest_date: string;
+    };
     /** FailedRequest */
     FailedRequest: {
       reason: components["schemas"]["FailureReason"];
@@ -6056,6 +6069,8 @@ export interface components {
        * @description Last day for the seller to send it (Kathmandu); after it the order is cancelled with a full refund. Null once it is sent, and for orders from before this rule
        */
       ship_by?: string | null;
+      /** @description Only when it leaves, or left, too late for the promised days, which stay as they are in earliest_date and latest_date */
+      expected_now?: components["schemas"]["ExpectedDays"] | null;
       address: components["schemas"]["AddressSnapshot"];
       /** Events */
       events: components["schemas"]["OrderEventResponse"][];
@@ -8869,6 +8884,8 @@ export interface components {
        * Format: date
        */
       latest_date: string;
+      /** @description Only when it leaves, or left, too late for the promised days, which stay as they are in earliest_date and latest_date */
+      expected_now?: components["schemas"]["ExpectedDays"] | null;
       /**
        * Pickup
        * @description Collected at a counter; which one is not said here

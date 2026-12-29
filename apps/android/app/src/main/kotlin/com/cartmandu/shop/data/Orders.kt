@@ -73,6 +73,10 @@ data class Issue(
     val late: Boolean = false,
 )
 
+/** The days a parcel is expected on when it leaves too late for the promised ones. */
+@Serializable
+data class ExpectedDays(val earliestDate: String, val latestDate: String)
+
 @Serializable
 data class OrderDetail(
     val id: String,
@@ -95,6 +99,7 @@ data class OrderDetail(
     val earliestDate: String,
     val latestDate: String,
     val shipBy: String? = null,
+    val expectedNow: ExpectedDays? = null,
     val address: DeliveryAddress,
     val events: List<OrderEvent>,
     val canCancel: Boolean,
@@ -153,6 +158,7 @@ data class TrackedOrder(
     val latestDate: String,
     val events: List<TrackedEvent>,
     val pickup: Boolean? = null,
+    val expectedNow: ExpectedDays? = null,
 )
 
 @Serializable

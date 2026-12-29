@@ -13076,6 +13076,26 @@
         ],
         "title": "EarlierCheck"
       },
+      "ExpectedDays": {
+        "properties": {
+          "earliest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Date"
+          },
+          "latest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "earliest_date",
+          "latest_date"
+        ],
+        "title": "ExpectedDays"
+      },
       "FailedRequest": {
         "properties": {
           "reason": {
@@ -16129,6 +16149,17 @@
             ],
             "title": "Ship By",
             "description": "Last day for the seller to send it (Kathmandu); after it the order is cancelled with a full refund. Null once it is sent, and for orders from before this rule"
+          },
+          "expected_now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedDays"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only when it leaves, or left, too late for the promised days, which stay as they are in earliest_date and latest_date"
           },
           "address": {
             "$ref": "#/components/schemas/AddressSnapshot"
@@ -22644,6 +22675,17 @@
             "type": "string",
             "format": "date",
             "title": "Latest Date"
+          },
+          "expected_now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedDays"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only when it leaves, or left, too late for the promised days, which stay as they are in earliest_date and latest_date"
           },
           "pickup": {
             "type": "boolean",

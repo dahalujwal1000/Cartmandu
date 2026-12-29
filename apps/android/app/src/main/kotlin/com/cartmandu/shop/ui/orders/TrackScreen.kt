@@ -171,7 +171,8 @@ private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
         Part(title = null) {
             Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number, order.pickup)
             if (order.status in OrderStatus.ON_ITS_WAY) {
-                Arrival(order.earliestDate, order.latestDate, canCancel = false, order.pickup)
+                val left = order.status == OrderStatus.SHIPPED
+                Arrival(Arriving(order.earliestDate, order.latestDate, order.pickup, order.expectedNow, left))
             }
             if (order.status == OrderStatus.AT_DOOR) Text(t("track.code"), style = Shop.type.label)
         }

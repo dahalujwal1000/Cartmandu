@@ -245,6 +245,13 @@ def zone_between(origin: str, destination: str) -> Zone:
     }[tier(destination)]
 
 
+def estimated_zone(origin: str | None, destination: str) -> Zone:
+    target = canonical_district(destination)
+    if target is None:
+        raise ValueError(f"unknown district: {destination!r}")
+    return zone_between(canonical_district(origin) or DEFAULT_ORIGIN, target)
+
+
 @dataclass(frozen=True)
 class DeliveryEstimate:
     zone: Zone
@@ -268,11 +275,7 @@ def estimate(
     The seller's stated days and fee apply within their own area; other zones add days and a
     surcharge. COD needs both the seller to offer it and the zone to allow it.
     """
-    source = canonical_district(origin) or DEFAULT_ORIGIN
-    target = canonical_district(destination)
-    if target is None:
-        raise ValueError(f"unknown district: {destination!r}")
-    zone = zone_between(source, target)
+    zone = estimated_zone(origin, destination)
     rule = ZONE_RULES[zone]
     return DeliveryEstimate(
         zone=zone,

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.cartmandu.shop.LATER
 import com.cartmandu.shop.data.CancelOrder
 import com.cartmandu.shop.data.DoorProblemReport
+import com.cartmandu.shop.data.ExpectedDays
 import com.cartmandu.shop.data.IssueReport
 import com.cartmandu.shop.data.NotBoughtAgain
 import com.cartmandu.shop.data.OrderDetail
@@ -74,6 +75,49 @@ class OrderTest : ScreenTest() {
         }
         sees("This order is late.")
         sees("You can still cancel it.")
+    }
+
+    private val today = LocalDate.now()
+
+    private fun OrderDetail.promisedBy(latest: LocalDate, now: ExpectedDays? = null) =
+        copy(earliestDate = today.toString(), latestDate = latest.toString(), shipBy = today.toString(), expectedNow = now)
+
+    private val byTomorrow = ExpectedDays(today.toString(), today.plusDays(1).toString())
+
+    @Test
+    fun `an order that may leave on the day it was promised for says that it then comes later`() {
+        open("PLACED", "COD_PENDING") { promisedBy(today) }
+        sees("If it leaves only then, it also comes later.")
+        sees("Expected ")
+    }
+
+    @Test
+    fun `there is no such word when there is time for the road`() {
+        open("PLACED", "COD_PENDING") { promisedBy(today.plusDays(2)) }
+        sees("to send it.")
+        seesNot("it also comes later")
+    }
+
+    @Test
+    fun `an order that has not left in time has new days`() {
+        open("PLACED", "COD_PENDING") { promisedBy(today, byTomorrow) }
+        sees("Now expected ")
+        sees("It has not left yet, so it comes later than planned.")
+        seesNot("it also comes later")
+    }
+
+    @Test
+    fun `an order that left too late has new days`() {
+        open("PLACED", "COD_PENDING", "SHIPPED") { promisedBy(today, byTomorrow).copy(shipBy = null) }
+        sees("Now expected ")
+        sees("It left later than planned.")
+    }
+
+    @Test
+    fun `a late order says when it comes after all`() {
+        open("PLACED", "COD_PENDING", "SHIPPED") { promisedBy(today.minusDays(1), byTomorrow).copy(shipBy = null) }
+        sees("This order is late.")
+        sees("Now expected ")
     }
 
     @Test

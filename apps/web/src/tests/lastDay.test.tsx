@@ -127,6 +127,38 @@ describe("what the buyer is promised", () => {
     );
   });
 
+  it("says that a parcel that leaves on that day comes later, when it was promised by then", async () => {
+    expect(await progressOf({ latest_date: "2026-12-10" })).toHaveTextContent(
+      "to send it. If it leaves only then, it also comes later. If they don't",
+    );
+  });
+
+  it("says no such thing when there is time for the road", async () => {
+    expect(await progressOf({})).not.toHaveTextContent("it also comes later");
+  });
+
+  const TOMORROW = { earliest_date: "2026-12-09", latest_date: "2026-12-10" };
+
+  it("has new days when the parcel has not left in time for the first ones", async () => {
+    const late = { latest_date: "2026-12-09", ship_by: "2026-12-09", expected_now: TOMORROW };
+    const progress = await progressOf(late);
+    expect(progress).toHaveTextContent(/Now expected Wed 9 Dec.* to Thu 10 Dec/);
+    expect(progress).toHaveTextContent("It has not left yet, so it comes later than planned.");
+    expect(progress).not.toHaveTextContent("it also comes later");
+  });
+
+  it("has new days when the parcel left too late", async () => {
+    const sent = { status: "SHIPPED", latest_date: "2026-12-09", ship_by: null };
+    const progress = await progressOf({ ...sent, expected_now: TOMORROW });
+    expect(progress).toHaveTextContent(/Now expected Wed 9 Dec.*It left later than planned\./);
+  });
+
+  it("says when a late order comes after all", async () => {
+    const day = { earliest_date: "2026-12-10", latest_date: "2026-12-10" };
+    const progress = await progressOf({ latest_date: "2026-12-08", expected_now: day });
+    expect(progress).toHaveTextContent(/This order is late.*Now expected Thu 10 Dec/);
+  });
+
   it("says when a parcel that came back must be sent again", async () => {
     expect(await progressOf({ status: "FAILED_DELIVERY" })).toHaveTextContent(
       "The seller has until Thu 10 Dec (24 Mangsir 2083 BS) to send it again.",

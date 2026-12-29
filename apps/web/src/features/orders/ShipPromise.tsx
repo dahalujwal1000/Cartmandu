@@ -11,11 +11,14 @@ export function ShipPromise({ order }: { order: OrderDetail }) {
   const date = formatDay(order.ship_by, i18n.language, { bs: true });
   const again = order.status === "FAILED_DELIVERY";
   const paidOnline = order.payment_method !== "cod";
+  // A parcel that leaves on the last promised day cannot be there on it.
+  const comesLater = !again && !order.expected_now && order.ship_by >= order.latest_date;
   const back = paidOnline ? "paid" : order.deposit_paisa > 0 ? "deposit" : "cash";
 
   return (
     <p className="text-stone-700">
       {t(again ? "orders.shipBy.again" : "orders.shipBy.first", { date })}{" "}
+      {comesLater && `${t("orders.shipBy.overlap")} `}
       {t(`orders.shipBy.${back}`)}
     </p>
   );

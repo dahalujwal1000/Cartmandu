@@ -23,6 +23,7 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.news.PhoneNewsOffer
 import com.cartmandu.shop.ui.orders.Arrival
+import com.cartmandu.shop.ui.orders.Arriving
 import com.cartmandu.shop.ui.orders.CopyNumber
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.MainButton
@@ -69,7 +70,7 @@ fun ThanksScreen(order: Route.Thanks, go: Go) {
                     Column { for (number in order.numbers) CopyNumber(number) }
                     if (order.counter != null) Text("${t("checkout.pickup.at")}: ${order.counter}", style = Shop.type.label)
                     if (order.earliest != null && order.latest != null) {
-                        Arrival(order.earliest, order.latest, canCancel = false, pickup)
+                        Arrival(Arriving(order.earliest, order.latest, pickup))
                     }
                     if (guest) Text(t("app.keepNumbers", "count" to order.numbers.size), style = Shop.type.lead, color = Colours.inkSoft)
                 }

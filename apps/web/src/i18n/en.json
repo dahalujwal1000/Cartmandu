@@ -1010,11 +1010,18 @@
     "expected_pickup": "Expected at the counter {{from}} to {{to}}",
     "expectedOn": "Expected {{date}}",
     "expectedOn_pickup": "Expected at the counter {{date}}",
+    "expectedNow": "Now expected {{from}} to {{to}}",
+    "expectedNow_pickup": "Now expected at the counter {{from}} to {{to}}",
+    "expectedNowOn": "Now expected {{date}}",
+    "expectedNowOn_pickup": "Now expected at the counter {{date}}",
+    "movedWaiting": "It has not left yet, so it comes later than planned.",
+    "movedSent": "It left later than planned.",
     "late": "This order is late. It was due by {{date}}.",
     "lateCancel": "You can still cancel it.",
     "shipBy": {
       "first": "The seller has until {{date}} to send it.",
       "again": "The seller has until {{date}} to send it again.",
+      "overlap": "If it leaves only then, it also comes later.",
       "paid": "If they don't, the order is cancelled and you get all your money back.",
       "deposit": "If they don't, the order is cancelled and you get your deposit back.",
       "cash": "If they don't, the order is cancelled and you pay nothing."

@@ -360,7 +360,7 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 | Q11 | P2 | "Send code" and "Forgot password" on a demo that sends nothing | Open |
 | Q12 | P2 | "shose" is not corrected in the signed app | No fault in the code. Needs a deploy |
 | Q13 | P2 | The saved address silently wins over the chosen district | **Done**, on the website too: a saved address elsewhere has to be tapped first and the last look names both districts and both fees. In the app, what a guest typed also stays the place after signing in |
-| Q14 | P2 | The seller's last day to send overlaps the promised arrival | Open |
+| Q14 | P2 | The seller's last day to send overlaps the promised arrival | **Done**, on the website too. The deadline is unchanged; the order page says that a parcel sent only on that day also comes later. When the promised days can't be kept any more, the buyer reads the new ones and why ("Now expected …"), on the order page and in the lookup. The new days need a deploy, the sentence works with the live server |
 | Q15 | P2 | District names stay English in Nepali | **Done**, on the website too. The app's list shows both names and finds a district in Nepali or English, also with other usual spellings |
 | Q16 | P3 | Delivery days and cash are missing when sellers are compared | **Done**, on the website too: every seller's row says the days and whether cash is taken in the chosen district. Sellers with nothing left stand last, and the size stays chosen |
 | Q17 | P3 | A product page that waits doesn't say what for | **Done.** After a short wait it says that price, delivery and stock are being checked, above buttons that stay where they are. If it fails it can be tried again |

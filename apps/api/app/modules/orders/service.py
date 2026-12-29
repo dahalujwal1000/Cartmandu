@@ -27,7 +27,7 @@ from app.modules.escrow.service import (
     OrderStatus,
     PaymentMethod,
 )
-from app.modules.orders import issues, paying
+from app.modules.orders import arrival, issues, paying
 from app.modules.orders.models import IssueKind
 from app.modules.orders.schemas import (
     BuyAgainLine,
@@ -279,6 +279,7 @@ def detail(session: Session, order: Order) -> OrderDetail:
         earliest_date=order.earliest_date,
         latest_date=order.latest_date,
         ship_by=deadlines.still_to_send(order),
+        expected_now=arrival.expected_now(order, datetime.now(UTC)),
         address=AddressSnapshot.model_validate(order.checkout.address_snapshot),
         events=[
             OrderEventResponse(

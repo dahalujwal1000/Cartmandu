@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
+import com.cartmandu.shop.data.ExpectedDays
 import com.cartmandu.shop.data.OrderDetail
 import com.cartmandu.shop.rules.CASH_ON_DELIVERY
 import com.cartmandu.shop.rules.OrderStatus
@@ -169,7 +170,7 @@ fun Progress(order: OrderDetail) {
         if (gaveBack != null) {
             Text(t("orders.door.gaveBack", "problem" to t("orders.after.reason.${gaveBack.problem}")), style = Shop.type.label)
         }
-        if (onItsWay) Arrival(order.earliestDate, order.latestDate, order.canCancel, order.collected)
+        if (onItsWay) Arrival(order.arriving(), order.canCancel)
         if (money != null) Text(money.first, style = Shop.type.lead, color = money.second)
         ShipPromise(order)
         if (onItsWay && order.deliveryCodeOnPage) Text(t.handover(order.collected, "orders.code.comesHere"), style = Shop.type.lead)
@@ -193,26 +194,43 @@ private fun moneyLine(order: OrderDetail) = LocalTexts.current.let { t ->
     }
 }
 
-/** When it should come or, after the last of these days, that it is late. */
+/** The days an order is expected on: the promised ones, and those [now] that it leaves too late for them,
+ *  or [left] too late. [pickup]: at the counter, or null if nobody says. */
+data class Arriving(
+    val earliest: String,
+    val latest: String,
+    val pickup: Boolean?,
+    val now: ExpectedDays? = null,
+    val left: Boolean = false,
+)
+
+/** When it should come or, after the last promised day, that it is late. */
 @Composable
-fun Arrival(earliest: String, latest: String, canCancel: Boolean, pickup: Boolean?) {
+fun Arrival(days: Arriving, canCancel: Boolean = false) {
     val t = LocalTexts.current
     fun day(iso: String) = formatDay(iso, t.language, bs = true)
+    fun between(first: String, last: String, words: String) = if (first == last) {
+        t.handover(days.pickup, "${words}On", "date" to day(first))
+    } else {
+        t.handover(days.pickup, words, "from" to day(first), "to" to day(last))
+    }
+    val now = days.now?.let { between(it.earliestDate, it.latestDate, "orders.expectedNow") }
     // Both are days in Nepal as "2026-12-27", so the order of the letters is the order of the days.
-    if (latest < kathmanduToday().toString()) {
-        val late = t("orders.late", "date" to day(latest))
-        Note(if (canCancel) "$late ${t("orders.lateCancel")}" else late, Tone.LOOK)
+    if (days.latest < kathmanduToday().toString()) {
+        val said = listOfNotNull(
+            t("orders.late", "date" to day(days.latest)),
+            now?.let { "$it." },
+            if (canCancel) t("orders.lateCancel") else null,
+        )
+        Note(said.joinToString(" "), Tone.LOOK)
         return
     }
-    Text(
-        if (earliest == latest) {
-            t.handover(pickup, "orders.expectedOn", "date" to day(earliest))
-        } else {
-            t.handover(pickup, "orders.expected", "from" to day(earliest), "to" to day(latest))
-        },
-        style = Shop.type.label,
-    )
+    Text(now ?: between(days.earliest, days.latest, "orders.expected"), style = Shop.type.label)
+    if (now != null) Text(t(if (days.left) "orders.movedSent" else "orders.movedWaiting"), style = Shop.type.lead)
 }
+
+private fun OrderDetail.arriving() =
+    Arriving(earliestDate, latestDate, collected, expectedNow, left = status == OrderStatus.SHIPPED)
 
 /** Until the parcel leaves: the seller's last day to send it, and what the buyer gets back if they
  *  let it pass (ADR 0041). After that day the order is being closed, and nothing is said. */
@@ -227,5 +245,12 @@ private fun ShipPromise(order: OrderDetail) {
         order.depositPaisa > 0 -> "orders.shipBy.deposit"
         else -> "orders.shipBy.cash"
     }
-    Text("${t(until, "date" to formatDay(by, t.language, bs = true))} ${t(back)}", style = Shop.type.lead)
+    // A parcel that leaves on the last promised day can't be there on it.
+    val comesLater = order.status != OrderStatus.FAILED && order.expectedNow == null && by >= order.latestDate
+    val said = listOfNotNull(
+        t(until, "date" to formatDay(by, t.language, bs = true)),
+        if (comesLater) t("orders.shipBy.overlap") else null,
+        t(back),
+    )
+    Text(said.joinToString(" "), style = Shop.type.lead)
 }
