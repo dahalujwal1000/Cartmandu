@@ -10,6 +10,7 @@ import com.cartmandu.shop.data.GoesWith
 import com.cartmandu.shop.data.GoesWithList
 import com.cartmandu.shop.data.Locations
 import com.cartmandu.shop.data.Offer
+import com.cartmandu.shop.data.Policies
 import com.cartmandu.shop.data.PricePoint
 import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.ProductPage
@@ -130,6 +131,8 @@ class FakeShop : Dispatcher() {
         val words = people ?: talks.answer(path, request) ?: questions.answer(path, request)
         (words ?: till.answer(path, request))?.let { return it }
         return when {
+            // A shop that can send codes and emails, as on a developer's computer.
+            path == "/site/policies" -> json(Policies(phoneSignIn = true, passwordReset = true))
             path.startsWith("/media/") -> MockResponse.Builder().body(Buffer().write(DOT)).build()
             path == "/categories" -> json(categories)
             path == "/products" -> page(request.url.queryParameter("cursor")?.toInt() ?: 0)

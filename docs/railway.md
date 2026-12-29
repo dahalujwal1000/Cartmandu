@@ -138,7 +138,9 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
 - Email and SMS remain simulated. Buyers and guests open their delivery code on the order page
   while the rider is at the door: `start.py` sets `OTP_SENDER=order_page` (ADR 0039). Phone
   sign-in codes and password reset links still reach nobody, so visitors need an email and a
-  password. Keep development logs and credentials private.
+  password, or Google. The website and the app don't offer what can't arrive: they ask
+  `/site/policies` (`phone_sign_in`, `password_reset`). Keep development logs and credentials
+  private.
 - Test proxy client addresses, login cookies, cold starts, migrations, model inference,
   private DNS and memory under realistic usage before distributing the URL.
   A sleeping ML service may trigger the API's existing fallback behaviour.

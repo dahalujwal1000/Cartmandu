@@ -17544,6 +17544,16 @@
             "type": "array",
             "title": "Delivery Zones"
           },
+          "phone_sign_in": {
+            "type": "boolean",
+            "title": "Phone Sign In",
+            "description": "A code for signing in by phone reaches somebody; if not, don't offer it"
+          },
+          "password_reset": {
+            "type": "boolean",
+            "title": "Password Reset",
+            "description": "A link for a new password reaches somebody; if not, don't offer it"
+          },
           "app_oldest_version": {
             "type": "integer",
             "title": "App Oldest Version",
@@ -17566,6 +17576,8 @@
           "cod_deposit_min_paisa",
           "platform_commission_percent",
           "delivery_zones",
+          "phone_sign_in",
+          "password_reset",
           "app_oldest_version",
           "app_newest_version"
         ],

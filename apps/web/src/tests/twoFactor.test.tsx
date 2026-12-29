@@ -49,7 +49,7 @@ describe("admin sign-in with two-step codes", () => {
     const user = userEvent.setup();
     renderApp("/products");
     const dialog = await openPopup(user);
-    await user.click(within(dialog).getByRole("radio", { name: "Email" }));
+    await user.click(await within(dialog).findByRole("radio", { name: "Email" }));
     await user.type(within(dialog).getByLabelText("Email address"), "admin@example.com");
     await user.type(within(dialog).getByLabelText("Password"), "correct-horse-battery");
     await user.click(within(dialog).getByRole("button", { name: "Sign in" }));

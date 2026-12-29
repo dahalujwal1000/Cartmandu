@@ -8,6 +8,7 @@
     "staff": "This account is not a buyer's. Sellers, riders and admins sign in on the website.",
     "signedIn": "You are signed in, {{name}}.",
     "signedOut": "You are signed out.",
+    "forgotOnWebsite": "Forgot password? Reset it on the website",
     "keepNumbers_one": "Keep this number: with it and your mobile number you find the order on any phone.",
     "keepNumbers_other": "Keep these numbers: with one of them and your mobile number you find the order on any phone.",
     "onlineOnly": "This order has to be paid online. The app takes cash on delivery only.",

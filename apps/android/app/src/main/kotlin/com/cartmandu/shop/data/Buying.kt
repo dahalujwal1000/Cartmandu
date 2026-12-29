@@ -5,9 +5,15 @@ import kotlinx.serialization.json.JsonPrimitive
 
 // What the server says about the cart, addresses and checkout (docs/api/openapi.json).
 
-/** Rules of the shop. An older server doesn't name the oldest app that it still works with. */
+/** Rules of the shop. An older server doesn't name the oldest app that it still works with, nor whether its
+ *  codes for signing in by phone and its links for a new password reach anybody. Then they don't. */
 @Serializable
-data class Policies(val appOldestVersion: Int = 0, val appNewestVersion: Int = 0)
+data class Policies(
+    val appOldestVersion: Int = 0,
+    val appNewestVersion: Int = 0,
+    val phoneSignIn: Boolean = false,
+    val passwordReset: Boolean = false,
+)
 
 /** [issue]: unavailable, out_of_stock or exceeds_stock. Only lines that are [selected] are bought. */
 @Serializable

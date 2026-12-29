@@ -20,6 +20,10 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -76,7 +80,8 @@ fun SignInScreen(model: SignInModel, save: String?, onBack: () -> Unit) {
         ) {
             Text(t(if (new) "auth.register.subtitle" else "auth.panel.subtitle"), style = Shop.type.body)
             WithGoogle(model)
-            if (!new) Ways(model)
+            // Who went away for the code and comes back is still at it.
+            if (!new && (shop.rules.phoneSignIn || model.way == Way.PHONE)) Ways(model)
             when (model.way) {
                 Way.PHONE -> ByPhone(model)
                 Way.EMAIL -> ByEmail(model)
@@ -210,8 +215,6 @@ private fun Again(model: SignInModel) {
 @Composable
 private fun ByEmail(model: SignInModel) {
     val t = LocalTexts.current
-    val context = LocalContext.current
-    val shop = LocalShop.current
     val busy = model.task.running
     EmailField(model)
     PasswordField(
@@ -221,7 +224,24 @@ private fun ByEmail(model: SignInModel) {
         error = model.wrong[Box.PASSWORD]?.let { t(it) },
     )
     Main(if (busy) "auth.panel.loggingIn" else "auth.panel.login", model::enterPassword, busy)
-    WordButton(t("auth.panel.forgot"), { openWebsite(context, shop.api.address("/login")) }, InLine)
+    Forgotten()
+}
+
+/** Where the shop's emails reach nobody a link for a new password can't help, so it says what does. */
+@Composable
+private fun Forgotten() {
+    val t = LocalTexts.current
+    val context = LocalContext.current
+    val shop = LocalShop.current
+    if (shop.rules.passwordReset) {
+        WordButton(t("app.forgotOnWebsite"), { openWebsite(context, shop.api.address("/login?forgot=1")) }, InLine)
+        return
+    }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    WordButton(t("auth.panel.forgot"), { asked = true }, InLine)
+    if (!asked) return
+    val google = if (shop.googleClient == null) "" else " " + t("auth.panel.noResetGoogle")
+    Note(t("auth.panel.noReset") + google, Tone.LOOK)
 }
 
 @Composable

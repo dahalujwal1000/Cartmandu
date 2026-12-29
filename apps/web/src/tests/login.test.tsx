@@ -99,7 +99,7 @@ describe("sign-in popup", () => {
     const dialog = await openPopup(user);
 
     expect(
-      within(dialog).getByRole("textbox", { name: "Mobile number" }),
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
     ).toHaveAccessibleDescription(/no real SMS is sent/);
     expect(dialog).not.toHaveTextContent(/We'll text/);
   });
@@ -114,7 +114,7 @@ describe("sign-in popup", () => {
     renderApp("/products");
     const dialog = await openPopup(user);
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Mobile number" }),
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
       "+977 98410 00001",
     );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
@@ -148,7 +148,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "9841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "9841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
     await within(dialog).findByText("+977 9841000001");
     await user.keyboard("482917");
@@ -168,7 +171,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "8841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "8841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
 
     expect(
@@ -187,7 +193,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "9841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "9841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
     await within(dialog).findByText("+977 9841000001");
     await user.keyboard("111111");
@@ -207,7 +216,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "9841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "9841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
     await within(dialog).findByText("+977 9841000001");
     await user.keyboard("482");
@@ -226,7 +238,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "9841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "9841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
     await within(dialog).findByText("+977 9841000001");
 
@@ -252,7 +267,10 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.type(within(dialog).getByRole("textbox", { name: "Mobile number" }), "9841000001");
+    await user.type(
+      await within(dialog).findByRole("textbox", { name: "Mobile number" }),
+      "9841000001",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
     await user.click(await within(dialog).findByRole("button", { name: "Change" }));
 
@@ -272,7 +290,7 @@ describe("sign-in popup", () => {
 
     renderApp("/products");
     const dialog = await openPopup(user);
-    await user.click(within(dialog).getByRole("radio", { name: "Email" }));
+    await user.click(await within(dialog).findByRole("radio", { name: "Email" }));
     await user.type(within(dialog).getByLabelText("Email address"), "hari@example.com");
     await user.type(within(dialog).getByLabelText("Password"), "correct-horse-battery");
     await user.click(within(dialog).getByRole("button", { name: "Sign in" }));
@@ -289,7 +307,7 @@ describe("sign-in popup", () => {
 
     renderApp("/");
     const dialog = await openPopup(user);
-    await user.click(within(dialog).getByRole("radio", { name: "Email" }));
+    await user.click(await within(dialog).findByRole("radio", { name: "Email" }));
     await user.type(within(dialog).getByLabelText("Email address"), "sita@example.com");
     await user.click(within(dialog).getByRole("button", { name: "Forgot password?" }));
 
@@ -303,6 +321,65 @@ describe("sign-in popup", () => {
     const sent = requests.find((r) => r.url.endsWith("/password/forgot"))!;
     expect(await sent.json()).toEqual({ email: "sita@example.com" });
   });
+});
+
+describe("where no messages are sent", () => {
+  const SILENT = {
+    "GET /api/v1/site/policies": () => json({ phone_sign_in: false, password_reset: false }),
+  };
+
+  it("offers only the ways that work", async () => {
+    const { requests } = mockApi(SILENT);
+
+    renderApp("/login");
+
+    expect(await screen.findByLabelText("Email address")).toBeVisible();
+    await waitFor(() => expect(requests.some((r) => r.url.endsWith("/policies"))).toBe(true));
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send code" })).not.toBeInTheDocument();
+  });
+
+  it("says what to do about a forgotten password instead of sending a link", async () => {
+    mockApi(SILENT);
+    const user = userEvent.setup();
+
+    renderApp("/login");
+    await user.click(await screen.findByRole("button", { name: "Forgot password?" }));
+
+    expect(screen.getByText(/a password can't be reset here\. Create a new account/)).toBeVisible();
+    expect(screen.queryByText(/Continue with Google/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send reset link" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByLabelText("Password")).toBeVisible();
+  });
+
+  it("names Google as a way in, where it is one", async () => {
+    mockApi({
+      ...SILENT,
+      "GET /api/v1/auth/google/config": () => json({ client_id: "test.example" }),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/login");
+    await user.click(await screen.findByRole("button", { name: "Forgot password?" }));
+
+    expect(await screen.findByText(/"Continue with Google" opens it/)).toBeVisible();
+  });
+
+  it("offers no way that it doesn't know to work", async () => {
+    mockApi({ "GET /api/v1/site/policies": () => problem(503, "unavailable") });
+
+    renderApp("/login");
+
+    expect(await screen.findByLabelText("Email address")).toBeVisible();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+});
+
+it("opens the page for a new link straight from the app", async () => {
+  mockApi();
+  renderApp("/login?forgot=1");
+  expect(await screen.findByRole("button", { name: "Send reset link" })).toBeVisible();
 });
 
 describe("reset password page", () => {

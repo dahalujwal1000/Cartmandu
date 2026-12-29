@@ -5,9 +5,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.modules.users.models import SellerVerificationStatus, User
 from app.modules.users.service import SellerDetails, UserRole, create_user
 from tests.factories.users import csrf_headers, make_user
@@ -158,6 +160,25 @@ class TestSellerReplies:
 
 
 class TestPolicies:
+    @pytest.mark.parametrize(
+        ("codes", "emails", "phone_sign_in", "password_reset"),
+        [("console", "smtp", True, True), ("order_page", "log", False, False)],
+    )
+    def test_only_what_can_reach_somebody_is_offered(
+        self,
+        client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+        codes: str,
+        emails: str,
+        phone_sign_in: bool,
+        password_reset: bool,
+    ) -> None:
+        monkeypatch.setattr(get_settings(), "otp_sender", codes)
+        monkeypatch.setattr(get_settings(), "email_sender", emails)
+        body = client.get(f"{API}/site/policies").json()
+        assert body["phone_sign_in"] is phone_sign_in
+        assert body["password_reset"] is password_reset
+
     def test_the_figures_come_from_the_settings(self, client: TestClient) -> None:
         body = client.get(f"{API}/site/policies").json()
         assert body["return_window_days"] == 7

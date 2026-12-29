@@ -55,6 +55,9 @@ number + SMS code as the main way in, email + password second, Google, "Keep me 
   refund) rather than start returns.
 - The phone tab says that no real SMS is sent, instead of promising a texted code (2026-12-22).
   Mobile number stays the first tab.
+- Where codes or emails reach nobody (`OTP_SENDER=order_page`, `EMAIL_SENDER=log`, as on the
+  hosted demo), the phone tab and the form for a reset link are not shown; "Forgot password?" says
+  what helps instead (2026-12-29). `/site/policies` tells the website and the app.
 - No Facebook button, no Terms/Privacy line (those pages do not exist), no separate top bar (the
   site header already has the language switch and links), Google only when configured.
 

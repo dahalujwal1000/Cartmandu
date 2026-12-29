@@ -53,6 +53,8 @@ export function mockApi(routes: Record<string, Handler> = {}) {
     "GET /api/v1/auth/me": () => problem(401, "not_authenticated"),
     "POST /api/v1/auth/refresh": () => problem(401, "not_authenticated"),
     "GET /api/v1/auth/google/config": () => json({ client_id: null }),
+    // A shop that can send codes and emails, as on a developer's computer.
+    "GET /api/v1/site/policies": () => json({ phone_sign_in: true, password_reset: true }),
     "GET /api/v1/categories": () => json([]),
     "GET /api/v1/products": () => json({ items: [], next_cursor: null }),
     "GET /api/v1/cart": () => json(EMPTY_CART),

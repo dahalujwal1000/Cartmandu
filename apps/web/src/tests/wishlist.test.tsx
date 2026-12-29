@@ -124,7 +124,7 @@ describe("wishlist", () => {
       await screen.findByRole("link", { name: "Sign in to save Electric Kettle" }),
     );
     const sheet = within(await screen.findByRole("dialog", { name: "Sign in to save this item" }));
-    await pointer.click(sheet.getByRole("radio", { name: "Email" }));
+    await pointer.click(await sheet.findByRole("radio", { name: "Email" }));
     await pointer.type(sheet.getByLabelText("Email address"), "sita@example.com");
     await pointer.type(sheet.getByLabelText("Password"), "cartmandu-demo");
     await pointer.click(sheet.getByRole("button", { name: "Sign in" }));

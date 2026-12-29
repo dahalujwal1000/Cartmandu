@@ -15,6 +15,7 @@ import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 class SignInTest : ScreenTest() {
@@ -112,6 +113,49 @@ class SignInTest : ScreenTest() {
         fake.instead["/auth/register"] = { refusal(409, "email_taken") }
         tap("Create account")
         sees("An account with this email already exists.")
+    }
+
+    /** As the live shop, and an older server that doesn't say it. */
+    private fun shopSendsNothing() {
+        fake.instead["/site/policies"] = { MockResponse(body = "{}") }
+        openShop()
+    }
+
+    @Test
+    fun `where no codes are sent nobody is asked for a mobile number`() {
+        shopSendsNothing()
+        startSigningIn()
+        sees("Email address")
+        later(300)
+        seesNot("Mobile number")
+    }
+
+    @Test
+    fun `where no emails are sent a forgotten password is explained, and nothing opens`() {
+        shopSendsNothing()
+        startSigningIn()
+        seesNot("a password can't be reset here")
+        tap("Forgot password?")
+        sees("a password can't be reset here. Create a new account")
+        seesNot("opens it.")
+        assertNull(shadowOf(screen.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun `Google is named as a way in, where it is one`() {
+        shopSendsNothing()
+        shopHas(GoogleConfig("client-1", android = true))
+        startSigningIn()
+        tap("Forgot password?")
+        sees("If your account uses a Google address, \"Continue with Google\" opens it.")
+    }
+
+    @Test
+    fun `where emails are sent it says that the website opens, on the page for a new link`() {
+        startSigningIn()
+        tap("Forgot password? Reset it on the website")
+        val page = shadowOf(screen.activity).nextStartedActivity.data
+        assertEquals("/login?forgot=1", "${page?.path}?${page?.query}")
     }
 
     @Test

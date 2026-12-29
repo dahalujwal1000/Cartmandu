@@ -26,7 +26,12 @@ export function LoginPage() {
       <BrandPanel registering={location.pathname === "/register"} />
       <div className="flex min-w-0 items-center justify-center">
         <div className="min-w-0 w-full max-w-[420px] sm:py-4">
-          <AuthFlow headingId="login-title" onSignedIn={onSignedIn} />
+          <AuthFlow
+            headingId="login-title"
+            // The Android app opens the page for a new password with ?forgot=1.
+            initialView={params.has("forgot") ? "forgot" : "signin"}
+            onSignedIn={onSignedIn}
+          />
         </div>
       </div>
     </div>

@@ -40,7 +40,7 @@ describe("sign in page", () => {
       await screen.findByRole("heading", { level: 1, name: "Sign in to Cartmandu" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "Email" }));
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
     await user.type(screen.getByLabelText("Email address"), "sita@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await user.click(screen.getByLabelText("Keep me signed in on this device"));

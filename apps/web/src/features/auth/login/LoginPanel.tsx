@@ -12,6 +12,7 @@ import {
   useVerifyCode,
 } from "../api";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
+import { usePolicies } from "../../site/policies";
 import { authErrorKey } from "../errorMessage";
 import { GoogleButton } from "../GoogleButton";
 import { CODE_LENGTH, OtpInput } from "./OtpInput";
@@ -56,7 +57,10 @@ export function LoginPanel({
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState<PanelView>(initialView);
-  const [method, setMethod] = useState<Method>(email ? "email" : "phone");
+  const byPhone = usePolicies().data?.phone_sign_in ?? false;
+  const [chosen, setMethod] = useState<Method | null>(null);
+  // Until the shop has said that its codes reach somebody, only the way that surely works.
+  const method = byPhone ? (chosen ?? (email ? "email" : "phone")) : "email";
 
   if (view === "forgot") {
     return (
@@ -78,16 +82,18 @@ export function LoginPanel({
         title={t(reason ? `auth.panel.reasons.${reason}.title` : "auth.panel.title")}
         subtitle={t(reason ? `auth.panel.reasons.${reason}.subtitle` : "auth.panel.subtitle")}
       />
-      <Choice<Method>
-        name={headingId + "-method"}
-        legend={t("auth.panel.methodLegend")}
-        options={[
-          { value: "phone", label: t("auth.panel.tabPhone") },
-          { value: "email", label: t("auth.panel.tabEmail") },
-        ]}
-        value={method}
-        onChange={setMethod}
-      />
+      {byPhone && (
+        <Choice<Method>
+          name={headingId + "-method"}
+          legend={t("auth.panel.methodLegend")}
+          options={[
+            { value: "phone", label: t("auth.panel.tabPhone") },
+            { value: "email", label: t("auth.panel.tabEmail") },
+          ]}
+          value={method}
+          onChange={setMethod}
+        />
+      )}
 
       {method === "phone" ? (
         <PhoneSignIn phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
@@ -497,9 +503,11 @@ function ForgotPassword({
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const policies = usePolicies();
   const forgot = useForgotPassword();
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const linksArrive = policies.data?.password_reset ?? false;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -524,11 +532,15 @@ function ForgotPassword({
         >
           {t("auth.panel.forgotTitle")}
         </Heading>
-        <p className="mt-1.5 text-lg text-stone-600">
-          {sentTo ? t("auth.panel.forgotSent", { email: sentTo }) : t("auth.panel.forgotBody")}
-        </p>
+        {linksArrive && (
+          <p className="mt-1.5 text-lg text-stone-600">
+            {sentTo ? t("auth.panel.forgotSent", { email: sentTo }) : t("auth.panel.forgotBody")}
+          </p>
+        )}
       </div>
-      {sentTo ? (
+      {policies.isPending ? null : !linksArrive ? (
+        <NoReset />
+      ) : sentTo ? (
         <p role="status" className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
           {t("auth.panel.demoLink")}
         </p>
@@ -570,6 +582,18 @@ function ForgotPassword({
         </svg>
         {t("auth.panel.backToSignIn")}
       </button>
+    </div>
+  );
+}
+
+/** Where no emails are sent: what else opens the shop again. */
+function NoReset() {
+  const { t } = useTranslation();
+  const google = useGoogleConfig();
+  return (
+    <div className="space-y-2 rounded-lg bg-stone-100 px-3 py-2 text-stone-700">
+      <p>{t("auth.panel.noReset")}</p>
+      {google.data?.client_id && <p>{t("auth.panel.noResetGoogle")}</p>}
     </div>
   );
 }

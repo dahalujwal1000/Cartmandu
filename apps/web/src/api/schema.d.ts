@@ -6703,6 +6703,16 @@ export interface components {
       /** Delivery Zones */
       delivery_zones: components["schemas"]["DeliveryZone"][];
       /**
+       * Phone Sign In
+       * @description A code for signing in by phone reaches somebody; if not, don't offer it
+       */
+      phone_sign_in: boolean;
+      /**
+       * Password Reset
+       * @description A link for a new password reaches somebody; if not, don't offer it
+       */
+      password_reset: boolean;
+      /**
        * App Oldest Version
        * @description The oldest Android app (version code) that still works; older ones must update
        */

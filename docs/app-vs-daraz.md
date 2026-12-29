@@ -69,7 +69,7 @@ Left out because the owner decided so earlier: online payment, SMS codes, an iPh
 | 30 | Promise, demo note, version, licences and five website links in Account | They make the page long, and nobody needs them daily | One line, "Help and about this app", with a page of its own | **Done** 2.1.0 |
 | 31 | SKU number under "About this item" | Says nothing to a buyer | Take it out | **Done** 2.1.0 |
 | 32 | "Cash on delivery" on nearly every card | 657 of 695 products have it, so it tells you nothing | Say it only where it is not possible, on the website too | **Done** after 2.4.0 |
-| 33 | "Mobile number" at sign-in | The live shop sends no SMS | Hide it until it does. Needs a server change | Later |
+| 33 | "Mobile number" at sign-in | The live shop sends no SMS | Hide it until it does. Needs a server change | **Done** after 2.4.0 |
 
 **At Daraz, better not copied**
 - Pop-ups. Buyers complain about them in reviews.

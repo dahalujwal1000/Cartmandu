@@ -197,7 +197,8 @@ do help and terms (Account, **Help and about this app**). For the personal ones 
      The language selector and Sign out are at the bottom.
 
 Signing in by mobile number: enter any 10-digit number starting with 9, press "Send code", then
-read the code with `make otp`. No real SMS is sent.
+read the code with `make otp`. No real SMS is sent. On the hosted demo, where nobody can read the
+code, this way is not shown, and "Forgot password?" says what to do instead of sending a link.
 
 ## Seller
 

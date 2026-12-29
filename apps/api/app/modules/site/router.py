@@ -29,6 +29,12 @@ class Policies(BaseModel):
     cod_deposit_min_paisa: int
     platform_commission_percent: float
     delivery_zones: list[DeliveryZone]
+    phone_sign_in: bool = Field(
+        description="A code for signing in by phone reaches somebody; if not, don't offer it"
+    )
+    password_reset: bool = Field(
+        description="A link for a new password reaches somebody; if not, don't offer it"
+    )
     app_oldest_version: int = Field(
         description="The oldest Android app (version code) that still works; older ones must update"
     )
@@ -50,6 +56,8 @@ def policies() -> Policies:
         cod_deposit_min_paisa=s.cod_deposit_min_paisa,
         platform_commission_percent=s.platform_commission_bps / 100,
         delivery_zones=[DeliveryZone(**z) for z in checkout_service.delivery_zones()],
+        phone_sign_in=s.otp_sender == "console",
+        password_reset=s.email_sender == "smtp",
         app_oldest_version=s.app_oldest_version,
         app_newest_version=s.app_newest_version,
     )
