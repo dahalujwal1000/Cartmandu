@@ -109,23 +109,34 @@ export function DeliveryChoice({
 
 /** Where a parcel is collected: name, address, hours and the counter's phone. */
 export function PickupSummary({ point, heading }: { point: PickupPointSnapshot; heading: string }) {
-  const { t, i18n } = useTranslation();
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="space-y-0.5 text-sm">
       <h3 id={headingId} className="text-sm font-semibold text-stone-600">
         {heading}
       </h3>
-      <p className="font-medium text-stone-900">{point.name}</p>
-      <p className="text-stone-700">
+      <div className="space-y-0.5 text-stone-700">
+        <CounterLines point={point} name="font-medium text-stone-900" />
+      </div>
+    </section>
+  );
+}
+
+/** Which counter it is, where, and when it is open, in the colour of what is around it. */
+export function CounterLines({ point, name }: { point: PickupPointSnapshot; name: string }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <>
+      <p className={name}>{point.name}</p>
+      <p>
         {point.address}, {districtName(point.district, i18n.language)}
       </p>
-      <p className="text-stone-600">
+      <p>
         {t("checkout.pickup.hours", { hours: point.opening_hours })} ·{" "}
         <a href={`tel:${point.phone}`} className="underline">
           {point.phone}
         </a>
       </p>
-    </section>
+    </>
   );
 }

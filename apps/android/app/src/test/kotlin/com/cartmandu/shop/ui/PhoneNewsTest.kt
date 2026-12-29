@@ -42,7 +42,7 @@ class PhoneNewsTest : ScreenTest() {
         news.set(true)
     }
 
-    private fun placed() = screen.runOnIdle { nav.navigate(Route.Thanks("CM-001001", listOf("CM-001001-1"))) }
+    private fun placed() = screen.runOnIdle { nav.navigate(Route.Thanks(listOf("CM-001001-1"))) }
 
     private fun title(note: Notification) = note.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
 
@@ -105,7 +105,7 @@ class PhoneNewsTest : ScreenTest() {
         arrives("buyer.order_shipped")
         val note = shown.single()
         assertEquals("Order on its way", title(note))
-        assertEquals("Order CM-001001-1 is on its way. You get your delivery code when the rider arrives.", words(note))
+        assertEquals("Order CM-001001-1 is on its way. You get your delivery code when it arrives.", words(note))
         val tapped = shadowOf(note.contentIntent).savedIntent
         assertEquals("${shop.api.shop}/orders/o1", tapped.dataString)
         assertEquals("com.cartmandu.shop.MainActivity", tapped.component?.className)

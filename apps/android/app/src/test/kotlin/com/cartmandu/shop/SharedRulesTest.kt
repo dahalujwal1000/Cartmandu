@@ -35,6 +35,7 @@ import com.cartmandu.shop.rules.kathmanduDay
 import com.cartmandu.shop.rules.missingHelp
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.onePerSeller
+import com.cartmandu.shop.rules.orderNumberIs
 import com.cartmandu.shop.rules.orderRank
 import com.cartmandu.shop.rules.parcels
 import com.cartmandu.shop.rules.parseNpr
@@ -204,6 +205,13 @@ class SharedRulesTest {
                 val right = shopJson.decodeFromJsonElement<AddressInput>(example.part("address"))
                 assertEquals(right, toAddress(typed))
             }
+        }
+    }
+
+    @Test
+    fun `knows half an order number from a whole one`() {
+        for (example in examples.list("orderNumbers")) {
+            assertEquals(example.text("text"), example.text("is"), orderNumberIs(example.text("text")).name.lowercase())
         }
     }
 

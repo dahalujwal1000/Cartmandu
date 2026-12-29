@@ -34,7 +34,7 @@ describe("Fonepay mock page", () => {
 
     await user.click(screen.getByRole("button", { name: "I've paid" }));
 
-    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Thank you! Your order is placed.")).toBeInTheDocument();
     const body = (await requests.find((r) => r.url.endsWith("/confirm"))!.json()) as {
       params: Record<string, string>;
     };

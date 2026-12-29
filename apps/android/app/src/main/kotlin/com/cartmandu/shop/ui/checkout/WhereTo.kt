@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.data.DeliveryAddress
 import com.cartmandu.shop.data.PickupPoint
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.ui.parts.InLine
@@ -36,12 +37,19 @@ fun WhereTo(model: CheckoutModel, quote: Quote, old: Modifier) {
     }
     Block(t("checkout.pickup.at")) {
         Column(old) { if (point == null) Text(t("checkout.pickup.choose"), style = Shop.type.lead) else CounterWords(point) }
-        Column {
-            Text(t("checkout.pickup.recipient"), style = Shop.type.small, color = Colours.inkSoft)
-            AddressWords(quote.address, t)
-            Text(t("checkout.pickup.notThere"), style = Shop.type.small, color = Colours.inkSoft)
-        }
+        Recipient(quote.address)
         WordButton(t("auth.panel.change"), model::backToAddress, InLine)
+    }
+}
+
+/** Who comes for it. The address is only theirs: nothing goes there. */
+@Composable
+fun Recipient(address: DeliveryAddress) {
+    val t = LocalTexts.current
+    Column {
+        Text(t("checkout.pickup.recipient"), style = Shop.type.small, color = Colours.inkSoft)
+        AddressWords(address, t)
+        Text(t("checkout.pickup.notThere"), style = Shop.type.small, color = Colours.inkSoft)
     }
 }
 

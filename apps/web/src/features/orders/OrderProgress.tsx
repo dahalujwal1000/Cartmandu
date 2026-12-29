@@ -5,6 +5,7 @@ import type { OrderDetail, OrderStatus, TrackedOrder } from "../../api/client";
 import { MoneyThread } from "../../components/MoneyThread";
 import { formatNpr } from "../../lib/money";
 import { ArrivalNote } from "./ArrivalNote";
+import { handover } from "./handover";
 import { ShipPromise } from "./ShipPromise";
 
 type Step = "placed" | "paid" | "shipped" | "atDoor" | "delivered";
@@ -50,13 +51,13 @@ export function threadOf(order: Travelling): { steps: Step[]; current: number } 
 }
 
 /** How far the order has come, as a thread with a knot for each step. */
-export function OrderThread({ order }: { order: Travelling }) {
+export function OrderThread({ order }: { order: Travelling & { pickup?: boolean } }) {
   const { t } = useTranslation();
   const { steps, current } = threadOf(order);
   return (
     <MoneyThread
       current={current}
-      steps={steps.map((key) => ({ key, label: t(`orders.steps.${key}`) }))}
+      steps={steps.map((key) => ({ key, label: t(`orders.steps.${key}`, handover(order)) }))}
     />
   );
 }
@@ -86,7 +87,7 @@ export function OrderProgress({ order }: { order: OrderDetail }) {
           {money && <p className={money.tone}>{money.text}</p>}
           <ShipPromise order={order} />
           {onItsWay && order.delivery_code_on_page && (
-            <p className="text-stone-700">{t("orders.code.comesHere")}</p>
+            <p className="text-stone-700">{t("orders.code.comesHere", handover(order))}</p>
           )}
         </div>
       )}
@@ -108,5 +109,8 @@ function moneyLine(order: OrderDetail, lang: string, t: TFunction) {
   }
   if (!ON_ITS_WAY.includes(order.status)) return null;
   const amount = formatNpr(order.total_paisa - order.deposit_paisa, lang);
-  return { text: t("orders.cashOnArrival", { amount }), tone: "text-stone-700" };
+  return {
+    text: t("orders.cashOnArrival", { amount, ...handover(order) }),
+    tone: "text-stone-700",
+  };
 }

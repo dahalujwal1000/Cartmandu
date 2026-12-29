@@ -4,13 +4,15 @@ import { useTranslation } from "react-i18next";
 import type { OrderDetail } from "../../api/client";
 import { formatTime } from "../../lib/dates";
 import { formatNpr } from "../../lib/money";
+import { CounterLines } from "../checkout/pickup";
 import { useOpenDeliveryCode } from "./api";
 import { DoorProblemForm, GiveBack, InTheParcel } from "./DoorCheck";
+import { handover } from "./handover";
 
 const CLOCK_MS = 60_000;
 
-/** The peak of the whole journey: the rider is here. The buyer opens the parcel with them, and
- * only then does the code release the money (ADR 0044). */
+/** The peak of the whole journey: the rider, or the counter, has the parcel for the buyer. They open
+ * it there, and only then does the code release the money (ADR 0044). */
 export function DoorPanel({ order }: { order: OrderDetail }) {
   const { t } = useTranslation();
   const [wrong, setWrong] = useState(false);
@@ -35,15 +37,23 @@ export function DoorPanel({ order }: { order: OrderDetail }) {
           role="status"
           className="text-3xl leading-tight font-semibold sm:text-4xl"
         >
-          {t(found ? "orders.door.giveBackTitle" : "orders.atDoorTitle")}
+          {t(found ? "orders.door.giveBackTitle" : "orders.atDoorTitle", handover(order))}
         </h2>
+        {order.address.pickup_point && (
+          <div className="space-y-0.5 text-brand-100">
+            <CounterLines
+              point={order.address.pickup_point}
+              name="text-lg font-medium text-white"
+            />
+          </div>
+        )}
         {found ? (
           <GiveBack order={order} onFine={done} />
         ) : (
           <>
             <CheckFirst order={order} />
             {wrong ? (
-              <DoorProblemForm orderId={order.id} onSent={done} onCancel={done} />
+              <DoorProblemForm order={order} onSent={done} onCancel={done} />
             ) : (
               <CodeAndDoubt order={order} onWrong={() => setWrong(true)} />
             )}
@@ -61,8 +71,8 @@ function CheckFirst({ order }: { order: OrderDetail }) {
     <>
       <p className="max-w-xl text-lg text-pretty">
         {order.is_gift
-          ? t("orders.door.checkGift", { name: order.address.recipient_name })
-          : t("orders.door.check")}
+          ? t("orders.door.checkGift", { name: order.address.recipient_name, ...handover(order) })
+          : t("orders.door.check", handover(order))}
       </p>
       <InTheParcel items={order.items} />
       {order.payment_method === "cod" && (
@@ -80,11 +90,11 @@ function CodeAndDoubt({ order, onWrong }: { order: OrderDetail; onWrong: () => v
   return (
     <>
       {expired ? (
-        <Note>{t("shopUI.buyerExpired")}</Note>
+        <Note>{t("shopUI.buyerExpired", handover(order))}</Note>
       ) : order.delivery_code_on_page ? (
         <CodeOnPage order={order} />
       ) : (
-        <Note>{t("orders.atDoorNote")}</Note>
+        <Note>{t("orders.atDoorNote", handover(order))}</Note>
       )}
       <button
         type="button"
@@ -112,7 +122,9 @@ function CodeOnPage({ order }: { order: OrderDetail }) {
   return (
     <>
       {order.is_gift && (
-        <Note>{t("orders.code.gift", { name: order.address.recipient_name })}</Note>
+        <Note>
+          {t("orders.code.gift", { name: order.address.recipient_name, ...handover(order) })}
+        </Note>
       )}
       {opened ? (
         <Digits key={opened.code} code={opened.code} expires={opened.expires_at} />
@@ -135,7 +147,7 @@ function CodeOnPage({ order }: { order: OrderDetail }) {
   );
 }
 
-/** Large enough for the rider to read from the buyer's phone. */
+/** Large enough to be read from the buyer's phone. */
 function Digits({ code, expires }: { code: string; expires: string }) {
   const { t, i18n } = useTranslation();
   const box = useRef<HTMLDivElement>(null);

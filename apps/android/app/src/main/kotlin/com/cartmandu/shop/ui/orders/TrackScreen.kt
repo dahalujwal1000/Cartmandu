@@ -29,8 +29,10 @@ import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.TrackedOrder
+import com.cartmandu.shop.rules.NumberIs
 import com.cartmandu.shop.rules.OrderStatus
 import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.rules.orderNumberIs
 import com.cartmandu.shop.rules.threadOf
 import com.cartmandu.shop.texts.cartProblem
 import com.cartmandu.shop.ui.Go
@@ -84,6 +86,16 @@ class TrackModel(private val shop: ShopContainer, kept: SavedStateHandle) : View
     }
 }
 
+/** What is wrong with a number, so that a slip is not one of the few guesses the server allows. */
+private fun numberProblem(number: String): String? = when {
+    number.isBlank() -> "track.numberMissing"
+    else -> when (orderNumberIs(number)) {
+        NumberIs.WHOLE -> null
+        NumberIs.HALF -> "track.numberHalf"
+        NumberIs.NONE -> "track.numberWrong"
+    }
+}
+
 /** An order that was placed without an account, by its number and the mobile number of the address. */
 @Composable
 fun TrackScreen(model: TrackModel, go: Go, onBack: () -> Unit) {
@@ -111,9 +123,10 @@ private fun Ask(model: TrackModel, go: Go) {
     val focus = LocalFocusManager.current
     var asked by rememberSaveable { mutableStateOf(false) }
     val task = model.finding
+    val wrongNumber = numberProblem(model.number)
     fun find() {
         asked = true
-        if (model.number.isBlank() || model.phone.isBlank()) return
+        if (wrongNumber != null || model.phone.isBlank()) return
         focus.clearFocus()
         model.find()
     }
@@ -122,7 +135,7 @@ private fun Ask(model: TrackModel, go: Go) {
         t("track.number"),
         model.number,
         { model.number = it.take(MOST_LETTERS) },
-        error = if (asked && model.number.isBlank()) t("track.numberMissing") else null,
+        error = if (asked) wrongNumber?.let { t(it) } else null,
         hint = t("track.numberHint"),
     )
     Field(
@@ -152,11 +165,13 @@ private fun NotFound(error: IOException, go: Go) {
 @Composable
 private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
     val t = LocalTexts.current
-    PlacedLine(order.status, order.placedAt, order.sellerName)
+    PlacedLine(order.status, order.pickup, order.placedAt, order.sellerName)
     if (order.status !in OrderStatus.CLOSED) {
         Part(title = null) {
-            Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number)
-            if (order.status in OrderStatus.ON_ITS_WAY) Arrival(order.earliestDate, order.latestDate, canCancel = false)
+            Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number, order.pickup)
+            if (order.status in OrderStatus.ON_ITS_WAY) {
+                Arrival(order.earliestDate, order.latestDate, canCancel = false, order.pickup)
+            }
             if (order.status == OrderStatus.AT_DOOR) Text(t("track.code"), style = Shop.type.label)
         }
     }
@@ -169,7 +184,7 @@ private fun Found(model: TrackModel, order: TrackedOrder, go: Go) {
             }
         }
     }
-    History(order.events.map { Happened(it.status, it.at) })
+    History(order.events.map { Happened(it.status, it.at) }, order.pickup)
     Text(t("track.onlyLook"), style = Shop.type.lead, color = Colours.inkSoft)
     QuietButton(t("track.link"), model::another, Modifier.fillMaxWidth())
 }

@@ -80,6 +80,9 @@ class FakeOrders {
 
     @Volatile var missing = listOf<NotBoughtAgain>()
 
+    /** The live shop's older server does not say in lists and lookups that an order is collected. */
+    @Volatile var saysPickup = true
+
     /** They belong to an account: nobody else finds them. */
     @Volatile var inAccount = false
 
@@ -136,10 +139,13 @@ class FakeOrders {
         all.filter { (q == null || q in it.number) && (status == null || status == it.status) }.map {
             OrderSummary(
                 it.id, it.number, it.placedAt, it.status, it.sellerName, it.items.size, it.totalPaisa, it.items.first(), it.paymentDue,
+                pickup(it),
             )
         },
         null,
     )
+
+    private fun pickup(order: OrderDetail) = if (saysPickup) order.address.pickupPoint != null else null
 
     private fun find(asked: OrderLookup): MockResponse {
         val order = all.firstOrNull { it.number == asked.number && it.address.phone == asked.phone }
@@ -151,6 +157,7 @@ class FakeOrders {
             TrackedOrder(
                 order.number, order.placedAt, order.status, order.paymentMethod, order.sellerName, items,
                 order.earliestDate, order.latestDate, order.events.map { TrackedEvent(it.status, it.at) },
+                pickup(order),
             ),
         )
     }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
@@ -24,6 +23,7 @@ import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.news.PhoneNewsOffer
 import com.cartmandu.shop.ui.orders.Arrival
+import com.cartmandu.shop.ui.orders.CopyNumber
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.QuietButton
@@ -35,10 +35,12 @@ import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-/** The order is in. The buyer learns about the code now, not when the rider is already there. */
+/** The order is in. The buyer learns about the code now, not when it is already asked for, and gets the
+ *  number of each parcel: with the number of the whole purchase nothing can be found. */
 @Composable
 fun ThanksScreen(order: Route.Thanks, go: Go) {
     val t = LocalTexts.current
+    val pickup = order.counter != null
     val guest = LocalShop.current.session.user == null
     Screen({ TitleBar(t("checkout.title")) }) {
         Column(
@@ -52,22 +54,23 @@ fun ThanksScreen(order: Route.Thanks, go: Go) {
                 ) {
                     Tick()
                     Text(
-                        t("orders.placed", "number" to order.number),
+                        t("orders.placed"),
                         style = Shop.type.title,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(t("orders.placedCod"), style = Shop.type.body)
+                    Text(t.handover(pickup, "orders.placedCod"), style = Shop.type.body)
                     HorizontalDivider(color = Colours.navyLine)
-                    Text(t("orders.codeComing"), style = Shop.type.lead, color = Colours.goldWash)
+                    Text(t.handover(pickup, "orders.codeComing"), style = Shop.type.lead, color = Colours.goldWash)
                 }
             }
             Tile {
                 Column(Modifier.padding(14.dp), Arrangement.spacedBy(6.dp)) {
-                    Text(t("app.yourOrders", "count" to order.numbers.size), style = Shop.type.bodyBold)
-                    SelectionContainer {
-                        Column { for (number in order.numbers) Text(number, style = Shop.type.price) }
+                    Text(t("orders.numbers", "count" to order.numbers.size), style = Shop.type.bodyBold)
+                    Column { for (number in order.numbers) CopyNumber(number) }
+                    if (order.counter != null) Text("${t("checkout.pickup.at")}: ${order.counter}", style = Shop.type.label)
+                    if (order.earliest != null && order.latest != null) {
+                        Arrival(order.earliest, order.latest, canCancel = false, pickup)
                     }
-                    if (order.earliest != null && order.latest != null) Arrival(order.earliest, order.latest, canCancel = false)
                     if (guest) Text(t("app.keepNumbers", "count" to order.numbers.size), style = Shop.type.lead, color = Colours.inkSoft)
                 }
             }

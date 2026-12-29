@@ -34,7 +34,7 @@ describe("coming back from the gateway", () => {
 
     renderApp("/checkout/payment/p1?data=eyJzdGF0dXMiOiJDT01QTEVURSJ9");
 
-    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Thank you! Your order is placed.")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Paid with eSewa. Cartmandu holds the money until you confirm delivery with your code.",
@@ -135,7 +135,7 @@ describe("coming back from the gateway", () => {
     expect(
       screen.queryByRole("heading", { name: "Khalti has not confirmed the payment yet" }),
     ).not.toBeInTheDocument();
-    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Thank you! Your order is placed.")).toBeInTheDocument();
     expect(calls).toBe(2);
   });
 
@@ -187,7 +187,7 @@ describe("mock payment page", () => {
     expect(screen.getByText(/2,500/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pay (test)" }));
 
-    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Thank you! Your order is placed.")).toBeInTheDocument();
     const post = requests.find((r) => r.url.endsWith("/confirm"))!;
     const body = (await post.json()) as { params: Record<string, string> };
     expect(body.params.status).toBe("success");

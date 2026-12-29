@@ -148,11 +148,13 @@ do help and terms (Account, **Help and about this app**). For the personal ones 
    pick cash on delivery, eSewa or Khalti
    (sandbox). Riskier cash orders may ask for a deposit. The checkout says why. At the review
    step you can choose **Collect from a pickup point** instead of delivery to the address:
-   points in your district come first, and each parcel's delivery costs Rs. 50 less. You are
-   told when the parcel is at the counter; give your delivery code there to collect it.
+   points in your district come first, and each parcel's delivery costs up to Rs. 50 less. You are
+   told when the parcel is ready for collection. Open it at the counter first, pay any cash that is
+   due, and give your delivery code only if everything is right.
 4. **Track the order.** Open the parcel icon, the mobile tracking shortcut or **My orders** in your account.
    Ordered without an account and now on another phone? **Find an order by its number** asks for the
-   order number and the mobile number of the delivery address, and shows where the order is. The delivery
+   order number and the mobile number of the delivery address, and shows where the order is. Use the whole
+   number with its last part, like CM-001001-1: every seller's parcel has its own. The delivery
    code stays on the device you ordered with.
    Search your history by order number, seller or product. Status filters apply before pagination.
    Open an order for its timeline, cash due after any deposit and printable receipt.

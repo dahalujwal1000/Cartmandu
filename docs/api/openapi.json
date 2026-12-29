@@ -16035,6 +16035,11 @@
               }
             ]
           },
+          "pickup": {
+            "type": "boolean",
+            "title": "Pickup",
+            "description": "Collected at a counter: no rider comes to the door"
+          },
           "payment_due": {
             "anyOf": [
               {
@@ -16061,7 +16066,7 @@
           "delivery_code_on_page": {
             "type": "boolean",
             "title": "Delivery Code On Page",
-            "description": "No SMS is sent: the buyer opens the delivery code here once the rider arrives",
+            "description": "No SMS is sent: the buyer opens the code here once the parcel is there",
             "default": false
           },
           "door_problem": {
@@ -16217,6 +16222,7 @@
           "item_count",
           "total_paisa",
           "first_item",
+          "pickup",
           "items",
           "subtotal_paisa",
           "delivery_fee_paisa",
@@ -16458,6 +16464,11 @@
               }
             ]
           },
+          "pickup": {
+            "type": "boolean",
+            "title": "Pickup",
+            "description": "Collected at a counter: no rider comes to the door"
+          },
           "payment_due": {
             "anyOf": [
               {
@@ -16482,7 +16493,8 @@
           "seller_name",
           "item_count",
           "total_paisa",
-          "first_item"
+          "first_item",
+          "pickup"
         ],
         "title": "OrderSummary"
       },
@@ -18403,6 +18415,18 @@
             "title": "Deliver To",
             "description": "Municipality and district only"
           },
+          "pickup_point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Point",
+            "description": "The counter it is collected at, if it is"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemResponse"
@@ -18467,6 +18491,7 @@
           "ships_from_district",
           "buyer_name",
           "deliver_to",
+          "pickup_point",
           "items",
           "subtotal_paisa",
           "delivery_fee_paisa",
@@ -22620,6 +22645,11 @@
             "format": "date",
             "title": "Latest Date"
           },
+          "pickup": {
+            "type": "boolean",
+            "title": "Pickup",
+            "description": "Collected at a counter; which one is not said here"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/TrackedEvent"
@@ -22638,6 +22668,7 @@
           "items",
           "earliest_date",
           "latest_date",
+          "pickup",
           "events"
         ],
         "title": "TrackedOrder",

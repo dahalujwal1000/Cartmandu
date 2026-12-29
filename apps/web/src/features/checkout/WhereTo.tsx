@@ -1,21 +1,50 @@
 import { useTranslation } from "react-i18next";
 
-import type { CheckoutQuote } from "../../api/client";
+import type { AddressSnapshot, CheckoutQuote, PickupPointSnapshot } from "../../api/client";
 import { districtName } from "../../lib/districtName";
 import { formatNpr } from "../../lib/money";
 import { AddressSummary } from "./AddressSummary";
 import { PickupSummary } from "./pickup";
 import { QualityHints } from "./QualityHints";
 
+const HEADING = "text-sm font-semibold text-stone-600";
+
+/** The counter comes first, and the address only says who the recipient is. */
+export function CollectFrom({
+  address,
+  point,
+}: {
+  address: AddressSnapshot;
+  point: PickupPointSnapshot;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PickupSummary point={point} heading={t("checkout.pickup.at")} />
+      <Recipient address={address} />
+    </>
+  );
+}
+
+function Recipient({ address }: { address: AddressSnapshot }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-0.5">
+      <h3 className={HEADING}>{t("checkout.pickup.recipient")}</h3>
+      <AddressSummary address={address} />
+      <p className="text-sm text-stone-600">{t("checkout.pickup.notThere")}</p>
+    </div>
+  );
+}
+
 /** Where the order goes. For a counter that comes first, and the address only says who the
  *  recipient is. */
 export function WhereTo({ quote, collecting }: { quote: CheckoutQuote; collecting: boolean }) {
   const { t } = useTranslation();
-  const heading = "text-sm font-semibold text-stone-600";
   if (!collecting) {
     return (
       <div className="space-y-2">
-        <h3 className={heading}>{t("checkout.deliveringTo")}</h3>
+        <h3 className={HEADING}>{t("checkout.deliveringTo")}</h3>
         <AddressSummary address={quote.address} />
         <QualityHints flags={quote.address.quality_flags} />
       </div>
@@ -25,18 +54,16 @@ export function WhereTo({ quote, collecting }: { quote: CheckoutQuote; collectin
   return (
     <div className="space-y-3">
       {point ? (
-        <PickupSummary point={point} heading={t("checkout.pickup.at")} />
+        <CollectFrom address={quote.address} point={point} />
       ) : (
-        <div className="text-sm">
-          <h3 className={heading}>{t("checkout.pickup.at")}</h3>
-          <p>{t("checkout.pickup.choose")}</p>
-        </div>
+        <>
+          <div className="text-sm">
+            <h3 className={HEADING}>{t("checkout.pickup.at")}</h3>
+            <p>{t("checkout.pickup.choose")}</p>
+          </div>
+          <Recipient address={quote.address} />
+        </>
       )}
-      <div className="space-y-0.5">
-        <h3 className={heading}>{t("checkout.pickup.recipient")}</h3>
-        <AddressSummary address={quote.address} />
-        <p className="text-sm text-stone-600">{t("checkout.pickup.notThere")}</p>
-      </div>
     </div>
   );
 }

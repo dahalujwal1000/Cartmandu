@@ -64,6 +64,7 @@ describe("finding an order without an account", () => {
     await search("CM-001001-1", "9800000002");
 
     expect(await screen.findByText(/The delivery code is not shown here/)).toBeVisible();
+    expect(screen.getByText("Rider at your door", { selector: "span" })).toBeVisible();
   });
 
   it("says what to check when nothing is found, and where an account's orders are", async () => {
@@ -95,6 +96,23 @@ describe("finding an order without an account", () => {
     expect(screen.getByLabelText("Mobile number")).toHaveAccessibleDescription(
       "Enter the mobile number.",
     );
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+  });
+
+  it("catches half an order number before anybody is asked", async () => {
+    const { requests } = openPage(() => json(FOUND));
+
+    await search("CM-001001", "9800000002");
+
+    const field = screen.getByLabelText("Order number");
+    expect(field).toHaveAccessibleDescription(
+      "The last part is missing. Write it like CM-001001-1.",
+    );
+    await userEvent.clear(field);
+    await userEvent.type(field, "my shoes");
+    await userEvent.click(screen.getByRole("button", { name: "Find my order" }));
+    expect(field).toHaveAccessibleDescription("An order number looks like CM-001001-1.");
+    // A slip must not use up the five tries.
     expect(requests.some((r) => r.method === "POST")).toBe(false);
   });
 

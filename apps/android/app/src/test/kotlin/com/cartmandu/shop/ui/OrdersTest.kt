@@ -96,10 +96,11 @@ class OrdersTest : ScreenTest() {
         sees("CM-001002-1")
         tap("More")
         sees("Order status")
-        screen.onNode(hasText("Rider at your door") and isSelectable()).performClick()
+        // Both a rider at the door and a parcel at a counter.
+        screen.onNode(hasText("Arrived · waiting for your code") and isSelectable()).performClick()
         seesNot("CM-001002-1")
         sees("CM-001003-1")
-        screen.onNode(hasText("Rider at your door") and hasClickAction() and isSelected()).assertExists()
+        screen.onNode(hasText("Arrived · waiting for your code") and hasClickAction() and isSelected()).assertExists()
         seesNot("More")
     }
 
@@ -191,10 +192,27 @@ class OrdersTest : ScreenTest() {
         type("Mobile number", "9812345678")
         tap("Find my order")
         sees("Order CM-001001-1")
-        sees("The rider is there. The delivery code is not shown here")
+        sees("Rider at your door")
+        sees("The parcel is there. The delivery code is not shown here")
         reach("Goldstar 032 Shoes")
         reach("Here you can only look.")
         assertEquals(OrderStatus.AT_DOOR, orders.all.single().status)
+    }
+
+    @Test
+    fun `half an order number is caught before anybody is asked`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED")
+        start("/track")
+        type("Mobile number", "9812345678")
+        type("Order number", "CM-001001")
+        tap("Find my order")
+        sees("The last part is missing. Write it like CM-001001-1.")
+        type("Order number", "my shoes")
+        sees("An order number looks like CM-001001-1.")
+        tap("Find my order")
+        assertEquals("a slip must not use up the five tries", 0, asked("/orders/lookup"))
+        type("Order number", "cm 1001 1")
+        seesNot("An order number looks like")
     }
 
     @Test
@@ -208,6 +226,6 @@ class OrdersTest : ScreenTest() {
         orders.all[0] = order("1001", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP")
         closedByAndroid()
         sees("Order CM-001001-1")
-        sees("The rider is there. The delivery code is not shown here")
+        sees("The parcel is there. The delivery code is not shown here")
     }
 }

@@ -62,6 +62,9 @@ class FakeTill(private val shop: FakeShop) {
     /** How long a change of the cart takes. */
     @Volatile var changeMs = 0L
 
+    /** So many sellers send something: each parcel is an order with a number of its own. */
+    @Volatile var parcels = 1
+
     /** So many answers to orders get lost on the way. */
     @Volatile var lost = 0
     val addresses = CopyOnWriteArrayList<Address>()
@@ -232,7 +235,7 @@ class FakeTill(private val shop: FakeShop) {
         if (lost-- > 0) return MockResponse(code = 502)
         items = items.filter { !it.selected }
         return json(
-            PlacedOrder("CM-001001", "cod", total, listOf(SellersOrder("o1", "CM-001001-1", "Asha Store", total))),
+            PlacedOrder("CM-001001", "cod", total, (1..parcels).map { SellersOrder("o$it", "CM-001001-$it", "Asha Store", total) }),
             201,
         )
     }

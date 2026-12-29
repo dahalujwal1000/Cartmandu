@@ -60,6 +60,13 @@ class OrderTest : ScreenTest() {
     }
 
     @Test
+    fun `its number can be copied`() {
+        open("PLACED", "COD_PENDING")
+        tap("Copy CM-001001-1")
+        sees("Order number copied")
+    }
+
+    @Test
     fun `a late order says so, and that it can still be cancelled`() {
         open("PLACED", "COD_PENDING") {
             val yesterday = LocalDate.now().minusDays(2).toString()

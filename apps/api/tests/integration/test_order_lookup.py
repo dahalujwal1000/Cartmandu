@@ -118,6 +118,17 @@ class TestGuessing:
 
         assert look(client, placed["number"]).status_code == 429
 
+    def test_half_a_number_is_a_slip_and_not_a_guess(
+        self, client: TestClient, placed: dict[str, Any]
+    ) -> None:
+        """The number of the whole checkout, as it stood on the thank-you page, found nothing and
+        closed the phone number after five tries."""
+        whole = placed["number"].rsplit("-", 1)[0]
+        for _ in range(6):
+            assert look(client, whole).status_code == 404
+
+        assert look(client, placed["number"]).status_code == 200
+
     def test_looking_again_and_again_at_ones_own_order_is_fine(
         self, client: TestClient, placed: dict[str, Any]
     ) -> None:

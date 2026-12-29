@@ -172,7 +172,7 @@ describe("opening the parcel with the rider", () => {
     await user.click(within(panel).getByRole("button", { name: "Give the parcel back" }));
 
     expect(await within(panel).findByRole("alert")).toHaveTextContent(
-      "This is only possible while the rider is with you.",
+      "This is only possible while the parcel is being handed over.",
     );
   });
 

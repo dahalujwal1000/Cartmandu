@@ -35,6 +35,7 @@ data class OrderSummary(
     val totalPaisa: Long,
     val firstItem: OrderItem?,
     val paymentDue: PaymentDue? = null,
+    val pickup: Boolean? = null,
 )
 
 @Serializable
@@ -105,7 +106,10 @@ data class OrderDetail(
     val cashRefundPaisa: Long = 0,
     val isGift: Boolean = false,
     val giftMessage: String? = null,
-)
+) {
+    /** At a counter: nobody brings it to the address (ADR 0035). */
+    val collected: Boolean get() = address.pickupPoint != null
+}
 
 /** The six digits for the rider. */
 @Serializable
@@ -148,6 +152,7 @@ data class TrackedOrder(
     val earliestDate: String,
     val latestDate: String,
     val events: List<TrackedEvent>,
+    val pickup: Boolean? = null,
 )
 
 @Serializable

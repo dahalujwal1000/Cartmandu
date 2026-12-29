@@ -15,7 +15,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +38,7 @@ import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
 import com.cartmandu.shop.ui.parts.Field
 import com.cartmandu.shop.ui.parts.GAP
+import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.MainButton
 import com.cartmandu.shop.ui.parts.Note
@@ -52,6 +52,7 @@ import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WhileShown
+import com.cartmandu.shop.ui.parts.WordButton
 import com.cartmandu.shop.ui.parts.aboveTabs
 import com.cartmandu.shop.ui.parts.arriving
 import com.cartmandu.shop.ui.parts.keys
@@ -96,7 +97,8 @@ fun OrderScreen(model: OrderModel, go: Go, onBack: () -> Unit) {
 private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     val t = LocalTexts.current
     var cancelling by rememberSaveable { mutableStateOf(false) }
-    PlacedLine(order.status, order.placedAt)
+    PlacedLine(order.status, order.collected, order.placedAt)
+    WordButton(t("orders.copyNumber", "number" to order.number), rememberCopy(order.number), InLine)
     if (order.status == OrderStatus.TO_PAY) ToPay(order)
     if (order.status == OrderStatus.AT_DOOR) DoorPanel(model, order)
     if (order.status in OrderStatus.CLOSED) Closed(order) else Progress(order)
@@ -113,7 +115,7 @@ private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     Sums(order)
     Destination(order)
     if (order.isGift) Part(t("orders.gift.heading")) { Text(order.giftMessage ?: t("orders.gift.noMessage"), style = Shop.type.body) }
-    History(order.events.map { Happened(it.status, it.at, it.by, it.reason) })
+    History(order.events.map { Happened(it.status, it.at, it.by, it.reason) }, order.collected)
     if (LocalShop.current.session.user != null) OnTheWebsite(order)
     if (order.canCancel) QuietButton(t("orders.cancel"), { cancelling = true }, Modifier.fillMaxWidth())
     if (cancelling) CancelSheet(model) { cancelling = false }
@@ -121,7 +123,7 @@ private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
 
 /** How it stands, since when it is an order, and who sends it, unless the page says that elsewhere. */
 @Composable
-fun PlacedLine(status: String, placedAt: String, seller: String? = null) {
+fun PlacedLine(status: String, pickup: Boolean?, placedAt: String, seller: String? = null) {
     val t = LocalTexts.current
     val date = t("orders.placedOn", "date" to formatDateTime(placedAt, t.language, bs = true))
     val from = seller?.let { t("orders.from", "seller" to it) }
@@ -130,7 +132,7 @@ fun PlacedLine(status: String, placedAt: String, seller: String? = null) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusBadge(status)
+        StatusBadge(status, pickup)
         Text(listOfNotNull(date, from).joinToString(" · "), style = Shop.type.small, color = Colours.inkSoft)
     }
 }

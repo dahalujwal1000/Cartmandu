@@ -243,3 +243,46 @@ def test_the_demo_points_cover_a_dozen_districts_and_reseeding_adds_nothing(
     assert created == len(listed) >= 10 and again == 0
     assert 10 <= len({p.district for p in listed}) <= 15
     assert listed[0].district == "Kaski"
+
+
+def test_the_list_and_the_tracking_say_that_an_order_is_collected(
+    app: FastAPI,
+    clients: list[TestClient],
+    world: dict[str, Any],
+    points: list[dict[str, Any]],
+) -> None:
+    """Neither has the address, so without a word of its own both spoke of a rider at the door."""
+    guest = new_client(app, clients)
+    add(guest, world["offers"]["O1"])
+    at_counter = place(guest, points[2]["id"])["number"]
+    add(guest, world["offers"]["O2"])
+    q = quote(guest).json()
+    body = {"address": ADDRESS, "payment_method": "cod", "expected_total_paisa": q["total_paisa"]}
+    r = guest.post(f"{API}/checkout", json=body, headers=h(guest, str(uuid.uuid4())))
+    assert r.status_code == 201, r.text
+    at_door_number = r.json()["orders"][0]["number"]
+
+    listed = {o["number"]: o["pickup"] for o in guest.get(f"{API}/orders").json()["items"]}
+
+    assert listed == {at_counter: True, at_door_number: False}
+    for number, pickup in listed.items():
+        found = guest.post(
+            f"{API}/orders/lookup",
+            json={"number": number, "phone": ADDRESS["phone"]},
+            headers=h(guest),
+        )
+        assert found.json()["pickup"] is pickup
+        # Which counter it is stays private: riders and shops can look too.
+        assert "Asan" not in found.text
+
+
+def test_the_receipt_says_where_it_was_collected(
+    app: FastAPI, clients: list[TestClient], world: dict[str, Any], points: list[dict[str, Any]]
+) -> None:
+    guest = new_client(app, clients)
+    add(guest, world["offers"]["O1"])
+    order = place(guest, points[2]["id"])
+
+    receipt = guest.get(f"{API}/orders/{order['id']}/receipt").json()
+
+    assert receipt["pickup_point"] == "Asan Pickup Counter"

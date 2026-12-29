@@ -12,13 +12,13 @@ These two are no secret here. The rider and the shop know both, order numbers co
 
 **A page to look, not to act.** `/track` takes the order number and the mobile number of the delivery address. It shows the state, the expected days, the shop, the items and what happened when.
 
-**What it leaves out.** The delivery code, prices, the name and address, reasons, and the order's internal id. The page says that the code, cancelling and returns stay on the device used for ordering.
+**What it leaves out.** The delivery code, prices, the name and address, reasons, and the order's internal id. For an order that is collected it says so, but not at which counter (2026-12-29). The page says that the code, cancelling and returns stay on the device used for ordering.
 
 **Only orders without an account.** A buyer with an account signs in, which works on every device and proves more than a phone number does.
 
 **One answer for "no".** A wrong number, a wrong phone and an order from an account give the same 404, so nobody can learn which orders or phones exist.
 
-**Guessing is slow.** After five wrong answers in 15 minutes the phone number, or the order number, is closed for the rest of that time, from any address. On top, one address may ask 20 times in 10 minutes. Right answers do not count, because people look at their own order again and again.
+**Guessing is slow.** After five wrong answers in 15 minutes the phone number, or the order number, is closed for the rest of that time, from any address. On top, one address may ask 20 times in 10 minutes. Right answers do not count, because people look at their own order again and again. Something that is no order number, such as `CM-001001` without the parcel's own `-1`, does not count either: it can find nothing. Both the website and the app say what is missing before they ask (2026-12-29).
 
 ## Alternatives considered
 

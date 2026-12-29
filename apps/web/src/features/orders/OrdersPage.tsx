@@ -16,6 +16,7 @@ import { ProductImage } from "../catalog/ProductImage";
 import { orderPriority, useOrders } from "./api";
 import { ORDER_STATUSES, OrderStatusBadge } from "./OrderStatusBadge";
 import { PayButton } from "./PayNow";
+import { Placed } from "./Placed";
 
 const TYPING_PAUSE_MS = 250;
 
@@ -38,27 +39,7 @@ export function OrdersPage() {
 
   return (
     <div className="space-y-5">
-      {placed && (
-        <div role="status" className="overflow-hidden rounded-2xl bg-brand-900 text-white">
-          <div className="px-5 py-5 sm:px-7 sm:py-6">
-            <p className="font-display text-2xl font-semibold text-balance">
-              {t("orders.placed", { number: placed })}
-            </p>
-            {params.get("method") === "cod" && (
-              <p className="mt-1 text-brand-100">{t("orders.placedCod")}</p>
-            )}
-            {["esewa", "khalti", "fonepay", "connectips"].includes(params.get("method") ?? "") && (
-              <p className="mt-1 text-brand-100">
-                {t("orders.placedPaid", { method: t(`checkout.payment.${params.get("method")}`) })}
-              </p>
-            )}
-          </div>
-          {/* The buyer learns about the code now, not when the rider is already at the door. */}
-          <p className="border-t border-brand-800 bg-brand-950/40 px-5 py-3.5 text-sm text-pretty text-brass-100 sm:px-7">
-            {t("orders.codeComing")}
-          </p>
-        </div>
-      )}
+      {placed && <Placed checkout={placed} method={params.get("method") ?? ""} />}
 
       <div>
         <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
@@ -91,7 +72,7 @@ export function OrdersPage() {
             <option value="">{t("shopUI.all")}</option>
             {ORDER_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {t(`orders.status.${s}`)}
+                {t(`orders.status.${s}`, { context: "any" })}
               </option>
             ))}
           </select>
@@ -182,7 +163,7 @@ function OrderRow({ order }: { order: OrderSummary }) {
               {t("orders.number", { number: order.number })}
             </Link>
           </h2>
-          <OrderStatusBadge status={order.status} />
+          <OrderStatusBadge status={order.status} pickup={order.pickup} />
         </div>
         <p className="line-clamp-2 text-sm text-stone-700">
           {order.first_item && productName(order.first_item, i18n.language)}

@@ -15,7 +15,9 @@ wrong_answers = WrongAnswers("order-lookup-wrong")
 
 def find(session: Session, number: str, phone: str) -> TrackedOrder:
     parsed = lookups.parse_number(number)
-    keys = [f"phone:{parse_mobile(phone)}", *([f"number:{parsed}"] if parsed else [])]
+    if parsed is None:  # half a number can find nothing, so it is no guess either
+        raise OrderNotFoundError()
+    keys = [f"phone:{parse_mobile(phone)}", f"number:{parsed}"]
     wrong_answers.check(*keys)
     order = lookups.guest_order(session, number, phone)
     if order is None:
@@ -35,5 +37,6 @@ def _tracked(session: Session, order: Order) -> TrackedOrder:
         items=[TrackedItem.model_validate(i, from_attributes=True) for i in order.items],
         earliest_date=order.earliest_date,
         latest_date=order.latest_date,
+        pickup=order.pickup,
         events=[TrackedEvent(status=e.to_status, at=e.created_at) for e in order.events],
     )

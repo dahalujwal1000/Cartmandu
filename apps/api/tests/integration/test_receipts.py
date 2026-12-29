@@ -79,6 +79,7 @@ class TestReceipt:
         assert body["total_paisa"] == 200_000
         assert body["vat_included_paisa"] == 23_009  # 200000 x 13 / 113 = 23008.85
         assert body["deliver_to"] == "Lalitpur Metropolitan City, Lalitpur"
+        assert body["pickup_point"] is None
         assert "phone" not in body
 
     def test_other_sellers_show_no_vat(

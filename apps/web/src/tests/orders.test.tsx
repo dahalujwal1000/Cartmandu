@@ -189,7 +189,7 @@ describe("placing an order", () => {
     const { user, review } = await reachReview();
     await user.click(within(review).getByRole("button", { name: "Place order" }));
 
-    expect(await screen.findByText("Thank you! Order CM-001001 is placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Thank you! Your order is placed.")).toBeInTheDocument();
     expect(screen.getByText("Pay in cash when it arrives.")).toBeInTheDocument();
     // The list loads after the page appears.
     expect(await screen.findByRole("link", { name: "Order CM-001001-1" })).toHaveAttribute(

@@ -24,6 +24,7 @@ import {
   qualityFlags,
 } from "../features/checkout/addressSchema";
 import { orderPriority } from "../features/orders/api";
+import { orderNumberIs } from "../features/orders/orderNumber";
 import { threadOf } from "../features/orders/OrderProgress";
 import i18n, { switchLanguage } from "../i18n";
 import { formatDate, formatDateTime, formatDay, formatTime, kathmanduIsoDay } from "../lib/dates";
@@ -108,6 +109,7 @@ interface Examples {
     inches: number | null;
     fits: string | null;
   })[];
+  orderNumbers: { text: string; is: "whole" | "half" | "none" }[];
   orders: {
     status: OrderStatus;
     history: OrderStatus[];
@@ -254,6 +256,11 @@ describe("the sums that app and website share", () => {
       const found = measured && sizeFor(chart, measured.cm);
       expect(typeof found === "object" ? (found?.label ?? null) : found).toBe(fits);
     }
+  });
+
+  it("knows half an order number from a whole one", () => {
+    for (const { text, is } of examples.orderNumbers)
+      expect([text, orderNumberIs(text)]).toEqual([text, is]);
   });
 
   it("puts an order at the same step, and in the same place of the list", () => {

@@ -6012,13 +6012,18 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
+      /**
+       * Pickup
+       * @description Collected at a counter: no rider comes to the door
+       */
+      pickup: boolean;
       /** @description Set while the order waits for a payment that can still be made */
       payment_due?: components["schemas"]["PaymentDue"] | null;
       /** Delivery Code Expires At */
       delivery_code_expires_at?: string | null;
       /**
        * Delivery Code On Page
-       * @description No SMS is sent: the buyer opens the delivery code here once the rider arrives
+       * @description No SMS is sent: the buyer opens the code here once the parcel is there
        * @default false
        */
       delivery_code_on_page: boolean;
@@ -6202,6 +6207,11 @@ export interface components {
       /** Total Paisa */
       total_paisa: number;
       first_item: components["schemas"]["OrderItemResponse"] | null;
+      /**
+       * Pickup
+       * @description Collected at a counter: no rider comes to the door
+       */
+      pickup: boolean;
       /** @description Set while the order waits for a payment that can still be made */
       payment_due?: components["schemas"]["PaymentDue"] | null;
     };
@@ -7059,6 +7069,11 @@ export interface components {
        * @description Municipality and district only
        */
       deliver_to: string;
+      /**
+       * Pickup Point
+       * @description The counter it is collected at, if it is
+       */
+      pickup_point: string | null;
       /** Items */
       items: components["schemas"]["OrderItemResponse"][];
       /** Subtotal Paisa */
@@ -8854,6 +8869,11 @@ export interface components {
        * Format: date
        */
       latest_date: string;
+      /**
+       * Pickup
+       * @description Collected at a counter; which one is not said here
+       */
+      pickup: boolean;
       /** Events */
       events: components["schemas"]["TrackedEvent"][];
     };

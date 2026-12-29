@@ -12,13 +12,14 @@ import { useCurrentUser } from "../auth/api";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { AddressSummary } from "../checkout/AddressSummary";
-import { PickupSummary } from "../checkout/pickup";
+import { CollectFrom } from "../checkout/WhereTo";
 import { ChatButton } from "../chat/ChatButton";
 import { AfterDelivery } from "./AfterDelivery";
 import { useOrder } from "./api";
 import { CancelOrder } from "./CancelOrder";
 import { ClosedNote } from "./ClosedNote";
 import { DoorPanel } from "./DoorPanel";
+import { handover } from "./handover";
 import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PayPanel } from "./PayNow";
@@ -86,7 +87,7 @@ function OrderView({ order }: { order: OrderDetail }) {
           <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
             {t("orders.number", { number: order.number })}
           </h1>
-          <OrderStatusBadge status={order.status} />
+          <OrderStatusBadge status={order.status} pickup={order.pickup} />
         </div>
         <p className="text-sm text-stone-600">
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
@@ -165,7 +166,9 @@ function OrderView({ order }: { order: OrderDetail }) {
             <ol className="space-y-3 border-l border-stone-300 pl-4">
               {[...order.events].reverse().map((event, index) => (
                 <li key={`${event.at}-${index}`} className="text-sm">
-                  <p className="font-medium text-stone-900">{t(`orders.status.${event.status}`)}</p>
+                  <p className="font-medium text-stone-900">
+                    {t(`orders.status.${event.status}`, handover(order))}
+                  </p>
                   <p className="text-xs text-stone-500">
                     {formatDateTime(event.at, lang)} · {t(`orders.by.${event.by}`)}
                     {event.reason && <> · {reasonText(event.reason, event.by, t)}</>}
@@ -213,26 +216,24 @@ function OrderView({ order }: { order: OrderDetail }) {
                   <dd>{formatNpr(order.deposit_paisa, lang)}</dd>
                 </div>
                 <div className="flex justify-between font-medium">
-                  <dt>{t("orders.cashDue")}</dt>
+                  <dt>{t("orders.cashDue", handover(order))}</dt>
                   <dd>{formatNpr(order.total_paisa - order.deposit_paisa, lang)}</dd>
                 </div>
               </dl>
             )}
           </section>
-          <section className="surface space-y-1 p-5">
-            <h2 className="font-sans text-sm font-semibold tracking-normal text-stone-600">
-              {t("orders.deliverTo")}
-            </h2>
-            <AddressSummary address={order.address} />
-            {order.address.pickup_point && (
-              <div className="pt-3">
-                <PickupSummary
-                  point={order.address.pickup_point}
-                  heading={t("checkout.pickup.at")}
-                />
-              </div>
-            )}
-          </section>
+          {order.address.pickup_point ? (
+            <section className="surface space-y-3 p-5">
+              <CollectFrom address={order.address} point={order.address.pickup_point} />
+            </section>
+          ) : (
+            <section className="surface space-y-1 p-5">
+              <h2 className="font-sans text-sm font-semibold tracking-normal text-stone-600">
+                {t("orders.deliverTo")}
+              </h2>
+              <AddressSummary address={order.address} />
+            </section>
+          )}
           {order.is_gift && (
             <section aria-labelledby="gift-heading" className="surface space-y-2 p-5">
               <h2

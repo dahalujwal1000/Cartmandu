@@ -198,6 +198,11 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         """`CM-001001-1`: the checkout number plus this order's place in it."""
         return f"CM-{self.checkout.number:06d}-{self.seq}"
 
+    @property
+    def pickup(self) -> bool:
+        """The buyer collects it at a counter (ADR 0035)."""
+        return bool(self.checkout.address_snapshot.get("pickup_point"))
+
 
 class OrderItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """A line as it was bought: price and name are snapshots, never re-read from the catalogue."""

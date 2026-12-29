@@ -1249,6 +1249,19 @@
       }
     }
   ],
+  "orderNumbers": [
+    { "text": "CM-001001-1", "is": "whole" },
+    { "text": " cm 1001 2 ", "is": "whole" },
+    { "text": "1001-12", "is": "whole" },
+    { "text": "CM-००१००१-१", "is": "whole" },
+    { "text": "CM-001001", "is": "half" },
+    { "text": "1001", "is": "half" },
+    { "text": "CM-001001-", "is": "half" },
+    { "text": "CM", "is": "none" },
+    { "text": "", "is": "none" },
+    { "text": "my order", "is": "none" },
+    { "text": "CM-001001-1234", "is": "none" }
+  ],
   "orders": [
     {
       "status": "COD_PENDING",

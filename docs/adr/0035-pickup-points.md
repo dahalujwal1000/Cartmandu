@@ -19,6 +19,8 @@ The order's address snapshot keeps the point (`address.pickup_point`), so the bu
 
 **Delivery.** Nothing in the escrow state machine changes. The rider's task shows the point, and "I have arrived" means the parcel is at the counter. That transition sends the buyer a `buyer.pickup_ready` SMS (stub) and the usual delivery code. The buyer gives the code at the counter, and for cash on delivery pays there. The counter stands in for the rider at the door: the rider (or counter staff on the rider's phone) enters the code, and escrow releases as for a door delivery.
 
+**Words (2026-12-29).** Order texts were written for a rider at the door. Where that is wrong for a collected order there is a second text, `<key>_pickup`, in English and Nepali; `handover()` (website) and `Texts.handover` (app) choose it. Lists and the lookup of ADR 0046 don't carry the address, so they say `pickup: true` or `false`. The app can meet an older server that doesn't say it; then it uses `<key>_any`, which fits both.
+
 **Money.** The discount is a lower delivery fee on the order, so the ledger is unchanged: the buyer pays less delivery and the seller's delivery income is lower by the same amount.
 
 ## Consequences

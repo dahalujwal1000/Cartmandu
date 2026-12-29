@@ -256,6 +256,7 @@ def summary(
         item_count=sum(i.quantity for i in order.items),
         total_paisa=order.total_paisa,
         first_item=item_response(order.items[0]) if order.items else None,
+        pickup=order.pickup,
         payment_due=dues.get(order.id),
     )
 
@@ -347,6 +348,7 @@ def receipt(session: Session, shopper: cart_service.Shopper, order_id: uuid.UUID
         deliver_to=", ".join(
             str(address[k]) for k in ("municipality", "district") if address.get(k)
         ),
+        pickup_point=(address.get("pickup_point") or {}).get("name"),
         items=[item_response(i) for i in order.items],
         subtotal_paisa=order.subtotal_paisa,
         delivery_fee_paisa=order.delivery_fee_paisa,

@@ -3,12 +3,18 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { api, type ApiError } from "../../api/client";
+import {
+  type AddressSnapshot,
+  api,
+  type ApiError,
+  type PickupPointSnapshot,
+} from "../../api/client";
 import { OptionText } from "../../components/OptionText";
 import { formatDateTime } from "../../lib/dates";
 import { formatNpr, formatNumber } from "../../lib/money";
 import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
+import { CounterLines } from "../checkout/pickup";
 
 /** A sheet that prints cleanly: the site's header, footer and panel tabs hide in print (M8). */
 function Sheet({ back, children }: { back: { to: string; label: string }; children: ReactNode }) {
@@ -142,6 +148,11 @@ export function ReceiptPage() {
           <h2 className="font-sans text-sm font-semibold text-stone-500">{t("docs.billedTo")}</h2>
           <p className="font-medium">{r.buyer_name}</p>
           <p>{r.deliver_to}</p>
+          {r.pickup_point && (
+            <p>
+              {t("checkout.pickup.at")}: {r.pickup_point}
+            </p>
+          )}
           <p>{t(`checkout.payment.${r.payment_method}`)}</p>
         </div>
       </div>
@@ -166,6 +177,40 @@ export function ReceiptPage() {
       </dl>
       <p className="border-t border-stone-200 pt-4 text-xs text-stone-500">{t("docs.demoNote")}</p>
     </Sheet>
+  );
+}
+
+/** The parcel stays at the counter: the buyer's home is not on it, only who comes for it. */
+function ToCounter({ address, point }: { address: AddressSnapshot; point: PickupPointSnapshot }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <CounterLines point={point} name="font-semibold" />
+      <p>
+        {t("checkout.pickup.recipient")}:{" "}
+        <span className="font-semibold">{address.recipient_name}</span>,{" "}
+        <span className="money">{address.phone}</span>
+      </p>
+    </>
+  );
+}
+
+function ToHome({ address: a }: { address: AddressSnapshot }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p className="font-semibold">{a.recipient_name}</p>
+      <p className="money">{a.phone}</p>
+      <p>
+        {[a.tole, a.ward != null ? t("docs.ward", { ward: a.ward }) : null, a.municipality]
+          .filter(Boolean)
+          .join(", ")}
+      </p>
+      <p>
+        {a.district}, {a.province}
+      </p>
+      {a.landmark && <p className="font-medium">{t("docs.landmark", { landmark: a.landmark })}</p>}
+    </>
   );
 }
 
@@ -206,19 +251,7 @@ export function PackingSlipPage() {
         <h2 id="slip-to" className="font-sans text-sm font-semibold text-stone-500">
           {t("docs.deliverTo")}
         </h2>
-        <p className="font-semibold">{a.recipient_name}</p>
-        <p className="money">{a.phone}</p>
-        <p>
-          {[a.tole, a.ward != null ? t("docs.ward", { ward: a.ward }) : null, a.municipality]
-            .filter(Boolean)
-            .join(", ")}
-        </p>
-        <p>
-          {a.district}, {a.province}
-        </p>
-        {a.landmark && (
-          <p className="font-medium">{t("docs.landmark", { landmark: a.landmark })}</p>
-        )}
+        {a.pickup_point ? <ToCounter address={a} point={a.pickup_point} /> : <ToHome address={a} />}
       </section>
       <div
         className={`rounded-lg border-2 px-4 py-3 text-xl font-semibold ${s.cod_to_collect_paisa > 0 ? "border-stone-900" : "border-stone-300 text-stone-600"}`}

@@ -46,7 +46,7 @@ class WholeWordsTest : ScreenTest() {
         read("Home")
         val open = listOf(
             Route.Search(), Route.Categories, Route.Products(), Route.Product(SHOES), Route.Deals,
-            Route.Seller("asha-store"), Route.Cart, Route.Checkout(), Route.Thanks("CM-001001", listOf("CM-001001-1")),
+            Route.Seller("asha-store"), Route.Cart, Route.Checkout(), Route.Thanks(listOf("CM-001001-1")),
             Route.Track, Route.About, Route.Account, Route.SignIn(),
         )
         open.forEach(::visit)

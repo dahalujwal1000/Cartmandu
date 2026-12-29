@@ -59,6 +59,23 @@ private val REACHED = mapOf(
     OrderStatus.RETURNING to OrderStep.DELIVERED,
 )
 
+/** Whether a typed text can be an order number. HALF is the number of the whole purchase, without the
+ *  last part that each parcel has. The server and the website read it the same way. */
+enum class NumberIs { WHOLE, HALF, NONE }
+
+private const val DIGIT = "[0-9०-९]"
+private val WHOLE_NUMBER = Regex("(cm)?[\\s-]*$DIGIT{1,12}[\\s-]+$DIGIT{1,3}", RegexOption.IGNORE_CASE)
+private val HALF_NUMBER = Regex("(cm)?[\\s-]*$DIGIT{1,12}[\\s-]*", RegexOption.IGNORE_CASE)
+
+fun orderNumberIs(text: String): NumberIs {
+    val typed = text.trim()
+    return when {
+        WHOLE_NUMBER.matches(typed) -> NumberIs.WHOLE
+        HALF_NUMBER.matches(typed) -> NumberIs.HALF
+        else -> NumberIs.NONE
+    }
+}
+
 /** [current] is the place of the step that is reached, -1 for none. */
 data class OrderThread(val steps: List<OrderStep>, val current: Int)
 

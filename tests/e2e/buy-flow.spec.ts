@@ -65,7 +65,7 @@ test("guest buys with cash on delivery; seller ships; rider delivers with the co
   await review.getByRole("radio", { name: /Cash on delivery/ }).check();
   await review.getByRole("button", { name: "Place order" }).click();
   await expect(
-    buyer.getByText(/Thank you! Order CM-\d+ is placed\./),
+    buyer.getByText("Thank you! Your order is placed."),
   ).toBeVisible();
 
   const orderLink = buyer

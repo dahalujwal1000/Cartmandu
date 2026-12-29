@@ -29,6 +29,8 @@ import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.checkout.AddressWords
+import com.cartmandu.shop.ui.checkout.CounterWords
+import com.cartmandu.shop.ui.checkout.Recipient
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.InLine
@@ -97,7 +99,7 @@ fun Sums(order: OrderDetail) {
         Text(paid, style = Shop.type.lead, color = Colours.inkSoft)
         if (order.paymentMethod == CASH_ON_DELIVERY && order.depositPaisa > 0) {
             AmountRow(t("orders.deposit"), order.depositPaisa)
-            AmountRow(t("orders.cashDue"), order.totalPaisa - order.depositPaisa)
+            AmountRow(t.handover(order.collected, "orders.cashDue"), order.totalPaisa - order.depositPaisa)
         }
     }
 }
@@ -105,17 +107,15 @@ fun Sums(order: OrderDetail) {
 @Composable
 fun Destination(order: OrderDetail) {
     val t = LocalTexts.current
-    Part(t("orders.deliverTo")) {
-        AddressWords(order.address, t)
-        val point = order.address.pickupPoint ?: return@Part
+    val point = order.address.pickupPoint
+    if (point == null) {
+        Part(t("orders.deliverTo")) { AddressWords(order.address, t) }
+        return
+    }
+    Part(t("checkout.pickup.at")) {
+        CounterWords(point)
         HorizontalDivider(color = Colours.rule)
-        Column {
-            Text(t("checkout.pickup.at"), style = Shop.type.lead, color = Colours.inkSoft)
-            Text(point.name, style = Shop.type.label)
-            Text("${point.address}, ${t.district(point.district)}", style = Shop.type.lead)
-            Text(t("checkout.pickup.hours", "hours" to point.openingHours), style = Shop.type.lead)
-            Text(point.phone, style = Shop.type.lead)
-        }
+        Recipient(order.address)
     }
 }
 
@@ -169,12 +169,12 @@ data class Happened(val status: String, val at: String, val by: String? = null, 
 
 /** The newest first. */
 @Composable
-fun History(events: List<Happened>) {
+fun History(events: List<Happened>, pickup: Boolean?) {
     val t = LocalTexts.current
     Part(t("orders.history")) {
         for (event in events.asReversed()) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(t("orders.status.${event.status}"), style = Shop.type.label)
+                Text(t.handover(pickup, "orders.status.${event.status}"), style = Shop.type.label)
                 val more = listOfNotNull(
                     formatDateTime(event.at, t.language),
                     event.by?.let { t("orders.by.$it") },

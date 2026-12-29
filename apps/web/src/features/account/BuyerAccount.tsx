@@ -16,6 +16,7 @@ import { useThreads } from "../chat/api";
 import { AddressBook } from "../checkout/AddressBook";
 import { useUnreadCount } from "../notifications/api";
 import { ACTIVE_STATUSES, useOrders } from "../orders/api";
+import { handover } from "../orders/handover";
 import { OrderStatusBadge } from "../orders/OrderStatusBadge";
 import {
   NotificationsSection,
@@ -240,7 +241,7 @@ function LatestOrder({ order, newest }: { order: OrderSummary; newest: boolean }
       </span>
       <div className="flex flex-wrap items-center gap-2 max-lg:col-span-2 max-lg:row-start-2">
         <span className="text-sm font-semibold whitespace-nowrap">{order.number}</span>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusBadge status={order.status} pickup={order.pickup} />
       </div>
       <span className="money ml-auto font-semibold md:text-lg">
         {formatNpr(order.total_paisa, i18n.language)}
@@ -271,7 +272,9 @@ function LatestOrder({ order, newest }: { order: OrderSummary; newest: boolean }
               <div
                 className={"h-1 rounded-full " + (i <= stage ? "bg-brand-800" : "bg-stone-200")}
               />
-              <span className="mt-2 block text-sm max-md:sr-only">{t("orders.steps." + step)}</span>
+              <span className="mt-2 block text-sm max-md:sr-only">
+                {t("orders.steps." + step, handover(order))}
+              </span>
             </li>
           ))}
         </ol>

@@ -51,13 +51,14 @@ sealed interface Route {
     @Serializable
     data class Checkout(val collect: Boolean = false) : Route
 
-    /** The order is placed. [numbers]: one for every seller. The days between which it should come. */
+    /** The order is placed. [numbers]: one for every seller. The days between which it should come, and the
+     *  [counter] where it is collected. */
     @Serializable
     data class Thanks(
-        val number: String,
         val numbers: List<String>,
         val earliest: String? = null,
         val latest: String? = null,
+        val counter: String? = null,
     ) : Route
 
     @Serializable

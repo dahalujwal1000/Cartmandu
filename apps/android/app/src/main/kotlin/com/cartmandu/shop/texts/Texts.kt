@@ -44,6 +44,18 @@ class Texts(
         return fill(text, values)
     }
 
+    /** Words about how an order is handed over: "key" speaks of the rider at the door, "key_pickup" of the
+     *  counter where the buyer collects it (ADR 0035). [pickup] is null when the server doesn't say which it
+     *  is, and "key_any" fits both. Where there is no such text, "key" already does. */
+    fun handover(pickup: Boolean?, key: String, vararg values: Pair<String, Any>): String {
+        val own = key + when (pickup) {
+            true -> "_pickup"
+            false -> ""
+            null -> "_any"
+        }
+        return invoke(if (has(own)) own else key, *values)
+    }
+
     /** Whether there are words for this key, for reasons and states that come from the server. */
     fun has(key: String): Boolean = key in words || key in english
 

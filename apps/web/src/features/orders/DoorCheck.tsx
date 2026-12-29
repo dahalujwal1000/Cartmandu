@@ -7,6 +7,7 @@ import { formatNumber } from "../../lib/money";
 import { productName } from "../../lib/productName";
 import { cartErrorKey } from "../cart/errors";
 import { useDoorProblem } from "./api";
+import { handover } from "./handover";
 
 const PROBLEMS: DoorProblem[] = ["wrong_item", "damaged", "missing_items", "not_as_described"];
 
@@ -28,16 +29,16 @@ export function InTheParcel({ items }: { items: OrderDetail["items"] }) {
 
 /** The buyer says what is wrong with the parcel they opened with the rider (ADR 0044). */
 export function DoorProblemForm({
-  orderId,
+  order,
   onSent,
   onCancel,
 }: {
-  orderId: string;
+  order: OrderDetail;
   onSent: () => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const send = useDoorProblem(orderId);
+  const send = useDoorProblem(order.id);
   const [problem, setProblem] = useState<DoorProblem | null>(null);
   const [note, setNote] = useState("");
   const [missing, setMissing] = useState(false);
@@ -85,7 +86,9 @@ export function DoorProblemForm({
           className="field min-h-11"
         />
       </label>
-      <p className="text-sm text-pretty text-stone-700">{t("orders.door.whatHappens")}</p>
+      <p className="text-sm text-pretty text-stone-700">
+        {t("orders.door.whatHappens", handover(order))}
+      </p>
       {(missing || send.error) && (
         <p role="alert" className="text-sm text-red-700">
           {t(missing ? "orders.after.reasonNeeded" : cartErrorKey(send.error))}
@@ -113,9 +116,14 @@ export function GiveBack({ order, onFine }: { order: OrderDetail; onFine: () => 
     <>
       <p className="max-w-xl text-lg text-pretty">
         {t("orders.door.said", { problem: t(`orders.after.reason.${found.problem}`) })}{" "}
-        {t(order.payment_method === "cod" ? "orders.door.payNothing" : "orders.door.stillHeld")}
+        {t(
+          order.payment_method === "cod" ? "orders.door.payNothing" : "orders.door.stillHeld",
+          handover(order),
+        )}
       </p>
-      <p className="max-w-xl text-pretty text-brand-100">{t("orders.door.next")}</p>
+      <p className="max-w-xl text-pretty text-brand-100">
+        {t("orders.door.next", handover(order))}
+      </p>
       <button
         type="button"
         disabled={withdraw.isPending}

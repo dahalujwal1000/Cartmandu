@@ -303,10 +303,10 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
                 // Back must not lead to an order that is already placed.
                 val parcels = model.quote?.shipments.orEmpty()
                 val thanks = Route.Thanks(
-                    order.number,
                     order.orders.map { it.number },
                     parcels.minOfOrNull { it.earliestDate },
                     parcels.maxOfOrNull { it.latestDate },
+                    model.quote?.address?.pickupPoint?.name,
                 )
                 nav.navigate(thanks) {
                     popUpTo<Route.Checkout> { inclusive = true }

@@ -64,6 +64,7 @@ class OrderSummary(BaseModel):
     item_count: int
     total_paisa: int
     first_item: OrderItemResponse | None
+    pickup: bool = Field(description="Collected at a counter: no rider comes to the door")
     payment_due: PaymentDue | None = Field(
         default=None, description="Set while the order waits for a payment that can still be made"
     )
@@ -126,7 +127,7 @@ class OrderDetail(OrderSummary):
     delivery_code_expires_at: datetime | None = None
     delivery_code_on_page: bool = Field(
         default=False,
-        description="No SMS is sent: the buyer opens the delivery code here once the rider arrives",
+        description="No SMS is sent: the buyer opens the code here once the parcel is there",
     )
     door_problem: DoorProblemResponse | None = Field(
         default=None,
@@ -197,6 +198,7 @@ class TrackedOrder(BaseModel):
     items: list[TrackedItem]
     earliest_date: date
     latest_date: date
+    pickup: bool = Field(description="Collected at a counter; which one is not said here")
     events: list[TrackedEvent]
 
 
@@ -229,6 +231,7 @@ class Receipt(BaseModel):
     ships_from_district: str
     buyer_name: str
     deliver_to: str = Field(description="Municipality and district only")
+    pickup_point: str | None = Field(description="The counter it is collected at, if it is")
     items: list[OrderItemResponse]
     subtotal_paisa: int
     delivery_fee_paisa: int

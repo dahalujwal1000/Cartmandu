@@ -103,6 +103,7 @@ export type ChatThread = components["schemas"]["ThreadOut"];
 export type ChatMessage = components["schemas"]["MessageOut"];
 export type ChatReport = components["schemas"]["ChatReportOut"];
 export type PickupPointIn = components["schemas"]["PickupPointIn"];
+export type AddressSnapshot = components["schemas"]["AddressSnapshot"];
 export type PickupPointSnapshot = components["schemas"]["PickupPointSnapshot"];
 export type ShipmentQuote = components["schemas"]["ShipmentQuote"];
 export type CouponResult = components["schemas"]["CouponResult"];

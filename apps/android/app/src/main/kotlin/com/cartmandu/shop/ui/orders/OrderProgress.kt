@@ -62,12 +62,12 @@ private val TONES = mapOf(
     OrderStatus.REFUNDED to (Colours.creamShade to Colours.inkSoft),
 )
 
-/** Where the order is, in a word or two. */
+/** Where the order is, in a word or two. [pickup]: the buyer collects it, or null if nobody says. */
 @Composable
-fun StatusBadge(status: String, modifier: Modifier = Modifier) {
+fun StatusBadge(status: String, pickup: Boolean?, modifier: Modifier = Modifier) {
     val (ground, ink) = TONES[status] ?: (Colours.navyWash to Colours.navyAction)
     Text(
-        LocalTexts.current("orders.status.$status"),
+        LocalTexts.current.handover(pickup, "orders.status.$status"),
         style = Shop.type.smallBold,
         color = ink,
         modifier = modifier.background(ground, Corners.pill).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -77,7 +77,7 @@ fun StatusBadge(status: String, modifier: Modifier = Modifier) {
 /** The shop's golden thread, with a knot for every step. It fills up to where the order [number] is,
  *  from where the buyer saw it last: when nothing is new, nothing moves. */
 @Composable
-fun Thread(thread: OrderThread, number: String) {
+fun Thread(thread: OrderThread, number: String, pickup: Boolean?) {
     val prefs = LocalShop.current.prefs
     val now = thread.current.coerceAtLeast(0)
     val reached = remember(number) { Animatable((prefs.lastStep(number) ?: 0).coerceAtMost(now).toFloat()) }
@@ -92,7 +92,7 @@ fun Thread(thread: OrderThread, number: String) {
                 for (i in thread.steps.indices) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Canvas(Modifier.size(KNOT_HEIGHT)) { knot(center, thread, i) }
-                        StepWords(thread, i)
+                        StepWords(thread, i, pickup)
                     }
                 }
             }
@@ -108,7 +108,9 @@ fun Thread(thread: OrderThread, number: String) {
                 for (i in thread.steps.indices) knot(at(i.toFloat()), thread, i)
             }
             Row {
-                for (i in thread.steps.indices) StepWords(thread, i, Modifier.weight(1f).padding(horizontal = 2.dp), TextAlign.Center)
+                for (i in thread.steps.indices) {
+                    StepWords(thread, i, pickup, Modifier.weight(1f).padding(horizontal = 2.dp), TextAlign.Center)
+                }
             }
         }
     }
@@ -126,10 +128,16 @@ private fun DrawScope.knot(at: Offset, thread: OrderThread, step: Int) {
 }
 
 @Composable
-private fun StepWords(thread: OrderThread, step: Int, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
+private fun StepWords(
+    thread: OrderThread,
+    step: Int,
+    pickup: Boolean?,
+    modifier: Modifier = Modifier,
+    align: TextAlign = TextAlign.Start,
+) {
     val t = LocalTexts.current
     val done = step <= thread.current
-    val words = t(thread.steps[step].words)
+    val words = t.handover(pickup, thread.steps[step].words)
     val state = if (step == thread.current) {
         "now"
     } else if (done) {
@@ -153,7 +161,7 @@ fun Progress(order: OrderDetail) {
     val t = LocalTexts.current
     val onItsWay = order.status in OrderStatus.ON_ITS_WAY
     Part(title = null) {
-        Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number)
+        Thread(threadOf(order.status, order.events.map { it.status }, order.paymentMethod), order.number, order.collected)
         val money = moneyLine(order)
         if (!onItsWay && money == null) return@Part
         HorizontalDivider(color = Colours.rule)
@@ -161,10 +169,10 @@ fun Progress(order: OrderDetail) {
         if (gaveBack != null) {
             Text(t("orders.door.gaveBack", "problem" to t("orders.after.reason.${gaveBack.problem}")), style = Shop.type.label)
         }
-        if (onItsWay) Arrival(order.earliestDate, order.latestDate, order.canCancel)
+        if (onItsWay) Arrival(order.earliestDate, order.latestDate, order.canCancel, order.collected)
         if (money != null) Text(money.first, style = Shop.type.lead, color = money.second)
         ShipPromise(order)
-        if (onItsWay && order.deliveryCodeOnPage) Text(t("orders.code.comesHere"), style = Shop.type.lead)
+        if (onItsWay && order.deliveryCodeOnPage) Text(t.handover(order.collected, "orders.code.comesHere"), style = Shop.type.lead)
     }
 }
 
@@ -178,14 +186,16 @@ private fun moneyLine(order: OrderDetail) = LocalTexts.current.let { t ->
         order.status == OrderStatus.DELIVERED -> t("orders.moneyReleased") to Colours.juniper
         !cash && held -> t("orders.heldNote") to Colours.goldInk
         cash && order.status in OrderStatus.ON_ITS_WAY ->
-            t("orders.cashOnArrival", "amount" to formatNpr(order.totalPaisa - order.depositPaisa, t.language)) to Colours.ink
+            t.handover(
+                order.collected, "orders.cashOnArrival", "amount" to formatNpr(order.totalPaisa - order.depositPaisa, t.language),
+            ) to Colours.ink
         else -> null
     }
 }
 
 /** When it should come or, after the last of these days, that it is late. */
 @Composable
-fun Arrival(earliest: String, latest: String, canCancel: Boolean) {
+fun Arrival(earliest: String, latest: String, canCancel: Boolean, pickup: Boolean?) {
     val t = LocalTexts.current
     fun day(iso: String) = formatDay(iso, t.language, bs = true)
     // Both are days in Nepal as "2026-12-27", so the order of the letters is the order of the days.
@@ -196,9 +206,9 @@ fun Arrival(earliest: String, latest: String, canCancel: Boolean) {
     }
     Text(
         if (earliest == latest) {
-            t("orders.expectedOn", "date" to day(earliest))
+            t.handover(pickup, "orders.expectedOn", "date" to day(earliest))
         } else {
-            t("orders.expected", "from" to day(earliest), "to" to day(latest))
+            t.handover(pickup, "orders.expected", "from" to day(earliest), "to" to day(latest))
         },
         style = Shop.type.label,
     )

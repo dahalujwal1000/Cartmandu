@@ -15,8 +15,19 @@ import { withSession } from "../cart/api";
 import { cartErrorKey } from "../cart/errors";
 import { ProductImage } from "../catalog/ProductImage";
 import { ArrivalNote } from "./ArrivalNote";
+import { handover } from "./handover";
+import { orderNumberIs } from "./orderNumber";
 import { OrderThread, ON_ITS_WAY } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+
+const NUMBER_PROBLEM = { none: "track.numberWrong", half: "track.numberHalf" };
+
+/** What is wrong with a number, so that a slip is not one of the few guesses the server allows. */
+function numberProblem(number: string): string | undefined {
+  if (!number.trim()) return "track.numberMissing";
+  const is = orderNumberIs(number);
+  return is === "whole" ? undefined : NUMBER_PROBLEM[is];
+}
 
 /** A guest finds an order on any device, by its number and phone (ADR 0046). Only to look: the
  * code, cancelling and returns stay on the device the order was placed with. */
@@ -35,10 +46,12 @@ export function TrackPage() {
       ),
   });
 
+  const wrongNumber = numberProblem(number);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     setAsked(true);
-    if (number.trim() && phone.trim()) find.mutate();
+    if (!wrongNumber && phone.trim()) find.mutate();
   }
 
   return (
@@ -54,7 +67,7 @@ export function TrackPage() {
           <FormField
             label={t("track.number")}
             hint={t("track.numberHint")}
-            error={asked && !number.trim() ? t("track.numberMissing") : undefined}
+            error={asked && wrongNumber ? t(wrongNumber) : undefined}
             maxLength={40}
             autoComplete="off"
             value={number}
@@ -118,7 +131,7 @@ function Found({ order }: { order: TrackedOrder }) {
           >
             {t("orders.number", { number: order.number })}
           </h2>
-          <OrderStatusBadge status={order.status} />
+          <OrderStatusBadge status={order.status} pickup={order.pickup} />
         </div>
         <p className="text-sm text-stone-600">
           {t("orders.placedOn", { date: formatDateTime(order.placed_at, lang, { bs: true }) })} ·{" "}
@@ -161,7 +174,9 @@ function Found({ order }: { order: TrackedOrder }) {
         <ol className="space-y-3 border-l border-stone-300 pl-4 text-sm">
           {[...order.events].reverse().map((event, index) => (
             <li key={index}>
-              <p className="font-medium text-stone-900">{t(`orders.status.${event.status}`)}</p>
+              <p className="font-medium text-stone-900">
+                {t(`orders.status.${event.status}`, handover(order))}
+              </p>
               <p className="text-xs text-stone-600">{formatDateTime(event.at, lang)}</p>
             </li>
           ))}

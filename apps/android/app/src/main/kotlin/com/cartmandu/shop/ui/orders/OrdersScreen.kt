@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -135,7 +134,7 @@ fun OrdersScreen(model: OrdersModel, go: Go) {
 private fun Search(model: OrdersModel) {
     val t = LocalTexts.current
     var choosing by rememberSaveable { mutableStateOf(false) }
-    fun words(status: String?) = if (status == null) t("app.allOrders") else t("orders.status.$status")
+    fun words(status: String?) = if (status == null) t("app.allOrders") else t.handover(null, "orders.status.$status")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(t("shopUI.orders"), model.search, model::type, keyboard = keys(done = true))
         Row(
@@ -181,7 +180,7 @@ private fun OrderRow(order: OrderSummary, again: BuyAgain, go: Go, modifier: Mod
         Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
             Photo(order.firstItem?.image, Modifier.size(72.dp).clip(Corners.small))
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-                StatusBadge(order.status)
+                StatusBadge(order.status, order.pickup)
                 val name = order.firstItem?.let { t.productName(it.nameEn, it.nameNe) }
                 val more = if (order.itemCount > 1) t("orders.items", "count" to order.itemCount) else null
                 Text(

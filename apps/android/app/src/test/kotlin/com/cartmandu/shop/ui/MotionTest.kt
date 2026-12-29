@@ -252,7 +252,7 @@ class MotionTest : ScreenTest() {
         start()
         sees("Khukuri")
         stopTheClock()
-        screen.runOnUiThread { nav.navigate(Route.Thanks("CM-1", listOf("CM-1-1"))) }
+        screen.runOnUiThread { nav.navigate(Route.Thanks(listOf("CM-1-1"))) }
         val gold = film(1_200) { screen.onRoot().count(Colours.gold) }.drop(SLID_IN)
         moves("the tick", gold)
         assertEquals(listOf(HapticFeedbackType.Confirm), touch.felt)

@@ -33,6 +33,7 @@ import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.rules.formatNumber
 import com.cartmandu.shop.rules.formatTime
 import com.cartmandu.shop.texts.cartProblem
+import com.cartmandu.shop.ui.checkout.CounterWords
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -47,8 +48,8 @@ private const val CLOCK_MS = 20_000L
 private val FOUND = listOf("wrong_item", "damaged", "missing_items", "not_as_described")
 private const val MOST_LETTERS = 300
 
-/** The rider is here. The buyer opens the parcel with them, and only then does the code release the
- *  money. */
+/** The rider, or the counter, has the parcel for the buyer. They open it there, and only then does the
+ *  code release the money. */
 @Composable
 fun DoorPanel(model: OrderModel, order: OrderDetail) {
     val t = LocalTexts.current
@@ -57,13 +58,14 @@ fun DoorPanel(model: OrderModel, order: OrderDetail) {
     Surface(Modifier.fillMaxWidth(), Corners.card, Colours.navyShell, Colours.white) {
         Column(Modifier.padding(18.dp), Arrangement.spacedBy(14.dp)) {
             Text(
-                t(if (found == null) "orders.atDoorTitle" else "orders.door.giveBackTitle"),
+                t.handover(order.collected, if (found == null) "orders.atDoorTitle" else "orders.door.giveBackTitle"),
                 style = Shop.type.title,
                 modifier = Modifier.semantics {
                     heading()
                     liveRegion = LiveRegionMode.Polite
                 },
             )
+            order.address.pickupPoint?.let { CounterWords(it) }
             if (found == null) CheckFirst(order) else GiveBack(order, found.problem)
             if (found == null) {
                 Code(model, order)
@@ -79,7 +81,7 @@ fun DoorPanel(model: OrderModel, order: OrderDetail) {
             title = t("orders.door.wrong"),
             reasons = FOUND,
             note = NoteField(t("orders.door.note"), MOST_LETTERS),
-            hint = t("orders.door.whatHappens"),
+            hint = t.handover(order.collected, "orders.door.whatHappens"),
             send = t("orders.door.giveBack"),
             task = model.door,
             problem = ::cartProblem,
@@ -93,7 +95,8 @@ fun DoorPanel(model: OrderModel, order: OrderDetail) {
 private fun CheckFirst(order: OrderDetail) {
     val t = LocalTexts.current
     val name = order.address.recipientName
-    Text(if (order.isGift) t("orders.door.checkGift", "name" to name) else t("orders.door.check"), style = Shop.type.body)
+    val check = if (order.isGift) "orders.door.checkGift" else "orders.door.check"
+    Text(t.handover(order.collected, check, "name" to name), style = Shop.type.body)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (item in order.items) {
             val count = formatNumber(item.quantity.toLong(), t.language)
@@ -111,8 +114,8 @@ private fun GiveBack(order: OrderDetail, problem: String) {
     val t = LocalTexts.current
     val money = if (order.paymentMethod == CASH_ON_DELIVERY) "orders.door.payNothing" else "orders.door.stillHeld"
     Text(t("orders.door.said", "problem" to t("orders.after.reason.$problem")), style = Shop.type.body)
-    Text(t(money), style = Shop.type.section, color = Colours.gold)
-    Text(t("orders.door.next"), style = Shop.type.lead, color = Colours.goldWash)
+    Text(t.handover(order.collected, money), style = Shop.type.section, color = Colours.gold)
+    Text(t.handover(order.collected, "orders.door.next"), style = Shop.type.lead, color = Colours.goldWash)
 }
 
 /** Where no message is sent (ADR 0039) the code is on this page, and only when it is asked for. */
@@ -122,15 +125,16 @@ private fun Code(model: OrderModel, order: OrderDetail) {
     val expires = order.deliveryCodeExpiresAt
     val code = model.code
     if (isOver(expires)) {
-        Text(t("shopUI.buyerExpired"), style = Shop.type.body, color = Colours.goldWash)
+        Text(t.handover(order.collected, "shopUI.buyerExpired"), style = Shop.type.body, color = Colours.goldWash)
         return
     }
     if (!order.deliveryCodeOnPage) {
-        Text(t("orders.atDoorNote"), style = Shop.type.body, color = Colours.goldWash)
+        Text(t.handover(order.collected, "orders.atDoorNote"), style = Shop.type.body, color = Colours.goldWash)
         return
     }
     if (order.isGift) {
-        Text(t("orders.code.gift", "name" to order.address.recipientName), style = Shop.type.lead, color = Colours.goldWash)
+        val pass = t.handover(order.collected, "orders.code.gift", "name" to order.address.recipientName)
+        Text(pass, style = Shop.type.lead, color = Colours.goldWash)
     }
     if (code != null && expires != null) {
         Digits(code, expires)
@@ -151,7 +155,7 @@ private fun Code(model: OrderModel, order: OrderDetail) {
     if (model.opening.error != null) Problem(t("orders.code.failed"))
 }
 
-/** Large enough for the rider to read from the buyer's phone, which stays on meanwhile. */
+/** Large enough to be read from the buyer's phone, which stays on meanwhile. */
 @Composable
 private fun Digits(code: String, expires: String) {
     val t = LocalTexts.current

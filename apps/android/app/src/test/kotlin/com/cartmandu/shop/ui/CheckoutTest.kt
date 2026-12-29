@@ -1,9 +1,13 @@
 package com.cartmandu.shop.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.data.PaymentOption
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.formatDay
@@ -38,8 +42,10 @@ class CheckoutTest : TillTest() {
         reach("Arrives")
         sees("Rs. 1,690")
         tap("Place order")
-        sees("Thank you! Order CM-001001 is placed.")
-        sees("CM-001001-1")
+        sees("Thank you! Your order is placed.")
+        assertEquals("only a number that can be tracked", listOf("CM-001001-1"), texts("CM-"))
+        sees("Pay in cash when it arrives.")
+        sees("When the rider reaches you")
         val days = listOf(1L, 3L).map { formatDay(kathmanduToday().plusDays(it).toString(), Language.EN, bs = true) }
         sees("Expected ${days[0]} to ${days[1]}")
         sees("Keep this number")
@@ -51,6 +57,24 @@ class CheckoutTest : TillTest() {
         assertEquals("9812345678", order.address?.phone)
         screen.runOnIdle { nav.popBackStack() }
         sees("Add to cart")
+    }
+
+    @Test
+    fun `each parcel's number can be copied, to find it later`() {
+        fake.till.parcels = 2
+        lastLook()
+        tap("Place order")
+        sees("Your order numbers")
+        for (number in listOf("CM-001001-1", "CM-001001-2")) {
+            screen.onNodeWithContentDescription("Copy $number").performScrollTo().performClick()
+            screen.waitUntil { copied() == number }
+        }
+        sees("Order number copied")
+    }
+
+    private fun copied(): String? {
+        val board = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        return board.primaryClip?.getItemAt(0)?.text?.toString()
     }
 
     @Test

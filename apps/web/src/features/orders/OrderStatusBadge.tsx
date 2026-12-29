@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { OrderStatus } from "../../api/client";
+import { handover } from "./handover";
 
 // Colour carries meaning only with the words beside it: juniper done, brass money held,
 // amber needs attention, stone closed, indigo in progress.
@@ -24,9 +25,12 @@ export const ORDER_STATUSES = Object.keys(TONE) as OrderStatus[];
 /** `forStaff`: worded for the seller or an admin; the default speaks to the buyer. */
 export function OrderStatusBadge({
   status,
+  pickup,
   forStaff,
 }: {
   status: OrderStatus;
+  /** The buyer collects it. */
+  pickup?: boolean;
   forStaff?: boolean;
 }) {
   const { t } = useTranslation();
@@ -34,7 +38,7 @@ export function OrderStatusBadge({
     <span
       className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONE[status]}`}
     >
-      {t(`orders.status.${status}`, { context: forStaff ? "staff" : undefined })}
+      {t(`orders.status.${status}`, forStaff ? { context: "staff" } : handover({ pickup }))}
     </span>
   );
 }
