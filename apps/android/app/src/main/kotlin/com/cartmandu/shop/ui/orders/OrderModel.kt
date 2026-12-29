@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
@@ -34,7 +35,7 @@ private fun lookAgainAfter(order: OrderDetail): Long? = when (order.status) {
     else -> null
 }
 
-class OrderModel(private val shop: ShopContainer, private val id: String) : ViewModel() {
+class OrderModel(private val shop: ShopContainer, kept: SavedStateHandle, private val id: String) : ViewModel() {
     val order = Loader(viewModelScope) { shop.orders.order(id) }
     val buyAgain = BuyAgain(shop.cart, viewModelScope)
 
@@ -60,7 +61,7 @@ class OrderModel(private val shop: ShopContainer, private val id: String) : View
     val door = Task(viewModelScope)
     val cancelling = Task(viewModelScope)
     val reporting = Task(viewModelScope)
-    val proof = PhotoTray(viewModelScope, MOST_PROOF) { shop.photos.aboutOrder(id, it) }
+    val proof = PhotoTray(viewModelScope, kept, MOST_PROOF) { shop.photos.aboutOrder(id, it) }
 
     fun openCode() = opening.start {
         orElseLook {

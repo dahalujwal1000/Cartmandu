@@ -118,6 +118,35 @@ class CheckoutTest : ScreenTest() {
     }
 
     @Test
+    fun `the address that was chosen stays chosen when Android closes the app, not the usual one`() {
+        fake.till.addresses += listOf(home("a1", "Hari", default = false), home("a2", "Asha Rai", default = true))
+        signedIn()
+        buyNow()
+        tap("Hari · 9812345678")
+        closedByAndroid()
+        tap("Continue")
+        tap("Place order")
+        sees("Thank you!")
+        assertEquals("a1", fake.till.orders.single().second.addressId)
+    }
+
+    @Test
+    fun `a new address for this order only stays that too`() {
+        fake.till.addresses += home("a2", "Asha Rai", default = true)
+        signedIn()
+        buyNow()
+        tap("Deliver to a new address")
+        typeAddress()
+        tap("Save this address to my account")
+        closedByAndroid()
+        tap("Continue")
+        tap("Place order")
+        sees("Thank you!")
+        assertEquals("Sita Rai", fake.till.orders.single().second.address?.recipientName)
+        assertEquals(listOf("a2"), fake.till.addresses.map { it.id })
+    }
+
+    @Test
     fun `a new price is shown before it is ordered`() {
         buyNow()
         typeAddress()

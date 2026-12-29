@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import coil3.compose.AsyncImage
 import com.cartmandu.shop.data.Media
 import com.cartmandu.shop.texts.photoProblem
@@ -40,23 +44,41 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 private val SIDE_OF_PHOTO = 104.dp
 private val REMOVE = 28.dp
 private const val ON_ITS_WAY = 0.45f
 
-/** A photo that goes along with something. [picture]: where it is, to show it. [id]: the shop's name
- *  for it; null while it is still on its way there. */
-class TrayPhoto(val picture: String, id: String? = null) {
-    var id by mutableStateOf(id)
+/** A photo that goes along with something. [picture]: where it is, to show it. [copy]: the one that
+ *  the shop has; null while the photo is still on its way there. */
+class TrayPhoto(val picture: String, copy: Media? = null) {
+    constructor(copy: Media) : this(copy.thumb, copy)
+
+    var copy by mutableStateOf(copy)
 }
+
+/** Only the shop's copies stay when Android closes the app: the phone's own photos are lent until then. */
+private val COPIES = Saver<List<TrayPhoto>?, String>(
+    { photos -> Json.encodeToString(photos?.mapNotNull { it.copy }) },
+    { kept -> Json.decodeFromString<List<Media>?>(kept)?.map(::TrayPhoto) },
+)
 
 /** The photos that a buyer sends along, at most [most]. They are on their way as soon as they are
  *  picked, one after the other, so that nobody waits for them at the end. */
+@OptIn(SavedStateHandleSaveableApi::class)
 @Stable
-class PhotoTray(private val scope: CoroutineScope, val most: Int, private val send: suspend (Uri) -> Media) {
-    var photos by mutableStateOf(emptyList<TrayPhoto>())
-        private set
+class PhotoTray(
+    private val scope: CoroutineScope,
+    kept: SavedStateHandle,
+    val most: Int,
+    private val send: suspend (Uri) -> Media,
+) {
+    private var known by mutableStateOf(emptyList<TrayPhoto>())
+
+    /** What the buyer has made of the [known] ones; null as long as nothing has changed. */
+    private var changed by kept.saveable(stateSaver = COPIES) { mutableStateOf<List<TrayPhoto>?>(null) }
+    val photos: List<TrayPhoto> get() = changed ?: known
 
     /** The key of the text for what went wrong last. */
     var problem by mutableStateOf<String?>(null)
@@ -67,7 +89,7 @@ class PhotoTray(private val scope: CoroutineScope, val most: Int, private val se
         private set
     private var work: Job? = null
 
-    val ids: List<String> get() = photos.mapNotNull { it.id }
+    val ids: List<String> get() = photos.mapNotNull { it.copy?.id }
 
     /** Older phones let the buyer pick more than there is room for. */
     fun add(picked: List<Uri>) {
@@ -75,15 +97,15 @@ class PhotoTray(private val scope: CoroutineScope, val most: Int, private val se
         val fit = picked.take(most - photos.size)
         val new = fit.map { TrayPhoto(it.toString()) }
         problem = if (fit.size < picked.size) "media.errors.max" else null
-        photos = photos + new
+        changed = photos + new
         work = scope.launch {
             new.forEachIndexed { i, photo ->
                 if (photo !in photos) return@forEachIndexed // taken out before it was its turn
                 sending = i + 1 to new.size
                 try {
-                    photo.id = send(fit[i]).id
+                    photo.copy = send(fit[i])
                 } catch (e: IOException) {
-                    photos = photos - photo
+                    changed = photos - photo
                     problem = photoProblem(e)
                 }
             }
@@ -91,13 +113,13 @@ class PhotoTray(private val scope: CoroutineScope, val most: Int, private val se
         }
     }
 
-    /** Photos that the shop has already. */
+    /** Photos that went along before. */
     fun show(known: List<TrayPhoto>) {
-        photos = known
+        this.known = known
     }
 
     fun takeOut(photo: TrayPhoto) {
-        photos = photos - photo
+        changed = photos - photo
         problem = null
     }
 
@@ -105,7 +127,7 @@ class PhotoTray(private val scope: CoroutineScope, val most: Int, private val se
         work?.cancel()
         sending = null
         problem = null
-        photos = emptyList()
+        changed = null
     }
 }
 
@@ -149,7 +171,7 @@ private fun Picked(photo: TrayPhoto, number: Int, onRemove: () -> Unit) {
             contentDescription = t("media.photoAlt", "number" to number),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().clip(Corners.small).background(Colours.creamShade)
-                .border(1.dp, Colours.rule, Corners.small).alpha(if (photo.id == null) ON_ITS_WAY else 1f),
+                .border(1.dp, Colours.rule, Corners.small).alpha(if (photo.copy == null) ON_ITS_WAY else 1f),
         )
         RoundIcon(
             Icons.cross,

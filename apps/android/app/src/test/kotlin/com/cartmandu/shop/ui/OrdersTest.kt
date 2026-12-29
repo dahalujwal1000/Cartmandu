@@ -196,4 +196,18 @@ class OrdersTest : ScreenTest() {
         reach("Here you can only look.")
         assertEquals(OrderStatus.AT_DOOR, orders.all.single().status)
     }
+
+    @Test
+    fun `an order that was found is there again, as it is now, when Android has closed the app`() {
+        orders.all += order("1001", "PLACED", "COD_PENDING", "SHIPPED")
+        start("/track")
+        type("Order number", "CM-001001-1")
+        type("Mobile number", "9812345678")
+        tap("Find my order")
+        sees("Order CM-001001-1")
+        orders.all[0] = order("1001", "PLACED", "COD_PENDING", "SHIPPED", "DELIVERED_AWAITING_OTP")
+        closedByAndroid()
+        sees("Order CM-001001-1")
+        sees("The rider is there. The delivery code is not shown here")
+    }
 }

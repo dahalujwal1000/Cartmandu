@@ -62,7 +62,7 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
 
     val reviews = ReviewList(viewModelScope, kept, shop, route.slug)
     val questions = QuestionList(viewModelScope, kept, shop, route.slug)
-    val goesWell = GoesWell(viewModelScope, shop, route.slug)
+    val goesWell = GoesWell(viewModelScope, kept, shop, route.slug)
 
     /** No part comes in any more between the others: a place on the page can be found again. */
     val settled: Boolean

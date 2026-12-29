@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -295,9 +296,9 @@ private fun NavGraphBuilder.buying(shop: ShopContainer, nav: NavHostController, 
         CompositionLocalProvider(LocalBottomSpace provides 0.dp) { CartScreen(viewModel { CartModel(shop) }, go, back(it)) }
     }
     page<Route.Checkout> {
-        val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
         // It shows where the buyer lives.
-        Locked(back(it)) {
+        Own(shop, back(it)) {
+            val model = viewModel { CheckoutModel(shop, createSavedStateHandle()) }
             CheckoutScreen(model, go, back(it)) { order ->
                 // Back must not lead to an order that is already placed.
                 val parcels = model.quote?.shipments.orEmpty()
@@ -325,11 +326,11 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     }
     page<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
-        Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, route.id) }, go, back(it)) }
+        Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, createSavedStateHandle(), route.id) }, go, back(it)) }
     }
     page<Route.Review> {
         val route = it.toRoute<Route.Review>()
-        Own(shop, back(it)) { ReviewScreen(own(shop) { ReviewModel(shop, route.slug) }, route, go, back(it)) }
+        Own(shop, back(it)) { ReviewScreen(own(shop) { ReviewModel(shop, createSavedStateHandle(), route.slug) }, route, go, back(it)) }
     }
     page<Route.Questions> {
         val route = it.toRoute<Route.Questions>()
@@ -353,7 +354,7 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
         Own(shop, back(it)) { TalkScreen(own(shop) { TalkModel(shop, route) }, route.name, go, back(it)) }
     }
     page<Route.Track>(deepLinks = listOf(navDeepLink { uriPattern = "${shop.api.shop}/track" })) {
-        TrackScreen(viewModel { TrackModel(shop) }, go, back(it))
+        TrackScreen(viewModel { TrackModel(shop, createSavedStateHandle()) }, go, back(it))
     }
 }
 
@@ -379,10 +380,11 @@ private fun NavGraphBuilder.account(shop: ShopContainer, go: Go, back: Back) {
     page<Route.Licences> { LicencesScreen(back(it)) }
 }
 
-/** A screen with somebody's own things: once the phone knows who is there, and behind their lock. */
+/** A screen with somebody's own things: once the phone knows who is there, and behind their lock. The
+ *  next person's starts anew, also where the last one has typed something. */
 @Composable
 private fun Own(shop: ShopContainer, onBack: (() -> Unit)? = null, screen: @Composable () -> Unit) {
-    if (shop.session.known) Locked(onBack, screen)
+    if (shop.session.known) key(shop.session.turn) { Locked(onBack, screen) }
 }
 
 /** For screens with somebody's own things. They stay in the memory of a tab when that person signs

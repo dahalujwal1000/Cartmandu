@@ -43,7 +43,7 @@ class FakeReviews {
         val body = request.body?.utf8().orEmpty()
         val signedIn = request.headers["Authorization"] != null
         return when {
-            path == "/media" -> json(Media("media-1"), 201)
+            path == "/media" -> json(Media("media-1", "/media/reviews/media-1-small.webp"), 201)
             path.endsWith("/reviews/mine") -> if (signedIn) json(state()) else refusal(401, "not_authenticated")
             path.endsWith("/reviews") && request.method == "POST" -> write(shopJson.decodeFromString(body))
             path.endsWith("/reviews") -> json(page(request.url.queryParameter("rating")?.toInt()))

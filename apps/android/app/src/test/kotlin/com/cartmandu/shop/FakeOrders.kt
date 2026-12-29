@@ -122,7 +122,7 @@ class FakeOrders {
             }
             "/photos" -> {
                 photos += "${request.headers["Content-Type"]} $body"
-                json(Media("photo-${photos.size}"), 201)
+                json(Media("photo-${photos.size}", "/api/v1/media/evidence/photo-${photos.size}/640.webp"), 201)
             }
             "/buy-again" -> json(BuyAgainResult(listOf(BoughtAgain(2)).filter { missing.isEmpty() }, missing, cart()))
             else -> null

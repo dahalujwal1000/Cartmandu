@@ -31,9 +31,9 @@ private const val WIDTH = 1600
 private const val MOST_HEIGHT = 4800
 private const val QUALITY = 85
 
-/** The photo is there. Whoever sends it along names it by its [id]. */
+/** The photo is there. Whoever sends it along names it by its [id]. [thumb]: where the shop's own copy is. */
 @Serializable
-data class Media(val id: String)
+data class Media(val id: String, val thumb: String)
 
 /** Proof about an order. The addresses stop working after one to two hours. */
 @Serializable
@@ -96,9 +96,11 @@ class PhonePhotos(private val context: Context) : PhotoReader {
 class PhotoDesk(private val api: Api, private val phone: PhotoReader) {
 
     /** Proof for a return or a report. Only the buyer, the shop and Cartmandu see it. */
-    suspend fun aboutOrder(id: String, photo: Uri): Media =
-        api.upload(Media.serializer(), "/orders/$id/photos", phone.read(photo))
+    suspend fun aboutOrder(id: String, photo: Uri): Media = send("/orders/$id/photos", photo)
 
     /** For a review: everybody sees it. */
-    suspend fun forReview(photo: Uri): Media = api.upload(Media.serializer(), "/media?purpose=review", phone.read(photo))
+    suspend fun forReview(photo: Uri): Media = send("/media?purpose=review", photo)
+
+    private suspend fun send(path: String, photo: Uri): Media =
+        api.upload(Media.serializer(), path, phone.read(photo)).let { it.copy(thumb = api.address(it.thumb)) }
 }

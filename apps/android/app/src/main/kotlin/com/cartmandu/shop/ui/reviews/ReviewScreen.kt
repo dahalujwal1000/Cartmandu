@@ -28,12 +28,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.HELD
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
+import com.cartmandu.shop.data.Media
 import com.cartmandu.shop.data.MyReview
 import com.cartmandu.shop.data.Review
 import com.cartmandu.shop.data.ReviewInput
@@ -78,13 +80,13 @@ private val STAR_SIDE = 8.dp
 private val FITS = listOf("small", "right", "large")
 
 /** One's own review of a product: a new one, or the one that is there already. */
-class ReviewModel(private val shop: ShopContainer, private val slug: String) : ViewModel() {
-    val photos = PhotoTray(viewModelScope, MOST_PHOTOS) { shop.photos.forReview(it) }
+class ReviewModel(private val shop: ShopContainer, kept: SavedStateHandle, private val slug: String) : ViewModel() {
+    val photos = PhotoTray(viewModelScope, kept, MOST_PHOTOS) { shop.photos.forReview(it) }
 
     val mine = Loader(viewModelScope, keptFirst = false) {
         shop.reviews.mine(slug).also { found ->
-            val known = found.review?.photos.orEmpty().filter { it.mediaId != null }
-            photos.show(known.map { TrayPhoto(shop.api.address(it.thumb), it.mediaId) })
+            val known = found.review?.photos.orEmpty()
+            photos.show(known.mapNotNull { photo -> photo.mediaId?.let { TrayPhoto(Media(it, shop.api.address(photo.thumb))) } })
         }
     }.load()
 

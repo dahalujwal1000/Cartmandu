@@ -6,7 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
+import com.cartmandu.shop.data.Address
 import com.cartmandu.shop.data.CouponResult
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.OrderRequest
@@ -27,11 +30,13 @@ import kotlinx.serialization.json.Json
 
 private const val FORM = "form"
 private const val CASH = "cod"
+private const val NEW_ADDRESS = "new"
 
 /** The server has other prices now than the ones on the screen. */
 private val OUT_OF_DATE = setOf("price_changed", "coupon_not_applicable", "sale_sold_out")
 
 /** From the cart to the order: an address, its price, and one tap that orders. */
+@OptIn(SavedStateHandleSaveableApi::class)
 class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStateHandle) : ViewModel() {
     val cart = shop.cart
     val user: User? get() = shop.session.user
@@ -39,14 +44,24 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** Stays when the phone closes the app in the background: it is a lot to type twice. */
     var form by mutableStateOf(kept.get<String>(FORM)?.let { Json.decodeFromString<TypedAddress>(it) } ?: TypedAddress())
         private set
-    var saveNew by mutableStateOf(true)
-
-    /** A saved address, or null for the one in the [form]. */
-    var chosen by mutableStateOf<String?>(null)
+    var saveNew by kept.saveable { mutableStateOf(true) }
 
     var addresses by mutableStateOf(book())
         private set
-    private var person: String? = shop.session.user?.id
+
+    /** The saved address that was tapped, or [NEW_ADDRESS] for the one in the [form]. */
+    private var tapped by kept.saveable { mutableStateOf<String?>(null) }
+
+    /** Where it goes: a saved address, or null for the one in the [form]. Before a tap it is the usual one. */
+    val chosen: String?
+        get() {
+            if (tapped == NEW_ADDRESS) return null
+            val saved = addresses.value.orEmpty()
+            return (saved.firstOrNull { it.id == tapped } ?: saved.firstOrNull { it.isDefault } ?: saved.firstOrNull())?.id
+        }
+
+    /** Whose address and choice it is; null for a guest's. */
+    private var person by kept.saveable { mutableStateOf(user?.id) }
 
     /** The ticked part of the cart, priced for the address. While there is one, it is on the screen. */
     var quote by mutableStateOf<Quote?>(null)
@@ -67,25 +82,42 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     var placed by mutableStateOf<PlacedOrder?>(null)
         private set
 
+    /** The buyer wants to collect it. Until a counter is chosen the order has to wait: it would
+     *  go to the door. */
+    var collecting by mutableStateOf(false)
+        private set
+    val counterMissing: Boolean get() = collecting && quote?.address?.pickupPoint == null
+
     init {
-        addresses.load()
-        fillIn()
+        if (person == user?.id) begin() else personIs(user)
     }
 
-    /** Signing in on the way brings saved addresses. */
-    fun personIs(user: User?) {
-        if (user?.id == person) return
-        person = user?.id
-        backToAddress()
-        chosen = null
+    private fun begin() {
         addresses = book().load()
         fillIn()
     }
 
+    /** Signing in on the way brings saved addresses, and what a guest has typed stays. What somebody
+     *  with an account has typed is not for the next one at this phone. */
+    fun personIs(user: User?) {
+        if (user?.id == person) return
+        if (person != null) {
+            type(TypedAddress())
+            saveNew = true
+        }
+        person = user?.id
+        tapped = null
+        backToAddress()
+        begin()
+    }
+
     private fun book() = Loader(viewModelScope, keptFirst = false) {
-        val list = if (shop.session.user == null) emptyList() else shop.checkout.addresses()
-        chosen = (list.firstOrNull { it.isDefault } ?: list.firstOrNull())?.id
-        list
+        if (shop.session.user == null) emptyList() else shop.checkout.addresses()
+    }
+
+    /** One of the saved addresses, or null for a new one. */
+    fun choose(address: Address?) {
+        tapped = address?.id ?: NEW_ADDRESS
     }
 
     fun type(next: TypedAddress) {
@@ -132,7 +164,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         val before = addresses.value.orEmpty()
         val saved = shop.checkout.save(address.copy(isDefault = before.isEmpty()))
         addresses.put(before + saved)
-        chosen = saved.id
+        choose(saved)
         show(QuoteRequest(addressId = saved.id))
     }
 
@@ -152,12 +184,6 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         placing.forgetError()
         checkingCode.forgetError()
     }
-
-    /** The buyer wants to collect it. Until a counter is chosen the order has to wait: it would
-     *  go to the door. */
-    var collecting by mutableStateOf(false)
-        private set
-    val counterMissing: Boolean get() = collecting && quote?.address?.pickupPoint == null
 
     fun collect() {
         collecting = true

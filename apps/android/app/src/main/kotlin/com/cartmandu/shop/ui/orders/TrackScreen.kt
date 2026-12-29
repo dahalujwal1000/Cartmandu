@@ -18,8 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.Glimpse
@@ -53,15 +56,31 @@ import java.io.IOException
 
 private const val MOST_LETTERS = 40
 
-class TrackModel(private val shop: ShopContainer) : ViewModel() {
+@OptIn(SavedStateHandleSaveableApi::class)
+class TrackModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewModel() {
+    var number by kept.saveable { mutableStateOf("") }
+    var phone by kept.saveable { mutableStateOf("") }
     val finding = Task(viewModelScope)
     var found by mutableStateOf<TrackedOrder?>(null)
         private set
 
-    fun find(number: String, phone: String) = finding.start { found = shop.orders.find(number, phone) }
+    /** Stays when Android closes the app. The order doesn't: it is asked for again, as it is by then. */
+    private var hasFound by kept.saveable { mutableStateOf(false) }
+
+    init {
+        if (hasFound) find()
+    }
+
+    fun find() = finding.start {
+        found = shop.orders.find(number.trim(), phone.trim())
+        hasFound = true
+    }
 
     fun another() {
         found = null
+        hasFound = false
+        number = ""
+        phone = ""
     }
 }
 
@@ -90,29 +109,27 @@ fun TrackScreen(model: TrackModel, go: Go, onBack: () -> Unit) {
 private fun Ask(model: TrackModel, go: Go) {
     val t = LocalTexts.current
     val focus = LocalFocusManager.current
-    var number by rememberSaveable { mutableStateOf("") }
-    var phone by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf(false) }
     val task = model.finding
     fun find() {
         asked = true
-        if (number.isBlank() || phone.isBlank()) return
+        if (model.number.isBlank() || model.phone.isBlank()) return
         focus.clearFocus()
-        model.find(number.trim(), phone.trim())
+        model.find()
     }
     Text(t("track.intro"), style = Shop.type.body)
     Field(
         t("track.number"),
-        number,
-        { number = it.take(MOST_LETTERS) },
-        error = if (asked && number.isBlank()) t("track.numberMissing") else null,
+        model.number,
+        { model.number = it.take(MOST_LETTERS) },
+        error = if (asked && model.number.isBlank()) t("track.numberMissing") else null,
         hint = t("track.numberHint"),
     )
     Field(
         t("track.phone"),
-        phone,
-        { phone = it.take(MOST_LETTERS) },
-        error = if (asked && phone.isBlank()) t("track.phoneMissing") else null,
+        model.phone,
+        { model.phone = it.take(MOST_LETTERS) },
+        error = if (asked && model.phone.isBlank()) t("track.phoneMissing") else null,
         hint = t("track.phoneHint"),
         keyboard = keys(KeyboardType.Phone, done = true),
         onDone = ::find,

@@ -258,6 +258,23 @@ class OrderTest : ScreenTest() {
     }
 
     @Test
+    fun `photos that are there already stay when Android closes the app`() {
+        openReturn()
+        photos.pick("box.jpg", "sole.jpg")
+        tap("Add photos")
+        seesPhoto(2)
+        sees("Add photos") // both are there
+        closedByAndroid()
+        seesPhoto(2)
+        until("the shop's own picture, for the phone's photo is no longer lent") {
+            fake.asked.any { it.endsWith("/photo-1/640.webp") }
+        }
+        tap("Request return")
+        sees("Return requested.")
+        assertEquals(IssueReport("wrong_item", "", listOf("photo-1", "photo-2")), orders.sent.single().third)
+    }
+
+    @Test
     fun `a sheet that was closed keeps no photos`() {
         openReturn()
         photos.pick("box.jpg")

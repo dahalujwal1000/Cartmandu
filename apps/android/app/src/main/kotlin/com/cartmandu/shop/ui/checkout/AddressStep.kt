@@ -103,12 +103,12 @@ private fun SavedAddresses(saved: List<Address>, model: CheckoutModel) {
     if (saved.isEmpty()) return
     val t = LocalTexts.current
     for (address in saved) {
-        ChoiceBox(address.id == model.chosen, { model.chosen = address.id }) {
+        ChoiceBox(address.id == model.chosen, { model.choose(address) }) {
             AddressWords(address, t)
             if (address.isDefault) Text(t("address.default"), style = Shop.type.smallBold, color = Colours.navyAction)
         }
     }
-    ChoiceBox(model.chosen == null, { model.chosen = null }) {
+    ChoiceBox(model.chosen == null, { model.choose(null) }) {
         Text(t("checkout.newAddress"), style = Shop.type.label)
     }
 }

@@ -5,6 +5,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.DeliveryEstimate
 import com.cartmandu.shop.data.GoesWith
@@ -44,8 +47,14 @@ class Thing(
 }
 
 /** What goes with a product, to put in the cart in one go (ADR 0045). */
+@OptIn(SavedStateHandleSaveableApi::class)
 @Stable
-class GoesWell(private val scope: CoroutineScope, private val shop: ShopContainer, private val slug: String) {
+class GoesWell(
+    private val scope: CoroutineScope,
+    kept: SavedStateHandle,
+    private val shop: ShopContainer,
+    private val slug: String,
+) {
     private class Found(val things: List<GoesWith>, val estimates: Map<String, DeliveryEstimate>)
 
     private var found by mutableStateOf(Found(emptyList(), emptyMap()))
@@ -94,7 +103,7 @@ class GoesWell(private val scope: CoroutineScope, private val shop: ShopContaine
         return Found(things, estimates)
     }
 
-    private var without by mutableStateOf(emptySet<String>())
+    private var without by kept.saveable { mutableStateOf(emptySet<String>()) }
 
     fun ticked(thing: Thing) = thing.slug !in without
 

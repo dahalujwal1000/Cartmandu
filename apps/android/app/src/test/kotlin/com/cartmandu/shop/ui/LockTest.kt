@@ -6,7 +6,9 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.order
 import org.junit.Assert.assertEquals
@@ -74,6 +76,47 @@ class LockTest : ScreenTest() {
 
         until("signed out, and no lock") { shop.session.user == null && !shop.lock.on }
         seesNot("CM-001001-1")
+    }
+
+    /** Asha was at something when Android closed the app. Whoever opens it now can only sign out. */
+    private fun leftBehind(what: () -> Unit) {
+        phoneHasLock(true)
+        signedIn()
+        shop.lock.set(true)
+        what()
+        finger.right = false
+        closedByAndroid()
+        tap("Sign out")
+        until("signed out") { shop.session.user == null }
+    }
+
+    @Test
+    fun `an address that was typed is not there for the next one at the phone`() {
+        leftBehind {
+            start("/products/goldstar-032?variant=v-41")
+            tap("Buy now")
+            type("Nearest landmark (optional)", "Behind the red temple")
+        }
+        sees("There is nothing to check out")
+        signedIn()
+        sees("Recipient's name")
+        later(300)
+        seesNot("Behind the red temple")
+    }
+
+    @Test
+    fun `nor is half a review`() {
+        leftBehind {
+            fake.till.placed.all += order("1001", "PLACED", "COMPLETED")
+            start("/orders/1001")
+            reach("Goldstar 032 Shoes")
+            screen.onNodeWithContentDescription("Rate this product: Goldstar 032 Shoes").performScrollTo().performClick()
+            type("Your review", "Light and warm")
+        }
+        signedIn()
+        sees("Your rating")
+        later(300)
+        seesNot("Light and warm")
     }
 
     @Test

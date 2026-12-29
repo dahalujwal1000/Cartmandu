@@ -2,6 +2,7 @@ package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.cartmandu.shop.data.GoesWith
 import com.cartmandu.shop.refusal
 import org.junit.Assert.assertEquals
@@ -28,15 +29,27 @@ class TogetherTest : ScreenTest() {
         assertEquals(listOf("o-41-asha", "o-k"), fake.till.items.map { it.offerId })
     }
 
-    @Test
-    fun `without its tick the other thing stays out`() {
+    private fun leaveTheOtherOut() {
         start("/products/goldstar-032?variant=v-41")
         scrollTo("Add both to cart")
-        screen.onNodeWithContentDescription("Include Khukuri").performClick()
+        // The button can be in view while the tick above it is not: that depends on what came in when.
+        screen.onNodeWithContentDescription("Include Khukuri").performScrollTo().performClick()
         sees("Rs. 1,590 for the items + Rs. 100 delivery")
+    }
+
+    @Test
+    fun `without its tick the other thing stays out`() {
+        leaveTheOtherOut()
         tap("Add this item to cart")
         sees("Added to your cart.")
         assertEquals(listOf("o-41-asha"), fake.till.items.map { it.offerId })
+    }
+
+    @Test
+    fun `also when Android closes the app before it is bought`() {
+        leaveTheOtherOut()
+        closedByAndroid()
+        scrollTo("Add this item to cart")
     }
 
     @Test

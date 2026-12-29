@@ -117,6 +117,26 @@ class ReviewTest : ScreenTest() {
     }
 
     @Test
+    fun `its photos stay as the buyer left them when Android closes the app`() {
+        reviews.mine = review("own", 3, "Fine for the price, I think.") { copy(photos = listOf(reviews.photo("old-1"))) }
+        reviews.all += checkNotNull(reviews.mine)
+        signedIn()
+        openReviews()
+        scrollTo("Your review")
+        tap("Edit")
+        sees("Edit your review")
+        named("Remove photo 1").performScrollTo().performClick()
+        photos.pick("shoe.jpg")
+        tap("Add photos")
+        until("the photo sent") { "/media?purpose=review" in fake.asked }
+        sees("Add photos")
+        closedByAndroid()
+        tap("Save changes")
+        sees("Customer reviews")
+        assertEquals("""["media-1"]""", reviews.sent.single().third?.get("photo_ids").toString())
+    }
+
+    @Test
     fun `one's own review can be deleted, after a question`() {
         val own = review("own", 3, "Fine for the price, I think.")
         reviews.mine = own
