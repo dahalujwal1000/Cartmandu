@@ -10,12 +10,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,6 +53,9 @@ import com.cartmandu.shop.ui.parts.outOfDate
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** What the buyer can only put right in the cart. */
 private val FIX_IN_CART = setOf("insufficient_stock", "offer_unavailable", "cart_not_ready")
@@ -62,9 +71,15 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     val total = formatNpr(quote.totalPaisa, t.language)
     // For the place before the last change: no longer true, and the buyer must not act on it.
     val old = Modifier.outOfDate(model.unpriced)
+    val page = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var counters by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        if (model.counterMissing) page.animateScrollTo(snapshotFlow { counters }.first { it > 0 })
+    }
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(SIDE),
+            Modifier.weight(1f).verticalScroll(page).padding(SIDE),
             Arrangement.spacedBy(GAP),
         ) {
             Block(t("checkout.deliveringTo")) {
@@ -77,7 +92,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
                 val after = formatNpr(quote.deliveryFeePaisa, t.language)
                 Note(t("checkout.changedFee", "before" to before, "after" to after), Tone.LOOK)
             }
-            Block(t("checkout.pickup.legend")) { DoorOrCounter(model, quote) }
+            val place = Modifier.onPlaced { counters = it.positionInParent().y.roundToInt() }
+            Block(t("checkout.pickup.legend"), place) { DoorOrCounter(model, quote) }
             quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t, old) }
             Block(t("checkout.paymentStep"), old) { Payment(model) }
             Block { Gift(gift, { gift = it }, message, { message = it }, total) }
@@ -86,7 +102,10 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             if (model.canPay) Block(t("checkout.next.title"), old) { WhatNext(total, t) }
             Text(t("checkout.codNote"), style = Shop.type.lead, color = Colours.inkSoft)
         }
-        InTheWay(model, go)
+        InTheWay(model, quote, go) {
+            model.collect()
+            scope.launch { page.animateScrollTo(counters) }
+        }
         ActionBar(
             t("cart.total"),
             quote.totalPaisa,
@@ -100,14 +119,14 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
 
 /** Right above the button, wherever the page is scrolled to. */
 @Composable
-private fun InTheWay(model: CheckoutModel, go: Go) {
+private fun InTheWay(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -> Unit) {
     val t = LocalTexts.current
     WhenBackOnline(model::tryAgain)
     val error = model.placing.error ?: model.pricing.error
-    if (error == null && !model.counterMissing) return
+    if (error == null && !model.counterMissing && model.canPay) return
     Column(Modifier.padding(horizontal = SIDE, vertical = 8.dp)) {
         if (error == null) {
-            Note(t("checkout.pickup.choose"), Tone.LOOK)
+            if (model.counterMissing) Note(t("checkout.pickup.choose"), Tone.LOOK) else NoPayment(model, quote, go, onCollect)
             return@Column
         }
         Note(t(cartProblem(error)), Tone.BAD)

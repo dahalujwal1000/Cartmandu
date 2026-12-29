@@ -46,7 +46,7 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
     val inStock = if (product == null) model.glimpse?.inStock != false else best != null
     val free = product != null && !model.adding.running && !LocalShop.current.net.offline
 
-    fun buy(now: Boolean) {
+    fun buy(now: Boolean, collect: Boolean = false) {
         if (product == null) return
         if (model.needsChoice(product)) {
             touch.performHapticFeedback(HapticFeedbackType.Reject)
@@ -57,7 +57,7 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
         model.add(product, buyNow = now) { cart, offer ->
             touch.performHapticFeedback(HapticFeedbackType.Confirm)
             if (now) {
-                go(if (cart.canCheckout) Route.Checkout else Route.CartNow)
+                go(if (cart.canCheckout) Route.Checkout(collect) else Route.CartNow)
             } else {
                 notices.say(added(cart, offer, t), t("cart.view")) { go(Route.CartNow) }
             }
@@ -69,11 +69,11 @@ fun BuyBar(product: ProductDetail?, model: ProductModel, go: Go, onChoiceMissing
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = SIDE, vertical = 10.dp),
             Arrangement.spacedBy(8.dp),
         ) {
-            InTheWay(model, best)
+            InTheWay(model, product, best, go, onCollect = { buy(now = true, collect = true) })
             ButtonRow {
                 if (inStock) {
-                    val sure = best != null && model.sure(best)
-                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, it.weight(1f), enabled = free && sure)
+                    val payable = best != null && model.sure(best) && model.noCash(best) == null
+                    QuietButton(t("shopUI.buyNow"), { buy(now = true) }, it.weight(1f), enabled = free && payable)
                 }
                 MainButton(
                     t(if (inStock) "cart.add" else "catalog.outOfStock"),

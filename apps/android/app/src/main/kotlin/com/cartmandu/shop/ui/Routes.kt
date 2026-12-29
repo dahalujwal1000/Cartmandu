@@ -47,8 +47,9 @@ sealed interface Route {
     @Serializable
     data object CartNow : Route
 
+    /** With [collect] the buyer has said already that they will collect it. */
     @Serializable
-    data object Checkout : Route
+    data class Checkout(val collect: Boolean = false) : Route
 
     /** The order is placed. [numbers]: one for every seller. The days between which it should come. */
     @Serializable

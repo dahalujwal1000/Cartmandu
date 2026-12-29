@@ -177,7 +177,7 @@ class FakeShop : Dispatcher() {
     private fun offer(id: String, seller: String, price: Long, stock: Int = 5) = Offer(
         id = id, sellerId = id.substringAfterLast("-"), sellerSlug = seller.lowercase().replace(' ', '-'), sellerName = seller,
         pricePaisa = price, deliveryFeePaisa = 10_000, stock = stock,
-        deliveryDaysMin = 2, deliveryDaysMax = 4,
+        deliveryDaysMin = 2, deliveryDaysMax = 4, codAvailable = true,
     )
 }
 

@@ -14,12 +14,12 @@ abstract class TillTest : ScreenTest() {
         sees("1. Delivery address")
     }
 
-    protected fun typeAddress() {
+    protected fun typeAddress(district: String = "Kathmandu") {
         type("Recipient's name", "Sita Rai")
         type("Mobile number", "+977 981-234 5678")
         reach("Choose district")
         tap("Choose district")
-        tap("Kathmandu")
+        tap(district)
         type("Municipality / Rural municipality", "Kathmandu Metropolitan City")
         type("Nearest landmark (optional)", "Opposite Bhatbhateni")
     }

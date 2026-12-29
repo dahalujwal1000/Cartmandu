@@ -138,6 +138,7 @@ data class Shipment(
     val deliveryFeePaisa: Long,
     val earliestDate: String,
     val latestDate: String,
+    val codAvailable: Boolean = true,
 )
 
 /** [reason] says why it is not available. A deposit must be paid online before the order counts. */

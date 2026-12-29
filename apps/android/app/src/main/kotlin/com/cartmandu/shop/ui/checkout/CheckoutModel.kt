@@ -31,6 +31,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 private const val FORM = "form"
+
+/** What the way to this page says: see Route.Checkout. */
+private const val COLLECT = "collect"
 private const val CASH = "cod"
 private const val NEW_ADDRESS = "new"
 
@@ -96,9 +99,9 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     var placed by mutableStateOf<PlacedOrder?>(null)
         private set
 
-    /** The buyer wants to collect it. Until a counter is chosen the order has to wait: it would
-     *  go to the door. */
-    var collecting by mutableStateOf(false)
+    /** The buyer wants to collect it, and still does after a change of the address. Until a counter is chosen
+     *  the order has to wait: it would go to the door. */
+    var collecting by kept.saveable { mutableStateOf(kept.get<Boolean>(COLLECT) == true) }
         private set
 
     /** The counter that was tapped last; null for the door. */
@@ -121,6 +124,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         if (person != null) {
             keep(TypedAddress())
             saveNew = true
+            collecting = false
         }
         person = user?.id
         tapped = null
@@ -210,7 +214,6 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     fun backToAddress() {
         quote = null
         wanted = QuoteRequest()
-        collecting = false
         coupon = null
         placing.forgetError()
         checkingCode.forgetError()

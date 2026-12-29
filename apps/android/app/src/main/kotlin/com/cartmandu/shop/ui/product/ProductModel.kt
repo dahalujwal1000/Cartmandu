@@ -22,10 +22,12 @@ import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.Terms
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.data.value
+import com.cartmandu.shop.rules.NoCash
 import com.cartmandu.shop.rules.PickedOffers
 import com.cartmandu.shop.rules.delivered
 import com.cartmandu.shop.rules.hasChoice
 import com.cartmandu.shop.rules.inSize
+import com.cartmandu.shop.rules.noCash
 import com.cartmandu.shop.rules.pickOffers
 import com.cartmandu.shop.ui.Route
 import com.cartmandu.shop.ui.questions.QuestionList
@@ -145,6 +147,12 @@ class ProductModel(private val shop: ShopContainer, kept: SavedStateHandle, priv
 
     /** Nobody buys on a guess: with a district chosen, the shop has to say first what delivery there is like. */
     fun sure(offer: Offer): Boolean = delivery.about(offer.id).let { it == Terms.NO_DISTRICT || it == Terms.CONFIRMED }
+
+    /** The app takes cash only, so without it there is nothing to buy with. */
+    fun noCash(offer: Offer): NoCash? = noCash(offer.codAvailable, delivery[offer.id]?.codAvailable)
+
+    /** The cheapest at this door who takes cash. */
+    fun cashSeller(product: ProductDetail): Offer? = offers(product).offers.firstOrNull { it.stock > 0 && it.codAvailable }
 
     val adding = Task(viewModelScope)
 

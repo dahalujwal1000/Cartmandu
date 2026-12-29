@@ -49,7 +49,11 @@ class FakeTill(private val shop: FakeShop) {
     /** What collecting saves. */
     @Volatile var saving = 5_000L
 
+    /** For an order that cash is taken for. */
     @Volatile var cash = PaymentOption("cod", available = true)
+
+    /** What can be paid with online. */
+    @Volatile var online = emptyList<PaymentOption>()
 
     @Volatile var role = "buyer"
 
@@ -131,7 +135,8 @@ class FakeTill(private val shop: FakeShop) {
         val line = CartItem(
             id = "line-${offer.id}", offerId = offer.id, productSlug = shop.detail.slug, nameEn = shop.detail.nameEn,
             nameNe = shop.detail.nameNe, variantAttributes = variant.attributes, unitPricePaisa = offer.pricePaisa,
-            quantity = quantity, lineTotalPaisa = offer.pricePaisa * quantity, maxQuantity = offer.stock, codAvailable = true,
+            quantity = quantity, lineTotalPaisa = offer.pricePaisa * quantity, maxQuantity = offer.stock,
+            codAvailable = offer.codAvailable,
         )
         val others = items.filter { it.offerId != offer.id }
         items = (if (wanted.buyNow) others.map { it.copy(selected = false) } else others) + line
@@ -202,14 +207,22 @@ class FakeTill(private val shop: FakeShop) {
             if (it == "DASHAIN") CouponResult(it, true, null, DISCOUNT) else CouponResult(it, false, "expired")
         }
         val off = if (coupon?.applied == true) DISCOUNT else 0
+        val refused = ticked.any { !it.codAvailable }
         return Quote(
             DeliveryAddress(
                 typed.recipientName, typed.phone, typed.district, typed.municipality, typed.ward, typed.tole,
                 typed.landmark, emptyList(), point,
             ),
-            listOf(Shipment("asha", "Asha Store", "Lalitpur", ticked, delivery, inDays(1), inDays(3))),
-            sum, delivery, off, sum + delivery - off, listOf(cash), coupon,
+            listOf(Shipment("asha", "Asha Store", "Lalitpur", ticked, delivery, inDays(1), inDays(3), codAvailable = !refused)),
+            sum, delivery, off, sum + delivery - off, listOf(cashIn(point?.district ?: typed.district, refused)) + online, coupon,
         )
+    }
+
+    /** Nobody takes it where the road is bad. */
+    private fun cashIn(district: String, refused: Boolean) = when {
+        !shop.terms(district, "").codAvailable -> PaymentOption("cod", false, "cod_not_in_area")
+        refused -> PaymentOption("cod", false, "cod_not_offered")
+        else -> cash
     }
 
     private fun order(key: String, asked: OrderRequest): MockResponse {

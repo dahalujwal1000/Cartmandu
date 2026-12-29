@@ -46,7 +46,7 @@ class WholeWordsTest : ScreenTest() {
         read("Home")
         val open = listOf(
             Route.Search(), Route.Categories, Route.Products(), Route.Product(SHOES), Route.Deals,
-            Route.Seller("asha-store"), Route.Cart, Route.Checkout, Route.Thanks("CM-001001", listOf("CM-001001-1")),
+            Route.Seller("asha-store"), Route.Cart, Route.Checkout(), Route.Thanks("CM-001001", listOf("CM-001001-1")),
             Route.Track, Route.About, Route.Account, Route.SignIn(),
         )
         open.forEach(::visit)
@@ -56,7 +56,7 @@ class WholeWordsTest : ScreenTest() {
             Route.Wishlist, Route.Addresses, Route.AddressEdit(), Route.Questions(SHOES), Route.Review(SHOES, "Goldstar 032 Shoes"),
             Route.NewTalk("Asha Store", seller = "asha"),
         )
-        (own + fake.till.placed.all.map { Route.Order(it.id) } + Route.Checkout).forEach(::visit)
+        (own + fake.till.placed.all.map { Route.Order(it.id) } + Route.Checkout()).forEach(::visit)
         val t = shop.texts(language)
         tap(t("checkout.continue"))
         later(250)

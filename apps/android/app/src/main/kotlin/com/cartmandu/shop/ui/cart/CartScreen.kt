@@ -196,17 +196,21 @@ private fun Sum(cart: Cart, parcels: Map<String, Parcel>?, district: String?) {
 @Composable
 private fun CheckoutBar(model: CartModel, cart: Cart, parcels: Map<String, Parcel>?, go: Go) {
     val t = LocalTexts.current
+    val noCash = noCash(cart, parcels)
     Column(Modifier.aboveTabs().keepsNoticesOff(LocalBottomSpace.current)) {
+        val apart = Modifier.padding(horizontal = SIDE, vertical = 8.dp)
         if (!cart.canCheckout && model.settled) {
             val none = cart.items.none { it.selected }
-            Note(t(if (none) "cart.tickOne" else "cart.fixIssues"), Tone.LOOK, Modifier.padding(horizontal = SIDE, vertical = 8.dp))
+            Note(t(if (none) "cart.tickOne" else "cart.fixIssues"), Tone.LOOK, apart)
+        } else if (noCash != null) {
+            NoCashNote(cart, noCash, model.delivery.district.orEmpty(), go, apart)
         }
         ActionBar(
             t("shopUI.estimated"),
             cart.subtotalPaisa + (parcels?.feePaisa ?: cart.deliveryFeePaisa),
             t("cart.checkout"),
-            { go(Route.Checkout) },
-            enabled = cart.canCheckout && model.settled && !LocalShop.current.net.offline,
+            { go(Route.Checkout()) },
+            enabled = cart.canCheckout && noCash == null && model.settled && !LocalShop.current.net.offline,
             amount = Modifier.outOfDateSoon(model.delivery.district != null && parcels == null),
         )
     }
