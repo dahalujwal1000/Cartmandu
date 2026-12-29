@@ -28,7 +28,7 @@ class HomeTest : ScreenTest() {
     @Test
     fun `home remembers what was looked at, the newest first`() {
         start("/products/goldstar-032")
-        sees("Add to cart")
+        sees("Best offer from") // the button stands there before the product has come
         screen.onNodeWithContentDescription("Back").performClick()
         scrollTo(RECENT)
         scrollTo("Goldstar 032 Shoes")
