@@ -66,7 +66,12 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** The ticked part of the cart, priced for the address. While there is one, it is on the screen. */
     var quote by mutableStateOf<Quote?>(null)
         private set
-    private var asked = QuoteRequest()
+
+    /** What the [quote] is for, and what the buyer has chosen since. An order goes to where its price is for,
+     *  so it waits while the two differ: the new price is on its way then, or it didn't come. */
+    private var priced by mutableStateOf(QuoteRequest())
+    private var wanted by mutableStateOf(QuoteRequest())
+    val unpriced: Boolean get() = quote != null && wanted != priced
 
     /** One for every quote: a double tap, or a second try without an answer, orders once. */
     private var key = ""
@@ -86,7 +91,10 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
      *  go to the door. */
     var collecting by mutableStateOf(false)
         private set
-    val counterMissing: Boolean get() = collecting && quote?.address?.pickupPoint == null
+
+    /** The counter that was tapped last; null for the door. */
+    val counter: String? get() = wanted.pickupPointId
+    val counterMissing: Boolean get() = collecting && counter == null
 
     init {
         if (person == user?.id) begin() else personIs(user)
@@ -102,7 +110,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     fun personIs(user: User?) {
         if (user?.id == person) return
         if (person != null) {
-            type(TypedAddress())
+            keep(TypedAddress())
             saveNew = true
         }
         person = user?.id
@@ -115,12 +123,19 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         if (shop.session.user == null) emptyList() else shop.checkout.addresses()
     }
 
-    /** One of the saved addresses, or null for a new one. */
+    /** One of the saved addresses, or null for a new one. A price that is on its way is for another one. */
     fun choose(address: Address?) {
         tapped = address?.id ?: NEW_ADDRESS
+        wanted = QuoteRequest()
     }
 
+    /** The buyer changes the address: a price that is on its way is for the old one. */
     fun type(next: TypedAddress) {
+        keep(next)
+        wanted = QuoteRequest()
+    }
+
+    private fun keep(next: TypedAddress) {
         form = next
         kept[FORM] = Json.encodeToString(next)
     }
@@ -128,7 +143,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** What the shop knows already: the buyer's name and number, and the district they chose. */
     private fun fillIn() {
         val user = shop.session.user
-        type(
+        keep(
             form.copy(
                 recipientName = form.recipientName.ifEmpty { user?.fullName.orEmpty() },
                 phone = form.phone.ifEmpty { user?.phone.orEmpty() },
@@ -143,7 +158,7 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
                 null // then the buyer chooses it in the form
             }
             if (province != null && form.district.isEmpty()) {
-                type(form.copy(province = province.nameEn, district = district))
+                keep(form.copy(province = province.nameEn, district = district))
             }
         }
     }
@@ -151,34 +166,41 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
     /** For the chosen saved address. */
     fun goOn() {
         val id = chosen ?: return
-        pricing.start { show(QuoteRequest(addressId = id)) }
+        pricing.start { price(QuoteRequest(addressId = id)) }
     }
 
     /** For the typed one, after a look at its fields. A buyer can keep it for the next time. */
     fun goOnWithForm() = pricing.start {
         val address = toAddress(form)
         if (user == null || !saveNew) {
-            show(QuoteRequest(address = address))
+            price(QuoteRequest(address = address))
             return@start
         }
         val before = addresses.value.orEmpty()
         val saved = shop.checkout.save(address.copy(isDefault = before.isEmpty()))
         addresses.put(before + saved)
         choose(saved)
-        show(QuoteRequest(addressId = saved.id))
+        price(QuoteRequest(addressId = saved.id))
     }
 
-    private suspend fun show(request: QuoteRequest) = take(shop.checkout.quote(request), request)
+    /** An answer counts only while the buyer still wants just that. */
+    private suspend fun price(request: QuoteRequest) {
+        wanted = request
+        val answer = shop.checkout.quote(request)
+        if (wanted == request) take(answer, request)
+    }
 
     private fun take(answer: Quote, request: QuoteRequest) {
         quote = answer
-        asked = request
+        priced = request
+        wanted = request
         key = UUID.randomUUID().toString()
         coupon = answer.coupon
     }
 
     fun backToAddress() {
         quote = null
+        wanted = QuoteRequest()
         collecting = false
         coupon = null
         placing.forgetError()
@@ -191,36 +213,52 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
 
     fun toTheDoor() {
         collecting = false
-        if (asked.pickupPointId != null) collectAt(null)
+        if (counter != null) collectAt(null)
     }
 
     /** At the door for null. A code was for the other price: it can be typed again. */
-    fun collectAt(pointId: String?) = pricing.start {
-        show(asked.copy(pickupPointId = pointId, couponCode = null))
+    fun collectAt(pointId: String?) = change(wanted.copy(pickupPointId = pointId, couponCode = null))
+
+    fun removeCode() = change(wanted.copy(couponCode = null))
+
+    /** The last change once more, when its price didn't come. */
+    fun tryAgain() {
+        if (unpriced) change(wanted)
+    }
+
+    /** Back to what the price on the screen is for needs no question. */
+    private fun change(request: QuoteRequest) = pricing.start {
+        placing.forgetError()
+        if (request == priced) wanted = request else price(request)
     }
 
     /** A code that doesn't apply changes nothing but the words under it. */
     fun useCode(code: String) = checkingCode.start {
-        val request = asked.copy(couponCode = code)
+        val before = wanted
+        val request = before.copy(couponCode = code)
         val answer = shop.checkout.quote(request)
+        if (wanted != before) return@start // it goes to another place by now
         if (answer.coupon?.applied == true) take(answer, request) else coupon = answer.coupon
     }
-
-    fun removeCode() = checkingCode.start { show(asked.copy(couponCode = null)) }
 
     val cash: PaymentOption? get() = quote?.paymentOptions?.firstOrNull { it.method == CASH }
 
     /** The app takes cash on delivery only. */
     val canPay: Boolean get() = cash?.let { it.available && it.depositPaisa == 0L } == true
-    val canOrder: Boolean get() = placed == null && canPay && !counterMissing && !pricing.running && !checkingCode.running
+
+    /** The price of the last choice is on its way, or the order is: the next choice has to wait. */
+    val busy: Boolean get() = pricing.running || placing.running
+    val canOrder: Boolean
+        get() = placed == null && canPay && !counterMissing && !unpriced && !busy && !checkingCode.running
 
     fun order(gift: Boolean, message: String) {
+        if (!canOrder) return
         val total = quote?.totalPaisa ?: return
         val request = OrderRequest(
-            addressId = asked.addressId,
-            address = asked.address,
-            couponCode = asked.couponCode,
-            pickupPointId = asked.pickupPointId,
+            addressId = priced.addressId,
+            address = priced.address,
+            couponCode = priced.couponCode,
+            pickupPointId = priced.pickupPointId,
             paymentMethod = CASH,
             expectedTotalPaisa = total,
             gift = gift,
@@ -239,5 +277,5 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
 
     /** The words say "check the new total", so it must be there. */
     private suspend fun priceAgain(dropCode: Boolean) =
-        show(if (dropCode) asked.copy(couponCode = null) else asked)
+        price(if (dropCode) priced.copy(couponCode = null) else priced)
 }

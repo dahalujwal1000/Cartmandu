@@ -7,7 +7,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 private const val FADE_MS = 150
 
@@ -20,6 +22,9 @@ private const val PALE = 0.3f
 fun rememberArrival(waiting: Boolean): State<Float> = fadeWhen(waiting) { waited -> if (waited && !waiting) PALE else 1f }
 
 fun Modifier.arriving(clear: State<Float>): Modifier = graphicsLayer { alpha = clear.value }
+
+/** What stands here is no longer true, and the new words are not here yet: pale, and not read aloud. */
+fun Modifier.outOfDate(yes: Boolean): Modifier = if (yes) alpha(PALE).clearAndSetSemantics {} else this
 
 /** An amount that just changed. */
 @Composable

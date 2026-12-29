@@ -29,6 +29,7 @@ import com.cartmandu.shop.data.User
 import com.cartmandu.shop.data.shopJson
 import com.cartmandu.shop.rules.kathmanduToday
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 
@@ -41,6 +42,9 @@ class FakeTill(private val shop: FakeShop) {
     @Volatile var saved = listOf<SavedItem>()
 
     @Volatile var fee = 10_000L
+
+    /** What collecting saves. */
+    @Volatile var saving = 5_000L
 
     @Volatile var cash = PaymentOption("cod", available = true)
 
@@ -59,7 +63,12 @@ class FakeTill(private val shop: FakeShop) {
     val changes = CopyOnWriteArrayList<ChangeItem>()
     val orders = CopyOnWriteArrayList<Pair<String, OrderRequest>>()
     val placed = FakeOrders()
-    val point = PickupPoint("p1", "New Road counter", "Kathmandu", "New Road 5", "10-18", "9800000001")
+    val points = CopyOnWriteArrayList(
+        listOf(PickupPoint("p1", "New Road counter", "Kathmandu", "New Road 5", "10-18", "9800000001")),
+    )
+
+    /** The price for such a request stays on the way until the latch is opened. Others pass it. */
+    @Volatile var heldBack: (QuoteRequest) -> CountDownLatch? = { null }
 
     fun answer(path: String, request: RecordedRequest): MockResponse? {
         val body = request.body?.utf8().orEmpty()
@@ -72,8 +81,11 @@ class FakeTill(private val shop: FakeShop) {
             path == "/addresses" && request.method == "POST" -> json(keep(shopJson.decodeFromString(body)), 201)
             path == "/addresses" -> json(addresses.toList())
             path.startsWith("/addresses/") -> change(path.removePrefix("/addresses/"), request.method, body)
-            path == "/pickup-points" -> json(PickupPoints(listOf(point), 5_000))
-            path == "/checkout/quote" -> json(quote(shopJson.decodeFromString(body)))
+            path == "/pickup-points" -> json(PickupPoints(points.toList(), saving))
+            path == "/checkout/quote" -> shopJson.decodeFromString<QuoteRequest>(body).let {
+                heldBack(it)?.await()
+                json(quote(it))
+            }
             path == "/checkout" -> order(request.headers["Idempotency-Key"].orEmpty(), shopJson.decodeFromString(body))
             path == "/auth/login" -> login(shopJson.decodeFromString(body))
             path == "/auth/otp/request" -> MockResponse(body = """{"resend_after": 60}""")
@@ -177,8 +189,8 @@ class FakeTill(private val shop: FakeShop) {
         val typed = asked.address ?: kept!!.let {
             AddressInput(it.recipientName, it.phone, it.province, it.district, it.municipality, it.ward, it.tole, it.landmark)
         }
-        val point = point.takeIf { it.id == asked.pickupPointId }
-        val delivery = if (point == null) fee else fee - 5_000
+        val point = points.firstOrNull { it.id == asked.pickupPointId }
+        val delivery = if (point == null) fee else fee - saving
         val ticked = items.filter { it.selected }
         val sum = ticked.sumOf { it.lineTotalPaisa }
         val coupon = asked.couponCode?.let {

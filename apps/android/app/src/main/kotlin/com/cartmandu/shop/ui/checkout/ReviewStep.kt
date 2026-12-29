@@ -42,7 +42,9 @@ import com.cartmandu.shop.ui.parts.NumberedSteps
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.Tile
 import com.cartmandu.shop.ui.parts.Tone
+import com.cartmandu.shop.ui.parts.WhenBackOnline
 import com.cartmandu.shop.ui.parts.WordButton
+import com.cartmandu.shop.ui.parts.outOfDate
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
@@ -59,6 +61,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
     var gift by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     val total = formatNpr(quote.totalPaisa, t.language)
+    // For the place before the last change: no longer true, and the buyer must not act on it.
+    val old = Modifier.outOfDate(model.unpriced)
     Column(Modifier.fillMaxWidth()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(SIDE),
@@ -69,18 +73,18 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
                 if (quote.address.pickupPoint == null) HelpTheRider(quote.address.qualityFlags)
                 WordButton(t("auth.panel.change"), model::backToAddress, InLine)
             }
-            if (feeBefore != null && quote.deliveryFeePaisa != feeBefore) {
+            if (feeBefore != null && quote.deliveryFeePaisa != feeBefore && !model.unpriced) {
                 val before = formatNpr(feeBefore, t.language)
                 val after = formatNpr(quote.deliveryFeePaisa, t.language)
                 Note(t("checkout.changedFee", "before" to before, "after" to after), Tone.LOOK)
             }
             Block(t("checkout.pickup.legend")) { DoorOrCounter(model, quote) }
-            quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t) }
-            Block(t("checkout.paymentStep")) { Payment(model) }
+            quote.shipments.forEachIndexed { i, shipment -> Parcel(i + 1, shipment, t, old) }
+            Block(t("checkout.paymentStep"), old) { Payment(model) }
             Block { Gift(gift, { gift = it }, message, { message = it }, total) }
             Block { Coupon(model) }
-            Block(t("cart.summary")) { Sum(quote, t) }
-            if (model.canPay) Block(t("checkout.next.title")) { WhatNext(total, t) }
+            Block(t("cart.summary"), old) { Sum(quote, t) }
+            if (model.canPay) Block(t("checkout.next.title"), old) { WhatNext(total, t) }
             Text(t("checkout.codNote"), style = Shop.type.lead, color = Colours.inkSoft)
         }
         InTheWay(model, go)
@@ -89,7 +93,8 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
             quote.totalPaisa,
             t(if (model.placing.running) "checkout.placing" else "checkout.placeOrder"),
             { model.order(gift, message) },
-            enabled = model.canOrder && !model.placing.running && !LocalShop.current.net.offline,
+            enabled = model.canOrder && !LocalShop.current.net.offline,
+            amount = old,
         )
     }
 }
@@ -98,6 +103,7 @@ fun ReviewStep(model: CheckoutModel, quote: Quote, go: Go) {
 @Composable
 private fun InTheWay(model: CheckoutModel, go: Go) {
     val t = LocalTexts.current
+    WhenBackOnline(model::tryAgain)
     val error = model.placing.error ?: model.pricing.error
     if (error == null && !model.counterMissing) return
     Column(Modifier.padding(horizontal = SIDE, vertical = 8.dp)) {
@@ -106,13 +112,16 @@ private fun InTheWay(model: CheckoutModel, go: Go) {
             return@Column
         }
         Note(t(cartProblem(error)), Tone.BAD)
-        if ((error as? Refused)?.code in FIX_IN_CART) WordButton(t("checkout.backToCart"), { go(Route.Cart) })
+        when {
+            (error as? Refused)?.code in FIX_IN_CART -> WordButton(t("checkout.backToCart"), { go(Route.Cart) })
+            model.unpriced -> WordButton(t("catalog.retry"), model::tryAgain, enabled = !model.busy)
+        }
     }
 }
 
 @Composable
-private fun Block(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Tile {
+private fun Block(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Tile(modifier) {
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
             if (title != null) Text(title, style = Shop.type.bodyBold, modifier = Modifier.semantics { heading() })
             content()
@@ -122,8 +131,8 @@ private fun Block(title: String? = null, content: @Composable ColumnScope.() -> 
 
 /** What one seller sends, and when it is there. */
 @Composable
-private fun Parcel(number: Int, shipment: Shipment, t: Texts) {
-    Block(t("checkout.shipment", "n" to number, "seller" to shipment.sellerName)) {
+private fun Parcel(number: Int, shipment: Shipment, t: Texts, modifier: Modifier) {
+    Block(t("checkout.shipment", "n" to number, "seller" to shipment.sellerName), modifier) {
         Text(arrival(shipment, t), style = Shop.type.label, color = Colours.juniper)
         for (item in shipment.items) {
             val name = t.productName(item.nameEn, item.nameNe)

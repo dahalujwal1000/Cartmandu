@@ -19,7 +19,6 @@ import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.CouponResult
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Loader
-import com.cartmandu.shop.data.PickupPoint
 import com.cartmandu.shop.data.Quote
 import com.cartmandu.shop.rules.formatNpr
 import com.cartmandu.shop.texts.Texts
@@ -51,19 +50,17 @@ private val WHY_NO_CASH = mapOf(
 @Composable
 fun DoorOrCounter(model: CheckoutModel, quote: Quote) {
     val t = LocalTexts.current
-    val point = quote.address.pickupPoint
-    val free = !model.pricing.running
-    ChoiceBox(!model.collecting, model::toTheDoor, enabled = free) {
+    ChoiceBox(!model.collecting, model::toTheDoor, enabled = !model.busy) {
         Text(t("checkout.pickup.door"), style = Shop.type.label)
     }
-    ChoiceBox(model.collecting, model::collect, enabled = free) {
+    ChoiceBox(model.collecting, model::collect, enabled = !model.busy) {
         Text(t("checkout.pickup.collect"), style = Shop.type.label)
     }
-    if (model.collecting) Counters(model, quote.address.district, point)
+    if (model.collecting) Counters(model, quote.address.district)
 }
 
 @Composable
-private fun Counters(model: CheckoutModel, district: String, chosen: PickupPoint?) {
+private fun Counters(model: CheckoutModel, district: String) {
     val t = LocalTexts.current
     val shop = LocalShop.current
     val scope = rememberCoroutineScope()
@@ -81,7 +78,7 @@ private fun Counters(model: CheckoutModel, district: String, chosen: PickupPoint
             Text(t("checkout.pickup.saving", "amount" to saving), style = Shop.type.label, color = Colours.juniper)
             Text(t("checkout.pickup.choose"), style = Shop.type.lead)
             for (point in list) {
-                ChoiceBox(point.id == chosen?.id, { model.collectAt(point.id) }, enabled = !model.pricing.running) {
+                ChoiceBox(point.id == model.counter, { model.collectAt(point.id) }, enabled = !model.busy) {
                     Text(point.name, style = Shop.type.label)
                     Text("${point.address}, ${point.district}", style = Shop.type.small)
                     val hours = t("checkout.pickup.hours", "hours" to point.openingHours)
@@ -143,7 +140,7 @@ fun Coupon(model: CheckoutModel) {
                 color = Colours.juniper,
                 modifier = Modifier.weight(1f),
             )
-            WordButton(t("checkout.coupon.remove"), model::removeCode, enabled = !task.running)
+            WordButton(t("checkout.coupon.remove"), model::removeCode, enabled = !model.busy)
         }
         return
     }
@@ -163,7 +160,7 @@ fun Coupon(model: CheckoutModel) {
         QuietButton(
             t(if (task.running) "checkout.coupon.checking" else "checkout.coupon.apply"),
             ::check,
-            enabled = code.isNotBlank() && !task.running,
+            enabled = code.isNotBlank() && !task.running && !model.busy,
         )
     }
 }

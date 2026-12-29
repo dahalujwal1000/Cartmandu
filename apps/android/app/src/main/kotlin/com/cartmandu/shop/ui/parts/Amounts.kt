@@ -44,7 +44,15 @@ fun AmountRow(words: String, paisa: Long, strong: Boolean = false, colour: Color
 
 /** The bar at the bottom of cart and checkout: what it costs, and the one button that goes on. */
 @Composable
-fun ActionBar(words: String, paisa: Long, button: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+fun ActionBar(
+    words: String,
+    paisa: Long,
+    button: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    amount: Modifier = Modifier,
+) {
     val t = LocalTexts.current
     Surface(modifier, color = Colours.white, shadowElevation = 8.dp) {
         Row(
@@ -52,7 +60,7 @@ fun ActionBar(words: String, paisa: Long, button: String, onClick: () -> Unit, e
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Column(Modifier.weight(1f).then(amount).semantics(mergeDescendants = true) {}) {
                 Text(words, style = Shop.type.small, color = Colours.inkSoft)
                 Text(formatNpr(paisa, t.language), Modifier.changed(paisa), style = Shop.type.price)
             }

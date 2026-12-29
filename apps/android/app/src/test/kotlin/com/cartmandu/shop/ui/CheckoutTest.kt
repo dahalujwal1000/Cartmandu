@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.cartmandu.shop.data.Address
 import com.cartmandu.shop.data.PaymentOption
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.formatDay
@@ -15,27 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
-class CheckoutTest : ScreenTest() {
-    private fun buyNow() {
-        start("/products/goldstar-032?variant=v-41")
-        tap("Buy now")
-        sees("1. Delivery address")
-    }
-
-    private fun typeAddress() {
-        type("Recipient's name", "Sita Rai")
-        type("Mobile number", "+977 981-234 5678")
-        reach("Choose district")
-        tap("Choose district")
-        tap("Kathmandu")
-        type("Municipality / Rural municipality", "Kathmandu Metropolitan City")
-        type("Nearest landmark (optional)", "Opposite Bhatbhateni")
-    }
-
-    private fun home(id: String, name: String, default: Boolean) = Address(
-        id, name, "9812345678", "Bagmati", "Kathmandu", "Kathmandu", 4, "Baluwatar", "Blue gate", default, emptyList(),
-    )
-
+class CheckoutTest : TillTest() {
     @Test
     @Config(sdk = [OLDEST, USUAL])
     fun `a guest orders with cash on delivery`() {
