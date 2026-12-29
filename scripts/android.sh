@@ -23,9 +23,10 @@ if grep -rlaiE 'localhost:|127\.0\.0\.1|192\.168\.|postgres|jwt_secret|storePass
 fi
 
 # Every permission is one more thing that a buyer has to trust: the internet; order messages (Android
-# asks the buyer first), which Firebase brings while the phone sleeps; the fingerprint lock. The last
-# one the app gives itself.
-allowed='android.permission.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|WAKE_LOCK|USE_BIOMETRIC|USE_FINGERPRINT)'
+# asks the buyer first), which Firebase brings while the phone sleeps; the fingerprint lock; new
+# versions of this app (the owner has to allow it, ADR 0053). The last one the app gives itself.
+allowed='android.permission.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|WAKE_LOCK|USE_BIOMETRIC|USE_FINGERPRINT'
+allowed+='|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION)'
 allowed+='|com.google.android.c2dm.permission.RECEIVE|com.cartmandu.shop.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 asked="$("$TOOLS/aapt2" dump permissions "$APK" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p")"
 if grep -vxE "$allowed" <<<"$asked"; then

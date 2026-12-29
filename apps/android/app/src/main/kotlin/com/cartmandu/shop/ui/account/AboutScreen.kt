@@ -35,7 +35,7 @@ fun AboutScreen(go: Go, onBack: () -> Unit) {
             Modifier.aboveTabs().verticalScroll(rememberScrollState()).padding(SIDE),
             Arrangement.spacedBy(GAP),
         ) {
-            if (LocalShop.current.newerApp != null) NewVersion()
+            LocalShop.current.newerApp?.let { NewVersion(it) }
             PromiseStrip()
             Text(t("app.onWebsite"), style = Shop.type.section, modifier = Modifier.semantics { heading() })
             WebsiteLinks(

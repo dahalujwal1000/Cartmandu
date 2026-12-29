@@ -25,12 +25,14 @@ import com.cartmandu.shop.data.Firebase
 import com.cartmandu.shop.data.Glimpse
 import com.cartmandu.shop.data.GoogleConfig
 import com.cartmandu.shop.data.GoogleWindow
+import com.cartmandu.shop.data.Installer
 import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Lock
 import com.cartmandu.shop.data.Net
 import com.cartmandu.shop.data.NewsDesk
 import com.cartmandu.shop.data.OrderDesk
 import com.cartmandu.shop.data.Pass
+import com.cartmandu.shop.data.PhoneInstaller
 import com.cartmandu.shop.data.PhoneMessage
 import com.cartmandu.shop.data.PhoneNews
 import com.cartmandu.shop.data.PhonePhotos
@@ -45,6 +47,7 @@ import com.cartmandu.shop.data.Session
 import com.cartmandu.shop.data.Shelf
 import com.cartmandu.shop.data.TalkDesk
 import com.cartmandu.shop.data.TokenBox
+import com.cartmandu.shop.data.Updater
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.data.WishKeeper
 import com.cartmandu.shop.data.value
@@ -83,6 +86,7 @@ class ShopContainer(
     val google: GoogleWindow = PhonesGoogle(context),
     courier: Courier = Firebase(context),
     phonePhotos: PhotoReader = PhonePhotos(context),
+    installer: Installer = PhoneInstaller(context),
 ) {
     private val box = TokenBox(vault)
 
@@ -133,6 +137,7 @@ class ShopContainer(
     }
 
     val account = AccountDesk(api, session)
+    val updater = Updater(http, address, installer, scope)
 
     /** The card that was tapped last. */
     var glimpse: Glimpse? = null

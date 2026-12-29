@@ -163,6 +163,7 @@ abstract class ScreenTest {
     protected val touch = FakeTouch()
     protected val keyboard = FakeKeyboard()
     protected val photos = FakePhotos()
+    protected val installer = FakeInstaller()
 
     /** The tests that pick photos do without Android's other questions, such as for messages. */
     protected open val picksPhotos = false
@@ -186,7 +187,7 @@ abstract class ScreenTest {
         val address = fake.server.url("/").toString().trimEnd('/')
         val shop = ShopContainer(
             context, address, OkHttpClient(), Vault(context, ::testKey),
-            google = google, courier = courier, phonePhotos = photos,
+            google = google, courier = courier, phonePhotos = photos, installer = installer,
         )
         life.value = Life(shop, number)
     }
