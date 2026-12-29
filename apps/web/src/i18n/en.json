@@ -833,6 +833,8 @@
     },
     "placing": "Placing your order…",
     "codNote": "You pay in cash when the order arrives.",
+    "codNotePickup": "You pay in cash when you collect the order.",
+    "codNoteGift": "The recipient pays in cash.",
     "prepaidNote": "You will be sent to {{method}} to pay. The money is held until you confirm delivery.",
     "depositNote": "This order needs a deposit of {{deposit}}, paid online now. You pay the remaining {{rest}} in cash on delivery.",
     "depositWith": "Pay the deposit with",
@@ -852,7 +854,9 @@
       "giftCodCode": "They pay {{amount}} in cash, then give the code. Only then is the seller paid.",
       "pay": "You pay now",
       "prepaidPay": "Cartmandu holds the money. The seller does not get it yet.",
-      "prepaidCode": "Open the parcel with the rider first. Give the code only if everything is right; only then is the seller paid."
+      "prepaidCode": "Open the parcel with the rider first. Give the code only if everything is right; only then is the seller paid.",
+      "counterCode": "Open the parcel at the counter first. Give the code only if everything is right; only then is the seller paid.",
+      "giftPrepaidCode": "They open the parcel first and give the code only if everything is right. Only then is the seller paid."
     },
     "coupon": {
       "label": "Coupon code",
@@ -873,6 +877,13 @@
       }
     },
     "depositWhy": "Why a deposit (from our cash-on-delivery risk check):",
+    "noPayment": {
+      "area": "There is no cash on delivery in {{district}}, and nothing can be paid online yet. Choose another place, or collect it at a pickup point.",
+      "seller": "{{seller}} doesn't take cash on delivery, and nothing can be paid online yet.",
+      "deposit": "This order needs a deposit paid online, and that isn't possible yet.",
+      "none": "There is no way to pay for this order right now.",
+      "change": "Choose another address"
+    },
     "gift": {
       "legend": "Gift",
       "toggle": "This is a gift",
@@ -901,7 +912,6 @@
       "showElsewhere": "Show {{n}} in other districts",
       "find": "Find a pickup point",
       "notFound": "No pickup point matches this.",
-      "point": "Pickup point",
       "choose": "Choose a pickup point",
       "none": "No pickup points are open right now. Choose delivery to the address.",
       "howItWorks": "We tell you when the parcel is at the counter. Open it there and check it, then show your delivery code to collect it; for cash on delivery, pay at the counter.",

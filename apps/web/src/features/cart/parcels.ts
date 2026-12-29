@@ -6,6 +6,9 @@ export type Parcel = Pick<
   "fee_paisa" | "days_min" | "days_max" | "cod_available"
 >;
 
+export const offersIn = (cart: Pick<Cart, "groups">) =>
+  cart.groups.flatMap((group) => group.items.map((item) => item.offer_id));
+
 const canBeSent = (item: CartItem) =>
   item.selected !== false && item.issue !== "unavailable" && item.issue !== "out_of_stock";
 
@@ -41,7 +44,7 @@ export const feeAtCounter = (sent: Iterable<Pick<Parcel, "fee_paisa">>, off: num
  *  sellers' own, the one near them; [fee] is undefined while the one for the district isn't known. */
 export function useCartDelivery(cart: Cart | undefined) {
   const [district, setDistrict] = useDeliveryDistrict();
-  const offers = cart?.groups.flatMap((group) => group.items.map((item) => item.offer_id)) ?? [];
+  const offers = cart ? offersIn(cart) : [];
   const estimates = useDeliveryEstimates(district, offers);
   const sent = cart && district && estimates.data ? parcels(cart, estimates.data) : undefined;
   const known = sent && [...sent.values()].reduce((sum, parcel) => sum + parcel.fee_paisa, 0);

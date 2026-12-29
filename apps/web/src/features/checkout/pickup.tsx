@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
-import { api, type CheckoutQuote, type PickupPointSnapshot, toApiError } from "../../api/client";
+import {
+  api,
+  type Cart,
+  type CheckoutQuote,
+  type PickupPointSnapshot,
+  toApiError,
+} from "../../api/client";
 import { districtName } from "../../lib/districtName";
-import { formatNpr } from "../../lib/money";
+import { Counters, FeeWords } from "./Counters";
 
 /** Active pickup points, the buyer's district first (Nepal roadmap N13). */
 export function usePickupPoints(district: string, enabled = true) {
@@ -24,23 +30,25 @@ export function usePickupPoints(district: string, enabled = true) {
 
 /** Door delivery or a pickup point, at the review step. Choosing a point re-prices the cart. */
 export function DeliveryChoice({
+  cart,
   quote,
+  feeToDoor,
   busy,
   collecting,
   onCollecting,
   onChoose,
 }: {
+  cart: Cart;
   quote: CheckoutQuote;
+  feeToDoor: number;
   busy: boolean;
   collecting: boolean;
   onCollecting: (collecting: boolean) => void;
   onChoose: (pointId: string | null) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const chosen = quote.address.pickup_point ?? null;
   const points = usePickupPoints(quote.address.district, collecting);
-  const selectId = useId();
-  const items = points.data?.items ?? [];
 
   return (
     <fieldset className="space-y-2">
@@ -58,7 +66,12 @@ export function DeliveryChoice({
             if (chosen) onChoose(null);
           }}
         />
-        <span className="font-medium">{t("checkout.pickup.door")}</span>
+        <span>
+          <span className="font-medium">{t("checkout.pickup.door")}</span>
+          <span className="block text-sm text-stone-600">
+            <FeeWords paisa={feeToDoor} />
+          </span>
+        </span>
       </label>
       <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-stone-200 px-3.5 py-3">
         <input
@@ -72,31 +85,19 @@ export function DeliveryChoice({
       </label>
       {collecting && (
         <div className="space-y-2 rounded-lg bg-stone-50 p-3.5">
-          {points.data && (
-            <p className="text-sm text-juniper-800">
-              {t("checkout.pickup.saving", {
-                amount: formatNpr(points.data.discount_paisa, i18n.language),
-              })}
-            </p>
+          {points.data && points.data.items.length > 0 && (
+            <Counters
+              cart={cart}
+              points={points.data.items}
+              off={points.data.discount_paisa}
+              district={quote.address.district}
+              chosen={chosen && { id: chosen.id, fee: quote.delivery_fee_paisa }}
+              feeToDoor={feeToDoor}
+              busy={busy}
+              onChoose={onChoose}
+            />
           )}
-          <label htmlFor={selectId} className="block text-sm font-medium">
-            {t("checkout.pickup.point")}
-          </label>
-          <select
-            id={selectId}
-            className="field w-full"
-            value={chosen?.id ?? ""}
-            disabled={busy || points.isPending}
-            onChange={(e) => e.target.value && onChoose(e.target.value)}
-          >
-            <option value="">{t("checkout.pickup.choose")}</option>
-            {items.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}, {districtName(p.district, i18n.language)}
-              </option>
-            ))}
-          </select>
-          {points.data && items.length === 0 && (
+          {points.data?.items.length === 0 && (
             <p className="text-sm text-stone-600">{t("checkout.pickup.none")}</p>
           )}
           <p className="text-sm text-stone-600">{t("checkout.pickup.howItWorks")}</p>

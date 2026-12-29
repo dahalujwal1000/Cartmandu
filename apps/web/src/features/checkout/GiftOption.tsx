@@ -13,11 +13,14 @@ export function GiftOption({
   value,
   onChange,
   codTotal,
+  atCounter,
 }: {
   value: GiftState;
   onChange: (next: GiftState) => void;
-  /** Cash the recipient pays at the door when the buyer chose cash on delivery; else null. */
+  /** Cash the recipient pays when the buyer chose cash on delivery; else null. */
   codTotal: number | null;
+  /** The recipient collects it, and no rider comes. */
+  atCounter: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -56,11 +59,13 @@ export function GiftOption({
             })}
           </p>
           <div id={ids.note} className="space-y-1 text-sm text-stone-700">
-            <p>{t("checkout.gift.code")}</p>
+            <p>{t(atCounter ? "checkout.gift.codePickup" : "checkout.gift.code")}</p>
             <p>{t("checkout.gift.slip")}</p>
             {codTotal != null && (
               <p className="font-medium text-amber-800">
-                {t("checkout.gift.cod", { amount: formatNpr(codTotal, lang) })}
+                {t(atCounter ? "checkout.gift.codPickup" : "checkout.gift.cod", {
+                  amount: formatNpr(codTotal, lang),
+                })}
               </p>
             )}
           </div>

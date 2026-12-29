@@ -2,40 +2,56 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import type { CheckoutQuote, PlaceOrderRequest } from "../../api/client";
+import type { Cart, CheckoutQuote, PlaceOrderRequest } from "../../api/client";
 import { BuyerProtection } from "../../components/BuyerProtection";
 import { formatNpr } from "../../lib/money";
 import { moveTo } from "../../lib/moveTo";
 import { cartErrorKey } from "../cart/errors";
 import { goToPayment, usePlaceOrder } from "../orders/api";
-import { AddressSummary } from "./AddressSummary";
 import { GiftOption, type GiftState } from "./GiftOption";
+import { NoPayment } from "./NoPayment";
 import { DiscountRow } from "./OrderSummary";
 import { PaymentChoice } from "./PaymentChoice";
-import { DeliveryChoice, PickupSummary } from "./pickup";
-import { QualityHints } from "./QualityHints";
+import { DeliveryChoice } from "./pickup";
 import { Shipments } from "./Shipments";
 import { WhatNext } from "./WhatNext";
+import { GoesTo, NotAsSaid, WhereTo } from "./WhereTo";
 
 type QuoteTarget = Pick<
   PlaceOrderRequest,
   "address_id" | "address" | "coupon_code" | "pickup_point_id"
 >;
 
+/** The price for a place, and one button that orders just that. */
 export function Review({
+  cart,
+  chosenDistrict,
   estimatedFee,
+  feeToDoor,
   quote,
   target,
+  gift,
+  onGift,
   busy,
+  onAddress,
   onPickup,
   onRequote,
   coupon,
 }: {
+  cart: Cart;
+  /** The district that the prices in the shop are for. */
+  chosenDistrict: string;
   /** What the cart said, if it knew. */
   estimatedFee: number | undefined;
+  /** For the same address: it is always priced for the door first. */
+  feeToDoor: number;
   quote: CheckoutQuote;
   target: QuoteTarget;
+  /** Kept by the page: another place is another price and another review, but the same gift. */
+  gift: GiftState;
+  onGift: (gift: GiftState) => void;
   busy: boolean;
+  onAddress: () => void;
   onPickup: (pointId: string | null) => void;
   onRequote: () => void;
   coupon: ReactNode;
@@ -63,11 +79,26 @@ export function Review({
     if (!gateways.some((option) => option.method === depositMethod))
       setDepositMethod(gateways[0]?.method ?? "");
   }, [quote, firstAvailable, method, depositMethod, gateways]);
-  const [gift, setGift] = useState<GiftState>({ gift: false, message: "" });
   const [collecting, setCollecting] = useState(Boolean(quote.address.pickup_point));
   // Without a chosen point the order would go to the door, which is not what the buyer asked for.
   const pointMissing = collecting && !quote.address.pickup_point;
+  const canPay = quote.payment_options.some(
+    (option) => option.method === method && option.available,
+  );
+  const cashTotal = quote.total_paisa - (needsDeposit ? deposit : 0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const places = useRef<HTMLDivElement>(null);
+
+  /** Why the button waits, or when the money is paid. */
+  function note() {
+    if (busy) return t("checkout.coupon.checking");
+    if (pointMissing) return t("checkout.pickup.choose");
+    if (needsDeposit) return null;
+    if (method !== "cod")
+      return t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) });
+    if (gift.gift) return t("checkout.codNoteGift");
+    return t(collecting ? "checkout.codNotePickup" : "checkout.codNote");
+  }
 
   // A new quote means the buyer just pressed Continue: bring the review into view (on a phone
   // it is below the whole address form) and move focus to it for keyboard and screen readers.
@@ -86,33 +117,21 @@ export function Review({
         {t("checkout.reviewStep")}
       </h2>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-stone-600">{t("checkout.deliveringTo")}</h3>
-        <AddressSummary address={quote.address} />
-        {!quote.address.pickup_point && <QualityHints flags={quote.address.quality_flags} />}
+      <WhereTo quote={quote} collecting={collecting} />
+      {!pointMissing && (
+        <NotAsSaid quote={quote} chosen={chosenDistrict} feeBefore={estimatedFee} />
+      )}
+      <div ref={places} className="scroll-mt-28">
+        <DeliveryChoice
+          cart={cart}
+          quote={quote}
+          feeToDoor={feeToDoor}
+          busy={busy}
+          collecting={collecting}
+          onCollecting={setCollecting}
+          onChoose={onPickup}
+        />
       </div>
-
-      {estimatedFee != null && quote.delivery_fee_paisa !== estimatedFee && (
-        <p
-          role="status"
-          className="rounded-lg bg-brass-50 px-4 py-3 text-sm text-stone-800 ring-1 ring-brass-200"
-        >
-          {t("checkout.changedFee", {
-            before: formatNpr(estimatedFee, lang),
-            after: formatNpr(quote.delivery_fee_paisa, lang),
-          })}
-        </p>
-      )}
-      <DeliveryChoice
-        quote={quote}
-        busy={busy}
-        collecting={collecting}
-        onCollecting={setCollecting}
-        onChoose={onPickup}
-      />
-      {quote.address.pickup_point && (
-        <PickupSummary point={quote.address.pickup_point} heading={t("checkout.pickup.at")} />
-      )}
 
       <Shipments quote={quote} />
 
@@ -127,13 +146,18 @@ export function Review({
 
       <GiftOption
         value={gift}
-        onChange={setGift}
-        codTotal={method === "cod" ? quote.total_paisa - (needsDeposit ? deposit : 0) : null}
+        onChange={onGift}
+        codTotal={method === "cod" && canPay && !pointMissing ? cashTotal : null}
+        atCounter={collecting}
       />
 
       {coupon}
 
-      <dl className="space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money">
+      {/* Until a counter is chosen these amounts are for the door. */}
+      <dl
+        aria-hidden={pointMissing}
+        className={`space-y-1.5 border-t border-stone-200 pt-3 text-sm [&_dd]:money ${pointMissing ? "opacity-40" : ""}`}
+      >
         <div className="flex justify-between">
           <dt>{t("cart.subtotal")}</dt>
           <dd>{formatNpr(quote.subtotal_paisa, lang)}</dd>
@@ -149,8 +173,8 @@ export function Review({
         </div>
       </dl>
 
-      {method && (
-        <WhatNext method={method} total={quote.total_paisa - (needsDeposit ? deposit : 0)} />
+      {method && !pointMissing && (
+        <WhatNext method={method} total={cashTotal} atCounter={collecting} gift={gift.gift} />
       )}
 
       <div className="space-y-2">
@@ -173,12 +197,24 @@ export function Review({
             )}
           </div>
         )}
+        {!canPay && !pointMissing && (
+          <NoPayment
+            id="place-order-note"
+            quote={quote}
+            onCollect={() => {
+              setCollecting(true);
+              moveTo(places.current, "start");
+            }}
+            onAddress={onAddress}
+          />
+        )}
+        {canPay && !pointMissing && <GoesTo quote={quote} />}
         <button
           type="button"
           disabled={
             busy ||
             pointMissing ||
-            !quote.payment_options.some((option) => option.method === method && option.available) ||
+            !canPay ||
             (needsDeposit && !gateways.some((option) => option.method === depositMethod)) ||
             place.isPending ||
             place.isSuccess
@@ -221,25 +257,19 @@ export function Review({
               {t("checkout.placeOrder")}
               {/* The amount rides on the button for sighted buyers; the total row above names
                   it for everyone, so the button's accessible name stays "Place order". */}
-              <span aria-hidden="true" className="money font-normal opacity-85">
-                · {formatNpr(quote.total_paisa, lang)}
-              </span>
+              {!pointMissing && (
+                <span aria-hidden="true" className="money font-normal opacity-85">
+                  · {formatNpr(quote.total_paisa, lang)}
+                </span>
+              )}
             </>
           )}
         </button>
-        <p id="place-order-note" className="text-center text-sm text-pretty text-stone-600">
-          {busy
-            ? t("checkout.coupon.checking")
-            : pointMissing
-              ? t("checkout.pickup.choose")
-              : needsDeposit
-                ? null
-                : method === "cod"
-                  ? t("checkout.codNote")
-                  : method
-                    ? t("checkout.prepaidNote", { method: t(`checkout.payment.${method}`) })
-                    : null}
-        </p>
+        {(canPay || pointMissing) && (
+          <p id="place-order-note" className="text-center text-sm text-pretty text-stone-600">
+            {note()}
+          </p>
+        )}
         <div className="text-center">
           <BuyerProtection />
         </div>

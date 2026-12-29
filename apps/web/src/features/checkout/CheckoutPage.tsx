@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AddressInput } from "../../api/client";
 import { EmptyState } from "../../components/EmptyState";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
+import { moveTo } from "../../lib/moveTo";
 import { useCurrentUser } from "../auth/api";
 import { SignInLink } from "../auth/login/LoginDialog";
 import { useCart } from "../cart/api";
@@ -13,6 +14,7 @@ import { AddressForm } from "./AddressForm";
 import { AddressSummary } from "./AddressSummary";
 import { useAddresses, useQuote, useSaveAddress } from "./api";
 import { CouponBox } from "./CouponBox";
+import type { GiftState } from "./GiftOption";
 import { NoCheckout } from "./NoCheckout";
 import { OrderAside, PhoneSummary } from "./OrderSummary";
 import { Review } from "./Review";
@@ -33,6 +35,9 @@ export function CheckoutPage() {
   const resetCoupon = couponQuote.reset;
   useEffect(() => resetCoupon(), [quote.submittedAt, resetCoupon]);
   const [choice, setChoice] = useState<string>("");
+  const [feeToDoor, setFeeToDoor] = useState(0);
+  const [gift, setGift] = useState<GiftState>({ gift: false, message: "" });
+  const addressStep = useRef<HTMLHeadingElement>(null);
   const [saveNew, setSaveNew] = useState(true);
 
   const saved = addresses.data ?? [];
@@ -53,13 +58,21 @@ export function CheckoutPage() {
   if (user.data && !isBuyer) return <EmptyState level={1} title={t("cart.errors.buyersOnly")} />;
   if (cart.isError || !cart.data.can_checkout) return <NoCheckout cart={cart} />;
 
-  // Until the buyer picks one, the first saved address: the default.
-  const mode = isBuyer ? choice || (saved[0]?.id ?? NEW) : NEW;
+  // Until the buyer picks one, the first saved address in the district they shop for: the default
+  // one, if it is there. When all are somewhere else only the buyer knows which place is meant.
+  const there = saved.filter((one) => !inCart.district || one.district === inCart.district);
+  const mode = isBuyer && saved.length > 0 ? choice || there[0]?.id : NEW;
   const error = quote.error ?? saveAddress.error;
   // A code that did not apply leaves the plain quote in charge: it is never sent with the order.
   const withCoupon = couponQuote.data?.coupon?.applied ? couponQuote : null;
   const shown = withCoupon?.data ?? quote.data;
   const shownTarget = withCoupon?.variables ?? quote.variables;
+
+  const price = (to: Parameters<typeof quote.mutate>[0]) =>
+    quote.mutate(to, {
+      onSuccess: (priced) =>
+        priced.address.pickup_point ? undefined : setFeeToDoor(priced.delivery_fee_paisa),
+    });
 
   // Door or pickup point (N13): re-price the same address; a typed coupon is dropped and can be
   // applied again to the new price.
@@ -68,7 +81,7 @@ export function CheckoutPage() {
     if (!base) return;
     const address =
       "address_id" in base ? { address_id: base.address_id } : { address: base.address };
-    quote.mutate(pointId ? { ...address, pickup_point_id: pointId } : address);
+    price(pointId ? { ...address, pickup_point_id: pointId } : address);
   }
 
   function quoteTyped(address: AddressInput) {
@@ -78,12 +91,12 @@ export function CheckoutPage() {
         {
           onSuccess: (created) => {
             setChoice(created.id);
-            quote.mutate({ address_id: created.id });
+            price({ address_id: created.id });
           },
         },
       );
     } else {
-      quote.mutate({ address });
+      price({ address });
     }
   }
 
@@ -109,7 +122,12 @@ export function CheckoutPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
         <div className="min-w-0 space-y-6">
           <section aria-labelledby="address-heading" className="surface space-y-4 p-4 sm:p-6">
-            <h2 id="address-heading" className="text-xl font-semibold">
+            <h2
+              id="address-heading"
+              ref={addressStep}
+              tabIndex={-1}
+              className="scroll-mt-28 text-xl font-semibold focus:outline-none"
+            >
               {t("checkout.addressStep")}
             </h2>
 
@@ -197,14 +215,21 @@ export function CheckoutPage() {
                 }
               />
             ) : (
-              <button
-                type="button"
-                disabled={quote.isPending}
-                onClick={() => quote.mutate({ address_id: mode })}
-                className="btn-primary px-6 max-sm:w-full"
-              >
-                {t("checkout.continue")}
-              </button>
+              <>
+                {!mode && (
+                  <p className="rounded-lg bg-brass-50 px-4 py-3 text-sm ring-1 ring-brass-200">
+                    {t("checkout.whichPlace", { district: inCart.district })}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={quote.isPending || !mode}
+                  onClick={() => mode && price({ address_id: mode })}
+                  className="btn-primary px-6 max-sm:w-full"
+                >
+                  {t("checkout.continue")}
+                </button>
+              </>
             )}
 
             {error && (
@@ -217,15 +242,21 @@ export function CheckoutPage() {
           {shown && shownTarget && (
             <Review
               key={quote.submittedAt}
+              cart={cart.data}
+              chosenDistrict={inCart.district}
               estimatedFee={inCart.fee}
+              feeToDoor={shown.address.pickup_point ? feeToDoor : shown.delivery_fee_paisa}
               quote={shown}
               target={shownTarget}
+              gift={gift}
+              onGift={setGift}
               busy={quote.isPending || couponQuote.isPending}
+              onAddress={() => moveTo(addressStep.current, "start")}
               onPickup={choosePickup}
               onRequote={() =>
                 withCoupon?.variables
                   ? couponQuote.mutate(withCoupon.variables)
-                  : quote.variables && quote.mutate(quote.variables)
+                  : quote.variables && price(quote.variables)
               }
               coupon={
                 <CouponBox

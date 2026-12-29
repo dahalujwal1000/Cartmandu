@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
 import {
@@ -50,14 +50,12 @@ export function useDeliveryDistrict(): [string, (district: string) => void] {
 /** The server takes this many offers at once. */
 const MAX_OFFERS = 100;
 
-export function useDeliveryEstimates(district: string, every: string[]) {
+export function deliveryEstimates(district: string, every: string[]) {
   const offerIds = every.slice(0, MAX_OFFERS);
-  return useQuery({
+  return queryOptions({
     queryKey: ["delivery-estimate", district, offerIds],
     enabled: Boolean(district) && offerIds.length > 0,
     staleTime: 5 * 60_000,
-    // Fewer or more offers, same district: what is known stays while it asks for the new list.
-    placeholderData: (known, before) => (before?.queryKey[1] === district ? known : undefined),
     queryFn: async (): Promise<Map<string, DeliveryEstimate>> => {
       const { data, error, response } = await api.GET("/api/v1/delivery/estimate", {
         params: { query: { district, offer_id: offerIds } },
@@ -65,6 +63,14 @@ export function useDeliveryEstimates(district: string, every: string[]) {
       if (!data) throw toApiError(error, response.status);
       return new Map(data.estimates.map((e) => [e.offer_id, e]));
     },
+  });
+}
+
+export function useDeliveryEstimates(district: string, every: string[]) {
+  return useQuery({
+    ...deliveryEstimates(district, every),
+    // Fewer or more offers, same district: what is known stays while it asks for the new list.
+    placeholderData: (known, before) => (before?.queryKey[1] === district ? known : undefined),
   });
 }
 

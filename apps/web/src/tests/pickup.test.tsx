@@ -159,7 +159,6 @@ describe("checkout with a pickup point", () => {
     const how = await screen.findByRole("group", { name: "How you get it" });
     expect(within(how).getByRole("radio", { name: /Deliver to the address/ })).toBeChecked();
     await u.click(within(how).getByRole("radio", { name: /Collect from a pickup point/ }));
-    expect(within(how).getByText("Up to Rs. 50 less delivery per parcel")).toBeVisible();
     // Until a point is chosen, the order would go to the door.
     const placeOrder = screen.getByRole("button", { name: "Place order" });
     expect(placeOrder).toBeDisabled();
@@ -167,17 +166,12 @@ describe("checkout with a pickup point", () => {
     await u.click(within(how).getByRole("radio", { name: /Deliver to the address/ }));
     expect(placeOrder).toBeEnabled();
     await u.click(within(how).getByRole("radio", { name: /Collect from a pickup point/ }));
-    const select = within(how).getByRole("combobox", { name: "Pickup point" });
-    const options = within(select).getAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual([
-      "Choose a pickup point",
-      "Pulchowk Pickup Counter, Lalitpur",
-      "Lakeside Pickup Counter, Kaski",
-    ]);
+    const counters = within(how).getByRole("group", { name: "Choose a pickup point" });
+    expect(within(counters).getAllByRole("radio")).toHaveLength(1);
     const list = requests.find((r) => r.url.includes("/pickup-points"))!;
     expect(new URL(list.url).searchParams.get("district")).toBe("Lalitpur");
 
-    await u.selectOptions(select, "p1");
+    await u.click(within(counters).getByRole("radio", { name: /Pulchowk Pickup Counter/ }));
     const collect = await screen.findByRole("region", { name: "Collect from" });
     expect(collect).toHaveTextContent("Pulchowk Pickup Counter");
     expect(collect).toHaveTextContent("Sun-Fri 9:00-18:00");
@@ -234,7 +228,7 @@ describe("a change of place that could not be priced", () => {
     await waitFor(() => expect(radio).toBeChecked());
     await u.click(screen.getByRole("button", { name: "Continue" }));
     await u.click(await screen.findByRole("radio", { name: /Collect from a pickup point/ }));
-    await u.selectOptions(await screen.findByRole("combobox", { name: "Pickup point" }), "p1");
+    await u.click(await screen.findByRole("radio", { name: /Pulchowk Pickup Counter/ }));
     await screen.findByRole("region", { name: "Collect from" });
     if (coupon) {
       await u.type(screen.getByLabelText("Coupon code"), "DASHAIN");
@@ -273,7 +267,8 @@ describe("a change of place that could not be priced", () => {
   it("from one counter to another: no order until the new one is priced", async () => {
     const { u, server, placed } = await atTheCounter();
 
-    await u.selectOptions(screen.getByRole("combobox", { name: "Pickup point" }), "p2");
+    await u.click(screen.getByRole("button", { name: "Show 1 in other districts" }));
+    await u.click(screen.getByRole("radio", { name: /Lakeside Pickup Counter/ }));
 
     expect(await screen.findByText(/Something went wrong/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
