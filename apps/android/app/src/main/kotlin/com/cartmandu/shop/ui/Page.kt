@@ -113,7 +113,7 @@ fun Screen(
         val place = Modifier.fillMaxWidth().weight(1f)
         if (page == null) {
             bar()
-            Column(place, content = below)
+            Column(place.background(ground), content = below)
         } else {
             Box(Modifier.zIndex(1f).graphicsLayer { alpha = newBar(1 - page.away) }) { bar() }
             Box(place.onPlaced { page.body = it }.clipToBounds()) {

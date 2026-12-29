@@ -1650,8 +1650,8 @@
       "installTitle": "How to install it",
       "steps": {
         "open": "Open the downloaded file: tap the browser's message, or look in Files under Downloads.",
-        "allow": "The first time, the phone asks whether your browser may install apps. Tap Settings, switch on \"Allow from this source\" and go back.",
-        "install": "Tap Install, then Open. If Play Protect offers to scan the app, let it."
+        "allow": "The first time, the phone asks whether your browser may install apps. Tap Settings, switch on \"Allow from this source\" and go back. If nothing opens then, open the file once more.",
+        "install": "Tap Install or Update, then Open. If Play Protect offers to scan the app, let it."
       },
       "whyTitle": "Why does my phone ask about it?",
       "why": "The app is not in Google Play, so your phone wants to be sure that you trust where it comes from. Get it only from this page. When it is installed, you can switch the permission for your browser off again.",

@@ -3,9 +3,13 @@ package com.cartmandu.shop.ui
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithText
 import com.cartmandu.shop.BuildConfig
 import com.cartmandu.shop.data.Answer
 import com.cartmandu.shop.data.Answer.No
+import com.cartmandu.shop.ui.theme.Colours
 import java.util.concurrent.TimeUnit
 import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
@@ -14,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val THERE_IS_ONE = "There is a new version of this app."
 private const val NOW = "Update now"
@@ -227,6 +232,15 @@ class NewVersionTest : ScreenTest() {
         tap(NOW)
         sees("The phone is installing it.")
         assertEquals("the new app" to 11L, installer.given)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the page of a version that is too old is as light as the others`() {
+        newestIs(NEXT, oldest = NEXT)
+        start()
+        val title = screen.onNodeWithText("This app is too old").captureToImage().toPixelMap()
+        assertEquals(Colours.cream, title[0, 0])
     }
 
     @Test

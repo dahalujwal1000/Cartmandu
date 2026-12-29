@@ -77,7 +77,7 @@ fun UpdateScreen() {
     Screen({ TitleBar(t("app.name")) }) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             EmptyState(Icons.phone, t("app.update.title"), hint = t("app.update.hint")) {
-                shop.newerApp?.let { GetUpdate(it) }
+                shop.newerApp?.let { NewVersion(it) }
                 QuietButton(t("app.website"), { openWebsite(context, shop.api.shop) })
             }
         }
