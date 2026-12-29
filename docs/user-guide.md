@@ -33,7 +33,7 @@ An app for buyers with its own screens, in English and Nepali. It uses the same 
 and orders as the website. It needs Android 7 or newer and an internet connection, by Wi-Fi or mobile
 data. Sellers, riders and admins use the website.
 
-**Install it.** You get a file, `Cartmandu-2.5.0.apk`. It is not in Google Play. It installs over an older
+**Install it.** You get a file, `Cartmandu-2.5.1.apk`. It is not in Google Play. It installs over an older
 Cartmandu app; you don't have to remove that one, and you stay signed in.
 
 1. Open the file on the phone, from the chat or from Files, Downloads.

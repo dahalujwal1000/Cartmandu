@@ -327,7 +327,7 @@ on `main` since 2026-12-28.
 ### The app behaves better (B1 to B6)
 
 The owner asked how the app behaves next to Daraz and Amazon, and approved the five weak points that were
-found (29 Dec 2026). Branch `feat/app-behaviour`. Not on GitHub and not live. B2 and B4 also change the
+found (29 Dec 2026). Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, not live yet. B2 and B4 also change the
 server, so on the live shop they work only after a deploy.
 
 | # | What | Status |
@@ -343,7 +343,7 @@ server, so on the live shop they work only after a deploy.
 
 The owner passed on a test report about 2.4.0 with 17 findings and the advice to hold the release (29 Dec
 2026). Every point was first checked in the code. 16 hold up; Q12 is no fault in the code, the live shop only
-has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
+has an older version. Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, not live yet.
 
 | # | Weight | What a buyer meets | Status |
 |---|---|---|---|
@@ -367,6 +367,16 @@ has an older version. Branch `feat/app-behaviour`. Not on GitHub and not live.
 
 ## Log
 
+- **2026-12-29, a last check for bugs before the push: version 2.5.1.** The owner asked for the check and said
+  yes to the push to `main`. The deploy is not part of it. Everything since 2.3.0 was reviewed once more, and three faults were found.
+  Each has tests that failed first.
+  - **Cash in a far district (app).** Where one seller takes cash and another doesn't, the page of a product could
+    name a seller who takes none at this door, or say that there is no cash there at all. It now looks at the
+    chosen district for every seller.
+  - **A parcel that came back** and has to be sent again was said to have "not left yet" (app and website).
+  - **A forgotten password while the shop doesn't answer.** The page then said that this is a demo without emails.
+    The website now asks to try again, and the app opens the website (app and website).
+  - Suites: 1,174 web and 490 app tests pass. 1,925 API and 27 end-to-end tests were run again as well.
 - **2026-12-29, QA report of 2.4.0 worked off: version 2.5.0, not pushed, not deployed.** 16 of the 17 points
   were true and are fixed (Q1 to Q17 above); Q12 is only a missing deploy. The report's advice to hold 2.4.0
   was right: Q1 was in every version of the app since 2.0.0.
