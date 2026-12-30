@@ -406,12 +406,16 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 | F2 | ML results with their limits, in the report and on a slide | **Done** 2026-12-30 |
 | F3 | Every own photo looked at beside its name; wrong ones replaced; the shop can use the owner's own photos | **Done** 2026-12-30, except three. All 195 photos were looked at; 12 were replaced. The washing machine (P0040), the Castrol oil (P0169) and the kalo topi (P0186) wait for the owner's photos (`make own-photos`). The sunglasses (P0148) carry no brand, but are squarer than a real Wayfarer |
 | F4 | eSewa and Khalti: paid, failed, refund ([record](payment-demo.md)) | **Partly**: simulated cases and "server away" done. Real sandbox payments wait for eSewa's server and the owner's Khalti key |
-| F5 | Test on a real phone ([checklist](phone-test.md)) | Partly done 2026-12-30 on an OPPO with Android 16: 12 of 20 points done, 3 partly, 5 open. Two small faults found and fixed; the fixes are not in a released version yet |
+| F5 | Test on a real phone ([checklist](phone-test.md)) | Partly done 2026-12-30 on an OPPO with Android 16: 12 of 20 points done, 3 partly, 5 open. Two small faults found and fixed; the fixes are in version 2.7.1 |
 | F6 | Usability kit: consent, script, result sheet, tasks for the app ([page](usability.md)); questionnaire ready for a form | **Done** 2026-12-30 |
 | F7 | Results of the sessions, and fixes for what stopped people | Open: needs 3 to 5 people |
 
 ## Log
 
+- **2026-12-30, version 2.7.1 is live.** Commit `3a9c21d`, all seven CI jobs green; only `web` was deployed. No migration.
+  The live database was saved first and the copy restored: all 52 tables have the same number of rows. Looked at on the live
+  shop: the main pages open, the 12 new photos are shown, and the app file is the one that was built. Not tried: the update
+  from 2.7.0 to 2.7.1 on a phone.
 - **2026-12-30, evidence for the final report (F1 to F6), with version 2.7.1 of the app.** Branch `docs/final-evidence`.
   - The app's first run on a real phone found two small faults: the message "Cannot reach the server" stayed at
     checkout after the connection was back, and the Categories page lost its place when Android had closed the app.
