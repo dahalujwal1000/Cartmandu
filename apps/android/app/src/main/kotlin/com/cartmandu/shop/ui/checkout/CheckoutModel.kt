@@ -268,6 +268,12 @@ class CheckoutModel(private val shop: ShopContainer, private val kept: SavedStat
         if (unpriced) change(wanted)
     }
 
+    /** What the shop itself said no to still counts. An order is only sent again by the buyer. */
+    fun backOnline() {
+        if (placing.error !is Refused) placing.forgetError()
+        tryAgain()
+    }
+
     /** Back to what the price on the screen is for needs no question. */
     private fun change(request: QuoteRequest) = pricing.start {
         placing.forgetError()

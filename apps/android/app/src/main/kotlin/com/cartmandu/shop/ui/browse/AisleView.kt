@@ -53,6 +53,7 @@ import com.cartmandu.shop.ui.parts.leastWidth
 import com.cartmandu.shop.ui.parts.opensPage
 import com.cartmandu.shop.ui.parts.opensProduct
 import com.cartmandu.shop.ui.parts.rememberArrival
+import com.cartmandu.shop.ui.parts.rememberGridPlace
 import com.cartmandu.shop.ui.parts.wide
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -77,6 +78,7 @@ fun AisleView(aisle: Aisle, shelf: Loader<List<OnShelf>>, go: Go, modifier: Modi
     if (main != null && shelf.state is Load.Failed) WhenBackOnline { shelf.load() }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(leastTile),
+        state = rememberGridPlace(shelf.state !is Load.Waiting),
         modifier = modifier.fillMaxHeight().background(Colours.white),
         contentPadding = PaddingValues(AISLE_SIDE, 4.dp, AISLE_SIDE, AISLE_SIDE + LocalBottomSpace.current),
         horizontalArrangement = Arrangement.spacedBy(TILE_GAP),

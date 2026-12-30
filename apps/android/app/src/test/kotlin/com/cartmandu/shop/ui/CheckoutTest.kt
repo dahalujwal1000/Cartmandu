@@ -9,9 +9,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.cartmandu.shop.data.PaymentOption
+import com.cartmandu.shop.refusal
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.rules.formatDay
 import com.cartmandu.shop.rules.kathmanduToday
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -193,6 +195,43 @@ class CheckoutTest : TillTest() {
         val keys = fake.till.orders.map { it.first }
         assertEquals(2, keys.size)
         assertEquals(1, keys.distinct().size)
+    }
+
+    private fun connected() {
+        fake.instead.clear()
+        screen.runOnIdle { shop.net.lost() }
+        screen.runOnIdle { shop.net.back() }
+    }
+
+    /** The keys of all orders that left the phone, also of those that got no answer. */
+    private fun sentKeys() = generateSequence { fake.server.takeRequest(0, TimeUnit.MILLISECONDS) }
+        .filter { it.url.encodedPath.endsWith("/checkout") }.map { it.headers["Idempotency-Key"] }.toList()
+
+    @Test
+    fun `that the server can't be reached is only said until it can`() {
+        lastLook()
+        cutOff()
+        tap("Place order")
+        sees("Cannot reach the server")
+        connected()
+        seesNot("Cannot reach the server")
+        assertEquals("nothing is ordered by itself", 0, fake.till.orders.size)
+        tap("Place order")
+        sees("Thank you!")
+        val keys = sentKeys()
+        assertTrue("$keys", keys.size > 1)
+        assertEquals("the same order", 1, keys.distinct().size)
+    }
+
+    @Test
+    fun `what the shop said no to is still said when the connection is back`() {
+        lastLook()
+        fake.instead["/checkout"] = { refusal(409, "insufficient_stock") }
+        tap("Place order")
+        sees("Not enough stock")
+        connected()
+        later(300)
+        sees("Not enough stock")
     }
 
     @Test

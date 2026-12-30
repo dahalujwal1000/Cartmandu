@@ -141,7 +141,7 @@ private fun notAsSaid(quote: Quote, chosen: String?, feeBefore: Long?, t: Texts)
 @Composable
 private fun InTheWay(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -> Unit) {
     val t = LocalTexts.current
-    WhenBackOnline(model::tryAgain)
+    WhenBackOnline(model::backOnline)
     val error = model.placing.error ?: model.pricing.error
     if (error == null && !model.counterMissing && model.canPay) return
     Column(Modifier.padding(horizontal = SIDE, vertical = 8.dp)) {

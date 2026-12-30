@@ -4,9 +4,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.cartmandu.shop.data.Category
 import com.cartmandu.shop.data.DealPage
 import com.cartmandu.shop.data.ProductPage
@@ -213,6 +215,45 @@ class CategoriesTest : ScreenTest() {
         closedByAndroid()
         sees("Skin Care")
         chosen("Health & Beauty")
+    }
+
+    /** Scrolls the right side to its end, and says how high up [last] is then. */
+    private fun atTheEnd(last: String): Float {
+        val right = screen.onAllNodes(hasScrollToIndexAction())[1]
+        until("\"$last\" on the right") { runCatching { right.performScrollToNode(hasText(last)) }.isSuccess }
+        return top(last)
+    }
+
+    private fun top(name: String) = screen.onNode(hasText(name, substring = true)).fetchSemanticsNode().boundsInRoot.top
+
+    private fun manyThings() {
+        fake.shelf = List(8) { fake.summary("thing-$it", "Thing $it", "चिज $it", 100_000L + it) }
+    }
+
+    @Test
+    fun `the products are where they were after Android closed the app`() {
+        manyThings()
+        open("All products")
+        val before = atTheEnd("Thing 7")
+        fake.sleep()
+        closedByAndroid()
+        sees("Thing 7")
+        assertEquals(before, top("Thing 7"), 1f)
+    }
+
+    @Test
+    fun `so are the parts of a category and what is new in it`() {
+        manyThings()
+        val parts = List(20) { Category("part-$it", "Part $it", productCount = 40 - it) }
+        fake.categories = fake.categories.map { if (it.slug == "health-beauty") it.copy(children = parts) else it }
+        open("Health & Beauty")
+        val before = atTheEnd("Thing 3")
+        fake.sleep()
+        closedByAndroid()
+        sees("Thing 3")
+        assertEquals(before, top("Thing 3"), 1f)
+        tap("Devices")
+        sees("See all 16")
     }
 
     @Test
