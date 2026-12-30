@@ -412,6 +412,11 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 
 ## Log
 
+- **2026-12-30, the shop has a new address: `cartmandu.up.railway.app`, with version 2.7.2 of the app.** Commit `1a06508`,
+  all seven CI jobs green. Railway gives one free address per service, so the old one
+  (`web-production-dbe50a69.up.railway.app`) answers 404 since then. `PUBLIC_ORIGIN` at Railway is changed too. Apps up to
+  2.7.1 have the old address built in: they need version 2.7.2 installed by hand once. Looked at on the live shop: the main
+  pages, the sitemap and the app file. Not tried: 2.7.2 on a phone, and a sign-in with Google on the new address.
 - **2026-12-30, version 2.7.1 is live.** Commit `3a9c21d`, all seven CI jobs green; only `web` was deployed. No migration.
   The live database was saved first and the copy restored: all 52 tables have the same number of rows. Looked at on the live
   shop: the main pages open, the 12 new photos are shown, and the app file is the one that was built. Not tried: the update
