@@ -9,12 +9,19 @@ not help; note where people hesitate, ask, or go wrong. Fix what blocks a task; 
 ## Before a session
 
 - **People:** 3 to 5 adults who have not used Cartmandu. Give each a code (P1, P2…). Write no names, numbers or emails.
-- **Shop:** the local demo stack, never the live shop. For the app: the test build over the cable ([phone test](phone-test.md)).
+- **Shop:** the local demo stack, never the live shop. For the app: the test build over the cable ([phone test](phone-test.md));
+  it opens port 5184, so run `adb reverse tcp:5184 tcp:5173` and try it before the session.
 - **Accounts** (password `cartmandu-demo`): `buyer@example.com`, `s001.seller@example.com`, `rider1@example.com`,
   `admin@example.com`. Nobody uses an account, address or phone number of their own; give them a made-up address.
 - **Which tasks:** about 30 minutes per person. Give everybody B1, B2, B6 and B8, and three more. With a phone: M1 to M3.
-- **Prepare:** B3 and B8 need earlier orders. B4 and B5 need a delivered order, S2 a waiting order, S3 a return, A2 a dispute,
-  R1 a delivery and R2 an expired code. Make them beforehand.
+- **Prepare, before each participant:** run `make sessions` about 15 minutes earlier, because one person uses up the orders of
+  the last. It works only with a shop on this computer, and adds what the tasks need for `buyer@example.com`: a page and more of
+  delivered orders, a return, a dispute, waiting orders, two deliveries, the coupon `TEST10`, a waiting seller and test photos. The
+  first run takes about three minutes. It ends with a card for you: say the names and numbers on it where a task has [brackets].
+  **These orders stay in the shop's records and sales figures**, so use a local shop whose data may change.
+- **Codes:** for R1, run `make otp` after "I have arrived" is pressed, and say the code only when asked. For R2, wait until
+  the time on the card; a code stops working after ten minutes.
+- **Signing in:** the page opens on "Mobile number"; the accounts above need "Email".
 
 ### Read this aloud first (consent)
 
@@ -52,21 +59,21 @@ Would trust it with money? Why:
 | # | Role | Task | Done when |
 |---|---|---|---|
 | B1 | Buyer (guest) | Find a pair of shoes under Rs 3,000 that can be paid in cash, using "juta" | Product page open |
-| B2 | Buyer (guest) | Buy it with cash on delivery to a Kathmandu address with a landmark | Order page shows delivery status and explains when to share the code |
-| B3 | Buyer | Sign in and see what was spent and on what | Orders list read correctly |
-| B4 | Buyer | Return a delivered order that arrived damaged | "Return requested" shown |
-| B5 | Buyer | Write a review with a photo | Review shown with photo |
-| B6 | Buyer | Switch the site to Nepali and find the cart | Cart open in Nepali |
+| B2 | Buyer (guest) | Buy it with cash on delivery to a Kathmandu address with a landmark | Order number shown, and the person can say when to give the code (it is on the "Thank you" page) |
+| B3 | Buyer | Sign in and tell me what you bought last and what it cost | Orders list read correctly |
+| B4 | Buyer | The [product] you ordered arrived broken. You want to send it back | "Return requested" shown |
+| B5 | Buyer | You like the [product] you bought. Tell other buyers, and show them [photo] | Review shown with photo |
+| B6 | Buyer (guest) | Switch the site to Nepali and find the cart | Cart open in Nepali |
 | S1 | Seller (s001) | Add a new product with two photos | On sale, photos shown |
-| S2 | Seller | Ship the oldest order waiting | Rider assigned |
-| S3 | Seller | Decide a return: the item is back | Refund confirmed |
-| A1 | Admin | Verify a waiting seller | Seller shown as verified |
-| A2 | Admin | Settle a dispute and find it in the audit log | Audit entry found |
-| R1 | Rider | Deliver an order with the buyer's code | Order completed |
-| B7 | Buyer | Apply a coupon and compare estimated and final delivery charges | Explains the difference and waits for repricing |
-| B8 | Buyer | Find an older order by product name | Correct order opens without paging through unrelated orders |
-| R2 | Rider | Recover an expired delivery code | Sends a replacement and identifies the remaining cash due |
-| M1 | Buyer (Android app) | Find a gift under Rs 1,000 through Categories | Product page open |
+| S2 | Seller | Send the order that has to leave first | "handed to a rider" shown, for the top order |
+| S3 | Seller | The [product] from order [number] is back with you. Finish it | "Refunded" shown |
+| A1 | Admin | [Shop] wants to sell here. Decide it | Seller shown as verified |
+| A2 | Admin | A buyer and a shop disagree about order [number]. Decide it, then show me where your decision is recorded | Entry in the audit log found |
+| R1 | Rider | Bring order [number] to the buyer. You are at the door now | Order completed |
+| B7 | Buyer | You have the code [coupon]. Use it, and tell me what delivery costs and why | Says why the delivery charge changed, and sees the new total |
+| B8 | Buyer | Find the order with the [product] you bought long ago | Correct order opens without paging through unrelated orders |
+| R2 | Rider | You are at the door with order [number], but the buyer's code no longer works. What do you do, and how much cash do you still collect? | New code sent, amount said correctly |
+| M1 | Buyer (Android app) | Find a present for a friend under Rs 1,000 | Product page open |
 | M2 | Buyer (Android app) | Order it with cash on delivery | Order number shown |
 | M3 | Buyer (Android app) | Find out when the order arrives and how to cancel it | Says the date and points at the button |
 

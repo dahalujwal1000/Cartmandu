@@ -419,6 +419,10 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
   - 12 product photos replaced: a wrong thing, or another brand's name on it. The owner's own photos can be used now.
   - A second reading of the documents found statements that were out of date ("not deployed") or explained wrongly
     (why the training data is synthetic). Corrected.
+  - Every usability task was tried once on a throwaway shop, to see that it can be done (no participant, no result). Two
+    confirmations were missing and are there now: for a seller after a refund, a rejection or a case sent to Cartmandu,
+    and for a rider after a new delivery code. `make sessions` prepares the orders the tasks need, and task texts that
+    gave the answer away were reworded.
   - Open: usability sessions, questionnaire, completed sandbox payments, five points on the phone.
 
 - **2026-12-30, versions 2.4.0 to 2.7.0 are live.** Commit `0814ca2`, all seven CI jobs green, Railway deployment
