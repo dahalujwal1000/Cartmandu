@@ -1841,6 +1841,9 @@
     "subcategories": "In {{name}}",
     "everythingShort": "Everything",
     "everything": "See everything in {{name}}",
+    "seeAll": "See all",
+    "seeAllCount": "See all {{count, number}}",
+    "newIn": "New in {{name}}",
     "topRated": "Top rated",
     "empty": "Nothing here yet."
   },

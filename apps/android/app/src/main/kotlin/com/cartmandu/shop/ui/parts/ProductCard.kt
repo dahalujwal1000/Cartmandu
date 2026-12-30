@@ -114,19 +114,9 @@ fun ProductCard(
     footer: (@Composable () -> Unit)? = null,
 ) {
     val name = LocalTexts.current.productName(product.nameEn, product.nameNe)
-    val shop = LocalShop.current
-    val go = LocalGo.current
-    val opening = rememberOpening()
-    val open = {
-        shop.glimpse = Glimpse(product, words.pricePaisa)
-        opening { go(to) }
-    }
     Column(modifier) {
         val look = if (faded) Modifier.alpha(FADED) else Modifier
-        val touch = rememberTouch()
-        val tap = look.opens(opening).gives(touch).clip(Corners.card)
-            .clickable(touch, LocalIndication.current, onClick = open)
-        Column(tap.padding(bottom = 8.dp)) {
+        Column(look.opensProduct(product, to, words.pricePaisa).padding(bottom = 8.dp)) {
             Box {
                 Photo(
                     product.image,
@@ -139,6 +129,26 @@ fun ProductCard(
         }
         footer?.invoke()
     }
+}
+
+/** A tap opens the product, whose page grows out of this and starts with what the card knows. */
+@Composable
+fun Modifier.opensProduct(product: ProductSummary, to: Route.Product, pricePaisa: Long?): Modifier {
+    val shop = LocalShop.current
+    val go = LocalGo.current
+    return opensPage {
+        shop.glimpse = Glimpse(product, pricePaisa)
+        go(to)
+    }
+}
+
+/** A tap on this tile opens a page, which grows out of it. */
+@Composable
+fun Modifier.opensPage(open: () -> Unit): Modifier {
+    val opening = rememberOpening()
+    val touch = rememberTouch()
+    return opens(opening).gives(touch).clip(Corners.card)
+        .clickable(touch, LocalIndication.current) { opening(open) }
 }
 
 @Composable
@@ -201,7 +211,7 @@ private fun Price(paisa: Long, before: Before?) {
 }
 
 @Composable
-private fun Saving(percent: Int, words: String) {
+fun Saving(percent: Int, words: String) {
     if (percent < RED_LABEL_FROM) {
         Text(words, style = Shop.type.smallBold, color = Colours.inkSoft)
         return

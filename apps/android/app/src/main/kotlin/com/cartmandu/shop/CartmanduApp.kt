@@ -54,8 +54,8 @@ import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
-import com.cartmandu.shop.ui.theme.CategoryIcons
 import com.cartmandu.shop.ui.news.PhoneNotes
+import com.cartmandu.shop.ui.theme.CategoryIcons
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

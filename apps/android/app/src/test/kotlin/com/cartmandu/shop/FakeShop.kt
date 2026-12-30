@@ -70,7 +70,7 @@ class FakeShop : Dispatcher() {
 
     /** The start of a list comes, what follows it doesn't. */
     @Volatile var onlyFirstPages = false
-    private val categories = listOf(
+    var categories = listOf(
         Category("mens-fashion", "Men's Fashion", "पुरुष फेसन", listOf(Category("mens-footwear", "Men's Footwear", "पुरुष जुत्ता"))),
         Category("nepali-handicrafts", "Nepali Handicrafts", "नेपाली हस्तकला"),
     )

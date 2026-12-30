@@ -36,6 +36,7 @@ class ListsTest : ScreenTest() {
     fun `and when they come back from another tab`() {
         start()
         tap("Categories")
+        tap("Men's Fashion")
         tap("Men's Footwear")
         scrollTo(LAST)
         tap("Account")

@@ -98,6 +98,7 @@ class GrowTest : FilmTest() {
     fun `rows and tiles open the same way`() {
         signedIn()
         start("/categories")
+        tap("Men's Fashion")
         growsFrom("Men's Footwear", "Newest")
         open(Route.Account)
         growsFrom("Password & security", "Update password")

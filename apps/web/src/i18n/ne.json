@@ -1841,6 +1841,9 @@
     "subcategories": "{{name}} भित्र",
     "everythingShort": "सबै",
     "everything": "{{name}} का सबै हेर्नुहोस्",
+    "seeAll": "सबै हेर्नुहोस्",
+    "seeAllCount": "सबै {{count, number}} हेर्नुहोस्",
+    "newIn": "{{name}} मा नयाँ",
     "topRated": "उच्च मूल्याङ्कन",
     "empty": "यहाँ अहिलेसम्म केही छैन।"
   },

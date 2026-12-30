@@ -176,9 +176,10 @@ fun openLink(nav: NavHostController, link: Uri) {
 fun tabOf(entry: NavBackStackEntry?): Tab? =
     entry?.destination?.let { here -> Tab.entries.firstOrNull { here.hasRoute(it.route::class) } }
 
-/** Every tab remembers where the buyer was in it. Its own button leads back to its first screen. */
+/** Every tab remembers where the buyer was in it. Its own button leads back to its first screen. Home lies
+ *  under all others: navigate() would bring back the page that a link has opened over it. */
 private fun open(nav: NavHostController, tab: Tab, again: Boolean) {
-    if (again && nav.popBackStack(tab.route, inclusive = false)) return
+    if ((again || tab == Tab.HOME) && nav.popBackStack(tab.route, inclusive = false, saveState = !again)) return
     nav.navigate(tab.route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = !again }
         launchSingleTop = true

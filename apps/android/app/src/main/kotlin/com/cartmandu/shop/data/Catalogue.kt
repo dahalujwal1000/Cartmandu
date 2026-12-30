@@ -15,6 +15,8 @@ data class Category(
     val nameEn: String,
     val nameNe: String? = null,
     val children: List<Category> = emptyList(),
+    /** What its list shows, with the subcategories. A server from before version 2.7.0 doesn't say it. */
+    val productCount: Int? = null,
 )
 
 @Serializable

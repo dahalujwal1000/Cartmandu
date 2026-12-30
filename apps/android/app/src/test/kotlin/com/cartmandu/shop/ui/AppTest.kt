@@ -39,12 +39,27 @@ class AppTest : ScreenTest() {
     fun `from the categories to a list to a product and back`() {
         start()
         tap("Categories")
+        tap("Men's Fashion")
         tap("Men's Footwear")
         tap("Goldstar 032 Shoes")
         sees("Add to cart")
         screen.onNodeWithContentDescription("Back").performClick()
         sees("Khukuri")
         assertTrue(fake.asked.any { it.startsWith("/products?") && "category=mens-footwear" in it })
+    }
+
+    @Test
+    fun `Home leads home from a tab that a link opened, and that tab keeps its place`() {
+        start("/categories")
+        tap("Men's Fashion")
+        sees("Men's Footwear")
+        tap("Home")
+        seesNot("Men's Footwear")
+        sees("Khukuri")
+        tap("Categories")
+        sees("Men's Footwear")
+        tap("Home")
+        seesNot("Men's Footwear")
     }
 
     @Test
