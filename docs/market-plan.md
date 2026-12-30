@@ -412,7 +412,7 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 
 ## Log
 
-- **2026-12-30, evidence for the final report (F1 to F6), not pushed, not deployed.** Branch `docs/final-evidence`.
+- **2026-12-30, evidence for the final report (F1 to F6), with version 2.7.1 of the app.** Branch `docs/final-evidence`.
   - The app's first run on a real phone found two small faults: the message "Cannot reach the server" stayed at
     checkout after the connection was back, and the Categories page lost its place when Android had closed the app.
     Both are fixed with tests that failed first, and were repeated in the emulator.

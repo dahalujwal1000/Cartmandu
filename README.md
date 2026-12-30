@@ -40,7 +40,7 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 | Version | What is available |
 | --- | --- |
 | [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.7.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
+| [Android app 2.7.1](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **92 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.

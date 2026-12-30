@@ -57,5 +57,5 @@ Write "ok", or what happened.
 
 | # | What happened | Fix |
 | --- | --- | --- |
-| 1 | Checkout: the message "Cannot reach the server" stays after the connection is back | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. Not in a released version yet |
-| 2 | Categories: after Android closed the app in the background, the right side starts at the top again | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. Not in a released version yet |
+| 1 | Checkout: the message "Cannot reach the server" stays after the connection is back | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. In version 2.7.1 |
+| 2 | Categories: after Android closed the app in the background, the right side starts at the top again | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. In version 2.7.1 |
