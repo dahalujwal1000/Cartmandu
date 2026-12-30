@@ -36,6 +36,11 @@ class CategoryResponse(BaseModel):
     slug: str
     name_en: str
     name_ne: str | None
+    product_count: int = Field(
+        default=0,
+        description="Products in the list of this category; a main category has those of its "
+        "subcategories too",
+    )
     children: list["CategoryResponse"] = Field(default_factory=list)
 
 

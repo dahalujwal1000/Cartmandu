@@ -4030,6 +4030,12 @@ export interface components {
       name_en: string;
       /** Name Ne */
       name_ne: string | null;
+      /**
+       * Product Count
+       * @description Products in the list of this category; a main category has those of its subcategories too
+       * @default 0
+       */
+      product_count: number;
       /** Children */
       children?: components["schemas"]["CategoryResponse"][];
     };

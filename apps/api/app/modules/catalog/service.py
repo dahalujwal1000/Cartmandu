@@ -114,17 +114,35 @@ class InvalidCursorError(DomainError):
 # --- Browsing --------------------------------------------------------------------------------
 
 
-def category_tree(session: Session) -> list[CategoryResponse]:
-    categories = repository.visible_categories(session)
-    children: dict[uuid.UUID, list[CategoryResponse]] = defaultdict(list)
-    for cat in categories:
+def _shelf_counts(session: Session) -> dict[uuid.UUID, int]:
+    """How many products the list of each category shows (`_category_ids`)."""
+    counts: dict[uuid.UUID, int] = defaultdict(int)
+    for category_id, parent_id, products in repository.listed_product_counts(session):
+        counts[category_id] += products
+        if parent_id is not None:
+            counts[parent_id] += products
+    return counts
+
+
+def _categories(session: Session) -> tuple[list[CategoryResponse], dict[str, CategoryResponse]]:
+    """The main categories with their subcategories, and every one of them by its slug."""
+    counts = _shelf_counts(session)
+    rows = repository.visible_categories(session)
+    out = {
+        cat.id: CategoryResponse.model_validate(cat).model_copy(
+            update={"product_count": counts.get(cat.id, 0), "children": []}
+        )
+        for cat in rows
+    }
+    for cat in rows:
         if cat.parent_id is not None:
-            children[cat.parent_id].append(CategoryResponse.model_validate(cat))
-    return [
-        CategoryResponse.model_validate(cat).model_copy(update={"children": children[cat.id]})
-        for cat in categories
-        if cat.parent_id is None
-    ]
+            out[cat.parent_id].children.append(out[cat.id])
+    main = [out[cat.id] for cat in rows if cat.parent_id is None]
+    return main, {category.slug: category for category in out.values()}
+
+
+def category_tree(session: Session) -> list[CategoryResponse]:
+    return _categories(session)[0]
 
 
 _CURSOR_MATCH: dict[str, SearchMatch] = {"o": "all", "a": "any", "s": "similar"}
@@ -1925,13 +1943,8 @@ def category_page(session: Session, slug: str) -> CategoryPage:
     cat = repository.get_category_by_slug(session, slug)
     if cat is None or not _visible(cat):
         raise CategoryNotFoundError()
-    children = [
-        CategoryResponse.model_validate(c)
-        for c in repository.visible_categories(session)
-        if c.parent_id == cat.id
-    ]
     return CategoryPage(
-        category=CategoryResponse.model_validate(cat).model_copy(update={"children": children}),
+        category=_categories(session)[1][cat.slug],
         parent=CategoryRef.model_validate(cat.parent) if cat.parent else None,
     )
 

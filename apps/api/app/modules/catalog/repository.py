@@ -84,6 +84,18 @@ def category_product_counts(session: Session) -> dict[uuid.UUID, int]:
     return {cat_id: int(n) for cat_id, n in rows}
 
 
+def listed_product_counts(session: Session) -> Sequence[tuple[uuid.UUID, uuid.UUID | None, int]]:
+    """(category, its parent, products on the shelf) for every category that has products of its
+    own, hidden ones too: their products are still in the parent's list."""
+    rows = session.execute(
+        select(Category.id, Category.parent_id, func.count())
+        .join(Product, Product.category_id == Category.id)
+        .where(Product.deleted_at.is_(None))
+        .group_by(Category.id)
+    ).all()
+    return [(cat_id, parent_id, int(n)) for cat_id, parent_id, n in rows]
+
+
 def get_category_by_slug(session: Session, slug: str) -> Category | None:
     return session.scalar(select(Category).where(Category.slug == slug))
 

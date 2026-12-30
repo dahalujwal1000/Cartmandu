@@ -11404,6 +11404,12 @@
             ],
             "title": "Name Ne"
           },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count",
+            "description": "Products in the list of this category; a main category has those of its subcategories too",
+            "default": 0
+          },
           "children": {
             "items": {
               "$ref": "#/components/schemas/CategoryResponse"
