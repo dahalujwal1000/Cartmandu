@@ -7,7 +7,7 @@ plugins {
 }
 
 /** The live shop, where the app gets its data. A new address needs a new version of the app. */
-val shop = "https://web-production-dbe50a69.up.railway.app"
+val shop = "https://cartmandu.up.railway.app"
 
 /** The throwaway shop of a developer, on their own computer (adb reverse tcp:5184 tcp:5184). */
 val testShop = "http://localhost:5184"
@@ -52,8 +52,8 @@ android {
         applicationId = "com.cartmandu.shop"
         minSdk = 24
         targetSdk = 36
-        versionCode = 12
-        versionName = "2.7.1"
+        versionCode = 13
+        versionName = "2.7.2"
         buildConfigField("String", "SHOP", "\"$shop\"")
         resValue("string", "shop_host", shop.substringAfter("://"))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

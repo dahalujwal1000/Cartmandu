@@ -3,7 +3,7 @@
 **A multi-seller marketplace for Nepal.** Search for `juta` or `जुत्ता`, compare sellers by the
 price including delivery, and inspect the parcel before sharing a one-time delivery code.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-web--production--dbe50a69.up.railway.app-1d1e47?style=for-the-badge)](https://web-production-dbe50a69.up.railway.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-cartmandu.up.railway.app-1d1e47?style=for-the-badge)](https://cartmandu.up.railway.app)
 [![CI](https://github.com/dahalujwal1000/Cartmandu/actions/workflows/ci.yml/badge.svg)](https://github.com/dahalujwal1000/Cartmandu/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -12,7 +12,7 @@ price including delivery, and inspect the parcel before sharing a one-time deliv
 
 Final Year Project, BIT (Honours), Lincoln University College.
 
-[**Open the web demo**](https://web-production-dbe50a69.up.railway.app) · [Screenshots](#screenshots) · [Project status](#project-status) · [Quick start](#quick-start) · [Demo accounts](#demo-accounts-synthetic) · [User guide](docs/user-guide.md)
+[**Open the web demo**](https://cartmandu.up.railway.app) · [Screenshots](#screenshots) · [Project status](#project-status) · [Quick start](#quick-start) · [Demo accounts](#demo-accounts-synthetic) · [User guide](docs/user-guide.md)
 
 > **University demonstration.** Payments use sandbox or mock gateways. No real money moves.
 > Sellers, prices and purchase histories are synthetic. Email and SMS are simulated.
@@ -39,8 +39,8 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 
 | Version | What is available |
 | --- | --- |
-| [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.7.1](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
+| [Railway web demo](https://cartmandu.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
+| [Android app 2.7.2](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **92 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
@@ -188,7 +188,7 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 30 December 2026, for version 2.7.1 of the app.
+These counts come from the full run on 30 December 2026, for version 2.7.2 of the app.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |

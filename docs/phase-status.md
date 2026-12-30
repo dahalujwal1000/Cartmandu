@@ -5,7 +5,7 @@
 | Part | State |
 | --- | --- |
 | Website for buyers, sellers, riders and admins | Built, online for demonstration ([Railway](railway.md)) |
-| Android app for buyers, version 2.7.1 | Built in Kotlin (ADR 0051 to 0053), downloaded from the shop, updates itself ([guide](android.md)). First run on a real phone on 2026-12-30 ([record](phone-test.md)) |
+| Android app for buyers, version 2.7.2 | Built in Kotlin (ADR 0051 to 0053), downloaded from the shop, updates itself ([guide](android.md)). First run on a real phone on 2026-12-30 ([record](phone-test.md)) |
 | Machine learning | Four models, trained and tested on synthetic data ([limits](report/implementation.md#limits-of-these-results)) |
 | Tests | Counts of the last full run are in the [README](../README.md#quality-and-testing) |
 | Open | Usability sessions ([plan](usability.md)), questionnaire, a completed eSewa payment and any real Khalti sandbox payment ([record](payment-demo.md)), the rest of the [phone test](phone-test.md) |
