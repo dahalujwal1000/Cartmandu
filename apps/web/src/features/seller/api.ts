@@ -316,7 +316,7 @@ export type ReturnStep = "accept" | "refund" | "reject" | "escalate";
 
 /** Take the item back, refund once it is there, reject or send to Cartmandu (ADR 0022, 0042).
  * All but the refund need a note. */
-export function useDecideReturn(orderId: string) {
+export function useDecideReturn(orderId: string, onDecided: (decision: ReturnStep) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: { decision: ReturnStep; note: string | null }) => {
@@ -328,7 +328,9 @@ export function useDecideReturn(orderId: string) {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_, { decision }) => {
+      // Said here: a decided case leaves the list, and its form with it, before this is over.
+      onDecided(decision);
       void queryClient.invalidateQueries({ queryKey: [...sellerKey, "orders"] });
       void queryClient.invalidateQueries({ queryKey: dashboardKey });
       // Waited for, so an accepted return never shows its old buttons again.

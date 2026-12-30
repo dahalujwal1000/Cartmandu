@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "../../components/Panel";
@@ -15,6 +16,12 @@ export function SellerReturnsPage() {
   const returns = useSellerReturns();
   const disputes = useSellerDisputes();
   const waiting = rows(returns);
+  const [notice, setNotice] = useState<string | null>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  // The decided case is gone, and with it the button that was pressed. It may have been far down.
+  useEffect(() => {
+    if (notice) said.current?.focus();
+  }, [notice]);
 
   return (
     <div className="space-y-5">
@@ -22,6 +29,16 @@ export function SellerReturnsPage() {
         <h1 className="page-title">{t("seller.returns.title")}</h1>
         <p className="page-lead">{t("seller.returns.intro")}</p>
       </div>
+      {notice && (
+        <p
+          ref={said}
+          role="status"
+          tabIndex={-1}
+          className="scroll-mt-24 rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800"
+        >
+          {notice}
+        </p>
+      )}
       {returns.isPending ? (
         <div aria-busy="true" className="h-28 animate-pulse rounded-xl bg-stone-200">
           <p className="sr-only">{t("common.loading")}</p>
@@ -35,7 +52,7 @@ export function SellerReturnsPage() {
               </h2>
               <ul className="space-y-3">
                 {waiting.map((item) => (
-                  <ReturnRow key={item.id} item={item} />
+                  <ReturnRow key={item.id} item={item} onNotice={setNotice} />
                 ))}
               </ul>
               <ListEnd list={returns} />

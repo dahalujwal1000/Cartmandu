@@ -329,6 +329,34 @@ describe("the seller's side of a return", () => {
     expect(screen.queryByRole("button", { name: "Accept the return" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Item received, refund", "Yes, refund", ACCEPTED, "Refunded: Rs. 2,100 goes back"],
+    ["Reject", "Reject return", ISSUE, "Return rejected. The buyer can read your reason."],
+    ["Send to Cartmandu", "Send to Cartmandu", ISSUE, "Sent to Cartmandu."],
+  ])("says what was decided when the case leaves the list (%s)", async (step, yes, issue, text) => {
+    let items: object[] = [{ ...RETURN, total_paisa: 210000, issue }];
+    open({
+      "GET /api/v1/seller/returns": () => json(page(...items)),
+      "POST /api/v1/seller/returns/r1/decision": () => {
+        items = [];
+        return json(RETURN);
+      },
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: step }));
+    const reason = screen.queryByLabelText("Reason (the buyer sees this)");
+    if (reason) await user.type(reason, "Lid was whole");
+    await user.click(screen.getByRole("button", { name: yes }));
+
+    expect(await screen.findByText("No return requests right now.")).toBeVisible();
+    const said = screen.getByText((words) => words.includes(text));
+    expect(said).toHaveAttribute("role", "status");
+    expect(said).toHaveTextContent(RETURN.number);
+    // It stands above a list that can be long: the page goes to it.
+    expect(said).toHaveFocus();
+  });
+
   it("says when the last day is over, and still lets the seller answer", async () => {
     const late = { ...RETURN, issue: { ...ISSUE, late: true } };
     open({ "GET /api/v1/seller/returns": () => json(page(late)) });

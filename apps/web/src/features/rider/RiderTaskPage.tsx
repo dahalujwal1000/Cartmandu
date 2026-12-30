@@ -280,6 +280,11 @@ function CodeForm({ task }: { task: RiderTask }) {
         </p>
       </div>
       {expired && resendButton}
+      {resend.isSuccess && !expired && (
+        <p role="status" className="rounded-xl bg-juniper-50 px-4 py-3 text-juniper-800">
+          {t("rider.resent")}
+        </p>
+      )}
       {cod && (
         <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-brass-200 bg-brass-50 px-4 py-3 text-brass-900">
           <input

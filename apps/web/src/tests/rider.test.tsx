@@ -166,6 +166,20 @@ describe("rider", () => {
     expect(screen.queryByText(/order page/)).toBeNull();
   });
 
+  it("says that the buyer got a new code", async () => {
+    const renewed = { ...ARRIVED, otp: { ...ARRIVED.otp, reissues_left: 2 } };
+    asRider({
+      "GET /api/v1/rider/tasks/t1": () => json(ARRIVED),
+      "POST /api/v1/rider/tasks/t1/resend-otp": () => json(renewed),
+    });
+    renderApp("/rider/tasks/t1");
+
+    await userEvent.click(await screen.findByRole("button", { name: /Send the buyer a new code/ }));
+
+    const said = await screen.findByText("The buyer has a new code. The old one no longer works.");
+    expect(said).toHaveAttribute("role", "status");
+  });
+
   it("flags an expired delivery code", async () => {
     asRider({
       "GET /api/v1/rider/tasks/t1": () =>

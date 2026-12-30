@@ -382,6 +382,11 @@
         "escalate": "Send to Cartmandu",
         "accept": "Accept"
       },
+      "decided": {
+        "refund": "Order {{number}}. Refunded: {{amount}} goes back to the buyer.",
+        "reject": "Order {{number}}. Return rejected. The buyer can read your reason.",
+        "escalate": "Order {{number}}. Sent to Cartmandu. You will be told the result."
+      },
       "disputes": "Cartmandu is deciding",
       "disputesBody": "You can tell your side of each once, with photos. Cartmandu reads both sides, may call you, and you will be told the result.",
       "disputedSince": "In dispute since {{date}}",
@@ -1398,6 +1403,7 @@
     "attemptsLeft": "{{n}} attempts left",
     "cashTick": "I collected {{amount}} in cash",
     "confirm": "Confirm delivery",
+    "resent": "The buyer has a new code. The old one no longer works.",
     "resend": "Send the buyer a new code ({{n}} left)",
     "codeExpires": "The code works until {{time}}.",
     "codeOnPage": "The buyer opens it on their order page.",

@@ -15,16 +15,34 @@ const NEW: ReturnStep[] = ["accept", "reject", "escalate", "refund"];
 const ACCEPTED: ReturnStep[] = ["refund", "escalate"];
 
 /** One return that waits for the seller: what happened, until when, and what they can do. */
-export function ReturnRow({ item }: { item: SellerReturn }) {
-  const { t } = useTranslation();
+export function ReturnRow({
+  item,
+  onNotice,
+}: {
+  item: SellerReturn;
+  onNotice: (notice: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation();
   const [step, setStep] = useState<ReturnStep | null>(null);
   const steps = item.issue?.accepted_at ? ACCEPTED : NEW;
+
+  /** An accepted return stays here and says so itself; the others leave the list. */
+  function decided(decision: ReturnStep) {
+    onNotice(
+      decision === "accept"
+        ? null
+        : t(`seller.returns.decided.${decision}`, {
+            number: item.number,
+            amount: formatNpr(item.total_paisa, i18n.language),
+          }),
+    );
+  }
 
   return (
     <li className="surface space-y-3 p-4 sm:p-5">
       <ReturnFacts item={item}>{item.issue && <AnswerBy issue={item.issue} />}</ReturnFacts>
       {step ? (
-        <StepForm item={item} step={step} onClose={() => setStep(null)} />
+        <StepForm item={item} step={step} onDecided={decided} onClose={() => setStep(null)} />
       ) : (
         <div className="flex flex-wrap gap-2 max-sm:*:grow">
           {steps.map((choice, index) => (
@@ -60,14 +78,16 @@ function AnswerBy({ issue }: { issue: Issue }) {
 function StepForm({
   item,
   step,
+  onDecided,
   onClose,
 }: {
   item: SellerReturn;
   step: ReturnStep;
+  onDecided: (decision: ReturnStep) => void;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const decide = useDecideReturn(item.id);
+  const decide = useDecideReturn(item.id, onDecided);
   const [note, setNote] = useState("");
   const needsNote = step !== "refund";
 
