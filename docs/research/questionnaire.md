@@ -4,6 +4,13 @@ Target: 15 to 20 online shoppers and sellers in Nepal. Distribute with Google Fo
 Do not collect names, phone numbers or emails; responses are anonymous. Summarise results in
 `docs/research/questionnaire-results.md` (counts and percentages only).
 
+**Status: open. No answers have been collected yet.**
+
+**Setting up the form** (Google Forms or similar): switch off "Collect email addresses" and "Limit to 1 response", because both ask people
+to sign in. Paste the consent line as the description. Questions 1 to 13, 14 to 20 and 21 to 22 go on a page each; after question 1,
+"Seller only" jumps to question 14, and "Buyer only" skips from 13 to 21. Answers in brackets are single choice, but let people tick
+several in 14. Make only question 1 required. Look at the form once signed out before you share it.
+
 **Consent line (top of form):** "This survey is for a university final year project. It is
 anonymous and takes about 5 minutes. You can stop at any time."
 

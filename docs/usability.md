@@ -4,6 +4,49 @@ The project owner runs this with 3 to 5 people who have not used Cartmandu, on a
 laptop, against the demo stack (`make up`, `make seed`; demo password in the README). Watch, do
 not help; note where people hesitate, ask, or go wrong. Fix what blocks a task; list the rest.
 
+**Status: open. No session has been held yet.**
+
+## Before a session
+
+- **People:** 3 to 5 adults who have not used Cartmandu. Give each a code (P1, P2…). Write no names, numbers or emails.
+- **Shop:** the local demo stack, never the live shop. For the app: the test build over the cable ([phone test](phone-test.md)).
+- **Accounts** (password `cartmandu-demo`): `buyer@example.com`, `s001.seller@example.com`, `rider1@example.com`,
+  `admin@example.com`. Nobody uses an account, address or phone number of their own; give them a made-up address.
+- **Which tasks:** about 30 minutes per person. Give everybody B1, B2, B6 and B8, and three more. With a phone: M1 to M3.
+- **Prepare:** B3 and B8 need earlier orders. B4 and B5 need a delivered order, S2 a waiting order, S3 a return, A2 a dispute,
+  R1 a delivery and R2 an expired code. Make them beforehand.
+
+### Read this aloud first (consent)
+
+> This is a test of a student project, a shop called Cartmandu. We test the shop, not you. I will ask you to do some tasks and I
+> will write down what happens, without your name. Nothing you order is real and no money moves. Please say aloud what you
+> think. You can skip a task or stop at any time, without a reason. Is that all right for you?
+
+Start only after a clear yes. Record no sound, video or face.
+
+### For the person who watches
+
+1. Read the task aloud, word for word. Don't say where to press.
+2. Start the clock. Stay silent. If they ask, say: "What would you do if I were not here?"
+3. After three minutes without progress, help, and write down "with help".
+4. Write what they did and said, not what you think about it.
+5. After each task ask: "How easy was that, from 1 (hard) to 5 (easy)?"
+6. At the end ask: "What was the most confusing thing?" and "Would you trust this shop with your money? Why?"
+
+### Result sheet, one per person
+
+```
+Code: P_    Date:            Device: phone / laptop    Language: English / Nepali
+Consent given: yes
+
+Task | Done alone / with help / not done | Minutes | Easy 1-5 | What happened, words they used
+-----|-----------------------------------|---------|----------|-------------------------------
+     |                                   |         |          |
+
+Most confusing:
+Would trust it with money? Why:
+```
+
 ## Tasks
 
 | # | Role | Task | Done when |
@@ -23,12 +66,17 @@ not help; note where people hesitate, ask, or go wrong. Fix what blocks a task; 
 | B7 | Buyer | Apply a coupon and compare estimated and final delivery charges | Explains the difference and waits for repricing |
 | B8 | Buyer | Find an older order by product name | Correct order opens without paging through unrelated orders |
 | R2 | Rider | Recover an expired delivery code | Sends a replacement and identifies the remaining cash due |
+| M1 | Buyer (Android app) | Find a gift under Rs 1,000 through Categories | Product page open |
+| M2 | Buyer (Android app) | Order it with cash on delivery | Order number shown |
+| M3 | Buyer (Android app) | Find out when the order arrives and how to cancel it | Says the date and points at the button |
 
 ## Results
 
-| Date | Participant (role, device) | Task | Outcome | What happened | Fix |
-|---|---|---|---|---|---|
-| | | | | | |
+Only what really happened in a session goes here. Outcome: alone, with help, or not done.
+
+| Date | Participant (code, device) | Task | Outcome | Minutes | Easy (1-5) | What happened | Fix |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
 
 ## Summary
 
