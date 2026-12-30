@@ -49,7 +49,7 @@ disagreed, the server's behaviour is recorded below and pinned in tests.
      (`?result=failed`), and then only for the newest page: an older page that merely reports
      `PENDING` does not keep the order open.
 4. **Khalti needs the merchant's own test key.** Khalti publishes no shared sandbox key; each
-   merchant signs up at test-admin.khalti.com. Until `KHALTI_SECRET_KEY` holds a real test key
+   merchant signs up at develop-admin.khalti.com. Until `KHALTI_SECRET_KEY` holds a real test key
    (empty or the `.env.example` placeholder counts as missing), Khalti in sandbox mode is shown
    as unavailable at checkout. The adapter is tested against recorded answers from the docs,
    not against the live sandbox.

@@ -97,7 +97,7 @@ class Settings(BaseSettings):
     # test values for everyone, not a secret. A real merchant key never goes in this project.
     esewa_merchant_code: str = "EPAYTEST"
     esewa_secret_key: str = ESEWA_UAT_SECRET_KEY
-    # Khalti has no public sandbox key: each merchant signs up at test-admin.khalti.com and uses
+    # Khalti has no public sandbox key: each merchant signs up at develop-admin.khalti.com and uses
     # its own test key. Until one is set, Khalti in sandbox mode counts as unavailable.
     khalti_secret_key: str = ""
     gateway_timeout_seconds: float = 10.0

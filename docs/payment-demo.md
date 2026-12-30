@@ -30,7 +30,7 @@ offers cash on delivery only, so everything here is on the website.
 
 ## How to run the sandbox tests
 
-1. **Key.** Sign up as a merchant at test-admin.khalti.com. Put the test key into `KHALTI_SECRET_KEY` in `.env`. Never into
+1. **Key.** Sign up as a merchant at develop-admin.khalti.com. Put the test key into `KHALTI_SECRET_KEY` in `.env`. Never into
    the chat, a document or git. eSewa needs no key of your own.
 2. **Setting.** `ESEWA_MODE=sandbox` and `KHALTI_MODE=sandbox` in `.env`, then `make up`.
 3. **Is the server there?** `curl -m 15 https://rc-epay.esewa.com.np/` must answer. If it times out, write that down with
