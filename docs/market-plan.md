@@ -382,8 +382,39 @@ works after a deploy.
 | | Push and deploy | Open, needs the owner's yes |
 | | Register at Google as a hobby or student developer (free, up to 50 devices) | Open, only the owner can |
 
+### New category page (C1 to C5)
+
+The owner sent a picture of a category page with icons, tiles and numbers, and asked for it in the app and on the
+website, with the deals on the right. Plan approved 30 Dec 2026. Branch `feat/category-page` on top of
+`feat/app-updates`, on this computer only: not pushed, not deployed.
+
+| # | What | Status |
+|---|---|---|
+| C1 | The server says how many products each category has (`product_count`) | **Done** |
+| C2 | An icon for all 66 categories and short names in both languages, one source for website and app | **Done** |
+| C3 | The page in the app | **Done** |
+| C4 | The page on the website | **Done** |
+| C5 | Check, write it down, and hand over `Cartmandu-2.7.0.apk` | **Done** 2026-12-30. The owner's test on a real phone is open |
+| | Push and deploy, together with 2.6.0 | Open, needs the owner's yes |
+
 ## Log
 
+- **2026-12-30, a new category page: version 2.7.0, not pushed, not deployed.** The page was two lists of words. Now
+  it has a column of icons with short names, and beside it tiles that say how many products are in each part, and
+  the newest products of the category (C1 to C5 above, R92; the look is in `DESIGN.md`, Phones). The app and the
+  website have the same page.
+  - The numbers come from the shop's own lists: a test compares each number with the length of the list that it
+    leads to. The list of categories took 1.1 ms before and 1.9 ms now (median, on this computer).
+  - They need a deploy. Until then the app shows the parts in the shop's order and "See all" without a number.
+  - Found on the way, and older than this page: when a link had opened Categories or Orders in the app, a tap on Home
+    did nothing. It leads home now.
+  - The website's page is no longer in the first download. It comes in the background, like sign-in and orders.
+  - On a computer the icons stand beside the names, not above them, so that nearly all fit on the screen.
+  - Looked at in the emulator and in a browser from 320 to 1920 px, in both languages and with the largest text.
+  - Not tested: a real phone, and the new website page on the live shop.
+  - Suites: 1,938 API, 1,201 web, 532 app, 107 ML and 28 end-to-end tests pass, and lint.
+    The live package was built with the app inside and tested as a container. The signed 2.7.0 installs over
+    2.6.0, keeps its settings and shows the live shop, without numbers as expected.
 - **2026-12-29, updates inside the app: version 2.6.0, not pushed, not deployed.** Until now the app only said
   that there is a new version, and the owner sent the file around. Now the shop carries the file, and the app
   brings and installs it with one tap (U1 to U6 above, ADR 0053). Whoever has 2.5.1 or older installs one more

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -31,10 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.texts.Texts
@@ -49,7 +51,6 @@ import com.cartmandu.shop.ui.parts.WaitingBox
 import com.cartmandu.shop.ui.parts.WaitingNote
 import com.cartmandu.shop.ui.parts.WholeWords
 import com.cartmandu.shop.ui.parts.arriving
-import com.cartmandu.shop.ui.parts.leastWidth
 import com.cartmandu.shop.ui.parts.rememberArrival
 import com.cartmandu.shop.ui.theme.Colours
 import com.cartmandu.shop.ui.theme.Corners
@@ -57,10 +58,11 @@ import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.theme.Shop
 
-/** A quarter of the phone. Wider for large text, but never more than a third. */
+/** A quarter of the phone, a third with large text, and on a tablet no more than its words need. */
 private const val RAIL_SHARE = 0.25f
-private const val RAIL_MOST = 0.33f
-private val RAIL_WIDTH = 92.dp
+private const val RAIL_LARGE = 0.33f
+private const val LARGE_TEXT = 1.5f
+private val RAIL_MOST = 136.dp
 private val BAR = 4.dp
 private const val WAITING_ENTRIES = 7
 private const val WAITING_ROWS = 3
@@ -91,8 +93,9 @@ fun CategoriesScreen(model: CategoriesModel, go: Go) {
 
 @Composable
 private fun Modifier.rail(): Modifier {
-    val wide: Dp = maxOf(RAIL_WIDTH, leastWidth)
-    return fillMaxWidth(if (leastWidth > RAIL_WIDTH * 2) RAIL_MOST else RAIL_SHARE).widthIn(max = wide * 2)
+    val text = LocalDensity.current.fontScale
+    val page = LocalWindowInfo.current.containerDpSize.width
+    return width(min(page * (if (text >= LARGE_TEXT) RAIL_LARGE else RAIL_SHARE), RAIL_MOST * text))
 }
 
 @Composable

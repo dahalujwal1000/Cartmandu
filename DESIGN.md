@@ -184,7 +184,7 @@ Nine sizes, named in `styles/index.css` and used by name only (`typeScale.test.t
 
 ## Layout
 
-Pages stop at 1180px, with 16px side padding, increasing to 24px from 640px. From 1536px, pages with rows of products grow to 1440px (`--page`, `styles/index.css`): home, all products, search, categories, deals, sales, gifts and shops. The header, menu and footer grow with them on every shopping page, so they keep their place from page to page. Pages to read or pay on (one product, cart, checkout, orders, account, help) stay at 1180px in the middle, and so do the seller, rider and admin pages, with their header.
+Pages stop at 1180px, with 16px side padding, increasing to 24px from 640px. From 1536px, pages with rows of products grow to 1440px (`--page`, `styles/index.css`): home, all products, search, a category, all categories, deals, sales, gifts and shops. The header, menu and footer grow with them on every shopping page, so they keep their place from page to page. Pages to read or pay on (one product, cart, checkout, orders, account, help) stay at 1180px in the middle, and so do the seller, rider and admin pages, with their header.
 
 Product cards stand in rows of the same size on every page (`CardGrid`). A card on a computer is about 160 to 240px wide, and no row is left half empty while there are products to fill it: a page asks for as many as fill its rows (`useColumns`).
 
@@ -228,7 +228,13 @@ Below 1024px the shop works like a shopping app: one bar at the top, one at the 
 
 - **Tabs:** Home, Categories, Cart with its number, Orders, Account (or "Sign in"). One short word each, never two lines. A red dot on Orders marks an order on its way, and the tab opens it; one on Account means something new is inside. Each screen has exactly one way to the cart.
 - **Nothing gets lost:** Notifications, Wishlist and Messages are the first three buttons of the account page. The language is also in the footer of every page. Back on a page that was opened directly leads home, and from a product to the catalogue.
-- **Categories page** (`/categories`): the main categories on the left, the subcategories of the chosen one on the right, with Deals, gifts and "All products" above.
+- **Categories page** (`/categories`), the same in the app: a rail on the left, a quarter of the width, and what is in the chosen entry on the right. The parts:
+  - **Rail** on cream: a 24px line icon with a short name under it ("Devices", not "Electronic Devices"). Deals first, on the website the festival's gifts under them, then Nepali Handicrafts, the other categories in the shop's order, and "All products" at the end. The chosen entry is white with a 4px navy line on its left, navy icon and semibold name. The rail scrolls by itself and stays in place; choosing an entry shows it from its top. From 1024px the icon stands beside the name, so that nearly all entries fit on the screen.
+  - **Right side** on white: the full name and "See all 50" beside it. Then a tile for each subcategory, the fullest first: gold-ink icon on cream shade, name, "21 items". Under a thin line "New in Health & Beauty" with the newest products. Deals and "All products" show products only.
+  - **Small product tile**, only here: photo, name on two lines, price, "with local delivery", and on a deal the saving. No heart, stars or sellers.
+  - Two tiles in a row on a phone, four from 640px, six from 1024px, always in whole rows of products. With large text they go one below the other.
+  - Icons are [Tabler Icons](https://tabler.io/icons) (MIT) and five of our own in the same line, in `features/catalog/categoryIcons.json`; the short names are in `i18n/categoryShort.json`. The app packs both files. A new subcategory gets the icon of its main category, a new main category a box.
+  - A missing number shows nothing, never "0" by mistake. New products that don't load leave the tiles alone, without an error.
 - **One product:** the photo from edge to edge with share and heart on it, then price, name, options, seller and delivery. The photo is square, and lower only where the price would slip off the first screen. The photographer's name, which many licences ask for, stands in "About this item". The link to the category is at the end.
 - **First screen:** at 360×640px the first photo of every list and the price of a product are visible without scrolling. Titles and spaces are smaller than on a computer, and choices stand in one row that scrolls sideways, "Everything" first (`.chip-row`).
 - **Rows to swipe:** on the home page the festival's gifts, deals and new arrivals show two cards and a piece of the third (`.swipe-row`). "Popular right now" stays a grid of eight, so at most a quarter of it is paid.

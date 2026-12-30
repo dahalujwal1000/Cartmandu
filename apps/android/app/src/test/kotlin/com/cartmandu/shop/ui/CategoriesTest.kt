@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 private val TAB = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
@@ -80,6 +81,21 @@ class CategoriesTest : ScreenTest() {
         tap("See all 33")
         until("all of it") { asked("/products?", "category=health-beauty", "limit=24").isNotEmpty() }
     }
+
+    private fun railWidth(): Float {
+        start("/categories")
+        sees("Nepali Handicrafts")
+        val entry = screen.onNode(TAB and hasText("Nepali Handicrafts")).fetchSemanticsNode()
+        return with(screen.density) { entry.size.width.toDp().value }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp")
+    fun `the rail takes a quarter of a phone`() = assertEquals(90f, railWidth(), 1f)
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp")
+    fun `and on a tablet no more than its words need`() = assertEquals(136f, railWidth(), 1f)
 
     @Test
     fun `in Nepali too`() {

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.cartmandu.shop.rules.Language
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
@@ -60,6 +61,15 @@ class AppTest : ScreenTest() {
         sees("Men's Footwear")
         tap("Home")
         seesNot("Men's Footwear")
+    }
+
+    @Test
+    fun `Home leads home from the orders that a link opened`() {
+        start("/orders")
+        until("the orders") { nav.currentDestination?.hasRoute<Route.Orders>() == true }
+        tap("Home")
+        sees("Popular right now")
+        assertTrue(nav.currentDestination?.hasRoute<Route.Home>() == true)
     }
 
     @Test

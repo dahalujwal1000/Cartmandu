@@ -251,6 +251,31 @@ test("the number on the cart tab never covers its word", async ({
   }
 });
 
+test("on the page of all categories the next one is always one tap away", async ({
+  browser,
+}) => {
+  const page = await open(browser, PHONES[2]);
+  await visit(page, "/categories?in=books-stationery");
+  const rail = page.getByRole("navigation", { name: "All categories" });
+  const chosen = rail.locator("[aria-current]");
+  // It is near the end of the rail, which has moved there.
+  await expect(chosen).toHaveText("Books & Stationery");
+  await expect(chosen).toBeInViewport({ ratio: 0.5 });
+
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight / 3));
+  const last = rail.getByRole("link", { name: "All products" });
+  await last.scrollIntoViewIfNeeded();
+  const box = (await last.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(await barTop(page));
+
+  await last.tap();
+  await expect(
+    page.getByRole("region", { name: "All products" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.context().close();
+});
+
 test("the phone's own pages pass axe in both languages", async ({
   browser,
 }) => {

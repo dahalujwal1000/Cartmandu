@@ -25,7 +25,10 @@ red dot marks an order on its way or something new in your account. Notification
 Messages are at the top of the account page. Tap a footer heading to see its links; the language is
 there too.
 Sellers, riders and admins can return to their overview by selecting the panel name beside the logo.
-**All categories**, on a phone the **Categories** tab, opens the complete list. On a computer, the row beside it marks the category you are in.
+**All categories** opens the complete list on a computer, and the row beside it marks the category you are in. On
+a phone the **Categories** tab opens a page with all categories on the left. Tap one, and on the right you see its
+parts with the number of items in each, and its newest products. **See all** opens the whole category. **Deals** and
+**All products** are in the same column, and before a festival **Gifts** too.
 
 ## The Android app
 
@@ -43,7 +46,8 @@ have to remove that one, and you stay signed in.
 3. Tap **Install** or **Update**. If Play Protect offers to scan the app, let it. Then tap **Open**.
 4. Switch the permission for the browser off again; you don't need it any more.
 
-**Shop.** Five tabs: Home, Categories, Cart, Orders and Account. You can order without an account and
+**Shop.** Five tabs: Home, Categories, Cart, Orders and Account. **Categories** has all categories on the left, with
+Deals and All products, and the parts and newest products of the chosen one on the right. You can order without an account and
 pay in cash when the parcel comes. Keep the order number: with it and your mobile number you find the
 order under **Orders** on any phone. **EN** or **ने** at the top of Home changes the language; Account has
 the same choice.

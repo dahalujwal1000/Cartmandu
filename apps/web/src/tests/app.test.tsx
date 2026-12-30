@@ -85,9 +85,9 @@ describe("home page", () => {
         "href",
         "/categories?in=books-stationery",
       );
-      expect(screen.getByRole("link", { name: "All products" })).toHaveAttribute(
+      expect(all.getByRole("link", { name: "All products" })).toHaveAttribute(
         "href",
-        "/products",
+        "/categories?show=everything",
       );
     } finally {
       vi.unstubAllGlobals();
