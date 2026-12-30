@@ -5,7 +5,7 @@ API_DIR := apps/api
 ML_DIR := services/ml
 WEB_DIR := apps/web
 
-.PHONY: android test-android demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
+.PHONY: android test-android demo-history prod-up prod-down backup worker rotate-secrets check-reviews forecast synthetic train forecast-data e2e notifications help setup env up down logs migrate seed abo-catalogue commons-photos own-photos expire-payments late-orders check-ledger otp test-db test-db-down test test-api test-ml test-web lint lint-api lint-ml lint-web fmt openapi clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -43,6 +43,10 @@ demo-history: ## Give the demo shops twelve weeks of synthetic, finished orders;
 
 commons-photos: ## Download the Wikimedia Commons product photos (needs internet; a few MB)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/fetch_commons_photos.py
+
+own-photos: ## Use your own photos for a product: make own-photos REF=P0186 PHOTOS="front.jpg side.jpg"
+	cd $(API_DIR) && uv run python ../../scripts/add_own_photos.py $(REF) $(abspath $(PHOTOS))
+	python3 scripts/fetch_unsplash_images.py --attribution-only
 
 abo-catalogue: ## Rebuild data/catalogue/products_abo.json and download its photos (needs internet; ~850 MB once)
 	cd $(API_DIR) && uv run --with pillow python ../../scripts/build_abo_catalogue.py

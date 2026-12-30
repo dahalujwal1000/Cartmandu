@@ -34,10 +34,10 @@ for model in cod_risk forecast recommender review_fraud; do
   compgen -G "$ml/artifacts/$model-*.joblib" >/dev/null
 done
 # Every photo the catalogue names must be in the package: a missing one is a hole in the shop.
-missing=$(grep -o '/catalogue/abo/[^"]*\.webp' data/catalogue/products_abo.json | sort -u |
+missing=$(grep -oh '"/catalogue/[^"]*\.webp' data/catalogue/{products_abo,images}.json | tr -d '"' | sort -u |
   while read -r photo; do test -s "$web/public$photo" || echo "$photo"; done)
 if [[ -n $missing ]]; then
-  echo "$(wc -l <<<"$missing") catalogue photos are missing. Run make abo-catalogue first." >&2
+  echo "$(wc -l <<<"$missing") catalogue photos are missing. Run make abo-catalogue and make commons-photos first." >&2
   exit 1
 fi
 for service in api ml; do

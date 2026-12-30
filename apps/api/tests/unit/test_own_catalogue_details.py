@@ -16,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[4]
 CATALOGUE = ROOT / "data" / "catalogue"
 # Licences that allow use in a shop. NC and ND do not.
-OPEN_LICENCES = ("CC0", "CC BY", "Public domain", "Unsplash License")
+OPEN_LICENCES = ("CC0", "CC BY", "Public domain", "Unsplash License", "Own photo")
 
 
 @pytest.fixture(scope="module")
@@ -96,7 +96,7 @@ def test_every_own_photo_has_an_open_licence_and_a_credit(own: list[Any]) -> Non
         assert image["license"].startswith(OPEN_LICENCES), ref
         assert "NC" not in image["license"] and "ND" not in image["license"], ref
     for product in own:
-        for image in product.images:
+        for image in (i for i in product.images if i["source"] != "own"):
             assert image["credit_name"] and image["credit_url"], product.ref
 
 

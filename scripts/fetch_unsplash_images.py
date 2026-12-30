@@ -333,6 +333,11 @@ def write_attribution(images: dict[str, Any], products: list[dict[str, Any]]) ->
     for pid in sorted(images):
         img = images[pid]
         title = titles.get(pid, pid).replace("|", "/")
+        if img.get("source") == "own":
+            lines.append(
+                f"| {pid} {title} (exact) | own photo | Cartmandu | own photo | resized |"
+            )
+            continue
         if img.get("source") == "commons":
             exact = " (exact)" if img["exact"] else ""
             licence = img["license"]
@@ -427,7 +432,7 @@ def main() -> None:
 
         # 2. Ping download_location for each selected photo (Unsplash guideline).
         for _pid, img in sorted(images.items()):
-            if img.get("source") == "commons" or img["download_pinged"]:
+            if img.get("source") in ("commons", "own") or img["download_pinged"]:
                 continue
             if remaining <= MIN_REMAINING:
                 raise RateLimited("hourly budget used")

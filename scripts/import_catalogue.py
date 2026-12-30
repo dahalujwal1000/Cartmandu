@@ -133,6 +133,24 @@ def synthetic_history(
     return history
 
 
+def image_entries(img: dict) -> list[dict]:
+    """The photos of one record in images.json: several when they are the owner's own."""
+    if img.get("source") != "own":
+        return [image_entry(img)]
+    # They show the product itself, so there is nobody to credit and no "illustrative photo".
+    return [
+        {
+            "url": photo["url"],
+            "thumb": photo["thumb"],
+            "alt": img["alt"],
+            "credit_name": None,
+            "credit_url": None,
+            "source": "own",
+        }
+        for photo in img["photos"]
+    ]
+
+
 def image_entry(img: dict) -> dict:
     if img.get("source") == "commons":
         # Creative Commons asks for the author and the licence; the file page links to both.
@@ -241,7 +259,7 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 mrp_paisa=paisa(p["mrp_npr"]) if p.get("mrp_npr") else None,
                 is_local_product=bool(p.get("is_local_product")),
                 product_type=p.get("type", ""),
-                images=own_images or ([image_entry(img)] if img else []),
+                images=own_images or (image_entries(img) if img else []),
                 offers=offers,
                 description=p.get("description") or descriptions.get(p["product_id"]),
                 colour=p.get("colour"),
