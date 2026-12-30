@@ -4,6 +4,9 @@
 **Scope reviewed:** Full-stack FYP repository (`apps/api`, `apps/web`, `services/ml`, `docs`, `infra`, `tests/e2e`)
 **Git state at review:** Branch `fix/design-critique` (`24e6bc9` + uncommitted design/festival updates)
 
+> **Older review.** Written before the Android app and most of the fixes in [market-plan.md](market-plan.md). The branch
+> names, counts and flaws are those of its time; the current state is in [phase-status.md](phase-status.md).
+
 ---
 
 ## 1. Executive Summary
@@ -134,7 +137,7 @@ Designed to replace navy+cream if you want a calmer, fresher look that harmonize
 - **Dedicated search engine:** `pg_trgm` works at demo scale, but production scale needs OpenSearch/Typesense/Meilisearch.
 
 ### P2 — Growth & Retention (Daraz-Tier)
-- Native iOS/Android apps + Web Push notifications (current [`sw.js`](../apps/web/public/sw.js) is app-shell caching only).
+- Native iOS app + Web Push notifications. The Android app for buyers has been built since (ADR 0051). (Current [`sw.js`](../apps/web/public/sw.js) is app-shell caching only).
 - WebSocket chat with image attachments and quick replies (currently 15s polling, text-only).
 - Combo/bundle deals, Buy-X-Get-Y, free-shipping thresholds, loyalty coins, and bank EMI.
 

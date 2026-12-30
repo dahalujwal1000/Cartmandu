@@ -12,4 +12,8 @@ Use the [demo accounts](../user-guide.md) in four separate browser profiles on a
 | 70–83 s | Show admin chart and open a queue | “An administrator can review delivered sales for a selected period and then open the queue of issues that still need attention.” |
 | 83–90 s | Return to the storefront | “From the first offer to the final handover, each person can see what they need to do next.” |
 
-For questions about model accuracy, open the [evaluation](implementation.md#offline-model-comparisons) and explain how synthetic data limits the conclusions.
+If there is time, show the Android app (another 30 seconds): open Categories, choose one, open a product, and switch to Nepali. Say that it uses the same account, cart and orders as the website and that new versions come from the shop itself. Use the live shop for looking only, and never place an order there during the demo.
+
+Say what is open: the usability sessions, and payments that were only simulated. Don't call a simulated payment an eSewa or Khalti payment.
+
+For questions about model accuracy, open the [evaluation](implementation.md#offline-model-comparisons) and explain how synthetic data [limits the conclusions](implementation.md#limits-of-these-results).
