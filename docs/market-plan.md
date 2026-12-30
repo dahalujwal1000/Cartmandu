@@ -368,8 +368,7 @@ has an older version. Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, 
 ### Updates inside the app (U1 to U6)
 
 The owner asked whether an update can go straight to the app, for free, and approved the plan (29 Dec 2026).
-Decision: ADR 0053. Branch `feat/app-updates`, on this computer only: not pushed, not deployed. For people it
-works after a deploy.
+Decision: ADR 0053. Branch `feat/app-updates`, live since 2026-12-30.
 
 | # | What | Status |
 |---|---|---|
@@ -386,7 +385,7 @@ works after a deploy.
 
 The owner sent a picture of a category page with icons, tiles and numbers, and asked for it in the app and on the
 website, with the deals on the right. Plan approved 30 Dec 2026. Branch `feat/category-page` on top of
-`feat/app-updates`, on this computer only: not pushed, not deployed.
+`feat/app-updates`, live since 2026-12-30.
 
 | # | What | Status |
 |---|---|---|
@@ -399,6 +398,15 @@ website, with the deals on the right. Plan approved 30 Dec 2026. Branch `feat/ca
 
 ## Log
 
+- **2026-12-30, versions 2.4.0 to 2.7.0 are live.** Commit `0814ca2`, all seven CI jobs green, Railway deployment
+  27022bbf (only `web`; `ml` unchanged). The entries below, down to the one on `e46455e`, went live with it.
+  - No migration. The live database was saved first, and the copy was restored: all 52 tables have the same
+    number of rows. The new version's start step ran on that copy and changed no price, stock or row.
+  - The update inside the app works with the live shop: a phone (emulator, Android 17) with 2.6.0 showed "New
+    version" on the account page, asked once for the permission and installed 2.7.0 by itself.
+  - The live file is the same as the one that was handed over. The category page shows its numbers, on the website
+    too. Read only: no order, account or message was made on the live shop.
+  - Not tested: a real phone.
 - **2026-12-30, a new category page: version 2.7.0, not pushed, not deployed.** The page was two lists of words. Now
   it has a column of icons with short names, and beside it tiles that say how many products are in each part, and
   the newest products of the category (C1 to C5 above, R92; the look is in `DESIGN.md`, Phones). The app and the
