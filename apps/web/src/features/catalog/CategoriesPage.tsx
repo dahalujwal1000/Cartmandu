@@ -1,41 +1,59 @@
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { Category } from "../../api/client";
-import { Icon, type IconName } from "../../components/icons";
+import { Icon } from "../../components/icons";
 import { Box, Loading } from "../../components/Skeletons";
 import { cartErrorKey } from "../cart/errors";
 import { giftsPath } from "../sales/festivalCalendar";
 import { giftsName } from "../sales/festivalText";
 import { useGiftFestival } from "../sales/shopLook";
+import { CRAFTS } from "../storefront/HomeHero";
 import { categoryName, useCategories } from "./api";
+import { CategoryIcon, railName } from "./categoryLook";
+import { CategoryShelf, DealShelf, EverythingShelf, TILES } from "./CategoryShelves";
 
-/** The frame, the same before and after the categories arrive: a rail and what is in the chosen
- * category. */
+/** The frame, the same before and after the categories arrive. On a phone it reaches from edge to
+ * edge and up to the header, as in the app. */
 const FRAME =
-  "grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-x-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-x-6";
+  "grid grid-cols-[minmax(5.25rem,25%)_minmax(0,1fr)] bg-white max-sm:-mx-4 max-sm:-mt-4 max-sm:-mb-12 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:overflow-clip sm:rounded-xl sm:border sm:border-stone-200 lg:grid-cols-[15rem_minmax(0,1fr)]";
+
+/** The rail scrolls by itself and stays on the screen, so that the next category is one tap away.
+ * At its end the page scrolls on, which brings the last entry above the tabs. */
+const RAIL =
+  "sticky top-[var(--browse-header-height,4.25rem)] max-h-[calc(100dvh-var(--browse-header-height,4.25rem)-var(--covered,0px))] overflow-y-auto";
+
+const ENTRY =
+  "press flex min-h-17 flex-col items-center justify-center gap-1 border-l-4 border-transparent py-2.5 pr-2 pl-1 text-center text-xs leading-4 text-stone-600 hover:bg-stone-100 focus-visible:-outline-offset-2 active:bg-stone-200 aria-[current]:border-brand-700 aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-brand-700 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:py-1.5 lg:pl-4 lg:text-left lg:text-sm";
+
+/** What the address asks for: ?in=mens-fashion, ?show=deals or ?show=everything. */
+type Choice = "deals" | "everything" | Category | undefined;
+
+function choice(params: URLSearchParams, categories: Category[]): Choice {
+  const show = params.get("show");
+  if (show === "deals" || show === "everything") return show;
+  return categories.find(({ slug }) => slug === params.get("in")) ?? categories[0];
+}
 
 /**
- * Every category on one screen, as in a shopping app (DESIGN.md, Phones): the main ones on the
- * left, the chosen one's parts on the right. The choice is in the address (?in=mens-fashion), so
- * Back from a category returns to the same place.
+ * Every category on one page, as in a shopping app (DESIGN.md, Phones). The choice is in the
+ * address, so Back from a category returns to the same place.
  */
 export function CategoriesPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const categories = useCategories();
   const [params] = useSearchParams();
-  const all = categories.data ?? [];
-  const chosen = all.find((category) => category.slug === params.get("in")) ?? all[0];
+  const all = craftsFirst(categories.data ?? []);
+  const chosen = choice(params, all);
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{t("nav.categories")}</h1>
-      <Shortcuts />
+      <h1 className="text-3xl leading-tight font-bold max-sm:sr-only sm:text-4xl">
+        {t("nav.categories")}
+      </h1>
       {categories.isPending ? (
-        <Loading className={FRAME}>
-          <Box className="h-168 rounded-xl" />
-          <Box className="h-60 rounded-xl" />
-        </Loading>
+        <Waiting />
       ) : categories.isError ? (
         <div role="alert" className="surface space-y-3 p-5 text-stone-700">
           <p>{t(cartErrorKey(categories.error))}</p>
@@ -44,90 +62,111 @@ export function CategoriesPage() {
           </button>
         </div>
       ) : (
-        chosen && (
-          <div className={FRAME}>
-            <nav aria-label={t("nav.allCategories")}>
-              <ul className="surface divide-y divide-stone-200 overflow-hidden">
-                {all.map((category) => (
-                  <li key={category.slug}>
-                    <Link
-                      to={`?in=${category.slug}`}
-                      replace
-                      preventScrollReset
-                      aria-current={category === chosen ? "true" : undefined}
-                      className="press flex min-h-13 items-center border-l-4 border-transparent py-2 pr-2 pl-2.5 text-sm leading-tight font-medium wrap-anywhere hover:bg-stone-50 focus-visible:-outline-offset-2 active:bg-stone-200 aria-[current]:border-brand-700 aria-[current]:bg-brand-50 aria-[current]:font-bold aria-[current]:text-brand-800"
-                    >
-                      {categoryName(category, i18n.language)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <Parts category={chosen} />
-          </div>
-        )
+        <div className={FRAME}>
+          <Rail categories={all} chosen={chosen} />
+          {chosen === "deals" ? (
+            <DealShelf />
+          ) : chosen === "everything" ? (
+            <EverythingShelf />
+          ) : (
+            chosen && <CategoryShelf key={chosen.slug} category={chosen} />
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-/** What is in the chosen category. It stays on the screen while the rail scrolls by. */
-function Parts({ category }: { category: Category }) {
+/** What is made in Nepal comes first, the others as the shop sorts them. */
+function craftsFirst(categories: Category[]): Category[] {
+  const isCrafts = ({ slug }: Category) => slug === CRAFTS;
+  return [...categories.filter(isCrafts), ...categories.filter((each) => !isCrafts(each))];
+}
+
+function Rail({ categories, chosen }: { categories: Category[]; chosen: Choice }) {
   const { t, i18n } = useTranslation();
-  const name = categoryName(category, i18n.language);
-  const row =
-    "press flex min-h-13 items-center justify-between gap-2 px-4 py-2 hover:bg-stone-50 focus-visible:-outline-offset-2 active:bg-stone-200";
-  const chevron = <Icon name="chevron" className="size-4 shrink-0 text-stone-500" />;
+  const gifts = useGiftFestival();
+  const box = useRef<HTMLUListElement>(null);
+  const icon = "size-6 shrink-0 lg:size-5";
+  const entry = (to: string, on: boolean) => ({
+    to,
+    replace: true,
+    onClick: () => window.scrollY > 0 && window.scrollTo(0, 0),
+    "aria-current": on ? ("true" as const) : undefined,
+    className: ENTRY,
+  });
+  // An address or Back may choose a category that is further down in the rail.
+  useLayoutEffect(() => showChosen(box.current), [chosen]);
+
   return (
-    <section
-      aria-labelledby="chosen-category"
-      className="surface sticky top-[calc(var(--browse-header-height,4rem)+0.75rem)] max-h-[calc(100svh-var(--browse-header-height,4rem)-var(--covered,0px)-1.5rem)] overflow-y-auto overscroll-contain"
+    <nav
+      aria-label={t("nav.allCategories")}
+      className="bg-stone-50 lg:border-r lg:border-stone-200"
     >
-      <h2 id="chosen-category" className="px-4 pt-3 pb-1 text-lg leading-tight font-bold">
-        {name}
-      </h2>
-      <ul className="divide-y divide-stone-200">
+      <ul ref={box} className={RAIL}>
         <li>
-          <Link to={`/c/${category.slug}`} className={`${row} font-semibold text-brand-700`}>
-            {t("categoryPage.everything", { name })}
-            {chevron}
+          <Link {...entry("?show=deals", chosen === "deals")}>
+            <Icon name="tag" className={icon} />
+            {t("nav.deals")}
           </Link>
         </li>
-        {category.children?.map((child) => (
-          <li key={child.slug}>
-            <Link to={`/c/${child.slug}`} className={`${row} font-medium`}>
-              {categoryName(child, i18n.language)}
-              {chevron}
+        {gifts && (
+          <li>
+            <Link
+              to={giftsPath(gifts.theme)}
+              aria-label={giftsName(gifts.theme, t)}
+              className={ENTRY}
+            >
+              <Icon name="gift" className={icon} />
+              {t("festival.gifts.short")}
+            </Link>
+          </li>
+        )}
+        {categories.map((category) => (
+          <li key={category.slug}>
+            <Link {...entry(`?in=${category.slug}`, category === chosen)}>
+              <CategoryIcon slug={category.slug} main={category.slug} className={icon} />
+              {railName(categoryName(category, i18n.language))}
             </Link>
           </li>
         ))}
+        <li>
+          <Link {...entry("?show=everything", chosen === "everything")}>
+            <Icon name="layers" className={icon} />
+            {t("catalog.allProducts")}
+          </Link>
+        </li>
       </ul>
-    </section>
+    </nav>
   );
 }
 
-function Shortcuts() {
-  const { t } = useTranslation();
-  const gifts = useGiftFestival();
-  const shortcut = (to: string, icon: IconName, text: string, label?: string) => (
-    <li>
-      <Link to={to} aria-label={label} className="chip max-sm:px-3">
-        <Icon name={icon} className="size-4 text-brass-700" />
-        {text}
-      </Link>
-    </li>
-  );
+/** Scrolls the rail alone: scrollIntoView would move the page too. */
+function showChosen(rail: HTMLElement | null) {
+  const entry = rail?.querySelector("[aria-current]")?.getBoundingClientRect();
+  if (!rail || !entry) return;
+  const { top, bottom, height } = rail.getBoundingClientRect();
+  if (entry.top < top || entry.bottom > bottom) {
+    rail.scrollTop += entry.top - top - (height - entry.height) / 2;
+  }
+}
+
+function Waiting() {
   return (
-    <ul aria-label={t("account.shortcuts")} className="chip-row">
-      {shortcut("/products", "layers", t("catalog.allProducts"))}
-      {shortcut("/deals", "tag", t("nav.deals"))}
-      {gifts &&
-        shortcut(
-          giftsPath(gifts.theme),
-          "gift",
-          t("festival.gifts.short"),
-          giftsName(gifts.theme, t),
-        )}
-    </ul>
+    <Loading className={FRAME}>
+      <div className="space-y-3 bg-stone-50 px-3 py-3 lg:px-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Box key={i} className="h-14 rounded-lg lg:h-8" />
+        ))}
+      </div>
+      <div className="min-h-svh space-y-3 p-3 sm:p-6">
+        <Box className="h-7 w-40 max-w-full rounded" />
+        <div className={TILES}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <Box key={i} className="h-28 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    </Loading>
   );
 }

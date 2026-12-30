@@ -2,7 +2,6 @@ import type { RouteObject } from "react-router-dom";
 
 import { RequireRole } from "../features/auth/RequireRole";
 import { CartPage } from "../features/cart/CartPage";
-import { CategoriesPage } from "../features/catalog/CategoriesPage";
 import { CategoryPage } from "../features/catalog/CategoryPage";
 import { DealsPage } from "../features/catalog/DealsPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
@@ -11,7 +10,7 @@ import { SalePage } from "../features/sales/SalePage";
 import { ShopPage } from "../features/shops/ShopPage";
 import { HomePage } from "../features/storefront/HomePage";
 import { NotFoundPage } from "../features/storefront/NotFoundPage";
-import { admin, buying, gifts, mine, papers, rider, seller, site } from "./laterPages";
+import { admin, buying, categories, gifts, mine, papers, rider, seller, site } from "./laterPages";
 import { Layout } from "./Layout";
 import { LoadFailed } from "./lazyPages";
 
@@ -25,13 +24,13 @@ export const routes: RouteObject[] = [
           { path: "/", element: <HomePage /> },
           { path: "/products", element: <ProductListPage /> },
           { path: "/deals", element: <DealsPage /> },
-          { path: "/categories", element: <CategoriesPage /> },
           { path: "/c/:slug", element: <CategoryPage /> },
           { path: "/sale/:slug", element: <SalePage /> },
           { path: "/products/:slug", element: <ProductPage /> },
           { path: "/shops/:slug", element: <ShopPage /> },
           { path: "/cart", element: <CartPage /> },
           // From here on, pages come when they are opened (laterPages.ts).
+          { path: "/categories", element: categories("CategoriesPage") },
           { path: "/gifts", element: gifts("GiftsNowPage") },
           { path: "/gifts/:festival", element: gifts("GiftPage") },
           { path: "/about", element: site("AboutPage") },

@@ -4,6 +4,7 @@ import i18n, { loadPanelWords } from "../i18n";
 import { lazyPages } from "./lazyPages";
 
 /** Pages that are not in the first download: each group comes when one of its pages is opened. */
+export const categories = lazyPages(() => import("../features/catalog/CategoriesPage"));
 export const gifts = lazyPages(() => import("../features/storefront/GiftPage"));
 export const buying = lazyPages(() => import("../features/checkout/pages"));
 export const mine = lazyPages(() => import("../features/account/pages"));
@@ -25,13 +26,13 @@ function panel<Name extends string>(load: () => Promise<Record<Name, ComponentTy
 /** By then the photos of the first page are here, also on a slow connection. */
 const PHOTOS_TIME_MS = 5000;
 
-/** What a shopper is likely to open next (sign-in, orders, checkout), fetched when the first page
+/** What a shopper is likely to open next (categories, sign-in, orders, checkout), fetched when the first page
  * is done, so that it opens at once. Not for people who asked their browser to save data. */
 export function fetchNextPages(): void {
   const { connection } = navigator as { connection?: { saveData?: boolean } };
   if (connection?.saveData) return;
   const whenIdle = window.requestIdleCallback ?? window.setTimeout;
   // A page whose fetch fails here is asked for again when somebody opens it.
-  const fetch = () => void Promise.allSettled([mine.fetch(), buying.fetch()]);
+  const fetch = () => void Promise.allSettled([categories.fetch(), mine.fetch(), buying.fetch()]);
   window.setTimeout(() => whenIdle(fetch), PHOTOS_TIME_MS);
 }

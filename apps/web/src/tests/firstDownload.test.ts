@@ -24,6 +24,10 @@ describe("the first download", () => {
     expect(files.filter((file) => later.test(file))).toEqual([]);
   });
 
+  it("leaves out the page of all categories and its icons", () => {
+    expect(files.filter((file) => /categor(iesPage|yIcons|yShort|yLook)/i.test(file))).toEqual([]);
+  });
+
   it("leaves out the checks for forms, which only those pages use", () => {
     expect(files).not.toContain("zod");
   });

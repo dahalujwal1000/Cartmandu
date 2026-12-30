@@ -81,7 +81,7 @@ export function Layout() {
   const ownBar = product || /^\/(?:checkout|pay|messages\/[^/]+)(?:\/|$)/.test(pathname);
   // Pages with rows of products use the room of a big screen (--page, styles/index.css). Pages to
   // read or pay on, and staff's own pages, keep the narrower width.
-  const wide = /^\/(?:$|products\/?$|c\/|deals|sale\/|gifts|shops\/)/.test(pathname);
+  const wide = /^\/(?:$|products\/?$|c\/|categories|deals|sale\/|gifts|shops\/)/.test(pathname);
   // A conversation fills the screen: only its messages scroll, and the writing box stays put.
   const chat = /^\/messages\/[^/]+/.test(pathname);
   useCurrentSales(!user.isPending && !working);

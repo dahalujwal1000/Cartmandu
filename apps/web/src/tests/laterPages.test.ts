@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buying, fetchNextPages, mine } from "../app/laterPages";
+import { buying, categories, fetchNextPages, mine } from "../app/laterPages";
 
 const PHOTOS_TIME_MS = 5000;
 
 describe("the pages a shopper opens next", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(categories, "fetch").mockResolvedValue({} as never);
     vi.spyOn(mine, "fetch").mockResolvedValue({} as never);
     vi.spyOn(buying, "fetch").mockRejectedValue(new Error("offline"));
   });
@@ -24,6 +25,7 @@ describe("the pages a shopper opens next", () => {
 
     expect(mine.fetch).toHaveBeenCalledTimes(1);
     expect(buying.fetch).toHaveBeenCalledTimes(1);
+    expect(categories.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("wait for the tap of people who save data", async () => {
