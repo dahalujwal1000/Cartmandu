@@ -28,7 +28,7 @@ Write "ok", or what happened.
 | # | Try this | Expected | Result |
 | --- | --- | --- | --- |
 | 1 | Install the file from the shop's "Get the app" page | Android asks for permission, then the app opens | Not watched. The app was already there, installed 2026-12-28 |
-| 2 | Have an older version and open the app | It offers the new version; one tap updates it | ok. Updated itself to 2.7.0 on 2026-12-30 at 07:58; Android names the app itself as installer |
+| 2 | Have an older version and open the app | From 2.6.0 on it offers the new version. Android asks for permission the first time, then one tap updates it | ok. Updated itself to 2.7.0 on 2026-12-30 at 07:58; Android names the app itself as installer |
 | 3 | Scroll the home page fast, down and up | No stutter, photos appear | ok. Products list, live app: 3.9% slow frames the first time, 1.9% the second (Android's own count, about 1,000 frames each) |
 | 4 | Search "juta", then "जुत्ता" | Shoes both times | ok, in the test build: the same first shoes both times |
 | 5 | Categories: change the group on the left | The right side changes at once | Page opens; changing the group not tried |
@@ -57,5 +57,5 @@ Write "ok", or what happened.
 
 | # | What happened | Fix |
 | --- | --- | --- |
-| 1 | Checkout: the message "Cannot reach the server" stays after the connection is back | Being fixed |
-| 2 | Categories: after Android closed the app in the background, the right side starts at the top again | Being fixed |
+| 1 | Checkout: the message "Cannot reach the server" stays after the connection is back | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. Not in a released version yet |
+| 2 | Categories: after Android closed the app in the background, the right side starts at the top again | Fixed 2026-12-30 with tests; repeated in the emulator, not yet on the phone. Not in a released version yet |

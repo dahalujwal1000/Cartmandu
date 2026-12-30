@@ -11,6 +11,7 @@ offers cash on delivery only, so everything here is on the website.
 
 | Date | Provider | Kind | Case | Result | Ledger check |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | eSewa | Sandbox | Signed form, cancelling and the status check, tried by hand without completing a payment | Form accepted, a changed signature refused; a cancelled page reports `NOT_FOUND` ([ADR 0009](adr/0009-sandbox-gateways-timeout-and-refunds.md)) | Not run |
 | 2026-12-30 | eSewa, Khalti | Simulated | Paid | Order "Paid · held safely", stock down by one | No problems |
 | 2026-12-30 | eSewa, Khalti | Simulated | Paid, then cancelled before shipping | Order refunded in full, stock back | No problems |
 | 2026-12-30 | eSewa, Khalti | Simulated | Cancelled on the payment page | Order cancelled, item back in the cart, stock back | No problems |
@@ -19,7 +20,7 @@ offers cash on delivery only, so everything here is on the website.
 | 2026-12-30 | eSewa | Sandbox | **Server not reachable** (it really was away) | After 10 seconds: "The payment service could not be reached. Try again in a moment." Order keeps waiting; after the time limit it is cancelled, stock back | No problems |
 | 2026-12-30 | Khalti | Sandbox | No test key set | Khalti can't be chosen; no order is made | Not needed |
 | open | eSewa | Sandbox | Paid | Needs eSewa's test server and a person (it asks for a captcha) | |
-| open | eSewa | Sandbox | Cancelled, never finished | Needs eSewa's test server | |
+| open | eSewa | Sandbox | Cancelled and never finished, through the whole checkout | Needs eSewa's test server | |
 | open | eSewa | Sandbox | Refund | Will be recorded as "by hand": eSewa documents no refund interface ([ADR 0009](adr/0009-sandbox-gateways-timeout-and-refunds.md)) | |
 | open | Khalti | Sandbox | Paid, cancelled, never finished, refund | Needs a test key | |
 

@@ -7,9 +7,10 @@ Do not collect names, phone numbers or emails; responses are anonymous. Summaris
 **Status: open. No answers have been collected yet.**
 
 **Setting up the form** (Google Forms or similar): switch off "Collect email addresses" and "Limit to 1 response", because both ask people
-to sign in. Paste the consent line as the description. Questions 1 to 13, 14 to 20 and 21 to 22 go on a page each; after question 1,
-"Seller only" jumps to question 14, and "Buyer only" skips from 13 to 21. Answers in brackets are single choice, but let people tick
-several in 14. Make only question 1 required. Look at the form once signed out before you share it.
+to sign in. Paste the consent line as the description. A form can only jump at the end of a page, so use four pages.
+Page 1: questions 1 to 3; in question 1 "Seller only" goes to page 3, the others to page 2. Page 2: questions 4 to 13, then the extra
+question "Do you also sell online?"; "Yes" goes to page 3, "No" to page 4. Page 3: 14 to 20. Page 4: 21 and 22. Answers in brackets are single choice, but let people tick
+several in 14. Make only question 1 and the extra question required. Look at the form once signed out before you share it.
 
 **Consent line (top of form):** "This survey is for a university final year project. It is
 anonymous and takes about 5 minutes. You can stop at any time."

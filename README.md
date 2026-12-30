@@ -24,7 +24,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Project status
 
-**28 December 2026 · Sprint 3 of 14** (28 December–3 January). Development began on
+**30 December 2026 · Sprint 3 of 14** (28 December–3 January). Development began on
 6 December, ahead of the proposal's assumed 14 December start. Two calendar weeks have
 elapsed. The table tracks the original sprint objectives, including work delivered early.
 
@@ -39,13 +39,13 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 
 | Version | What is available |
 | --- | --- |
-| [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 28 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.7.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap, once the shop is deployed with it. Tested in the emulator; a check on a real phone is open. |
+| [Railway web demo](https://web-production-dbe50a69.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
+| [Android app 2.7.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **92 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
 
-**Next release checks** · Try the app, checkout and Google sign-in on a physical phone, arrange regular
+**Next release checks** · Finish the [phone test](docs/phone-test.md), try Google sign-in on a phone, arrange regular
 backups of the live database and persistent storage for uploads. The [Railway profile](docs/railway.md#limitations-to-verify-before-public-use)
 uses temporary disk for uploaded files, so they are lost with the next deploy.
 
@@ -255,6 +255,8 @@ For the full buyer-to-rider walkthrough, follow the [demo script](docs/report/de
 products. Some photos are excluded from Git. Run `make commons-photos` for Wikimedia Commons
 images and `make abo-catalogue` to rebuild the ABO catalogue and resize its photos (about 850 MB
 to download once). Products with missing images use placeholders.
+To use photos you took yourself, run `make own-photos REF=P0186 PHOTOS="front.jpg side.jpg"` and seed again. The place and time
+a phone stores in a photo are removed. The file names may not contain spaces or brackets.
 
 **Local network.** Ports bind to `127.0.0.1` by default. To test from a phone on trusted Wi-Fi,
 set `WEB_BIND=0.0.0.0` in the root `.env`, run `make up` again and open the computer's LAN address

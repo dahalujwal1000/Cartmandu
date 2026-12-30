@@ -8,7 +8,7 @@ Read this file fully before changing anything. If this file and another document
 | Project | Final Year Project, Bachelor of Information Technology (Honours), Lincoln University College (Phoenix College of Management, Kathmandu) |
 | Owner | Ujwal Dahal (LCID LC0003002110) |
 | Supervisor | Mr. Sisab Bhattrai |
-| Status | Built, tested and online for demonstration (website and Android app). Open: the usability sessions, a run on a real phone, completed sandbox payments ([phase status](docs/phase-status.md)). |
+| Status | Built, tested and online for demonstration (website and Android app). Open: the usability sessions, the questionnaire, the rest of the phone test, completed sandbox payments ([phase status](docs/phase-status.md)). |
 | Plan | 14 weeks, assumed start 14 Dec 2026, final demo 21 Mar 2027 (adjust dates if the college calendar differs) |
 | Product name and repo | **Cartmandu** (`github.com/dahalujwal1000/Cartmandu`); Compose project and paths keep the internal id `trusted-commerce-nepal` |
 

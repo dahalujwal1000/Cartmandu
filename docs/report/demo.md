@@ -14,6 +14,6 @@ Use the [demo accounts](../user-guide.md) in four separate browser profiles on a
 
 If there is time, show the Android app (another 30 seconds): open Categories, choose one, open a product, and switch to Nepali. Say that it uses the same account, cart and orders as the website and that new versions come from the shop itself. Use the live shop for looking only, and never place an order there during the demo.
 
-Say what is open: the usability sessions, and payments that were only simulated. Don't call a simulated payment an eSewa or Khalti payment.
+Say what is open: the usability sessions, and the payments: no eSewa or Khalti payment has been completed yet, the completed ones were simulated. Don't call a simulated payment an eSewa or Khalti payment.
 
 For questions about model accuracy, open the [evaluation](implementation.md#offline-model-comparisons) and explain how synthetic data [limits the conclusions](implementation.md#limits-of-these-results).

@@ -5,10 +5,10 @@
 | Part | State |
 | --- | --- |
 | Website for buyers, sellers, riders and admins | Built, online for demonstration ([Railway](railway.md)) |
-| Android app for buyers, version 2.7.0 | Built in Kotlin (ADR 0051 to 0053), sent as a file, updates itself from the shop ([guide](android.md)). Not yet run on a real phone |
+| Android app for buyers, version 2.7.0 | Built in Kotlin (ADR 0051 to 0053), downloaded from the shop, updates itself ([guide](android.md)). First run on a real phone on 2026-12-30 ([record](phone-test.md)) |
 | Machine learning | Four models, trained and tested on synthetic data ([limits](report/implementation.md#limits-of-these-results)) |
 | Tests | Counts of the last full run are in the [README](../README.md#quality-and-testing) |
-| Open | Usability sessions ([plan](usability.md)), questionnaire, a completed eSewa payment and any real Khalti sandbox payment ([record](payment-demo.md)), the [phone test](phone-test.md) |
+| Open | Usability sessions ([plan](usability.md)), questionnaire, a completed eSewa payment and any real Khalti sandbox payment ([record](payment-demo.md)), the rest of the [phone test](phone-test.md) |
 
 What was done day by day is in the log of [market-plan.md](market-plan.md). The sections below are the record of
 each phase and keep the numbers of their time.

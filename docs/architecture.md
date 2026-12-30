@@ -47,7 +47,6 @@ call each other only through `service`.
 | `payments` | `PaymentGateway` protocol and adapters: eSewa and Khalti sandbox, mock (ADR 0009, 0033); verifies returns server-side | 3 (done) |
 | `escrow` | **Only** place that changes order state and writes ledger entries; owns the checkout, order and ledger tables (ADR 0006) | 3 (done) |
 | `delivery` | Rider assignment, delivery attempts, delivery codes; asks `escrow` for every state change (ADR 0008) | 3 (done) |
-| `delivery` | Rider tasks, OTP issue and verify, failed-delivery reasons | 3 |
 | `reviews`, `disputes` | Verified reviews, returns, disputes | 3 |
 | `sellers`, `admin` | Seller inventory/CSV/payouts, admin verification, flagged orders, audit log | 3 (done: sellers ADR 0008 and 0010, admin ADR 0011) |
 | `notifications` | Order updates: in-app list and email/SMS stub to the log (done, ADR 0016) | 3 |

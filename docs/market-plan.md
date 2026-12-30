@@ -327,8 +327,8 @@ on `main` since 2026-12-28.
 ### The app behaves better (B1 to B6)
 
 The owner asked how the app behaves next to Daraz and Amazon, and approved the five weak points that were
-found (29 Dec 2026). Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, not live yet. B2 and B4 also change the
-server, so on the live shop they work only after a deploy.
+found (29 Dec 2026). Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, live since 30 Dec 2026. B2 and B4 also change the
+server.
 
 | # | What | Status |
 |---|---|---|
@@ -343,7 +343,7 @@ server, so on the live shop they work only after a deploy.
 
 The owner passed on a test report about 2.4.0 with 17 findings and the advice to hold the release (29 Dec
 2026). Every point was first checked in the code. 16 hold up; Q12 is no fault in the code, the live shop only
-has an older version. Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, not live yet.
+has an older version. Branch `feat/app-behaviour`. On GitHub since 29 Dec 2026, live since 30 Dec 2026.
 
 | # | Weight | What a buyer meets | Status |
 |---|---|---|---|
@@ -378,7 +378,7 @@ Decision: ADR 0053. Branch `feat/app-updates`, live since 2026-12-30.
 | U4 | The two permissions it needs, with the reason | **Done** |
 | U5 | The website's page `/app`, "Get the app", linked in the footer | **Done** |
 | U6 | Check, write it down, and hand over `Cartmandu-2.6.0.apk` | **Done** 2026-12-29. The owner's test on a real phone is open |
-| | Push and deploy | Open, needs the owner's yes |
+| | Push and deploy | **Done** 2026-12-30 |
 | | Register at Google as a hobby or student developer (free, up to 50 devices) | Open, only the owner can |
 
 ### New category page (C1 to C5)
@@ -394,9 +394,32 @@ website, with the deals on the right. Plan approved 30 Dec 2026. Branch `feat/ca
 | C3 | The page in the app | **Done** |
 | C4 | The page on the website | **Done** |
 | C5 | Check, write it down, and hand over `Cartmandu-2.7.0.apk` | **Done** 2026-12-30. The owner's test on a real phone is open |
-| | Push and deploy, together with 2.6.0 | Open, needs the owner's yes |
+| | Push and deploy, together with 2.6.0 | **Done** 2026-12-30 |
+
+## Before the final report, from 2026-12-30
+
+Six open points from the owner. Nothing here is live yet; new photos reach the live shop only with a deploy.
+
+| # | Work | Status |
+| --- | --- | --- |
+| F1 | Older documents brought up to date with the Android app and the finished payments code | **Done** 2026-12-30 |
+| F2 | ML results with their limits, in the report and on a slide | **Done** 2026-12-30 |
+| F3 | Every own photo looked at beside its name; wrong ones replaced; the shop can use the owner's own photos | **Done** 2026-12-30, except three. All 195 photos were looked at; 12 were replaced. The washing machine (P0040), the Castrol oil (P0169) and the kalo topi (P0186) wait for the owner's photos (`make own-photos`). The sunglasses (P0148) carry no brand, but are squarer than a real Wayfarer |
+| F4 | eSewa and Khalti: paid, failed, refund ([record](payment-demo.md)) | **Partly**: simulated cases and "server away" done. Real sandbox payments wait for eSewa's server and the owner's Khalti key |
+| F5 | Test on a real phone ([checklist](phone-test.md)) | Partly done 2026-12-30 on an OPPO with Android 16: 12 of 20 points done, 3 partly, 5 open. Two small faults found and fixed; the fixes are not in a released version yet |
+| F6 | Usability kit: consent, script, result sheet, tasks for the app ([page](usability.md)); questionnaire ready for a form | **Done** 2026-12-30 |
+| F7 | Results of the sessions, and fixes for what stopped people | Open: needs 3 to 5 people |
 
 ## Log
+
+- **2026-12-30, evidence for the final report (F1 to F6), not pushed, not deployed.** Branch `docs/final-evidence`.
+  - The app's first run on a real phone found two small faults: the message "Cannot reach the server" stayed at
+    checkout after the connection was back, and the Categories page lost its place when Android had closed the app.
+    Both are fixed with tests that failed first, and were repeated in the emulator.
+  - 12 product photos replaced: a wrong thing, or another brand's name on it. The owner's own photos can be used now.
+  - A second reading of the documents found statements that were out of date ("not deployed") or explained wrongly
+    (why the training data is synthetic). Corrected.
+  - Open: usability sessions, questionnaire, completed sandbox payments, five points on the phone.
 
 - **2026-12-30, versions 2.4.0 to 2.7.0 are live.** Commit `0814ca2`, all seven CI jobs green, Railway deployment
   27022bbf (only `web`; `ml` unchanged). The entries below, down to the one on `e46455e`, went live with it.
