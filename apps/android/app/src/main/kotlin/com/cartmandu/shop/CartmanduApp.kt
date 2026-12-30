@@ -54,6 +54,7 @@ import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.readWords
+import com.cartmandu.shop.ui.theme.CategoryIcons
 import com.cartmandu.shop.ui.news.PhoneNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -186,18 +187,20 @@ class ShopContainer(
     }
 
     private val english by lazy { words(Language.EN) }
-    private val districts by lazy { nepaliNames("districtNames") }
+    private val districts by lazy { names("districtNames.ne") }
+    private val shortNames by lazy { names("categoryShort") }
+    val categoryIcons by lazy { CategoryIcons(asset("categoryIcons.json")) }
 
     fun texts(language: Language): Texts = when (language) {
-        Language.EN -> Texts(language, english, english, districts = districts)
-        Language.NE -> Texts(language, words(language), english, nepaliNames("categoryNames"), districts)
+        Language.EN -> Texts(language, english, english, districts = districts, shortNames = shortNames)
+        Language.NE -> Texts(language, words(language), english, names("categoryNames.ne"), districts, shortNames)
     }
 
     private fun words(language: Language) =
         readWords(asset("${language.code}.json"), asset("app.${language.code}.json"))
 
-    private fun nepaliNames(file: String): Map<String, String> =
-        Json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), asset("$file.ne.json"))
+    private fun names(file: String): Map<String, String> =
+        Json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), asset("$file.json"))
 
     private fun asset(name: String) = context.assets.open("texts/$name").bufferedReader().use { it.readText() }
 }

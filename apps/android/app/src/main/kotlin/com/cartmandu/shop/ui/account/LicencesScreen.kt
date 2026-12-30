@@ -37,12 +37,13 @@ private val WORKS = listOf(
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to APACHE,
     "OkHttp, Okio" to APACHE,
     "Coil" to APACHE,
+    "Tabler Icons" to "MIT-tabler.txt",
 )
 
 /** Under the GPL 2 with the Classpath Exception, which asks for no licence text in an app. */
 private const val JAVA = "OpenJDK (desugar_jdk_libs): GPL 2, Classpath Exception"
 
-/** Fonts and libraries, with the licences that have to go with them. */
+/** Fonts, icons and libraries, with the licences that have to go with them. */
 @Composable
 fun LicencesScreen(onBack: () -> Unit) {
     val t = LocalTexts.current

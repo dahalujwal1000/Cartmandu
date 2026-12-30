@@ -46,7 +46,12 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+export function Icon({ name, className }: { name: IconName; className?: string }) {
+  return <LineIcon path={PATHS[name]} className={className} />;
+}
+
+/** The same lines for a drawing that is kept elsewhere (features/catalog/categoryIcons.json). */
+export function LineIcon({ path, className = "h-5 w-5" }: { path: string; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -58,7 +63,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       aria-hidden="true"
       className={`shrink-0 ${className}`}
     >
-      <path d={PATHS[name]} />
+      <path d={path} />
     </svg>
   );
 }

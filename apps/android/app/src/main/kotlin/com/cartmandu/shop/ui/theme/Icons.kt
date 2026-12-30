@@ -66,20 +66,21 @@ object Icons {
         grid = 20f,
     )
 
-    private fun icon(path: String) = lazy(LazyThreadSafetyMode.NONE) {
-        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-            .addPath(
-                pathData = addPathNodes(path),
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.75f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-            .build()
-    }
+    private fun icon(path: String) = lazy(LazyThreadSafetyMode.NONE) { lineIcon(path) }
 
     private fun filled(path: String, grid: Float) =
         ImageVector.Builder(defaultWidth = 20.dp, defaultHeight = 20.dp, viewportWidth = grid, viewportHeight = grid)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
             .build()
 }
+
+fun lineIcon(path: String): ImageVector =
+    ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(
+            pathData = addPathNodes(path),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.75f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        .build()

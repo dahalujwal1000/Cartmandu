@@ -35,6 +35,7 @@ class Texts(
     private val english: Map<String, String>,
     private val categories: Map<String, String> = emptyMap(),
     private val districts: Map<String, String> = emptyMap(),
+    private val shortNames: Map<String, String> = emptyMap(),
 ) {
     val keys: Set<String> get() = words.keys
 
@@ -66,6 +67,10 @@ class Texts(
         if (language != Language.NE) return nameEn
         return nameNe?.trim()?.ifEmpty { null } ?: categories[nameEn] ?: nameEn
     }
+
+    /** The name under an icon, where there is little room. By the full name, so that a category that an
+     *  admin renames is called what it is called now. */
+    fun railName(nameEn: String, nameNe: String?): String = categoryName(nameEn, nameNe).let { shortNames[it] ?: it }
 
     /** The shop knows a district by its English name. A text with `{{district}}` says it like this by itself. */
     fun district(name: String): String = if (language == Language.NE) nepaliDistrict(name) else name

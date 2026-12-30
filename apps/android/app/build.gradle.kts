@@ -188,12 +188,14 @@ abstract class PackTexts : DefaultTask() {
 
 val packTexts = tasks.register<PackTexts>("packTexts") {
     val web = rootProject.layout.projectDirectory.dir("../web/src/i18n")
-    texts.from(listOf("en", "ne", "categoryNames.ne", "districtNames.ne").map { web.file("$it.json") })
+    texts.from(listOf("en", "ne", "categoryNames.ne", "categoryShort", "districtNames.ne").map { web.file("$it.json") })
+    texts.from(web.file("../features/catalog/categoryIcons.json"))
     texts.from(layout.projectDirectory.files("src/main/texts/app.en.json", "src/main/texts/app.ne.json"))
     licences.from(
         fileTree(web.dir("../assets/fonts")) {
             include("OFL-*.txt")
         },
+        web.file("../../public/icons/MIT-tabler.txt"),
         layout.projectDirectory.file("src/main/texts/Apache-2.0.txt")
     )
 }

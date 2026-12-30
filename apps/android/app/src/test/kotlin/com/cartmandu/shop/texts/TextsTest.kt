@@ -55,6 +55,15 @@ class TextsTest {
     }
 
     @Test
+    fun `the rail has short names, and says a new or renamed category as the shop does`() {
+        val short = mapOf("Electronic Devices" to "Devices", "पुरुष फेसन" to "पुरुष")
+        val names = Texts(Language.NE, emptyMap(), emptyMap(), shortNames = short)
+        assertEquals("पुरुष", names.railName("Men's Fashion", "पुरुष फेसन"))
+        assertEquals("Devices", Texts(Language.EN, emptyMap(), emptyMap(), shortNames = short).railName("Electronic Devices", "उपकरण"))
+        assertEquals("घर", names.railName("Home & Lifestyle", "घर"))
+    }
+
+    @Test
     fun `leaves no gap in any text of the shop`() {
         for (texts in listOf(en, ne)) {
             for (key in texts.keys) {
