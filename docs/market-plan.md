@@ -422,19 +422,31 @@ Branch `feat/women-men-kids`. Nothing here is live yet: push, version 2.8.0 of t
 | K4 | Website: three photo tiles on the home page, Kids in the header row and footer, "See also" between kids and toys | **Done** 2026-12-31 (`c0274e2`) |
 | K5 | The same in the Android app | **Done** 2026-12-31 (`6d6f6cd`) |
 | K6 | A deploy adds new products to the running shop and changes nothing else ([ADR 0054](adr/0054-a-deploy-adds-new-products.md)) | **Done** 2026-12-31 (`8839771`). Tried on a restored copy of the live database |
+| K7 | Children's sizes in Nepali: "१–२ वर्ष", "६–९ महिना", wherever a size is shown, in the website and the app. Links, filters and orders keep the stored name, and a seller can type either | **Done** 2026-12-31 |
+| K8 | Category page on a phone: an arrow and a fading edge where more parts are hidden, in the website and the app | **Done** 2026-12-31 |
+| K9 | Laptop: photo and word of the three tiles are on the first screen at 1366×768 | **Done** 2026-12-31 |
+| K10 | Recommender 1.1.0, trained on all 759 products | **Done** 2026-12-31. The live shop needs a deploy of the `ml` service too |
 
 Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong UK size for children's shoes until it is
-updated. The ML models are not trained again; their results were made with 695 products. Not included: watches, bags and
-jewellery sorted by women and men, and gift ideas for children on the festival pages.
+updated. The review and forecast models are not trained again; their results were made with 695 products. Not included:
+watches, bags and jewellery sorted by women and men, and gift ideas for children on the festival pages.
 
 ## Log
 
+- **2026-12-31, four points from a review of these sections (K7 to K10), not live yet.** Branch `feat/women-men-kids`.
+  - Children's sizes are Nepali in the Nepali shop, also in the filter, cart, orders and seller pages.
+  - A row of subcategories that runs off the screen has an arrow and a fading edge.
+  - At 1366×768 the words Women, Men and Kids stood at 801 to 845px, below the screen; now at 661 to 705px.
+  - Recommender 1.1.0 knows all 759 products. Each of the 64 new ones gets recommendations from its own main category.
+    Precision at 10 is 0.0780 against 0.0720 for the fallback (synthetic data).
+  - Checks: 1,974 API, 1,223 web, 109 ML, 543 app and 31 end-to-end tests, lint and types. Looked at in the browser and
+    in the emulator. Not tried: a real phone.
 - **2026-12-31, sections for women, men and kids (K1 to K6), not live yet.** Branch `feat/women-men-kids`.
   - Added to a restored copy of the live database: 64 products, 5 categories, 502 offers. No present offer, order or
     account changed, and a second run changed nothing.
   - Found on the way: with one or two of the three categories hidden, the remaining tile filled the whole width. Fixed in
     the app and on the website.
-  - The recommendation model doesn't know the new products. Their pages show popular products of the same category.
+  - The recommendation model didn't know the new products yet (it does since K10).
   - Checks: 1,972 API, 1,217 web, 108 ML, 541 app and 28 end-to-end tests, lint and types. Looked at on phone and computer
     in both languages, and in the emulator with large text. Not tried: a real phone.
 - **2026-12-30, the shop has a new address: `cartmandu.up.railway.app`, with version 2.7.2 of the app.** Commit `1a06508`,

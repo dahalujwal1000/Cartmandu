@@ -16,6 +16,7 @@ import com.cartmandu.shop.data.ProductDetail
 import com.cartmandu.shop.data.ProductImage
 import com.cartmandu.shop.data.Variant
 import com.cartmandu.shop.rules.optionName
+import com.cartmandu.shop.rules.sizeName
 import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.SectionTitle
 import com.cartmandu.shop.ui.theme.Colours
@@ -32,7 +33,7 @@ fun About(product: ProductDetail, variant: Variant?) {
     val facts = buildList {
         product.colour?.let { add(t("catalog.colour") to it) }
         product.material?.let { add(t("catalog.material") to it) }
-        variant?.attributes?.forEach { (key, value) -> add(optionName(key, t) to value.content) }
+        variant?.attributes?.forEach { (key, value) -> add(optionName(key, t) to sizeName(value.content, t)) }
     }
     SectionTitle(t("catalog.aboutItem"))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

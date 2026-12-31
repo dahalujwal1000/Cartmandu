@@ -11,6 +11,7 @@ import { AS_TYPED, readFilters, toggled, wantsFilters, withParams } from "./brow
 import { CategoryNav, FilterColumn, FilterFields } from "./FilterColumn";
 import { ProductGrid } from "./ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
+import { sizeName } from "../../lib/options";
 
 export function ProductListPage() {
   const { t, i18n } = useTranslation();
@@ -71,7 +72,7 @@ export function ProductListPage() {
       ? [{ label: t("catalog.fourUp"), remove: () => update({ rating: undefined }) }]
       : []),
     ...(filters.sizes ?? []).map((size) => ({
-      label: t("catalog.sizeIs", { size }),
+      label: t("catalog.sizeIs", { size: sizeName(size, t) }),
       remove: () => setParams(toggled(params, "size", size)),
     })),
     ...(filters.brands ?? []).map((brand) => ({

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SellerListing } from "../../api/client";
 import { FormField } from "../../components/FormField";
 import { formatNpr } from "../../lib/money";
+import { optionValues } from "../../lib/options";
 import { useUpdateListings } from "./api";
 import { EditorEnd } from "./EditorEnd";
 import {
@@ -58,7 +59,7 @@ export function SizesEditor({
       <StockPerSize
         rows={items.map((item) => ({
           id: item.offer_id,
-          size: Object.values(item.variant_attributes).join(" · "),
+          size: optionValues(item.variant_attributes, t),
           stock: form.stock[item.offer_id] ?? "",
         }))}
         wrong={errors.stock ?? NONE}

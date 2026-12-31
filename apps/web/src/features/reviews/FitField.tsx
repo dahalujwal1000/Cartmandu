@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Fit } from "../../api/client";
+import { sizeName } from "../../lib/options";
 
 const ANSWERS: Fit[] = ["small", "right", "large"];
 
@@ -14,7 +15,7 @@ export function FitField({ size, value, onChange }: Props) {
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-medium text-stone-800">
-        {t("reviews.fit.ask", { size })}{" "}
+        {t("reviews.fit.ask", { size: sizeName(size, t) })}{" "}
         <span className="font-normal text-stone-500">{t("reviews.optional")}</span>
       </legend>
       <div className="flex flex-wrap gap-2">

@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "../../components/FormField";
+import { sizeName } from "../../lib/options";
 
 export interface SizeRow {
   id: string;
@@ -30,7 +31,7 @@ export function StockPerSize({
         {rows.map(({ id, size, stock }) => (
           <FormField
             key={id}
-            label={size}
+            label={sizeName(size, t)}
             inputMode="numeric"
             value={stock}
             aria-invalid={wrong.has(id) || undefined}

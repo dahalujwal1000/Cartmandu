@@ -593,6 +593,8 @@
     "hintOut": "Tap again to zoom out"
   },
   "options": {
+    "months": "{{from}}-{{to}} months",
+    "years": "{{from}}-{{to}} years",
     "size": "Size",
     "sizeEu": "Size (EU)",
     "sizeWaist": "Size (waist in inches)",

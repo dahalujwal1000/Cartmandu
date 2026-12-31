@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ProductPage } from "../../api/client";
 import { formatNumber } from "../../lib/money";
+import { sizeName } from "../../lib/options";
 import { type ProductFilters, useFacets } from "./api";
 
 type SizeKind = NonNullable<ProductPage["sizes"]>[number]["kind"] | "age";
@@ -120,7 +121,7 @@ function SizeFilter({
                     onChange={() => onChange(size)}
                     className="sr-only"
                   />
-                  {size.replace(/^EU /, "")}
+                  {sizeName(size.replace(/^EU /, ""), t)}
                 </label>
               ))}
             </div>

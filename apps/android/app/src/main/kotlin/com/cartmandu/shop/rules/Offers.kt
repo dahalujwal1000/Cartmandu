@@ -51,7 +51,7 @@ private val WAIST_SIZE = Regex("""[0-9]{2}""")
 fun describeChoices(variants: List<Variant>, garment: Boolean, t: Texts): Choices {
     val keys = variants.flatMap { it.attributes.keys }.distinct()
     val labels = variants.map { variant ->
-        variant.attributes.values.joinToString(" · ") { it.content }
+        variant.attributes.values.joinToString(" · ") { sizeName(it.content, t) }
     }
     val key = keys.singleOrNull() ?: return Choices(t("options.other"), labels)
     val size = key == "size"
@@ -70,9 +70,18 @@ fun optionName(key: String, t: Texts): String = when (key) {
     else -> key
 }
 
+private val AGE = Regex("""([0-9]+)-([0-9]+) (months|years)""")
+
+/** A size as the reader says it: "1-2 years" is "१–२ वर्ष" in Nepali. "EU 41" and "XL" are the same in
+ *  both languages. Only for showing: links, filters and orders keep the stored name. */
+fun sizeName(size: String, t: Texts): String {
+    val (from, to, unit) = AGE.matchEntire(size)?.destructured ?: return size
+    return t("options.$unit", "from" to digits(from, t.language), "to" to digits(to, t.language))
+}
+
 /** "Size: EU 41", as the cart and the order show it. */
 fun optionText(attributes: Map<String, JsonPrimitive>, t: Texts): String =
-    attributes.entries.joinToString(" · ") { (key, value) -> "${optionName(key, t)}: ${value.content}" }
+    attributes.entries.joinToString(" · ") { (key, value) -> "${optionName(key, t)}: ${sizeName(value.content, t)}" }
 
 /** Which offers a product page shows. [cheapest] of those with stock; [requested]: the one of the
  *  seller that was tapped, here or on a sale card, in the size that is chosen now; [linked]: the

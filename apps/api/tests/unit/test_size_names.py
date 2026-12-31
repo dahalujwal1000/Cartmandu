@@ -22,6 +22,8 @@ CLOTHES = "mens-fashion-clothing"
         ("32", CLOTHES, "32"),  # the waist of a pair of jeans
         ("6 \u2013 7 Years", CLOTHES, "6-7 years"),
         ("3-6 month", CLOTHES, "3-6 months"),
+        ("६\u2013९ महिना", CLOTHES, "6-9 months"),
+        ("१\u2013२ वर्ष", CLOTHES, "1-2 years"),
         ("xl", CLOTHES, "XL"),
         ("2xl", CLOTHES, "XXL"),
         ("xxxl", CLOTHES, "3XL"),

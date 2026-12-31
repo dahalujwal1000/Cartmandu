@@ -33,6 +33,7 @@ import com.cartmandu.shop.data.Review
 import com.cartmandu.shop.rules.MOST_STARS
 import com.cartmandu.shop.rules.formatDate
 import com.cartmandu.shop.rules.formatNumber
+import com.cartmandu.shop.rules.sizeName
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.texts.reviewProblem
 import com.cartmandu.shop.ui.Go
@@ -140,7 +141,7 @@ private fun Item(list: ReviewList, review: Review) {
         )
         Text(facts.joinToString(" · "), style = Shop.type.small, color = Colours.inkSoft)
         review.size?.let { size ->
-            val fit = listOfNotNull(t("reviews.fit.size", "size" to size), review.fit?.let { t("reviews.fit.$it") })
+            val fit = listOfNotNull(t("reviews.fit.size", "size" to sizeName(size, t)), review.fit?.let { t("reviews.fit.$it") })
             Text(fit.joinToString(" · "), style = Shop.type.small, color = Colours.inkSoft)
         }
         Text(review.body, style = Shop.type.lead)

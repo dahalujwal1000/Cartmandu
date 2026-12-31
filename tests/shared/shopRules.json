@@ -956,6 +956,13 @@
   },
   "choices": [
     {
+      "garment": true,
+      "attributes": [{ "size": "6-9 months" }, { "size": "1-2 years" }, { "size": "10-11 years" }],
+      "asks": true,
+      "en": { "heading": "Size", "labels": ["6-9 months", "1-2 years", "10-11 years"] },
+      "ne": { "heading": "साइज", "labels": ["६–९ महिना", "१–२ वर्ष", "१०–११ वर्ष"] }
+    },
+    {
       "garment": false,
       "attributes": [{}],
       "asks": false,

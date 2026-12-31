@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { ProductDetail, ProductImage } from "../../api/client";
-import { optionName } from "../../lib/options";
+import { optionName, sizeName } from "../../lib/options";
 import { ImageCredit } from "./ProductImage";
 
 /**
@@ -32,7 +32,7 @@ export function AboutItem({
     { label: t("catalog.material"), value: product.material },
     ...Object.entries(variant?.attributes ?? {}).map(([key, value]) => ({
       label: optionName(key, t),
-      value,
+      value: sizeName(String(value), t),
     })),
     // Sellers quote the SKU to start selling a product the catalogue already has (CSV import).
     { label: t("catalog.sku"), value: variant?.sku },

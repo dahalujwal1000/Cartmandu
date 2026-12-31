@@ -6,6 +6,7 @@ import { ApiError, type ProductDetail } from "../../api/client";
 import { FormField } from "../../components/FormField";
 import { formatNpr } from "../../lib/money";
 import { productName } from "../../lib/productName";
+import { sizeName } from "../../lib/options";
 import { fieldErrors, type FieldErrors } from "../auth/schemas";
 import { hasChoice, listingLink, soldBy } from "../catalog/choice";
 import { useSellToo } from "./api";
@@ -148,7 +149,10 @@ function SizeStocks({
       </p>
       {own.length > 0 && (
         <p className="text-sm text-stone-600">
-          {t("catalog.youSellSizes", { count: own.length, sizes: own.join(", ") })}
+          {t("catalog.youSellSizes", {
+            count: own.length,
+            sizes: own.map((size) => sizeName(size, t)).join(", "),
+          })}
         </p>
       )}
       {noStock && (

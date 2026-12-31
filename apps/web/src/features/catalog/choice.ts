@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 
 import type { Offer, ProductDetail } from "../../api/client";
-import { optionName } from "../../lib/options";
+import { optionName, optionValues } from "../../lib/options";
 import { cheapestFirst } from "./offers";
 
 export type Variant = ProductDetail["variants"][number];
@@ -41,7 +41,7 @@ const WAIST_SIZE = /^\d{2}$/;
  * "EU", moves into the heading. Plain numbers are the waist on a garment, and only there. */
 export function describeChoices(variants: Variant[], garment: boolean, t: TFunction) {
   const keys = [...new Set(variants.flatMap((variant) => Object.keys(variant.attributes)))];
-  const labels = variants.map((variant) => Object.values(variant.attributes).join(" · "));
+  const labels = variants.map((variant) => optionValues(variant.attributes, t));
   if (keys.length !== 1) return { heading: t("options.other"), labels };
   if (keys[0] === "size" && labels.every((label) => EU_SIZE.test(label))) {
     return { heading: t("options.sizeEu"), labels: labels.map((l) => l.replace(EU_SIZE, "")) };

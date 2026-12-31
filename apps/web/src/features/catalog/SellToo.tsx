@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { ProductDetail } from "../../api/client";
+import { sizeName } from "../../lib/options";
 import { useCurrentUser } from "../auth/api";
 import { hasChoice, listingLink, soldBy } from "./choice";
 
@@ -10,7 +11,7 @@ export function SellToo({ product }: { product: ProductDetail }) {
   const { t } = useTranslation();
   const me = useCurrentUser().data;
   const { own, others } = soldBy(product.variants, me?.id ?? "");
-  const sizes = own.map((variant) => String(variant.attributes.size ?? ""));
+  const sizes = own.map((variant) => sizeName(String(variant.attributes.size ?? ""), t));
   return (
     <div className="surface space-y-3 p-4 sm:p-5">
       {me?.role === "seller" && (

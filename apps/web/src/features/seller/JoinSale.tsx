@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SellerListing, SellerSaleOut } from "../../api/client";
 import { FormField } from "../../components/FormField";
 import { formatNpr, formatNumber, parseNpr } from "../../lib/money";
-import { nameWithOption } from "../../lib/options";
+import { nameWithOption, optionValues } from "../../lib/options";
 import { saleName, useOptIn } from "../sales/api";
 import { sellerErrorKey } from "./errors";
 import { ProductFinder, ProductLine } from "./ProductFinder";
@@ -200,7 +200,7 @@ function SizeChoice({
         <option value="">{t(others ? "seller.sales.otherSizes" : "seller.sales.allSizes")}</option>
         {sizes.map((l) => (
           <option key={l.offer_id} value={l.offer_id}>
-            {Object.values(l.variant_attributes).join(" · ")}
+            {optionValues(l.variant_attributes, t)}
           </option>
         ))}
       </select>

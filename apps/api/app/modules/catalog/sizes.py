@@ -25,6 +25,7 @@ _WAIST = re.compile(r"\d{2}")
 _WITH_SYSTEM = re.compile(r"^(eu|uk|us)\s*(\d+(?:\.\d+)?)$", re.IGNORECASE)
 _AGE = re.compile(r"^(\d+)\s*[-\u2013]\s*(\d+)\s*(month|year)s?$", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_NEPALI_AGES = {"महिना": "months", "वर्ष": "years"}
 _NEPALI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
@@ -34,6 +35,8 @@ def clean_size(text: str, category_slug: str) -> str:
     name = " ".join(text.translate(_NEPALI_DIGITS).split())
     if with_system := _WITH_SYSTEM.match(name):
         return f"{with_system[1].upper()} {with_system[2]}"
+    for nepali, english in _NEPALI_AGES.items():
+        name = name.replace(nepali, english)
     if age := _AGE.match(name):
         return f"{age[1]}-{age[2]} {age[3].lower()}s"
     if _NUMBER.fullmatch(name) and "footwear" in category_slug and float(name) >= SMALLEST_EU_SHOE:

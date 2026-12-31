@@ -1,12 +1,19 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.cartmandu.shop.data.Category
+import com.cartmandu.shop.rules.Language
 import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -153,6 +160,37 @@ class ListsTest : ScreenTest() {
         tap("2-3 years")
         tap("Show results")
         until("the age asked for") { fake.asked.any { "size=2-3" in it } }
+    }
+
+    @Test
+    fun `an age is Nepali in the Nepali shop, and is asked for by its stored name`() {
+        fake.ages = listOf("1-2 years")
+        shop.prefs.language = Language.NE
+        start("/products")
+        tap("फिल्टर")
+        tap("१–२ वर्ष")
+        tap("नतिजा हेर्नुहोस्")
+        until("the age asked for") { fake.asked.any { "size=1-2" in it } }
+    }
+
+    @Test
+    fun `where more parts of a category are hidden, an arrow leads to them`() {
+        val parts = listOf("Girls' Clothes", "Boys' Clothes", "Baby Clothes", "Footwear")
+        fake.categories = listOf(
+            Category("kids-fashion", "Kids' Fashion", children = parts.map { Category("kids-${it.first()}${it.length}", it) }),
+        )
+        start("/products?category=kids-fashion")
+        until("an arrow") { screen.onAllNodesWithTag("more").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(screen.onAllNodesWithTag("back").fetchSemanticsNodes().isEmpty())
+        repeat(3) {
+            if (screen.onAllNodesWithTag("more").fetchSemanticsNodes().isNotEmpty()) {
+                screen.onNodeWithTag("more").performTouchInput { click() }
+                screen.waitForIdle()
+            }
+        }
+        screen.onNodeWithText("Footwear").assertIsDisplayed()
+        assertTrue(screen.onAllNodesWithTag("more").fetchSemanticsNodes().isEmpty())
+        assertTrue(screen.onAllNodesWithTag("back").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { NewSize } from "../../api/client";
 import { FormField } from "../../components/FormField";
+import { sizeName } from "../../lib/options";
 import { quantitySchema } from "./schemas";
 import { StockPerSize } from "./StockPerSize";
 import { shortSize, usualSizes } from "./usualSizes";
@@ -61,8 +62,8 @@ export function SizesField({
   }
 
   function addOwn(typed: string) {
-    const known = [...usual, ...own].find(
-      (size) => sameSize(size, typed) || sameSize(shortSize(size), typed),
+    const known = [...usual, ...own].find((size) =>
+      [size, shortSize(size), sizeName(size, t)].some((name) => sameSize(name, typed)),
     );
     const size = known ?? typed;
     if (!value.some((item) => item.size === size)) toggle(size);
@@ -130,16 +131,17 @@ function SizeKey({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <label className="option">
       <input
         type="checkbox"
         className="sr-only"
-        aria-label={size}
+        aria-label={sizeName(size, t)}
         checked={checked}
         onChange={onToggle}
       />
-      {text}
+      {sizeName(text, t)}
     </label>
   );
 }

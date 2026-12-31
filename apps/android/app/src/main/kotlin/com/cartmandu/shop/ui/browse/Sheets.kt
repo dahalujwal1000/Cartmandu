@@ -28,6 +28,7 @@ import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.data.SizeGroup
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.parseNpr
+import com.cartmandu.shop.rules.sizeName
 import com.cartmandu.shop.ui.parts.ButtonRow
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.MainButton
@@ -76,7 +77,7 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
             val ages = first?.ages.orEmpty().ifEmpty { null }?.let { SizeGroup("age", it) }
             for (group in first?.sizes.orEmpty() + listOfNotNull(ages)) {
                 Part(t("catalog.sizes.${group.kind}"))
-                ChipCloud(group.sizes, draft.sizes, { it.removePrefix("EU ") }) { draft = draft.copy(sizes = it) }
+                ChipCloud(group.sizes, draft.sizes, { sizeName(it.removePrefix("EU "), t) }) { draft = draft.copy(sizes = it) }
             }
             val brands = first?.brands.orEmpty().take(MOST_BRANDS).map { it.brand }
             if (brands.isNotEmpty()) {

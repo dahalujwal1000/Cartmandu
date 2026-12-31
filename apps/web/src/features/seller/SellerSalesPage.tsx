@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import type { SellerSaleOut } from "../../api/client";
 import { EmptyState } from "../../components/Panel";
 import { formatNpr, formatNumber } from "../../lib/money";
-import { nameWithOption } from "../../lib/options";
+import { nameWithOption, optionValues } from "../../lib/options";
 import { saleName, useSellerSales } from "../sales/api";
 import { Countdown } from "../sales/Countdown";
 import { sellerErrorKey } from "./errors";
@@ -92,7 +92,7 @@ function Joined({ offers }: { offers: SaleOffer[] }) {
     );
   const perSize = offers.map((offer) =>
     t("seller.sales.perSize", {
-      size: Object.values(offer.variant_attributes).join(" · "),
+      size: optionValues(offer.variant_attributes, t),
       sold: formatNumber(offer.units_sold, lang),
       cap: formatNumber(offer.unit_cap, lang),
     }),

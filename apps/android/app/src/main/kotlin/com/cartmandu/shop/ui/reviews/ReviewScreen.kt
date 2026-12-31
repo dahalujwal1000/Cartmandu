@@ -42,6 +42,7 @@ import com.cartmandu.shop.data.ReviewInput
 import com.cartmandu.shop.data.Task
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.MOST_STARS
+import com.cartmandu.shop.rules.sizeName
 import com.cartmandu.shop.texts.reviewProblem
 import com.cartmandu.shop.ui.Go
 import com.cartmandu.shop.ui.Route
@@ -197,7 +198,7 @@ private fun StarChoice(chosen: Int, onChoose: (Int) -> Unit) {
 private fun FitChoice(size: String, chosen: String?, onChoose: (String) -> Unit) {
     val t = LocalTexts.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("${t("reviews.fit.ask", "size" to size)} ${t("reviews.optional")}", style = Shop.type.label)
+        Text("${t("reviews.fit.ask", "size" to sizeName(size, t))} ${t("reviews.optional")}", style = Shop.type.label)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (fit in FITS) Chip(t("reviews.fit.$fit"), { onChoose(fit) }, selected = fit == chosen)
         }
