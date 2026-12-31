@@ -417,11 +417,11 @@ Branch `feat/women-men-kids`. Nothing here is live yet: push, version 2.8.0 of t
 | # | Work | Status |
 | --- | --- | --- |
 | K1 | New category Kids' Fashion (girls, boys, babies, shoes) and 64 products: 40 for kids, 12 for men, 12 for women. 759 products in all | **Done** 2026-12-31 (`39d7e3c`) |
-| K2 | A photo for each, compared with its name by eye; no recognisable children | **Done** 2026-12-31 (`39d7e3c`). The downloads still have to be reported to Unsplash |
+| K2 | A photo for each, compared with its name by eye; no recognisable children | **Done** 2026-12-31 (`39d7e3c`). 59 downloads still have to be reported to Unsplash (50 an hour) |
 | K3 | Children's sizes: clothes by age with a filter, shoes in centimetres | **Done** 2026-12-31 (`28b431c`) |
 | K4 | Website: three photo tiles on the home page, Kids in the header row and footer, "See also" between kids and toys | **Done** 2026-12-31 (`c0274e2`) |
 | K5 | The same in the Android app | **Done** 2026-12-31 (`6d6f6cd`) |
-| K6 | A deploy adds new products to the running shop and changes nothing else ([ADR 0054](adr/0054-a-deploy-adds-new-products.md)) | **Done** 2026-12-31. Tried on a restored copy of the live database |
+| K6 | A deploy adds new products to the running shop and changes nothing else ([ADR 0054](adr/0054-a-deploy-adds-new-products.md)) | **Done** 2026-12-31 (`8839771`). Tried on a restored copy of the live database |
 
 Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong UK size for children's shoes until it is
 updated. The ML models are not trained again; their results were made with 695 products. Not included: watches, bags and
@@ -429,6 +429,14 @@ jewellery sorted by women and men, and gift ideas for children on the festival p
 
 ## Log
 
+- **2026-12-31, sections for women, men and kids (K1 to K6), not live yet.** Branch `feat/women-men-kids`.
+  - Added to a restored copy of the live database: 64 products, 5 categories, 502 offers. No present offer, order or
+    account changed, and a second run changed nothing.
+  - Found on the way: with one or two of the three categories hidden, the remaining tile filled the whole width. Fixed in
+    the app and on the website.
+  - The recommendation model doesn't know the new products. Their pages show popular products of the same category.
+  - Checks: 1,972 API, 1,217 web, 108 ML, 541 app and 28 end-to-end tests, lint and types. Looked at on phone and computer
+    in both languages, and in the emulator with large text. Not tried: a real phone.
 - **2026-12-30, the shop has a new address: `cartmandu.up.railway.app`, with version 2.7.2 of the app.** Commit `1a06508`,
   all seven CI jobs green. Railway gives one free address per service, so the old one
   (`web-production-dbe50a69.up.railway.app`) answers 404 since then. `PUBLIC_ORIGIN` at Railway is changed too. Apps up to
