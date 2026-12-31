@@ -19,7 +19,10 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   const { data: user, isPending } = useCurrentUser();
 
   if (isPending) return <PageLoading />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user) {
+    const from = location.pathname + location.search + location.hash;
+    return <Navigate to="/login" replace state={{ from }} />;
+  }
   if (roles && !roles.includes(user.role)) {
     return (
       <div role="alert" className="space-y-2">

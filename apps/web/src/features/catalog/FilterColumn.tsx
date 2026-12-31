@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useId } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -31,7 +31,7 @@ export function FilterColumn({ children, ...narrowing }: Narrowing & { children:
   );
 }
 
-/** Price, sizes, stars and brands. `onPrice` is called when the price form is sent. */
+/** Price, sizes, stars and brands. `onPrice` is called when a price range is taken over. */
 export function FilterFields({ params, onChange, onPrice }: Narrowing & { onPrice?: () => void }) {
   return (
     <>
@@ -48,18 +48,21 @@ export function FilterFields({ params, onChange, onPrice }: Narrowing & { onPric
 
 function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () => void }) {
   const { t } = useTranslation();
+  const [reversed, setReversed] = useState(false);
+  const errorId = useId();
   const [min, max] = [params.get("min") ?? "", params.get("max") ?? ""];
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const [from, to] = [String(form.get("min") ?? ""), String(form.get("max") ?? "")];
+    if (from && to && Number(from) > Number(to)) {
+      setReversed(true);
+      event.currentTarget.querySelector("input")?.focus();
+      return;
+    }
     onPrice?.();
-    onChange(
-      withParams(params, {
-        min: String(form.get("min") ?? ""),
-        max: String(form.get("max") ?? ""),
-      }),
-    );
+    onChange(withParams(params, { min: from, max: to }));
   }
 
   return (
@@ -78,10 +81,18 @@ function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () =
             min={0}
             inputMode="numeric"
             defaultValue={name === "min" ? min : max}
+            onChange={() => setReversed(false)}
+            aria-invalid={reversed || undefined}
+            aria-describedby={reversed ? errorId : undefined}
             className="field mt-1 sm:w-32 lg:w-full"
           />
         </label>
       ))}
+      {reversed && (
+        <p id={errorId} role="alert" className="w-full text-sm text-red-700">
+          {t("catalog.priceOrder")}
+        </p>
+      )}
       <button type="submit" className="btn-primary max-lg:hidden lg:w-full">
         {t("catalog.apply")}
       </button>

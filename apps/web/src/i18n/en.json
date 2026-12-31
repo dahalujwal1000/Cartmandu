@@ -550,6 +550,8 @@
     "verifiedNote": "Verified means the seller's business details, such as their PAN/VAT number, are on record and approved.",
     "bestOfferFrom": "Best offer from",
     "priceFilter": "Price",
+    "priceOrder": "The lowest price is above the highest. Change one of them.",
+    "moreIn": "More in {{name}}",
     "results": "Products",
     "seeAll": "See all products",
     "aboutItem": "About this item",

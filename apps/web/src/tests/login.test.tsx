@@ -400,6 +400,38 @@ it("opens the page for a new link straight from the app", async () => {
   expect(await screen.findByRole("button", { name: "Send reset link" })).toBeVisible();
 });
 
+describe("a link from the app that needs an account", () => {
+  const CART = "/login?next=%2Fcart";
+
+  it("goes on after signing in", async () => {
+    mockApi({
+      "POST /api/v1/auth/login": () => json({ ...BUYER, email: "maya@example.com" }),
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp(CART);
+    await user.click(await screen.findByRole("radio", { name: "Email" }));
+    await user.type(screen.getByLabelText("Email address"), "maya@example.com");
+    await user.type(screen.getByLabelText("Password"), "correct-horse-9");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cart"));
+  });
+
+  it("goes straight on for somebody who is signed in", async () => {
+    document.cookie = "tcn_csrf=csrf-token-123; path=/";
+    mockApi({ "GET /api/v1/auth/me": () => json(BUYER) });
+    const { router } = renderApp(CART);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cart"));
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it("keeps the whole address of a page that asks for an account", async () => {
+    mockApi();
+    const { router } = renderApp("/account?tab=1#privacy");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(router.state.location.state).toEqual({ from: "/account?tab=1#privacy" });
+  });
+});
+
 describe("reset password page", () => {
   afterEach(() => window.history.replaceState(null, "", "/"));
 

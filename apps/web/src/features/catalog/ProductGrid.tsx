@@ -121,7 +121,7 @@ function NothingFound({ filters, room }: Pick<Props, "filters" | "room">) {
             : { to: "/products", label: t("catalog.seeAll") }
         }
       />
-      <KeepShopping room={room} />
+      <KeepShopping room={room} category={filters.category} />
     </div>
   );
 }

@@ -268,6 +268,90 @@ describe("product list", () => {
     });
   });
 
+  it("doesn't filter by a lowest price above the highest one", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+    renderApp("/products");
+    await screen.findByRole("link", { name: "Running Shoe 1" });
+
+    const min = screen.getByLabelText("Min price (Rs.)");
+    const max = screen.getByLabelText("Max price (Rs.)");
+    await user.type(min, "2000");
+    await user.type(max, "1000");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    const said = "The lowest price is above the highest. Change one of them.";
+    expect(screen.getByRole("alert")).toHaveTextContent(said);
+    expect(min).toBeInvalid();
+    expect(min).toHaveAccessibleDescription(said);
+    expect(min).toHaveFocus();
+    expect(requests.some((r) => r.url.includes("min_price"))).toBe(false);
+
+    await user.type(max, "0"); // 10000
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(requests.some((r) => r.url.includes("max_price=1000000"))).toBe(true),
+    );
+  });
+
+  it("keeps the filters of a phone open while the prices are the wrong way round", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("width <"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      mockApi({ "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }) });
+      const user = userEvent.setup();
+      renderApp("/products");
+      await user.click(await screen.findByRole("button", { name: "Filters" }));
+      const drawer = within(await screen.findByRole("dialog"));
+      await user.type(drawer.getByLabelText("Min price (Rs.)"), "2000");
+      await user.type(drawer.getByLabelText("Max price (Rs.)"), "1000");
+      await user.click(drawer.getByRole("button", { name: "Show results" }));
+
+      expect(drawer.getByRole("alert")).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("goes on with the same department when nothing fits", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": (request) => {
+        const asked = new URL(request.url).searchParams;
+        const fits = asked.get("sort") === "varied" && asked.get("category") === "mens-fashion";
+        return json({ items: fits ? [summary(7)] : [], next_cursor: null });
+      },
+    });
+    renderApp("/products?category=mens-fashion-footwear&max=1");
+
+    expect(await screen.findByText("No products match these filters.")).toBeVisible();
+    const more = await screen.findByRole("region", { name: "More in Men's Fashion" });
+    expect(within(more).getByRole("link", { name: "Running Shoe 7" })).toBeVisible();
+    const general = requests.filter((r) => /sort=varied/.test(r.url) && !/category=/.test(r.url));
+    expect(general).toEqual([]);
+  });
+
+  it("shows the rest of the shop when the department is empty too", async () => {
+    mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": (request) => {
+        const all = !new URL(request.url).searchParams.has("category");
+        return json({ items: all ? [summary(8)] : [], next_cursor: null });
+      },
+    });
+    renderApp("/products?category=mens-fashion");
+
+    const more = await screen.findByRole("region", { name: "New arrivals" });
+    expect(within(more).getByRole("link", { name: "Running Shoe 8" })).toBeVisible();
+  });
+
   it("loads the next page with the cursor", async () => {
     mockApi({
       "GET /api/v1/products": (request) =>
