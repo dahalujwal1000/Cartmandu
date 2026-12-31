@@ -287,7 +287,7 @@ describe("product list", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(said);
     expect(min).toBeInvalid();
     expect(min).toHaveAccessibleDescription(said);
-    expect(min).toHaveFocus();
+    await waitFor(() => expect(min).toHaveFocus());
     expect(requests.some((r) => r.url.includes("min_price"))).toBe(false);
 
     await user.type(max, "0"); // 10000

@@ -57,8 +57,7 @@ function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () =
     const form = new FormData(event.currentTarget);
     const [from, to] = [String(form.get("min") ?? ""), String(form.get("max") ?? "")];
     if (from && to && Number(from) > Number(to)) {
-      setReversed(true);
-      event.currentTarget.querySelector("input")?.focus();
+      setReversed(true); // useShowFirstError then takes the reader to the field
       return;
     }
     onPrice?.();
