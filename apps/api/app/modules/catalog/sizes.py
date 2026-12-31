@@ -35,9 +35,10 @@ def clean_size(text: str, category_slug: str) -> str:
     name = " ".join(text.translate(_NEPALI_DIGITS).split())
     if with_system := _WITH_SYSTEM.match(name):
         return f"{with_system[1].upper()} {with_system[2]}"
+    in_english = name
     for nepali, english in _NEPALI_AGES.items():
-        name = name.replace(nepali, english)
-    if age := _AGE.match(name):
+        in_english = in_english.replace(nepali, english)
+    if age := _AGE.match(in_english):
         return f"{age[1]}-{age[2]} {age[3].lower()}s"
     if _NUMBER.fullmatch(name) and "footwear" in category_slug and float(name) >= SMALLEST_EU_SHOE:
         return f"EU {name}"

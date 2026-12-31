@@ -46,8 +46,9 @@ private fun Edge(row: ScrollState, step: Float, modifier: Modifier) {
     ) {
         Box(
             Modifier.size(44.dp)
-                .clickable { scope.launch { row.animateScrollBy(step * row.viewportSize) } }
-                .clearAndSetSemantics { testTag = if (step > 0) "more" else "back" },
+                // Before the click, which would else stay as a button without a name for TalkBack.
+                .clearAndSetSemantics { testTag = if (step > 0) "more" else "back" }
+                .clickable { scope.launch { row.animateScrollBy(step * row.viewportSize) } },
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.chevron, contentDescription = null, modifier = Modifier.size(20.dp), tint = Colours.navyDeep)

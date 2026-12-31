@@ -24,7 +24,7 @@ Final Year Project, BIT (Honours), Lincoln University College.
 
 ## Project status
 
-**30 December 2026 · Sprint 3 of 14** (28 December–3 January). Development began on
+**31 December 2026 · Sprint 3 of 14** (28 December–3 January). Development began on
 6 December, ahead of the proposal's assumed 14 December start. Two calendar weeks have
 elapsed. The table tracks the original sprint objectives, including work delivered early.
 
@@ -39,10 +39,10 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 
 | Version | What is available |
 | --- | --- |
-| [Railway web demo](https://cartmandu.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
+| [Railway web demo](https://cartmandu.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 31 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
 | [Android app 2.8.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
 
-The [requirements matrix](docs/requirements-traceability.md) maps **92 requirements** to code and tests,
+The [requirements matrix](docs/requirements-traceability.md) maps **93 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
 
 **Next release checks** · Finish the [phone test](docs/phone-test.md), try Google sign-in on a phone, arrange regular
@@ -193,8 +193,8 @@ See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 1,974 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,223 | `make test-web` |
+| API unit and PostgreSQL integration tests | 1,978 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,224 | `make test-web` |
 | ML service and training tests | 109 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 31 | `make e2e` |
 | Android app (rules, data and screens, without a phone) | 543 | `make test-android` |

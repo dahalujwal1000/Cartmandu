@@ -17,6 +17,8 @@ from app.modules.catalog.importing import (
 )
 from app.modules.catalog.models import Offer, Product
 from app.modules.catalog.repository import get_category_by_slug
+from app.modules.users.models import SellerVerificationStatus
+from app.modules.users.service import find_by_email
 from tests.factories.catalog import offer, product, seller
 
 API = "/api/v1"
@@ -115,6 +117,23 @@ def test_a_place_that_an_admin_chose_later_stays(
     add_missing_products(db_session, [SHOP], [*running_shop, FROCK, boots])
 
     assert categories(client) == ["mens-fashion", "sports", "books", "kids-fashion"]
+
+
+@pytest.mark.parametrize("state", ["rejected", "deactivated"])
+def test_a_seller_whom_an_admin_stopped_gets_no_new_listings(
+    db_session: Session, running_shop: list[ProductRecord], state: str
+) -> None:
+    owner = find_by_email(db_session, SHOP.email)
+    assert owner is not None and owner.seller_profile is not None
+    if state == "rejected":
+        owner.seller_profile.verification_status = SellerVerificationStatus.REJECTED
+    else:
+        owner.is_active = False
+    db_session.commit()
+
+    result, left_out = add_missing_products(db_session, [SHOP], [*running_shop, FROCK])
+
+    assert (result.offers_created, left_out) == (0, ["K1"])
 
 
 def test_a_seller_who_is_not_in_the_shop_is_left_out(

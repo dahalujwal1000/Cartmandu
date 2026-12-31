@@ -11,7 +11,7 @@ The catalogue files got 64 new products and a new main category, Kids' Fashion. 
 **The pre-deploy command adds what is missing, and only that.** `scripts/import_catalogue.py --details` first refreshes photos and texts as before, then calls `add_missing_products`. The command at Railway keeps its name.
 
 - A product is missing when no product has its catalogue number (`external_ref`), deleted ones included. So a product that an admin or seller removed does not come back.
-- It is added with its sizes, offers and price history, for sellers who are in the shop already, found by email. No account is made.
+- It is added with its sizes, offers and price history, for sellers who are in the shop already, found by email. No account is made, and a seller whom an admin has rejected or switched off gets no new listings.
 - A product is left out, with a line in the log, when none of its sellers is in the shop, or when its address or SKU belongs to another product. That does not stop the deploy.
 - What is there keeps its prices, stock, names and orders. A second run changes nothing.
 - A new main category can name the one it follows (`CATEGORY_AFTER`). The others keep their order; only their position numbers move up. A category that is there already is never moved, so an admin's order stays.

@@ -189,14 +189,18 @@ def refresh_details(session: Session, products: Sequence[ProductRecord]) -> int:
 def add_missing_products(
     session: Session, sellers: Sequence[SellerRecord], products: Sequence[ProductRecord]
 ) -> tuple[ImportResult, list[str]]:
-    """Add the products that a running shop does not have yet, for sellers it does have. What is
-    there keeps its prices, stock and texts, and doing it again changes nothing. Returns what was
-    added, and the refs of products left out: nobody in the shop sells them, or their address or
-    SKU belongs to another product."""
+    """Add the products that a running shop does not have yet, for sellers it does have and whom
+    no admin has stopped. What is there keeps its prices, stock and texts, and doing it again
+    changes nothing. Returns what was added, and the refs of products left out: nobody in the shop
+    may sell them, or their address or SKU belongs to another product."""
     result = ImportResult()
     left_out: list[str] = []
     known = {s.ref: users_service.find_by_email(session, s.email) for s in sellers}
-    seller_ids = {ref: user.id for ref, user in known.items() if user is not None}
+    seller_ids = {
+        ref: user.id
+        for ref, user in known.items()
+        if user is not None and users_service.may_list(user)
+    }
     categories: dict[str, Category] = {}
     for item in products:
         if repository.get_product_by_ref(session, item.ref) is not None:

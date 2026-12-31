@@ -24,6 +24,8 @@ CLOTHES = "mens-fashion-clothing"
         ("3-6 month", CLOTHES, "3-6 months"),
         ("६\u2013९ महिना", CLOTHES, "6-9 months"),
         ("१\u2013२ वर्ष", CLOTHES, "1-2 years"),
+        ("२-३ वर्षहरू", CLOTHES, "2-3 वर्षहरू"),
+        ("१ वर्ष", CLOTHES, "1 वर्ष"),
         ("xl", CLOTHES, "XL"),
         ("2xl", CLOTHES, "XXL"),
         ("xxxl", CLOTHES, "3XL"),

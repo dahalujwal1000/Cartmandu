@@ -2,6 +2,7 @@ import { useId, useState, type ChangeEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, type ImportReport } from "../../api/client";
+import { sizeName } from "../../lib/options";
 import { useCurrentUser } from "../auth/api";
 import { categoryName, useCategories } from "../catalog/api";
 import { useDownloadListings, useImportCsv } from "./api";
@@ -267,7 +268,7 @@ function Report({
                 t(`seller.import.actions.${row.action}`, {
                   fields: row.fields.map((f) => t(`seller.import.fieldNames.${f}`)).join(", "),
                 }),
-                row.size,
+                row.size && sizeName(row.size, t),
               ]
                 .filter(Boolean)
                 .join(" · "),

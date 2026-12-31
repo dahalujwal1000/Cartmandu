@@ -29,7 +29,7 @@ product text, so the text-similarity model has no unfair head start.
 
 ## Subcategories that go together
 
-57 pairs, for example: Mobiles → Mobile Accessories, Power & Cables, Audio, Wearables; Laptops →
+66 pairs, for example: Mobiles → Mobile Accessories, Power & Cables, Audio, Wearables; Laptops →
 Computer Accessories, Power & Cables, Bags & Travel; Televisions → TV Accessories, Audio; Kitchen →
 Spices & Masala, Staples, Storage & Cleaning; Baby Care → Diapering, Baby Food, Toys; Men's
 Clothing → Footwear, Accessories, Watches. The full table is `COMPLEMENTS` in the generator, and a

@@ -44,6 +44,7 @@ __all__ = [
     "link_google",
     "mark_seller_verified",
     "matching_seller_ids",
+    "may_list",
     "normalize_email",
     "set_password",
     "update_password_hash",
@@ -269,6 +270,17 @@ def set_ships_from(user: User, district: str | None) -> None:
     if user.seller_profile is None:
         raise ValueError("user has no seller profile")
     user.seller_profile.ships_from_district = district
+
+
+def may_list(user: User) -> bool:
+    """Whether the catalogue import may add listings for this seller: no admin has rejected the
+    shop or switched the account off."""
+    profile = user.seller_profile
+    return (
+        user.is_active
+        and profile is not None
+        and profile.verification_status is not SellerVerificationStatus.REJECTED
+    )
 
 
 def mark_seller_verified(user: User) -> None:

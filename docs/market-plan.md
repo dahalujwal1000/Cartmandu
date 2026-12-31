@@ -412,12 +412,12 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 
 ## Women, Men and Kids, from 2026-12-31
 
-Branch `feat/women-men-kids`. Live since 2026-12-31 with version 2.8.0 of the app. Not on GitHub yet: the push waits for the owner's yes.
+Branch `feat/women-men-kids`. Live since 2026-12-31 with version 2.8.0 of the app, and on GitHub main.
 
 | # | Work | Status |
 | --- | --- | --- |
 | K1 | New category Kids' Fashion (girls, boys, babies, shoes) and 64 products: 40 for kids, 12 for men, 12 for women. 759 products in all | **Done** 2026-12-31 (`39d7e3c`) |
-| K2 | A photo for each, compared with its name by eye; no recognisable children | **Done** 2026-12-31 (`39d7e3c`). 59 downloads still have to be reported to Unsplash (50 an hour) |
+| K2 | A photo for each, compared with its name by eye; no recognisable children | **Done** 2026-12-31 (`39d7e3c`). 10 downloads still have to be reported to Unsplash |
 | K3 | Children's sizes: clothes by age with a filter, shoes in centimetres | **Done** 2026-12-31 (`28b431c`) |
 | K4 | Website: three photo tiles on the home page, Kids in the header row and footer, "See also" between kids and toys | **Done** 2026-12-31 (`c0274e2`) |
 | K5 | The same in the Android app | **Done** 2026-12-31 (`6d6f6cd`) |
@@ -433,7 +433,14 @@ watches, bags and jewellery sorted by women and men, and gift ideas for children
 
 ## Log
 
-- **2026-12-31, version 2.8.0 is live (K1 to K10).** Commit `c425d09`, website and ML service. Not pushed to GitHub yet.
+- **2026-12-31, review of 2.8.0 before the push to GitHub.** No blockers and no secrets. Fixed, but not live before the next
+  deploy and app version:
+  - A deploy could give new listings to a seller whom an admin had rejected or switched off. The live shop has no such seller.
+  - "२-३ वर्षहरू" became half English as a size name; now it stays as typed. The preview of a seller's CSV file names
+    children's sizes in Nepali.
+  - App: TalkBack stopped at the arrows beside the subcategories, which have no name.
+  - Checks: 1,978 API, 1,224 web, 109 ML, 543 app and 31 end-to-end tests, lint and types.
+- **2026-12-31, version 2.8.0 is live (K1 to K10).** Commit `c425d09`, website and ML service.
   - Backup of the live database first, restored once: every table had the same number of rows.
   - The deploy added 64 products, 5 categories and 502 offers. The 1,896 offers, 2 orders and 23 accounts from before are
     unchanged.

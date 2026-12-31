@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "../i18n";
 import { json, mockApi, problem } from "./mockApi";
 import { renderApp } from "./renderApp";
 
@@ -438,6 +439,29 @@ describe("seller CSV import", () => {
     ]);
     expect(imports[2]!.headers.get("Content-Type")).toBe("text/csv");
     expect(await imports[2]!.text()).toBe("sku,price_npr,stock\r\nK-1,1950,9\r\n");
+  });
+
+  it("names a new children's size in Nepali in the Nepali panel", async () => {
+    mockApi({
+      ...signedIn(),
+      "POST /api/v1/seller/products/import": () =>
+        json({
+          ...REPORT,
+          sizes: 1,
+          rows: [{ line: 2, sku: "F-1", action: "size", size: "1-2 years", fields: [] }],
+        }),
+    });
+    await i18n.changeLanguage("ne");
+    try {
+      renderApp("/seller/products/import");
+      await userEvent.upload(
+        await screen.findByLabelText(/^CSV \S+$/),
+        new File(["x"], "frocks.csv"),
+      );
+      expect(await screen.findByRole("row", { name: /F-1 .* · १–२ वर्ष$/ })).toBeVisible();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("shows the sizes a file adds, and counts them apart from new products", async () => {

@@ -1,5 +1,6 @@
 package com.cartmandu.shop.ui
 
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -182,6 +183,7 @@ class ListsTest : ScreenTest() {
         start("/products?category=kids-fashion")
         until("an arrow") { screen.onAllNodesWithTag("more").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(screen.onAllNodesWithTag("back").fetchSemanticsNodes().isEmpty())
+        screen.onNodeWithTag("more").assertHasNoClickAction() // TalkBack doesn't stop there
         repeat(3) {
             if (screen.onAllNodesWithTag("more").fetchSemanticsNodes().isNotEmpty()) {
                 screen.onNodeWithTag("more").performTouchInput { click() }
