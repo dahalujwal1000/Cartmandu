@@ -431,8 +431,29 @@ Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong U
 updated. The review and forecast models are not trained again; their results were made with 695 products. Not included:
 watches, bags and jewellery sorted by women and men, and gift ideas for children on the festival pages.
 
+## Review of 31 December (X1 to X9)
+
+Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a new version (2.8.1).
+
+| # | Point of the review | Status |
+| --- | --- | --- |
+| X1 | Password recovery is unavailable | **Waits for the owner.** It is built: a link by email, valid once. The live site has no account with an email provider, and its pages say so. Needs a provider |
+| X2 | A lowest price above the highest is accepted | **Done** 2026-12-31. Website and app say what is wrong and keep the filters open. In the app also for a price that is no number |
+| X3 | "kids" finds 8 products | **Done** 2026-12-31. It finds 79, all 40 of Kids' Fashion first. The same for boys, girls, women and men, in three spellings ([ADR 0004](adr/0004-search.md)) |
+| X4 | An empty Kids list recommends a khukuri | **Done** 2026-12-31. "More in Kids' Fashion". The app never showed products there |
+| X5 | Guests can't manage their orders on another device | **Waits for the owner.** `/track` only shows an order, on purpose ([ADR 0046](adr/0046-guests-find-an-order.md)). Idea: a link or QR code, made on the old phone, valid once and for minutes |
+| X6 | Payment and receipts in the app need the website | **Partly done** 2026-12-31. Receipt and gift slip are in the app, with print and PDF; links to the website go through its sign-in. Paying online stays on the website: it can't be tested without the Khalti key (F2) |
+| X7 | "jhola" and "झोला" rank differently | **Done** 2026-12-31. The same products in the same order |
+| X8 | "rice" also finds rice cookers | **Done** 2026-12-31. Only when "rice" is searched alone; "rice cooker" finds them |
+| X9 | Google sign-in mixes languages | **Can't be fixed here.** The button follows the shop. Google's own window follows the browser or Google account ([ADR 0012](adr/0012-sign-in-with-google.md)) |
+
 ## Log
 
+- **2026-12-31, review of nine points (X1 to X9).** Branch `feat/review-of-280`, not pushed.
+  - Six fixed or partly fixed, one can't be fixed by the shop, two wait for a decision of the owner.
+  - Checks: 2,019 API, 1,231 web, 109 ML, 553 app and 31 end-to-end tests, lint and types.
+  - Looked at: website at 390 and 1366 px, app in the emulator, in English and Nepali. Not tried: a real phone or printer.
+  - Work on this computer now stays under 85% of its memory; the highest was 68%.
 - **2026-12-31, review of 2.8.0 before the push to GitHub.** No blockers and no secrets. Fixed, but not live before the next
   deploy and app version:
   - A deploy could give new listings to a seller whom an admin had rejected or switched off. The live shop has no such seller.

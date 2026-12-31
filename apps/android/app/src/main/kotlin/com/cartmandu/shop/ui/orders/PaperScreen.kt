@@ -26,6 +26,7 @@ import com.cartmandu.shop.data.Loader
 import com.cartmandu.shop.data.Refused
 import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.LocalPrinter
+import com.cartmandu.shop.ui.PhonePrinter
 import com.cartmandu.shop.ui.Screen
 import com.cartmandu.shop.ui.parts.EmptyState
 import com.cartmandu.shop.ui.parts.FailedState
@@ -82,7 +83,7 @@ fun PaperScreen(model: PaperModel, title: String, onBack: () -> Unit) {
 private fun PrintButton(paper: Paper) {
     val t = LocalTexts.current
     val context = LocalContext.current
-    val printer = LocalPrinter.current
+    val printer = LocalPrinter.current ?: remember { PhonePrinter() }
     val notices = LocalNotices.current
     MainButton(
         t("docs.print"),

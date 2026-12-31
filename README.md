@@ -188,16 +188,16 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 31 December 2026, for version 2.8.0 of the app.
+These counts come from the full run on 31 December 2026, after the review of version 2.8.0.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 1,978 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,224 | `make test-web` |
+| API unit and PostgreSQL integration tests | 2,019 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,231 | `make test-web` |
 | ML service and training tests | 109 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 31 | `make e2e` |
-| Android app (rules, data and screens, without a phone) | 543 | `make test-android` |
+| Android app (rules, data and screens, without a phone) | 553 | `make test-android` |
 
 The [20 December load test](docs/performance.md#p0-verification-2026-12-20) met the 500 ms
 p95 target on all nine endpoints. Search suggestions had the highest p95 at **320 ms**.

@@ -55,6 +55,13 @@ codes, a shorter admin session and a re-check before money decisions. It needs n
 - **Google for every role.** Rejected for admins and riders: a compromised Google account would
   open the admin panel, and staff accounts are created, not self-registered.
 
+## The language of Google's window
+
+The button follows the language of the shop. The window that Google opens after it does not: it is
+Google's own page, in the language of the browser or the Google account. Checked on the live site
+on 2026-12-31: neither the button's `locale` nor `hl` on Google's script changes it. In the Android
+app Google's sheet uses the language of the phone. The shop can't set either.
+
 ## Setup
 
 Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID → Web application.

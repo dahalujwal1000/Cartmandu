@@ -20,6 +20,10 @@ ADR 0051 left returns with photos, reviews and messages to the website: the app 
 
 **Links to shops open in the app** (`/shops/…`), like those to products and orders. A shop without a link of its own, in the cart or on an order, is found through one of its products.
 
+**The receipt and the gift slip too** (added 2026-12-31). They opened in the browser, behind another sign-in, and a guest had no way to them at all. The app now draws both itself, and hands a page of its own to Android's print window, which also saves it as a PDF. That page is built from the same words as the screen, every name and message in it is escaped, and it is drawn without scripts, files or internet. The gift slip has no price, because the server sends none.
+
+**A page of the website that needs an account is opened through its sign-in** (`/login?next=…`, added 2026-12-31): the cart for paying online, and an order that waits for its payment. The browser may not know the buyer yet, and showed an empty cart or "order not found". Somebody who is signed in there already goes straight on. Paying online stays on the website (ADR 0051).
+
 ## Alternatives considered
 
 - **Show the website's pages inside the app** (WebView). One build instead of two, but another sign-in, another look and no Back gesture: what the owner called "just a shortcut" (ADR 0051).
@@ -35,4 +39,4 @@ ADR 0051 left returns with photos, reviews and messages to the website: the app 
 
 ## Tests
 
-`apps/android/app/src/test`: `PhonePhotosTest`, `SellerTest`, `ReviewTest`, `TalkTest`, `QuestionTest`, `SizeGuideTest`, `TogetherTest`, `SharedRulesTest` and `ApiModelsTest`. Web: `src/tests/sharedRules.test.ts`.
+`apps/android/app/src/test`: `PhonePhotosTest`, `SellerTest`, `ReviewTest`, `TalkTest`, `QuestionTest`, `PaperTest`, `SizeGuideTest`, `TogetherTest`, `SharedRulesTest` and `ApiModelsTest`. Web: `src/tests/sharedRules.test.ts`.

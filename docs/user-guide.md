@@ -100,6 +100,10 @@ apps: switch on **Allow from this source** and go back. The app closes for a mom
 You stay signed in, and your cart stays too. Older phones ask **Install?** each time. This works from version
 2.6.0 on; if yours is older, install the new one from the website as above.
 
+**Receipt and gift slip.** Open an order and tap **Receipt**, or **Print gift slip** for a present. **Print or save
+as PDF** opens the phone's print window; choose "Save as PDF" there to keep a file. This also works without an account,
+on the phone you ordered with.
+
 **On the website.** Complaints, downloading your data and deleting the account open in the browser, and so
 do help and terms (Account, **Help and about this app**). For the personal ones you sign in there once more.
 
@@ -118,6 +122,7 @@ do help and terms (Account, **Help and about this app**). For the personal ones 
    “Showing results for shoes”, with a link to search for exactly what you typed. Narrow the list by category, price, size, rating and brand,
    then sort it. With a size chosen you see what is in stock in it, at that size's price, and a
    product opens with the size already chosen. On a phone, open **Filters**, enter a price range and tap **Show results**.
+   A lowest price above the highest is not taken: the page says so.
    Remove a filter by tapping its chip. Cards show ratings when available and an estimated total including base delivery.
    The home page shows up to four recently viewed items from this browser. Use **How it works** for an explanation of buyer protection. Sign out to clear viewing history.
    **Deals and festival sales.** From Deals, open a running or upcoming festival or browse

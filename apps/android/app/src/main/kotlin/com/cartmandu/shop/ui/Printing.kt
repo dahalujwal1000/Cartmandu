@@ -13,10 +13,11 @@ fun interface Printer {
     fun print(context: Context, name: String, page: String): Boolean
 }
 
-/** Tests put their own in its place. */
-val LocalPrinter = staticCompositionLocalOf<Printer> { PhonePrinter }
+/** Only for tests, which put their own here. Otherwise every screen that prints has a [PhonePrinter]. */
+val LocalPrinter = staticCompositionLocalOf<Printer?> { null }
 
-private object PhonePrinter : Printer {
+/** Belongs to one screen and goes with it, because the page it draws holds on to that screen. */
+class PhonePrinter : Printer {
     /** Android draws the page after this call has ended, so something has to hold on to it until then. */
     private var drawing: WebView? = null
 
