@@ -64,6 +64,17 @@ fun parseNpr(text: String): Long? {
     return value.substringBefore('.').toLong() * PAISA + part.toLong()
 }
 
+/** What is wrong with a range of prices as typed, as the key of a text; null when it can be asked for. Either
+ *  end may be empty. */
+fun priceRangeProblem(min: String, max: String): String? {
+    val (from, to) = listOf(min, max).map(::parseNpr)
+    return when {
+        (min.isNotBlank() && from == null) || (max.isNotBlank() && to == null) -> "app.priceUnclear"
+        from != null && to != null && from > to -> "catalog.priceOrder"
+        else -> null
+    }
+}
+
 /** Paisa as a plain amount for a field: 199950 becomes "1999.50". */
 fun nprInput(paisa: Long): String {
     val rest = paisa % PAISA

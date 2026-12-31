@@ -6,19 +6,24 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,14 +31,18 @@ import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.ProductPage
 import com.cartmandu.shop.data.ProductQuery
 import com.cartmandu.shop.data.SizeGroup
+import com.cartmandu.shop.rules.latinDigits
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.parseNpr
+import com.cartmandu.shop.rules.priceRangeProblem
 import com.cartmandu.shop.rules.sizeName
 import com.cartmandu.shop.ui.parts.ButtonRow
 import com.cartmandu.shop.ui.parts.Chip
 import com.cartmandu.shop.ui.parts.MainButton
+import com.cartmandu.shop.ui.parts.Note
 import com.cartmandu.shop.ui.parts.QuietButton
 import com.cartmandu.shop.ui.parts.Sheet
+import com.cartmandu.shop.ui.parts.Tone
 import com.cartmandu.shop.ui.theme.Corners
 import com.cartmandu.shop.ui.theme.Icons
 import com.cartmandu.shop.ui.theme.LocalTexts
@@ -52,6 +61,9 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
     var draft by rememberSaveable(stateSaver = QUERY_SAVER) { mutableStateOf(query) }
     var min by rememberSaveable { mutableStateOf(query.minPricePaisa?.let(::nprInput).orEmpty()) }
     var max by rememberSaveable { mutableStateOf(query.maxPricePaisa?.let(::nprInput).orEmpty()) }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
+    val prices = remember { BringIntoViewRequester() }
+    LaunchedEffect(problem) { if (problem != null) prices.bringIntoView() }
     Sheet(t("catalog.filters"), onClose) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).imePadding()
@@ -59,9 +71,14 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Part(t("catalog.priceFilter"))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PriceField(t("catalog.minPrice"), min, { min = it }, ImeAction.Next, Modifier.weight(1f))
-                PriceField(t("catalog.maxPrice"), max, { max = it }, ImeAction.Done, Modifier.weight(1f))
+            Column(Modifier.bringIntoViewRequester(prices), Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val wrong = problem == "catalog.priceOrder"
+                    val typed = { value: String -> problem = null; latinDigits(value) }
+                    PriceField(t("catalog.minPrice"), min, { min = typed(it) }, wrong, ImeAction.Next, Modifier.weight(1f))
+                    PriceField(t("catalog.maxPrice"), max, { max = typed(it) }, wrong, ImeAction.Done, Modifier.weight(1f))
+                }
+                problem?.let { Note(t(it), Tone.BAD, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }
             Chip(
                 t("catalog.fourUp"),
@@ -89,7 +106,10 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
             QuietButton(t("catalog.clear"), { onApply(query.withoutFilters()) }, it.weight(1f))
             MainButton(
                 t("catalog.showResults"),
-                { onApply(draft.copy(minPricePaisa = parseNpr(min), maxPricePaisa = parseNpr(max))) },
+                {
+                    problem = priceRangeProblem(min, max)
+                    if (problem == null) onApply(draft.copy(minPricePaisa = parseNpr(min), maxPricePaisa = parseNpr(max)))
+                },
                 it.weight(1.6f),
             )
         }
@@ -116,13 +136,20 @@ private fun <T> ChipCloud(all: List<T>, on: List<T>, words: (T) -> String, onCha
 }
 
 @Composable
-private fun PriceField(label: String, value: String, onChange: (String) -> Unit, action: ImeAction, modifier: Modifier) {
+private fun PriceField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    wrong: Boolean,
+    action: ImeAction,
+    modifier: Modifier,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         modifier = modifier,
         label = { Text(label, style = Shop.type.small) },
-        isError = value.isNotBlank() && parseNpr(value) == null,
+        isError = wrong || (value.isNotBlank() && parseNpr(value) == null),
         singleLine = true,
         shape = Corners.small,
         textStyle = Shop.type.body,

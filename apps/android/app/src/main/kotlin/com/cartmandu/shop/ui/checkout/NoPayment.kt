@@ -22,7 +22,7 @@ fun NoPayment(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -> Unit)
     val cash = model.cash
     val toCart = t("checkout.backToCart") to { go(Route.Cart) }
     // Only somebody with an account has the same cart there.
-    val online = (t("app.payOnWebsite") to { openWebsite(context, shop.api.address("/cart")) })
+    val online = (t("app.payOnWebsite") to { openWebsite(context, shop.api.signInFor("/cart")) })
         .takeIf { model.user != null && quote.paymentOptions.any { it != cash && it.available } }
     val (why, steps) = when {
         cash?.reason == "cod_not_in_area" -> {
@@ -44,5 +44,6 @@ fun NoPayment(model: CheckoutModel, quote: Quote, go: Go, onCollect: () -> Unit)
             t("app.depositOnly") to change.ifEmpty { listOf(toCart) }
         }
     }
-    WayOut(why, *(steps + listOfNotNull(online)).toTypedArray())
+    val hint = online?.let { " ${t("app.onWebsiteHint")}" }.orEmpty()
+    WayOut(why + hint, *(steps + listOfNotNull(online)).toTypedArray())
 }

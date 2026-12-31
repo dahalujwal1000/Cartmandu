@@ -64,6 +64,12 @@ sealed interface Route {
     @Serializable
     data class Order(val id: String) : Route
 
+    @Serializable
+    data class Receipt(val order: String) : Route
+
+    @Serializable
+    data class GiftSlip(val order: String) : Route
+
     /** Finds an order by its number, for somebody without an account. */
     @Serializable
     data object Track : Route

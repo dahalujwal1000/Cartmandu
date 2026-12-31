@@ -106,6 +106,17 @@ class FakeCourier : Courier {
     }
 }
 
+/** The phone's print window: what it was given, or a phone without one. */
+class FakePrinter : Printer {
+    var there = true
+    val printed = mutableListOf<Pair<String, String>>()
+
+    override fun print(context: Context, name: String, page: String): Boolean {
+        if (there) printed += name to page
+        return there
+    }
+}
+
 /** Counts how often the phone made itself felt. */
 class FakeTouch : HapticFeedback {
     val felt = mutableListOf<HapticFeedbackType>()
@@ -160,6 +171,7 @@ abstract class ScreenTest {
     protected val finger = FakeFinger()
     protected val google = FakeGoogle()
     protected val courier = FakeCourier()
+    protected val printer = FakePrinter()
     protected val touch = FakeTouch()
     protected val keyboard = FakeKeyboard()
     protected val photos = FakePhotos()
@@ -229,6 +241,7 @@ abstract class ScreenTest {
                 LocalViewModelStoreOwner provides life,
                 LocalAsk provides finger::ask,
                 LocalHapticFeedback provides touch,
+                LocalPrinter provides printer,
                 LocalSoftwareKeyboardController provides keyboard,
                 LocalActivityResultRegistryOwner provides if (picksPhotos) photos else LocalActivityResultRegistryOwner.current!!,
             ) {

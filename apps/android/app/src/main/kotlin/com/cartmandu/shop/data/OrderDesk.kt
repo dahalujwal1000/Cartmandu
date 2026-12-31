@@ -41,6 +41,10 @@ class OrderDesk(private val api: Api, private val box: TokenBox) {
         "Idempotency-Key" to UUID.randomUUID().toString(),
     )
 
+    suspend fun receipt(id: String): Receipt = api.get(Receipt.serializer(), "/orders/$id/receipt")
+
+    suspend fun giftSlip(id: String): GiftSlip = api.get(GiftSlip.serializer(), "/orders/$id/gift-slip")
+
     /** An order that was placed without an account, on any phone. */
     suspend fun find(number: String, phone: String): TrackedOrder =
         api.send(TrackedOrder.serializer(), "POST", "/orders/lookup", OrderLookup(number, phone))

@@ -8,6 +8,8 @@ import com.cartmandu.shop.data.DeliveryAddress
 import com.cartmandu.shop.data.DeliveryCode
 import com.cartmandu.shop.data.DoorProblem
 import com.cartmandu.shop.data.DoorProblemReport
+import com.cartmandu.shop.data.GiftSlip
+import com.cartmandu.shop.data.GiftSlipItem
 import com.cartmandu.shop.data.Issue
 import com.cartmandu.shop.data.IssueReport
 import com.cartmandu.shop.data.Media
@@ -19,6 +21,7 @@ import com.cartmandu.shop.data.OrderList
 import com.cartmandu.shop.data.OrderLookup
 import com.cartmandu.shop.data.OrderSummary
 import com.cartmandu.shop.data.PrivatePhoto
+import com.cartmandu.shop.data.Receipt
 import com.cartmandu.shop.data.TrackedEvent
 import com.cartmandu.shop.data.TrackedItem
 import com.cartmandu.shop.data.TrackedOrder
@@ -68,6 +71,17 @@ fun issue(kind: String, reason: String = "damaged", details: String = "", vararg
 
 fun privatePhoto(id: String) = PrivatePhoto("/api/v1/media/evidence/$id/1200.webp", "/api/v1/media/evidence/$id/640.webp")
 
+private fun receipt(of: OrderDetail) = Receipt(
+    of.number, of.placedAt, of.paymentMethod, of.sellerName, "600000001", "Kathmandu", of.address.recipientName,
+    "Pulchowk, Lalitpur", of.address.pickupPoint?.name, of.items, of.subtotalPaisa, of.deliveryFeePaisa,
+    of.discountPaisa, of.totalPaisa, 19_442,
+)
+
+private fun giftSlip(of: OrderDetail) = GiftSlip(
+    of.number, of.sellerName, of.address.recipientName, of.giftMessage,
+    of.items.map { GiftSlipItem(it.nameEn, it.nameNe, it.variantAttributes, it.quantity) },
+)
+
 /** The orders of the [FakeShop]. Tests put them in and change them, as sellers and riders do. */
 class FakeOrders {
     val all = CopyOnWriteArrayList<OrderDetail>()
@@ -107,6 +121,8 @@ class FakeOrders {
                 note(shopJson.decodeFromString<CancelOrder>(body))
                 json(change(id) { moved(OrderStatus.CANCELLED).copy(canCancel = false) })
             }
+            "/receipt" -> json(receipt(all.first { it.id == id }))
+            "/gift-slip" -> json(giftSlip(all.first { it.id == id }))
             "/delivery-code" -> json(DeliveryCode("482913", change(id) { copy(deliveryCodeExpiresAt = SOON) }.deliveryCodeExpiresAt!!))
             "/door-problem" -> json(
                 if (request.method == "DELETE") {

@@ -211,7 +211,7 @@ class NoCashTest : TillTest() {
         waits("Place order")
         sees("Back to cart")
         tap("Pay on the website")
-        assertEquals("${shop.api.shop}/cart", shadowOf(screen.activity).nextStartedActivity.dataString)
+        assertEquals("${shop.api.shop}/login?next=%2Fcart", shadowOf(screen.activity).nextStartedActivity.dataString)
     }
 
     @Test

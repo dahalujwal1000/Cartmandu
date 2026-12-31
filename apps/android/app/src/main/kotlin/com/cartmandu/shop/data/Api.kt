@@ -1,6 +1,7 @@
 package com.cartmandu.shop.data
 
 import java.io.IOException
+import java.net.URLEncoder
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -76,6 +77,10 @@ class Api(
 
     /** A photo or page of the shop can be named without the shop's address. */
     fun address(path: String): String = if (path.startsWith("/")) shop + path else path
+
+    /** A page for whoever is signed in here. The browser may not know them yet, and would show an empty cart or
+     *  no order: it asks them to sign in first, and goes on to [path] by itself (web: LoginPage). */
+    fun signInFor(path: String): String = "$shop/login?next=${URLEncoder.encode(path, "UTF-8")}"
 
     /** Values that are null are left out; a list is sent once for each of its values. */
     suspend fun <T> get(answer: DeserializationStrategy<T>, path: String, vararg query: Pair<String, Any?>): T {

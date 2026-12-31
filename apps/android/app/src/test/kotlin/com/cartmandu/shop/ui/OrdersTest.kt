@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class OrdersTest : ScreenTest() {
     private val orders get() = fake.till.placed
@@ -133,7 +134,10 @@ class OrdersTest : ScreenTest() {
         sees("Pay with eSewa before 12:30, or the order is cancelled.")
         tap("Order CM-001001-1")
         sees("or the order is cancelled and its items go back in your cart.")
-        sees("Open the website")
+        sees("You sign in there once more.")
+        tap("Open the website")
+        val page = shadowOf(screen.activity).nextStartedActivity.dataString
+        assertEquals("${shop.api.shop}/login?next=%2Forders%2F1001", page)
     }
 
     @Test

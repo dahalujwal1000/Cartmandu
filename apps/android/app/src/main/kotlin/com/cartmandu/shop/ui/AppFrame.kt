@@ -41,6 +41,7 @@ import androidx.navigation.toRoute
 import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ShopContainer
 import com.cartmandu.shop.data.ProductQuery
+import com.cartmandu.shop.texts.Texts
 import com.cartmandu.shop.ui.account.AboutScreen
 import com.cartmandu.shop.ui.account.AccountScreen
 import com.cartmandu.shop.ui.account.AddressBookModel
@@ -81,8 +82,12 @@ import com.cartmandu.shop.ui.orders.OrderModel
 import com.cartmandu.shop.ui.orders.OrderScreen
 import com.cartmandu.shop.ui.orders.OrdersModel
 import com.cartmandu.shop.ui.orders.OrdersScreen
+import com.cartmandu.shop.ui.orders.PaperModel
+import com.cartmandu.shop.ui.orders.PaperScreen
 import com.cartmandu.shop.ui.orders.TrackModel
 import com.cartmandu.shop.ui.orders.TrackScreen
+import com.cartmandu.shop.ui.orders.giftPaper
+import com.cartmandu.shop.ui.orders.receiptPaper
 import com.cartmandu.shop.ui.parts.LocalBottomSpace
 import com.cartmandu.shop.ui.parts.LocalNotices
 import com.cartmandu.shop.ui.parts.LocalToTop
@@ -103,6 +108,7 @@ import com.cartmandu.shop.ui.search.SearchModel
 import com.cartmandu.shop.ui.search.SearchScreen
 import com.cartmandu.shop.ui.seller.SellerModel
 import com.cartmandu.shop.ui.seller.SellerScreen
+import com.cartmandu.shop.ui.theme.LocalTexts
 import com.cartmandu.shop.ui.wishlist.WishlistModel
 import com.cartmandu.shop.ui.wishlist.WishlistScreen
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -328,6 +334,16 @@ private fun NavGraphBuilder.own(shop: ShopContainer, go: Go, back: Back) {
     page<Route.Order>(deepLinks = listOf(navDeepLink<Route.Order>(basePath = "${shop.api.shop}/orders"))) {
         val route = it.toRoute<Route.Order>()
         Own(shop, back(it)) { OrderScreen(own(shop) { OrderModel(shop, createSavedStateHandle(), route.id) }, go, back(it)) }
+    }
+    page<Route.Receipt> {
+        val id = it.toRoute<Route.Receipt>().order
+        val ask = suspend { shop.orders.receipt(id).let { got -> { t: Texts -> receiptPaper(got, t) } } }
+        Own(shop, back(it)) { PaperScreen(own(shop) { PaperModel(ask) }, LocalTexts.current("app.receipt"), back(it)) }
+    }
+    page<Route.GiftSlip> {
+        val id = it.toRoute<Route.GiftSlip>().order
+        val ask = suspend { shop.orders.giftSlip(id).let { got -> { t: Texts -> giftPaper(got, t) } } }
+        Own(shop, back(it)) { PaperScreen(own(shop) { PaperModel(ask) }, LocalTexts.current("app.giftSlip"), back(it)) }
     }
     page<Route.Review> {
         val route = it.toRoute<Route.Review>()

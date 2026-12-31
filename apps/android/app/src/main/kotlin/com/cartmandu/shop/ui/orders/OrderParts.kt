@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.LocalShop
@@ -31,7 +30,6 @@ import com.cartmandu.shop.ui.chat.MessageRow
 import com.cartmandu.shop.ui.checkout.AddressWords
 import com.cartmandu.shop.ui.checkout.CounterWords
 import com.cartmandu.shop.ui.checkout.Recipient
-import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.AmountRow
 import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.ItemRow
@@ -186,21 +184,16 @@ fun History(events: List<Happened>, pickup: Boolean?) {
     }
 }
 
-/** What only the website can do with an order. */
+/** What can be printed or kept as a PDF. */
 @Composable
-fun OnTheWebsite(order: OrderDetail) {
+fun Papers(order: OrderDetail, go: Go) {
     val t = LocalTexts.current
-    val context = LocalContext.current
-    val shop = LocalShop.current
     val pages = buildList {
-        if (order.status !in NO_RECEIPT) add(t("docs.receiptLink") to "/orders/${order.id}/receipt")
-        if (order.isGift) add(t("orders.gift.slipLink") to "/orders/${order.id}/gift-slip")
+        if (order.status !in NO_RECEIPT) add(t("docs.receiptLink") to Route.Receipt(order.id))
+        if (order.isGift) add(t("orders.gift.slipLink") to Route.GiftSlip(order.id))
     }
     if (pages.isEmpty()) return
-    Part(t("app.onWebsite")) {
-        Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
-        Column {
-            for ((words, page) in pages) LinkRow(words, { openWebsite(context, shop.api.address(page)) })
-        }
+    Part(null) {
+        Column { for ((words, page) in pages) LinkRow(words, { go(page) }) }
     }
 }

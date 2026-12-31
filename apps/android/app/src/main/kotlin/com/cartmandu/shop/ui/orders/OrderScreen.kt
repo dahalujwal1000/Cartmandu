@@ -116,7 +116,7 @@ private fun Order(model: OrderModel, order: OrderDetail, go: Go) {
     Destination(order)
     if (order.isGift) Part(t("orders.gift.heading")) { Text(order.giftMessage ?: t("orders.gift.noMessage"), style = Shop.type.body) }
     History(order.events.map { Happened(it.status, it.at, it.by, it.reason) }, order.collected)
-    if (LocalShop.current.session.user != null) OnTheWebsite(order)
+    Papers(order, go)
     if (order.canCancel) QuietButton(t("orders.cancel"), { cancelling = true }, Modifier.fillMaxWidth())
     if (cancelling) CancelSheet(model) { cancelling = false }
 }
@@ -151,7 +151,9 @@ private fun ToPay(order: OrderDetail) {
         }
         val time = formatTime(due.payBy, t.language)
         Text(t("orders.pay.beforeBack", "method" to paidWith(due.method, t), "time" to time), style = Shop.type.body)
-        MainButton(t("app.website"), { openWebsite(context, shop.api.address("/orders/${order.id}")) }, Modifier.fillMaxWidth())
+        val page = "/orders/${order.id}"
+        MainButton(t("app.website"), { openWebsite(context, shop.api.signInFor(page)) }, Modifier.fillMaxWidth())
+        Text(t("app.onWebsiteHint"), style = Shop.type.small, color = Colours.inkSoft)
     }
 }
 
