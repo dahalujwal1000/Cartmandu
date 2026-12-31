@@ -4,9 +4,11 @@ import re
 from collections.abc import Sequence
 from typing import Literal
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, case, func, or_
+from sqlalchemy import ColumnElement, SQLColumnExpression, and_, case, func, or_, select
+from sqlalchemy.orm import aliased
 
-from app.modules.catalog.models import Product
+from app.modules.catalog.models import Category, Product
+from app.modules.search.departments import Department, department_of
 from app.modules.search.spelling import fold
 
 # How a search matched: every word, some words, or only words that look alike.
@@ -83,12 +85,37 @@ def telling(search: Sequence[Sequence[str]]) -> Sequence[Sequence[str]]:
     return [terms for terms in search if not all(term.isdigit() for term in terms)] or search
 
 
+def _in_categories(slugs: Sequence[str]) -> ColumnElement[bool]:
+    """In one of them, or in a subcategory of one."""
+    parent = aliased(Category)
+    ids = (
+        select(Category.id)
+        .outerjoin(parent, parent.id == Category.parent_id)
+        .where(or_(Category.slug.in_(slugs), parent.slug.in_(slugs)))
+    )
+    return Product.category_id.in_(ids)
+
+
+def _names_department(part: Department) -> ColumnElement[bool]:
+    """ "Kids' tricycle". Whole words only: no "gents" in "detergents"."""
+    return Product.spelled_name.op("~*")("|".join(_whole_word(fold(word)) for word in part.words))
+
+
+def is_none_of(things: Sequence[str]) -> ColumnElement[bool]:
+    """The product is not called one of these (`SearchQuery.not_meant`)."""
+    return and_(*[~text.ilike(f"%{like_escape(fold(t))}%") for t in things for text in SPELLED])
+
+
 def term_matches(
     terms: Sequence[str], *, similar: bool = False, starts: bool = False
 ) -> ColumnElement[bool]:
     """True when the product has any term. The first one is what the shopper typed: a word that is
     close to it counts too, unless it is short. `starts` is for a word that is still being typed;
-    `similar` is looser in both ways."""
+    `similar` is looser in both ways. A word for a part of the shop means all that is there."""
+    if part := department_of(terms[0]):
+        added = [has_word(term) for term in terms[1:] if department_of(term) is None]  # by an admin
+        there = _in_categories((part.home, *part.beside))
+        return or_(there, _names_department(part), *added)
     typed = fold(terms[0])
     conditions = [has_word(term, starts=starts or similar) for term in terms]
     if len(typed) >= (SIMILAR_MIN_LENGTH if similar else SHORT_WORD + 1):
@@ -102,7 +129,11 @@ def term_score(terms: Sequence[str], *, starts: bool = False) -> ColumnElement[f
     names the kind of product, so phones outrank phone holders for "mobile". The more of the kind
     the term fills, the larger it is: a phone is "mobile phone", a cover "mobile cover phone case
     ...". A little more for a word in the product's own name settles a kind that is shared:
-    "cap" and "belt" are both "belt cap"."""
+    "cap" and "belt" are both "belt cap". Of a part of the shop, what is there comes first, then
+    what says so in its name."""
+    if part := department_of(terms[0]):
+        there = case((_in_categories((part.home,)), 1.0 + TYPE_MATCH_BONUS), else_=0.0)
+        return there + case((_names_department(part), 1.0 + NAME_BONUS), else_=0.0)
     folded = [fold(term) for term in terms]
     similarity = func.greatest(
         *[func.word_similarity(term, text) for term in folded for text in SPELLED]

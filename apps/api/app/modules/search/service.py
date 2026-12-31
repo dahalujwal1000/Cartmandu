@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
+from app.modules.search.departments import department_of
 from app.modules.search.models import SearchMiss, SearchSynonym
 from app.modules.search.spelling import fold
 
@@ -83,7 +84,7 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("कुर्ता", "kurta", "kurtha"),
     ("सारी", "saree", "sari"),
     ("ड्रेस", "dress"),
-    ("ह्यान्डब्याग", "handbag", "bag", "jhola"),
+    ("ह्यान्डब्याग", "झोला", "ब्याग", "handbag", "bag", "jhola"),
     ("चप्पल", "sandal", "chappal"),
     ("टिसर्ट", "tshirt", "t-shirt", "tisart"),
     ("सर्ट", "shirt", "sart"),
@@ -113,6 +114,9 @@ SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("सस्तो", "sasto", "cheap"),
 )
 
+# Names of other things, which a search for the word alone does not mean.
+OTHER_THINGS = {"rice cooker": "rice", "bean bag": "bag"}
+
 # By spelling (see spelling.py), so that every way to write a word finds its group.
 _INDEX: dict[str, frozenset[str]] = {}
 for _group in SYNONYM_GROUPS:
@@ -135,6 +139,14 @@ class SearchQuery:
     def is_empty(self) -> bool:
         return not self.tokens
 
+    @property
+    def not_meant(self) -> tuple[str, ...]:
+        """Things whose name has the word that was searched for, and that are something else."""
+        if len(self.tokens) != 1:
+            return ()
+        terms = self.expansions[0]
+        return tuple(t for t, word in OTHER_THINGS.items() if word in terms and t not in terms)
+
 
 def normalize(text: str) -> str:
     """NFC (so composed and decomposed Devanagari compare equal), lower case, single spaces,
@@ -152,7 +164,8 @@ def _one_or_many(token: str) -> set[str]:
 
 def is_a_word(token: str, extra: Mapping[str, frozenset[str]]) -> bool:
     """The tables know it, so it is not a mistake, also when the shop has nothing of the kind."""
-    return any(fold(one) in _INDEX or one in extra for one in _one_or_many(token))
+    known = any(fold(one) in _INDEX or one in extra for one in _one_or_many(token))
+    return known or department_of(token) is not None
 
 
 def _synonyms(token: str, extra: Mapping[str, frozenset[str]]) -> tuple[str, ...]:

@@ -79,6 +79,7 @@ from app.modules.catalog.sizes import (
     take_away,
 )
 from app.modules.search import service as search_service
+from app.modules.search.departments import department_of
 from app.modules.users import service as users_service
 
 Kind = repository.Kind
@@ -254,7 +255,8 @@ def has_what_was_typed(page: ProductPage) -> bool:
 
 
 def _worded(wanted: repository.ProductFilters, reading: Reading) -> repository.ProductFilters:
-    return replace(wanted, search=reading.query.expansions, match=reading.match)
+    query = reading.query
+    return replace(wanted, search=query.expansions, match=reading.match, not_meant=query.not_meant)
 
 
 def _add_facets(
@@ -377,11 +379,15 @@ def suggest(session: Session, q: str, *, limit: int = 6) -> SuggestResponse:
     page = list_products(session, q=q, limit=limit, include_facets=False, typing=True)
     meant = search_service.parse_query(page.corrected, synonyms) if page.corrected else typed
     terms = {term for terms in meant.expansions for term in terms}
-    categories = [
-        CategoryRef.model_validate(cat)
+    homes = {part.home for word in meant.tokens if (part := department_of(word))}
+    fitting = [
+        cat
         for cat in repository.visible_categories(session)
-        if any(starts_a_word(term, f"{cat.name_en} {cat.name_ne or ''}") for term in terms)
-    ][:3]
+        if cat.slug in homes
+        or any(starts_a_word(term, f"{cat.name_en} {cat.name_ne or ''}") for term in terms)
+    ]
+    fitting.sort(key=lambda cat: cat.slug not in homes)
+    categories = [CategoryRef.model_validate(cat) for cat in fitting[:3]]
     products = [
         SuggestProduct(
             slug=item.slug,

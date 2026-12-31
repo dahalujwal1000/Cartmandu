@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.modules.search.departments import department_of
 from app.modules.search.service import (
     MAX_QUERY_LENGTH,
     MAX_TOKENS,
@@ -88,3 +89,47 @@ def test_every_group_has_a_devanagari_and_a_latin_word() -> None:
     for group in SYNONYM_GROUPS:
         assert any("ऀ" <= ch <= "ॿ" for w in group for ch in w), group
         assert any(w.isascii() for w in group), group
+
+
+@pytest.mark.parametrize(("one", "other"), [("jhola", "झोला"), ("bag", "ब्याग"), ("rice", "चामल")])
+def test_both_scripts_mean_exactly_the_same(one: str, other: str) -> None:
+    """Not only the same products: the same words, or else they come in another order."""
+    (first,), (second,) = parse_query(one).expansions, parse_query(other).expansions
+    assert set(first) == set(second)
+
+
+@pytest.mark.parametrize(
+    ("word", "slug"),
+    [
+        ("kids", "kids-fashion"),
+        ("child", "kids-fashion"),
+        ("बालबालिका", "kids-fashion"),
+        ("बच्चाको", "kids-fashion"),
+        ("बच्चाहरूको", "kids-fashion"),
+        ("bachcha", "kids-fashion"),
+        ("boys", "kids-fashion-boys-clothes"),
+        ("केटी", "kids-fashion-girls-clothes"),
+        ("men", "mens-fashion"),
+        ("ladies", "womens-fashion"),
+        ("महिला", "womens-fashion"),
+    ],
+)
+def test_a_word_can_name_a_department(word: str, slug: str) -> None:
+    department = department_of(word)
+    assert department is not None
+    assert department.home == slug
+
+
+@pytest.mark.parametrize("word", ["", "ko", "को", "kidney", "mention", "phone"])
+def test_other_words_name_no_department(word: str) -> None:
+    assert department_of(word) is None
+
+
+def test_one_word_is_not_what_a_longer_name_means() -> None:
+    assert parse_query("rice").not_meant == ("rice cooker",)
+    assert parse_query("चामल").not_meant == ("rice cooker",)
+    assert parse_query("jhola").not_meant == ("bean bag",)
+    assert parse_query("rice cooker").not_meant == ()
+    assert parse_query("cooker").not_meant == ()
+    # With more words the shopper has said more, in whatever order.
+    assert parse_query("cooker for rice").not_meant == ()

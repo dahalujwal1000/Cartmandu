@@ -274,6 +274,108 @@ class TestMisspelled:
 
 
 @pytest.fixture
+def departments(db_session: Session) -> None:
+    kids, small = "Kids' Fashion", {"category": "TV & Home Appliances", "subcategory": "Small"}
+    boys, girls, baby = "Boys' Clothes", "Girls' Clothes", "Baby Clothes"
+    toys = {"category": "Babies & Toys", "subcategory": "Toys"}
+    food = {"category": "Groceries & Pets", "subcategory": "Staples"}
+    women = {"category": "Women's Fashion", "subcategory": "Ethnic Wear"}
+    records = [
+        item("D1", "Boys' Plain T-Shirt", "टिसर्ट", "tshirt", category=kids, subcategory=boys),
+        item("D2", "Girls' Party Dress", "ड्रेस", "dress", category=kids, subcategory=girls),
+        item("D3", "Knit Romper", "लुगा", "romper", category=kids, subcategory=baby),
+        item("D4", "Red Canvas High Tops", "जुत्ता", "shoes", category=kids, subcategory="Footwear"),
+        item("D5", "Kids Volume Limited Headphones", "हेडफोन", "headphone"),
+        item("D6", "Wooden Blocks", "खेलौना", "toy", **toys),
+        item("D7", "Chilka Moong Dal", "दाल", "dal lentils", **food),
+        item("D8", "Cotton Kurta Set", "कुर्ता", "kurta", **women),
+        item("D9", "Powder Detergents", "साबुन", "soap", **food),
+        item("D10", "Basmati Rice 5kg", "चामल", "rice chamal", **food),
+        item("D11", "Electric Rice Cooker 1.8L", "राइस कुकर", "rice cooker", **small),
+        item("D12", "Leather Tote", "ह्यान्डब्याग", "handbag bag jhola", **women),
+        item("D13", "College Backpack", "झोला / ब्याग", "backpack bag jhola"),
+        item("D14", "XL Bean Bag Cover", "बिन ब्याग", "bean bag"),
+    ]
+    import_catalogue(db_session, [seller("S1")], records, demo_password="test-password-123")
+
+
+@pytest.mark.usefixtures("departments")
+class TestDepartments:
+    """ "kids" is a part of the shop, not only a word in a name (ADR 0004)."""
+
+    @pytest.mark.parametrize("q", ["kids", "children", "child", "बालबालिका", "बच्चाको"])
+    def test_finds_all_of_it_before_anything_else(self, client: TestClient, q: str) -> None:
+        found = names(search(client, q))
+        assert set(found[:4]) == {
+            "Boys' Plain T-Shirt",
+            "Girls' Party Dress",
+            "Knit Romper",
+            "Red Canvas High Tops",
+        }
+        assert "Wooden Blocks" in found[4:]
+        assert "Chilka Moong Dal" not in found
+
+    def test_a_kind_within_it(self, client: TestClient) -> None:
+        for q in ("kids shoes", "बच्चाको जुत्ता", "boys shoes"):
+            body = search(client, q)
+            assert (names(body), body["match"]) == (["Red Canvas High Tops"], "all"), q
+        assert names(search(client, "kids toys")) == ["Wooden Blocks"]
+
+    def test_ladies_and_gents(self, client: TestClient) -> None:
+        assert set(names(search(client, "ladies"))) == {"Cotton Kurta Set", "Leather Tote"}
+        body = search(client, "gents")
+        assert "Powder Detergents" not in names(body)
+
+    def test_only_a_part_of_it(self, client: TestClient) -> None:
+        assert names(search(client, "girls"))[0] == "Girls' Party Dress"
+        assert "Boys' Plain T-Shirt" not in names(search(client, "girls"))
+
+    def test_the_other_filters_still_narrow(self, client: TestClient) -> None:
+        body = search(client, "kids", category="kids-fashion-footwear")
+        assert names(body) == ["Red Canvas High Tops"]
+        assert search(client, "kids", max_price="1")["items"] == []
+
+    def test_what_an_admin_added_counts_too(self, client: TestClient, db_session: Session) -> None:
+        add_synonym(db_session, "gents", ["blocks"], None)
+        db_session.commit()
+        clear_synonym_cache()
+        assert "Wooden Blocks" in names(search(client, "gents"))
+
+    def test_is_suggested(self, client: TestClient) -> None:
+        body = client.get(f"{API}/search/suggest", params={"q": "child"}).json()
+        assert body["categories"][0]["name_en"] == "Kids' Fashion"
+
+
+@pytest.mark.usefixtures("departments")
+class TestLongerNames:
+    """A rice cooker is no rice, and a bean bag is no bag."""
+
+    @pytest.mark.parametrize("q", ["rice", "chamal", "चामल"])
+    def test_rice_is_not_a_rice_cooker(self, client: TestClient, q: str) -> None:
+        assert names(search(client, q)) == ["Basmati Rice 5kg"]
+
+    @pytest.mark.parametrize("q", ["rice cooker", "cooker", "electric rice cooker"])
+    def test_a_rice_cooker_is_found_by_its_own_name(self, client: TestClient, q: str) -> None:
+        assert "Electric Rice Cooker 1.8L" in names(search(client, q))
+
+    def test_it_stays_in_the_suggestions_while_typing(self, client: TestClient) -> None:
+        body = client.get(f"{API}/search/suggest", params={"q": "rice"}).json()
+        assert "Electric Rice Cooker 1.8L" in [p["name_en"] for p in body["products"]]
+
+    def test_is_better_than_nothing(self, client: TestClient, db_session: Session) -> None:
+        gone = update(Product).where(Product.name_en == "Basmati Rice 5kg").values(deleted_at=NOW)
+        db_session.execute(gone)
+        db_session.commit()
+        body = search(client, "rice")
+        assert (names(body), body["match"]) == (["Electric Rice Cooker 1.8L"], "similar")
+
+    def test_bags_come_in_the_same_order_in_both_scripts(self, client: TestClient) -> None:
+        found = names(search(client, "jhola"))
+        assert found == names(search(client, "झोला"))
+        assert sorted(found) == ["College Backpack", "Leather Tote"]
+
+
+@pytest.fixture
 def short_words(db_session: Session) -> None:
     """Products whose names hold a short word inside a longer one."""
     records = [
@@ -289,7 +391,9 @@ def short_words(db_session: Session) -> None:
         item("X1", "Yonex Badminton Racket", "योनेक्स ब्याडमिन्टन र्याकेट", "badminton khel"),
         item("X2", "Bookcase 7 Shelves", "किताब राख्ने फर्निचर", "furniture"),
     ]
-    import_catalogue(db_session, [seller("S1")], records, demo_password="test-password-123")
+    # Elsewhere than in Men's Fashion, which "men" means as a whole.
+    elsewhere = [replace(r, category_slug="shop", category_name_en="Shop") for r in records]
+    import_catalogue(db_session, [seller("S1")], elsewhere, demo_password="test-password-123")
 
 
 @pytest.mark.usefixtures("short_words")

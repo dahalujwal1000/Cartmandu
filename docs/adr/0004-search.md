@@ -76,6 +76,18 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
    - The corrected words are tried first (all of them, some, look-alikes), then the typed ones in the
      same order.
 
+9. **A word can name a part of the shop** (added 2026-12-31). "kids" found 8 products, because only 8 say
+   so in their name, while Kids' Fashion had 40; "child" found dal ("Chilka") and "ladies" computer cases.
+   `search/departments.py` lists the words for kids, boys, girls, women and men in English, Nepali and
+   Romanized Nepali. Such a word means everything in that category, and also products elsewhere with one
+   of these words as a word of its own in the name. The category comes first in the results. For
+   "kids" toys and baby care follow, so that "kids toys" works. These words are not compared by likeness.
+   On the 759 products: "kids" 79 (all 40 of Kids' Fashion first), "men" 62 (36 before), "women" 74 (54).
+10. **A longer name can be another thing** (added 2026-12-31). A search for "rice" alone leaves out rice
+   cookers, and one for "bag" bean bags (`OTHER_THINGS`). With a second word, while typing, or when the
+   shop has nothing else, they are there. "झोला" and "ब्याग" now have the same synonyms as "jhola", so that
+   both scripts give the same products in the same order.
+
 ## Alternatives considered
 
 - **Elasticsearch / Meilisearch:** better relevance tuning, but another service to run, secure

@@ -42,7 +42,13 @@ from app.modules.catalog.models import (
     SaleOffer,
 )
 from app.modules.catalog.schemas import ProductSort
-from app.modules.catalog.search_match import SearchMatch, telling, term_matches, term_score
+from app.modules.catalog.search_match import (
+    SearchMatch,
+    is_none_of,
+    telling,
+    term_matches,
+    term_score,
+)
 
 
 @dataclass(frozen=True)
@@ -197,6 +203,7 @@ class ProductFilters:
     search: Sequence[Sequence[str]] = ()
     match: SearchMatch = "all"
     typing: bool = False  # the search is still being typed, so words may be unfinished
+    not_meant: Sequence[str] = ()  # things that only have the word in their name
     category_ids: list[uuid.UUID] | None = None
     min_price: int | None = None
     max_price: int | None = None
@@ -234,6 +241,8 @@ def _filtered(
             (term_score(terms, starts=f.typing or similar) for terms in f.search),
             start=literal(0.0),
         )
+        if f.not_meant and not f.typing and not similar:
+            query = query.where(is_none_of(f.not_meant))
     if f.category_ids is not None:
         query = query.where(Product.category_id.in_(f.category_ids))
     if f.min_price is not None:

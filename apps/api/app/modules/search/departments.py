@@ -1,0 +1,58 @@
+"""Words that name a part of the shop: "kids" is all of Kids' Fashion, whatever its products are
+called (ADR 0004). Pure: which categories are meant is said by their slugs."""
+
+import re
+from dataclasses import dataclass
+
+from app.modules.search.spelling import fold
+
+
+@dataclass(frozen=True)
+class Department:
+    """`home` comes first in the results, and `beside` after it. The `words` are looked for in the
+    names of all other products, as words of their own."""
+
+    words: tuple[str, ...]
+    home: str
+    beside: tuple[str, ...] = ()
+
+
+def _words(text: str) -> tuple[str, ...]:
+    return tuple(text.split())
+
+
+_KIDS_SHOES = "kids-fashion-footwear"
+DEPARTMENTS = (
+    Department(
+        _words("बालबालिका बच्चा केटाकेटी kids kid children childrens child")
+        + _words("balbalika bachcha bachha baccha ketaketi"),
+        "kids-fashion",
+        ("babies-toys",),
+    ),
+    Department(
+        _words("केटा boys boy keta"),
+        "kids-fashion-boys-clothes",
+        (_KIDS_SHOES,),
+    ),
+    Department(
+        _words("केटी girls girl keti"),
+        "kids-fashion-girls-clothes",
+        (_KIDS_SHOES,),
+    ),
+    Department(
+        _words("महिला women womens woman ladies lady mahila"),
+        "womens-fashion",
+    ),
+    Department(
+        _words("पुरुष men mens man gents gent purush"),
+        "mens-fashion",
+    ),
+)
+_BY_WORD = {fold(word): part for part in DEPARTMENTS for word in part.words}
+_NEPALI_ENDING = re.compile(f"(?:{fold('हरू')})?(?:को|का|की|लाई)?$")
+
+
+def department_of(word: str) -> Department | None:
+    """Also for "बच्चाको" and "बच्चाहरूलाई"."""
+    folded = fold(word)
+    return _BY_WORD.get(folded) or _BY_WORD.get(_NEPALI_ENDING.sub("", folded, count=1))
