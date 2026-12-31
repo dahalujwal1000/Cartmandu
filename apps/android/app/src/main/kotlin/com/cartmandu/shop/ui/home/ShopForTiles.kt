@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +43,8 @@ private const val PHOTO_SHAPE = 4f / 3
 private val WORD_SIDE = 6.dp
 private val BETWEEN = 8.dp
 
-/** Women, men and children, side by side. A category that an admin hides has no tile. */
+/** Women, men and children, side by side. A category that an admin hides has no tile, and
+ * the others keep their size. */
 @Composable
 fun ShopForTiles(categories: Load<List<Category>>, go: Go) {
     val t = LocalTexts.current
@@ -58,11 +59,11 @@ fun ShopForTiles(categories: Load<List<Category>>, go: Go) {
     val tiles = all.mapNotNull { tile -> shown.firstOrNull { it.slug == tile.slug }?.let { tile to it } }
     if (tiles.isEmpty()) return
     BoxWithConstraints {
-        val width = (maxWidth - BETWEEN * (tiles.size - 1)) / tiles.size
+        val width = (maxWidth - BETWEEN * (all.size - 1)) / all.size
         val style = Shop.type.bodyBold.fitting(tiles.map { t(it.first.name) }, width - WORD_SIDE * 2)
         Row(horizontalArrangement = Arrangement.spacedBy(BETWEEN)) {
             for ((tile, category) in tiles) {
-                PhotoTile(tile, "${t(tile.name)} · ${t.categoryName(category.nameEn, category.nameNe)}", style) {
+                PhotoTile(tile, "${t(tile.name)} · ${t.categoryName(category.nameEn, category.nameNe)}", style, Modifier.width(width)) {
                     go(Route.Products(category = tile.slug))
                 }
             }
@@ -71,12 +72,12 @@ fun ShopForTiles(categories: Load<List<Category>>, go: Go) {
 }
 
 @Composable
-private fun RowScope.PhotoTile(tile: ShopForTile, spoken: String, style: TextStyle, onClick: () -> Unit) {
+private fun PhotoTile(tile: ShopForTile, spoken: String, style: TextStyle, modifier: Modifier, onClick: () -> Unit) {
     val touch = rememberTouch()
     val opening = rememberOpening()
     Surface(
         onClick = { opening(onClick) },
-        modifier = Modifier.weight(1f).opens(opening).gives(touch).semantics { contentDescription = spoken },
+        modifier = modifier.opens(opening).gives(touch).semantics { contentDescription = spoken },
         shape = Corners.card,
         color = Colours.white,
         border = BorderStroke(1.dp, Colours.rule),

@@ -1,16 +1,19 @@
 package com.cartmandu.shop.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.Category
 import com.cartmandu.shop.data.SaleEvent
 import com.cartmandu.shop.json
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val RECENT = "Recently viewed"
@@ -69,6 +72,8 @@ class HomeTest : ScreenTest() {
         scrollTo("Men")
         seesNot("Women")
         seesNot("Kids")
+        val men = screen.onNodeWithContentDescription("Men · Men's Fashion").getUnclippedBoundsInRoot()
+        assertTrue("it keeps its third of the row", men.right - men.left < 140.dp)
     }
 
     @Test

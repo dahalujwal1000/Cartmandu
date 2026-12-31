@@ -57,6 +57,9 @@ describe("the tiles for women, men and children", () => {
 
     const tiles = await screen.findByRole("navigation", { name: "Shop for women, men and kids" });
     expect(within(tiles).getAllByRole("link")).toHaveLength(2);
+    expect(within(tiles).getByRole("list"), "the others keep their size").toHaveClass(
+      "grid-cols-3",
+    );
   });
 
   it("are not there when the shop has none of them", async () => {

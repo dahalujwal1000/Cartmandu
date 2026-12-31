@@ -12,7 +12,8 @@ const cut = (photo: string, width: number) =>
 const FRAME = "aspect-[4/3] w-full bg-stone-100 object-cover sm:aspect-[5/2]";
 
 /** Women, men and children, side by side also on a phone. Which photo and which category each has
- * is in shopFor.json, which the Android app packs too. A category that an admin hides has no tile. */
+ * is in shopFor.json, which the Android app packs too. A category that an admin hides has no tile,
+ * and the others keep their size. */
 export function ShopFor() {
   const { t, i18n } = useTranslation();
   const categories = useCategories();
@@ -20,7 +21,7 @@ export function ShopFor() {
     const category = categories.data?.find(({ slug }) => slug === tile.slug);
     return category ? [{ ...tile, category }] : [];
   });
-  const grid = "grid auto-cols-fr grid-flow-col gap-2 sm:gap-4";
+  const grid = "grid grid-cols-3 gap-2 sm:gap-4";
 
   if (categories.isPending)
     return (
