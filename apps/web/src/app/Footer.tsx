@@ -18,6 +18,7 @@ const FOOTER_CATEGORIES = [
   "electronic-devices",
   "mens-fashion",
   "womens-fashion",
+  "kids-fashion",
   "groceries-pets",
   "home-lifestyle",
   "health-beauty",

@@ -12,6 +12,7 @@ import { cartErrorKey } from "../cart/errors";
 import { categoryName, useDeals, useProducts } from "./api";
 import { CategoryIcon } from "./categoryLook";
 import { ProductImage } from "./ProductImage";
+import { SeeAlso } from "./SeeAlso";
 
 /** Two tiles in a row on a phone; with large text they go one below the other. */
 export const TILES =
@@ -80,6 +81,7 @@ export function CategoryShelf({ category }: { category: Category }) {
           ))}
         </ul>
       )}
+      <SeeAlso slug={category.slug} />
       {/* Nobody misses new products that did not load: the parts are what the page is for. */}
       {(newest.isPending || products.length > 0) && (
         <>

@@ -13,9 +13,9 @@ const NAV_CATEGORIES = [
   "electronic-devices",
   "womens-fashion",
   "mens-fashion",
+  "kids-fashion",
   "groceries-pets",
   "home-lifestyle",
-  "health-beauty",
 ];
 
 /** Letters in a festival's link from which it takes the room of two categories. */

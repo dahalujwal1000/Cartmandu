@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import shopFor from "../storefront/shopFor.json";
 
 const REPO = "https://github.com/dahalujwal1000/Cartmandu";
 
@@ -53,6 +54,27 @@ export function AboutPage() {
           {STACK.map((name) => (
             <li key={name} className="rounded-full bg-cream-200 px-3 py-1 text-sm text-stone-800">
               {name}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="about-photos" className="space-y-2">
+        <h2 id="about-photos" className="font-sans text-lg font-semibold">
+          {t("site.about.photosTitle")}
+        </h2>
+        <p className="text-pretty text-stone-800">{t("site.about.photos")}</p>
+        <ul className="flex flex-wrap gap-x-5">
+          {shopFor.tiles.map(({ slug, name, credit_name, credit_url }) => (
+            <li key={slug}>
+              <a
+                href={credit_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center underline"
+              >
+                {t(name)}: {credit_name}
+              </a>
             </li>
           ))}
         </ul>

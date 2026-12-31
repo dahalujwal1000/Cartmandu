@@ -9,6 +9,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { cartErrorKey } from "../cart/errors";
 import { categoryName, useCategory, useDeals, useProducts } from "./api";
+import { SeeAlso } from "./SeeAlso";
 import { CardGrid } from "./CardGrid";
 import { DealCard } from "./DealCard";
 import { BROWSE_SORTS, OPEN_FILTERS, readFilters } from "./browse";
@@ -97,7 +98,11 @@ export function CategoryPage() {
             </ul>
           </nav>
         )}
-        <ListControls list={list} everything={phone ? undefined : everything} />
+        <ListControls
+          list={list}
+          slug={category.slug}
+          everything={phone ? undefined : everything}
+        />
       </div>
       <Beside column={<CategoryFilters slug={category.slug} neighbours={!!parent} />}>
         <CategoryProducts slug={category.slug} />
@@ -134,7 +139,15 @@ function CategoryFilters({ slug, neighbours }: { slug: string; neighbours: boole
 
 /** The way into the full list: all of it, sorted, or with the filters open. Phones have the link
  * to all of it among the subcategories. */
-function ListControls({ list, everything }: { list: string; everything?: string }) {
+function ListControls({
+  list,
+  slug,
+  everything,
+}: {
+  list: string;
+  slug: string;
+  everything?: string;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
@@ -167,6 +180,7 @@ function ListControls({ list, everything }: { list: string; everything?: string 
           {t("catalog.filters")}
         </Link>
       </div>
+      <SeeAlso slug={slug} />
     </div>
   );
 }

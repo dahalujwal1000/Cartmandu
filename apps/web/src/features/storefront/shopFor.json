@@ -1,0 +1,29 @@
+{
+  "tiles": [
+    {
+      "slug": "womens-fashion",
+      "name": "home.women",
+      "photo": "https://images.unsplash.com/photo-1774691799598-71e688b1bf7f?ixid=M3wxMTU1MDIyfDB8MXxzZWFyY2h8OHx8aW5kaWFuJTIwa3VydGklMjBkcmVzcyUyMGhhbmdlcnxlbnwxfHx8fDE3OTg3MDk3NTZ8MA&ixlib=rb-4.1.0",
+      "credit_name": "Harsh Khandelwal",
+      "credit_url": "https://unsplash.com/@harshkhandelwal?utm_source=trusted_commerce_nepal_fyp&utm_medium=referral"
+    },
+    {
+      "slug": "mens-fashion",
+      "name": "home.men",
+      "photo": "https://images.unsplash.com/photo-1593029886543-9e4044629cfc?ixid=M3wxMTU1MDIyfDB8MXxzZWFyY2h8MjR8fGNoaW5vJTIwcGFudHMlMjBtZW4lMjBmb2xkZWR8ZW58MXx8fHwxNzk4NzA5NzU3fDA&ixlib=rb-4.1.0",
+      "credit_name": "Benjamin R.",
+      "credit_url": "https://unsplash.com/@dapperprofessional?utm_source=trusted_commerce_nepal_fyp&utm_medium=referral"
+    },
+    {
+      "slug": "kids-fashion",
+      "name": "home.kids",
+      "photo": "https://images.unsplash.com/photo-1766918780914-5df4a5a98c44?ixid=M3wxMTU1MDIyfDB8MXxzZWFyY2h8MTd8fGJhYnklMjBvbmVzaWV8ZW58MXx8fHwxNzk4NzA5Njk1fDA&ixlib=rb-4.1.0",
+      "credit_name": "jackson kondili",
+      "credit_url": "https://unsplash.com/@jax969?utm_source=trusted_commerce_nepal_fyp&utm_medium=referral"
+    }
+  ],
+  "see_also": {
+    "kids-fashion": "babies-toys",
+    "babies-toys": "kids-fashion"
+  }
+}

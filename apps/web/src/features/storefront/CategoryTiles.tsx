@@ -8,9 +8,10 @@ import { giftsPath } from "../sales/festivalCalendar";
 import { giftsName } from "../sales/festivalText";
 import { useGiftFestival } from "../sales/shopLook";
 
+/** Women, men and children have tiles with photos right below (ShopFor). */
 const SHORTCUTS = [
   ["electronic-devices", "home.tech"],
-  ["womens-fashion", "home.women"],
+  ["groceries-pets", "home.groceries"],
   ["home-lifestyle", "home.living"],
 ] as const;
 
@@ -108,7 +109,14 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M11 18h2" />
     </>
   ),
-  "womens-fashion": <path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3a4 4 0 0 1-8 0z" />,
+  "babies-toys": (
+    <>
+      <path d="M2 5h2.5l1.6 4.9A6 6 0 0 0 11.8 14h2.7a5.5 5.5 0 0 0 0-11H14v6M6 9h14" />
+      <path d="m9 17 1-3m6 0 1 3" />
+      <circle cx="8" cy="19" r="2" />
+      <circle cx="18" cy="19" r="2" />
+    </>
+  ),
   "groceries-pets": (
     <>
       <path d="m5 11 4-7m10 7-4-7" />

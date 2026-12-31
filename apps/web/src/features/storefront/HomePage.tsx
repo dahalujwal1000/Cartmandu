@@ -13,6 +13,7 @@ import { productQuery, useDeals, useProducts } from "../catalog/api";
 import { CardGrid, type CardRows } from "../catalog/CardGrid";
 import { DealCard } from "../catalog/DealCard";
 import { CategoryTiles } from "./CategoryTiles";
+import { ShopFor } from "./ShopFor";
 import { CraftStory, useCraftStory } from "./CraftStory";
 import { FestivalShelf, SHELF_CARDS, SPARE_CARDS, useFestivalShelf } from "./FestivalShelf";
 import { HOME_DEALS, HomeHero } from "./HomeHero";
@@ -70,6 +71,7 @@ export function HomePage() {
       <HomeHero festivals={festivals} shelf={shelf} />
       <div className="mx-auto max-w-(--page) space-y-4 sm:space-y-9 px-4 sm:px-6">
         <CategoryTiles />
+        <ShopFor />
         {shelf && <FestivalShelf shelf={shelf} />}
         <SaleBanner upcomingOnly />
         <ProductSection
