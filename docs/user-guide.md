@@ -29,6 +29,8 @@ Sellers, riders and admins can return to their overview by selecting the panel n
 a phone the **Categories** tab opens a page with all categories on the left. Tap one, and on the right you see its
 parts with the number of items in each, and its newest products. **See all** opens the whole category. **Deals** and
 **All products** are in the same column, and before a festival **Gifts** too.
+**Women**, **Men** and **Kids** on the home page open their clothes and shoes. Children's clothes come by age: choose
+one under **Filters**, for example "4-5 years". For children's shoes the size guide shows the length of the foot in centimetres.
 
 ## The Android app
 
@@ -47,7 +49,8 @@ have to remove that one, and you stay signed in.
 4. Switch the permission for the browser off again; you don't need it any more.
 
 **Shop.** Five tabs: Home, Categories, Cart, Orders and Account. **Categories** has all categories on the left, with
-Deals and All products, and the parts and newest products of the chosen one on the right. You can order without an account and
+Deals and All products, and the parts and newest products of the chosen one on the right. **Women**, **Men** and
+**Kids** are also on Home. You can order without an account and
 pay in cash when the parcel comes. Keep the order number: with it and your mobile number you find the
 order under **Orders** on any phone. **EN** or **ने** at the top of Home changes the language; Account has
 the same choice.

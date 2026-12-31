@@ -41,8 +41,9 @@ Usage (from the repo root, with `make up` running):
     make seed
 
 With `--details` it only brings the Nepali names, photos, descriptions, colour, material and
-sizes of products that are already there up to date, and leaves prices, total stock and accounts
-alone. A deploy does that (infra/railway/start.py).
+sizes of products that are already there up to date, and adds products that are not there yet
+for the sellers who are (ADR 0054). It leaves prices, total stock, orders and accounts alone, and a
+second time changes nothing. A deploy does that (infra/railway/start.py).
 """
 
 from __future__ import annotations
@@ -66,6 +67,7 @@ from app.modules.catalog.importing import (  # noqa: E402
     OfferRecord,
     ProductRecord,
     SellerRecord,
+    add_missing_products,
     import_catalogue,
     refresh_details,
 )
@@ -99,6 +101,9 @@ CATEGORY_NE = {
     "Books & Stationery": "किताब र स्टेसनरी",
     "Nepali Handicrafts": "नेपाली हस्तकला",
 }
+
+# Where a main category goes in a shop that doesn't have it yet; any other goes to the end.
+CATEGORY_AFTER = {"Kids' Fashion": "Men's Fashion"}
 
 
 def slugify(text: str) -> str:
@@ -255,6 +260,11 @@ def build_records(now: datetime) -> tuple[list[SellerRecord], list[ProductRecord
                 category_slug=cat_slug,
                 category_name_en=p["category"],
                 category_name_ne=CATEGORY_NE.get(p["category"]),
+                category_after=(
+                    slugify(CATEGORY_AFTER[p["category"]])
+                    if p["category"] in CATEGORY_AFTER
+                    else None
+                ),
                 subcategory_slug=f"{cat_slug}-{slugify(p['subcategory'])}",
                 subcategory_name_en=p["subcategory"],
                 mrp_paisa=paisa(p["mrp_npr"]) if p.get("mrp_npr") else None,
@@ -385,6 +395,18 @@ def main() -> None:
     if sys.argv[1:] == ["--details"]:
         with get_sessionmaker()() as session:
             print(f"Products brought up to date: {refresh_details(session, products)}")
+            added, left_out = add_missing_products(session, sellers, products)
+            print(
+                f"Products added: {added.products_created}, categories: "
+                f"{added.categories_created}, offers: {added.offers_created}"
+            )
+            if left_out:
+                # Not an error: an empty shop has no sellers yet, or a seller has left.
+                some = ", ".join(left_out[:5])
+                print(
+                    f"Products left out (no seller here, or their address is taken): "
+                    f"{len(left_out)}, such as {some}"
+                )
         return
     password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     with get_sessionmaker()() as session:

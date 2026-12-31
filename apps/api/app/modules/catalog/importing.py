@@ -1,13 +1,14 @@
 """Loading the sample catalogue, and keeping a running shop up to date with it.
 
 Used by scripts/import_catalogue.py: the full import (`make seed`) and the part that every deploy
-runs (`--details`). What sellers do themselves goes through service.py.
+runs (`--details`): new photos and texts, and products that are not there yet. What sellers do
+themselves goes through service.py.
 """
 
 import random
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -70,6 +71,8 @@ class ProductRecord:
     sizes: tuple[str, ...] = ()
     # Slugs of what is used with it, the best match first (ADR 0045).
     goes_with: tuple[str, ...] = ()
+    # Where its main category goes when that one is new: after the one with this slug.
+    category_after: str | None = None
 
 
 @dataclass
@@ -183,6 +186,37 @@ def refresh_details(session: Session, products: Sequence[ProductRecord]) -> int:
     return updated
 
 
+def add_missing_products(
+    session: Session, sellers: Sequence[SellerRecord], products: Sequence[ProductRecord]
+) -> tuple[ImportResult, list[str]]:
+    """Add the products that a running shop does not have yet, for sellers it does have. What is
+    there keeps its prices, stock and texts, and doing it again changes nothing. Returns what was
+    added, and the refs of products left out: nobody in the shop sells them, or their address or
+    SKU belongs to another product."""
+    result = ImportResult()
+    left_out: list[str] = []
+    known = {s.ref: users_service.find_by_email(session, s.email) for s in sellers}
+    seller_ids = {ref: user.id for ref, user in known.items() if user is not None}
+    categories: dict[str, Category] = {}
+    for item in products:
+        if repository.get_product_by_ref(session, item.ref) is not None:
+            continue
+        offers = [off for off in item.offers if off.seller_ref in seller_ids]
+        if not offers or _is_taken(session, item):
+            left_out.append(item.ref)
+            continue
+        _import_item(session, replace(item, offers=offers), seller_ids, categories, result)
+    session.commit()
+    return result, left_out
+
+
+def _is_taken(session: Session, item: ProductRecord) -> bool:
+    skus = [item.sku, *(sku for size in item.sizes if (sku := sized_sku(item.sku, size)))]
+    return repository.slug_exists(session, item.slug) or bool(
+        repository.existing_skus(session, skus)
+    )
+
+
 # --- The full import -----------------------------------------------------------------------------
 
 
@@ -200,17 +234,28 @@ def import_catalogue(
     seller_ids = {s.ref: _import_seller(session, s, demo_password, result) for s in sellers}
     categories: dict[str, Category] = {}
     for item in products:
-        category = _import_category(session, item, categories, result)
-        product = _import_product(session, item, category, result)
-        _give_sizes(session, product, item)
-        variants = _variants_for(session, product, item)
-        for off in item.offers:
-            key = f"{item.ref}-{off.seller_ref}"
-            stocks = split_stock(off.stock, len(variants), key) if item.sizes else [off.stock]
-            for variant, stock in zip(variants, stocks, strict=True):
-                _import_offer(session, variant, seller_ids[off.seller_ref], off, stock, result)
+        _import_item(session, item, seller_ids, categories, result)
     session.commit()
     return result
+
+
+def _import_item(
+    session: Session,
+    item: ProductRecord,
+    seller_ids: dict[str, uuid.UUID],
+    categories: dict[str, Category],
+    result: ImportResult,
+) -> None:
+    """One product with its category, sizes and offers."""
+    category = _import_category(session, item, categories, result)
+    product = _import_product(session, item, category, result)
+    _give_sizes(session, product, item)
+    variants = _variants_for(session, product, item)
+    for off in item.offers:
+        key = f"{item.ref}-{off.seller_ref}"
+        stocks = split_stock(off.stock, len(variants), key) if item.sizes else [off.stock]
+        for variant, stock in zip(variants, stocks, strict=True):
+            _import_offer(session, variant, seller_ids[off.seller_ref], off, stock, result)
 
 
 def _import_seller(
@@ -254,11 +299,23 @@ def _import_category(
                 )
                 repository.add(session, category)
                 result.categories_created += 1
+                if parent is None and item.category_after:
+                    _place_after(session, category, item.category_after)
             known[slug] = category
         return known[slug]
 
     top = find(item.category_slug, item.category_name_en, item.category_name_ne, None)
     return find(item.subcategory_slug, item.subcategory_name_en, None, top)
+
+
+def _place_after(session: Session, new: Category, slug: str) -> None:
+    """Put a new main category after the one with this slug. The others keep their order."""
+    mains = [c for c in repository.list_categories(session) if c.parent_id is None and c is not new]
+    at = next((i for i, c in enumerate(mains) if c.slug == slug), None)
+    if at is None:
+        return
+    for place, category in enumerate([*mains[: at + 1], new, *mains[at + 1 :]]):
+        category.sort_order = place
 
 
 def _import_product(

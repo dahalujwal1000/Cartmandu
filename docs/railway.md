@@ -48,7 +48,9 @@ headers, missing assets, the download of the Android app and all four models. It
    Configure the variables below before starting the deployment. Only web needs
    a public HTTPS domain. The pre-deploy command migrates the database and brings
    the photos, texts and sizes of catalogue products up to date, without touching prices, stock or
-   accounts. /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
+   accounts. It also adds catalogue products that the shop doesn't have yet, for sellers who are
+   there (ADR 0054); its log says how many. Never run `python start.py seed` on a shop in use: it
+   resets prices and stock. /api/v1/health/ready checks connectivity. The frontend uses same-origin /api.
 
 | Web variable | Value |
 | --- | --- |

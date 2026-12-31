@@ -410,6 +410,23 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 | F6 | Usability kit: consent, script, result sheet, tasks for the app ([page](usability.md)); questionnaire ready for a form | **Done** 2026-12-30 |
 | F7 | Results of the sessions, and fixes for what stopped people | Open: needs 3 to 5 people |
 
+## Women, Men and Kids, from 2026-12-31
+
+Branch `feat/women-men-kids`. Nothing here is live yet: push, version 2.8.0 of the app and deploy wait for the owner's yes.
+
+| # | Work | Status |
+| --- | --- | --- |
+| K1 | New category Kids' Fashion (girls, boys, babies, shoes) and 64 products: 40 for kids, 12 for men, 12 for women. 759 products in all | **Done** 2026-12-31 (`39d7e3c`) |
+| K2 | A photo for each, compared with its name by eye; no recognisable children | **Done** 2026-12-31 (`39d7e3c`). The downloads still have to be reported to Unsplash |
+| K3 | Children's sizes: clothes by age with a filter, shoes in centimetres | **Done** 2026-12-31 (`28b431c`) |
+| K4 | Website: three photo tiles on the home page, Kids in the header row and footer, "See also" between kids and toys | **Done** 2026-12-31 (`c0274e2`) |
+| K5 | The same in the Android app | **Done** 2026-12-31 (`6d6f6cd`) |
+| K6 | A deploy adds new products to the running shop and changes nothing else ([ADR 0054](adr/0054-a-deploy-adds-new-products.md)) | **Done** 2026-12-31. Tried on a restored copy of the live database |
+
+Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong UK size for children's shoes until it is
+updated. The ML models are not trained again; their results were made with 695 products. Not included: watches, bags and
+jewellery sorted by women and men, and gift ideas for children on the festival pages.
+
 ## Log
 
 - **2026-12-30, the shop has a new address: `cartmandu.up.railway.app`, with version 2.7.2 of the app.** Commit `1a06508`,

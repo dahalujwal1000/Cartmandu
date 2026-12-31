@@ -96,6 +96,7 @@ Tests after slice 5: 677 API (coverage 97%; escrow 99%, payments 96%, orders 100
 ## Phase 4: Machine learning (1 Mar to 4 Apr 2027)
 
 All results are on synthetic or public data: they show the method works, not real-world accuracy.
+The saved results and models were made with the 695 products of that time. The 64 added on 2026-12-31 are not in them.
 
 | Model | Status | Notes |
 | --- | --- | --- |
