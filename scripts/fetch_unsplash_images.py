@@ -374,7 +374,11 @@ def main() -> None:
         write_attribution(images, products)
         return
 
-    missing = sorted({p["type"] for p in products} - QUERIES.keys())
+    # A photo chosen by eye needs no search, so its product type needs no search words.
+    searched = [
+        p for p in products if not images.get(p["product_id"], {}).get("hand_picked")
+    ]
+    missing = sorted({p["type"] for p in searched} - QUERIES.keys())
     if missing:
         sys.exit(f"Add search queries for these product types: {', '.join(missing)}")
 
@@ -397,7 +401,7 @@ def main() -> None:
             img["weak_match"] = match < 2
 
     by_query: dict[str, list[str]] = defaultdict(list)
-    for p in products:
+    for p in searched:
         by_query[query_for(p)].append(p["product_id"])
 
     remaining = 50
