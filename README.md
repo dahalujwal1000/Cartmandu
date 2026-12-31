@@ -40,7 +40,7 @@ elapsed. The table tracks the original sprint objectives, including work deliver
 | Version | What is available |
 | --- | --- |
 | [Railway web demo](https://cartmandu.up.railway.app) | The shop for buyers, sellers, riders and admins, with the phone layout. Last deployed on 30 December 2026. The live checks covered browsing only; creating an account and ordering there still need a check. |
-| [Android app 2.7.2](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
+| [Android app 2.8.0](docs/android.md) | A Kotlin app for buyers with its own screens, connected to the live shop. It is a signed APK file and not in Google Play. From 2.6.0 on it updates itself from the shop with one tap. Tested in the emulator and, for most points, on a [real phone](docs/phone-test.md). |
 
 The [requirements matrix](docs/requirements-traceability.md) maps **92 requirements** to code and tests,
 and the [release log](docs/market-plan.md#log) records what changed and what was checked.
@@ -188,16 +188,16 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 30 December 2026, for version 2.7.2 of the app.
+These counts come from the full run on 31 December 2026, for version 2.8.0 of the app.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 1,955 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,205 | `make test-web` |
-| ML service and training tests | 107 | `make test-ml` |
-| Browser flows (Playwright, including phone layouts and accessibility checks) | 28 | `make e2e` |
-| Android app (rules, data and screens, without a phone) | 536 | `make test-android` |
+| API unit and PostgreSQL integration tests | 1,974 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,223 | `make test-web` |
+| ML service and training tests | 109 | `make test-ml` |
+| Browser flows (Playwright, including phone layouts and accessibility checks) | 31 | `make e2e` |
+| Android app (rules, data and screens, without a phone) | 543 | `make test-android` |
 
 The [20 December load test](docs/performance.md#p0-verification-2026-12-20) met the 500 ms
 p95 target on all nine endpoints. Search suggestions had the highest p95 at **320 ms**.
