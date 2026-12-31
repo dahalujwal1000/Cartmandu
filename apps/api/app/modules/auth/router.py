@@ -1,7 +1,7 @@
 import math
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from app.core.config import get_settings
 from app.core.deps import DbSession
@@ -129,8 +129,10 @@ def verify_login_code(
     dependencies=[Depends(password_limiter.dependency())],
     summary="Email a password reset link (the answer is the same whether or not the email exists)",
 )
-def forgot_password(payload: PasswordForgotRequest, session: DbSession) -> None:
-    auth_service.request_password_reset(session, str(payload.email), get_settings())
+def forgot_password(
+    payload: PasswordForgotRequest, session: DbSession, later: BackgroundTasks
+) -> None:
+    auth_service.request_password_reset(session, str(payload.email), get_settings(), later)
 
 
 @router.post(

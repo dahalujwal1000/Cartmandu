@@ -17560,6 +17560,11 @@
             "title": "Password Reset",
             "description": "A link for a new password reaches somebody; if not, don't offer it"
           },
+          "real_emails": {
+            "type": "boolean",
+            "title": "Real Emails",
+            "description": "Emails go to real mailboxes; if not, a demo inbox on the server keeps them"
+          },
           "app_oldest_version": {
             "type": "integer",
             "title": "App Oldest Version",
@@ -17584,6 +17589,7 @@
           "delivery_zones",
           "phone_sign_in",
           "password_reset",
+          "real_emails",
           "app_oldest_version",
           "app_newest_version"
         ],

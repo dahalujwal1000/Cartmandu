@@ -35,6 +35,9 @@ class Policies(BaseModel):
     password_reset: bool = Field(
         description="A link for a new password reaches somebody; if not, don't offer it"
     )
+    real_emails: bool = Field(
+        description="Emails go to real mailboxes; if not, a demo inbox on the server keeps them"
+    )
     app_oldest_version: int = Field(
         description="The oldest Android app (version code) that still works; older ones must update"
     )
@@ -57,7 +60,8 @@ def policies() -> Policies:
         platform_commission_percent=s.platform_commission_bps / 100,
         delivery_zones=[DeliveryZone(**z) for z in checkout_service.delivery_zones()],
         phone_sign_in=s.otp_sender == "console",
-        password_reset=s.email_sender == "smtp",
+        password_reset=s.email_sender != "log",
+        real_emails=s.email_sender == "resend",
         app_oldest_version=s.app_oldest_version,
         app_newest_version=s.app_newest_version,
     )

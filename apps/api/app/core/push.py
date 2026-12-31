@@ -14,18 +14,18 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any
-from urllib import error, parse, request
+from urllib import parse
 
 import jwt
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
+from app.core.outgoing import post_json
 
 log = logging.getLogger("app.push")
 SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - an address, not a secret
 SEND_URL = "https://fcm.googleapis.com/v1/projects/{project}/messages:send"
-TIMEOUT_SECONDS = 10
 TRIES = 3
 FIRST_PAUSE_SECONDS = 2.0
 HOUR = 3600
@@ -85,20 +85,6 @@ def _assertion(account: ServiceAccount) -> str:
     return jwt.encode(claims, account.private_key, algorithm="RS256")
 
 
-def post(url: str, headers: dict[str, str], body: bytes) -> tuple[int, Any]:
-    """The status and the JSON of the answer. Raises OSError when there is none."""
-    req = request.Request(url, data=body, headers=headers)  # noqa: S310 - the URLs above only
-    try:
-        with request.urlopen(req, timeout=TIMEOUT_SECONDS) as answer:  # noqa: S310
-            status, raw = answer.status, answer.read()
-    except error.HTTPError as exc:
-        status, raw = exc.code, exc.read()
-    try:
-        return status, json.loads(raw or b"{}")
-    except ValueError:
-        return status, {}
-
-
 class _Access:
     """The access token for Firebase, good for an hour and shared by the threads."""
 
@@ -115,7 +101,7 @@ class _Access:
                 "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
                 "assertion": _assertion(_account()),
             }
-            status, answer = post(
+            status, answer = post_json(
                 TOKEN_URL,
                 {"Content-Type": "application/x-www-form-urlencoded"},
                 parse.urlencode(form).encode(),
@@ -172,7 +158,7 @@ def _send(phone: str, data: dict[str, str], gone: Callable[[str], None]) -> None
                 "Authorization": f"Bearer {_access().get()}",
                 "Content-Type": "application/json",
             }
-            status, answer = post(url, headers, body)
+            status, answer = post_json(url, headers, body)
         except (OSError, PushUnavailable) as exc:
             reason = type(exc).__name__
             continue

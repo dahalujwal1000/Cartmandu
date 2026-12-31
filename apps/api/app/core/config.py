@@ -125,11 +125,14 @@ class Settings(BaseSettings):
     # "json" writes one JSON object per log line (production); "text" is easier to read locally.
     log_format: Literal["text", "json"] = "text"
     # Email (M13): "log" only logs that a message would go out; "smtp" sends it to SMTP_HOST,
-    # which in development is Mailpit (http://localhost:8025), so nothing reaches a real inbox.
-    email_sender: Literal["log", "smtp"] = "log"
+    # which in development is Mailpit (http://localhost:8025), so nothing reaches a real inbox;
+    # "resend" sends reset links, and only those, to real mailboxes (ADR 0055).
+    email_sender: Literal["log", "smtp", "resend"] = "log"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_from: str = "Cartmandu <no-reply@cartmandu.test>"
+    resend_api_key: str = ""  # secret
+    email_from: str = ""  # for resend: a sender on a domain that is verified there
 
     @property
     def khalti_key_configured(self) -> bool:

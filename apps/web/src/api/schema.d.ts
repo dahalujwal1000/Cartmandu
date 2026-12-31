@@ -6719,6 +6719,11 @@ export interface components {
        */
       password_reset: boolean;
       /**
+       * Real Emails
+       * @description Emails go to real mailboxes; if not, a demo inbox on the server keeps them
+       */
+      real_emails: boolean;
+      /**
        * App Oldest Version
        * @description The oldest Android app (version code) that still works; older ones must update
        */

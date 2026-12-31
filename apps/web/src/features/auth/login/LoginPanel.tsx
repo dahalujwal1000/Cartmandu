@@ -544,7 +544,7 @@ function ForgotPassword({
         <NoReset />
       ) : sentTo ? (
         <p role="status" className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
-          {t("auth.panel.demoLink")}
+          {t(policies.data?.real_emails ? "auth.panel.checkSpam" : "auth.panel.demoLink")}
         </p>
       ) : (
         <form noValidate onSubmit={onSubmit} className="space-y-5">

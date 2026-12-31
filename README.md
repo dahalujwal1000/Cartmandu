@@ -188,13 +188,13 @@ when the service is unavailable.
 
 ## Quality and testing
 
-These counts come from the full run on 31 December 2026, after the review of version 2.8.0.
+These counts come from the full run on 1 January 2027, after the review of version 2.8.0.
 See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 2,019 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,231 | `make test-web` |
+| API unit and PostgreSQL integration tests | 2,041 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,233 | `make test-web` |
 | ML service and training tests | 109 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 31 | `make e2e` |
 | Android app (rules, data and screens, without a phone) | 553 | `make test-android` |
@@ -279,8 +279,9 @@ The hosted site uses separate, private credentials.
 **Codes and reset emails.** Locally, use a synthetic ten-digit phone number starting with 9
 and run `make otp` after requesting a code. It shows recent sign-in and delivery codes and
 password reset links. On Railway, use email sign-in or guest checkout. The buyer can select
-**Show my code** on the original order page when the rider arrives. Phone sign-in and password
-reset messages have no external delivery channel on the demo.
+**Show my code** on the original order page when the rider arrives. Phone sign-in sends no real
+SMS. Password reset links go to real mailboxes only where an
+[email service is set up](docs/railway.md#emails-for-a-new-password).
 
 **Optional Google sign-in.** Register the exact web origin with Google. For Compose, set
 `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_ORIGINS=http://localhost:5173` in the root `.env` and rerun

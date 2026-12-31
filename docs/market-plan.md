@@ -437,7 +437,7 @@ Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a ne
 
 | # | Point of the review | Status |
 | --- | --- | --- |
-| X1 | Password recovery is unavailable | **Waits for the owner.** It is built: a link by email, valid once. The live site has no account with an email provider, and its pages say so. Needs a provider |
+| X1 | Password recovery is unavailable | **Built** 2027-01-01, not live. The link goes out through Resend, on the owner's domain, and only the link ([ADR 0055](adr/0055-real-emails-for-a-new-password.md)). Needs the release and the owner's key at Railway ([steps](railway.md#emails-for-a-new-password)) |
 | X2 | A lowest price above the highest is accepted | **Done** 2026-12-31. Website and app say what is wrong and keep the filters open. In the app also for a price that is no number |
 | X3 | "kids" finds 8 products | **Done** 2026-12-31. It finds 79, all 40 of Kids' Fashion first. The same for boys, girls, women and men, in three spellings ([ADR 0004](adr/0004-search.md)) |
 | X4 | An empty Kids list recommends a khukuri | **Done** 2026-12-31. "More in Kids' Fashion". The app never showed products there |
@@ -449,6 +449,13 @@ Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a ne
 
 ## Log
 
+- **2027-01-01, real emails for a new password (X1).** Branch `feat/review-of-280`, not pushed.
+  - The owner chose Resend with a domain they have there, and only the reset link by email.
+  - Tried on a real server with a pretend Resend that takes 3 seconds: the answer took 0.014 s for an account and 0.008 s
+    for an unknown address; the link from the email set the new password.
+  - Checks: 2,041 API, 1,233 web, 109 ML, 553 app and 31 end-to-end tests, lint and types.
+  - A test of the price check (X2) failed now and then: the form moved the focus twice. It does so once now.
+  - Not tried: a real email. That needs the owner's key.
 - **2026-12-31, review of nine points (X1 to X9).** Branch `feat/review-of-280`, not pushed.
   - Six fixed or partly fixed, one can't be fixed by the shop, two wait for a decision of the owner.
   - Checks: 2,019 API, 1,231 web, 109 ML, 553 app and 31 end-to-end tests, lint and types.

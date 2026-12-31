@@ -5,10 +5,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import email as email_module
+from app.core.config import get_settings
 from app.modules.auth import service as auth_service
 from app.modules.auth.cookies import REFRESH_COOKIE
 from app.modules.auth.models import LoginCode, PasswordReset
@@ -330,6 +333,37 @@ class TestPasswordReset:
 
         assert r.status_code == 202
         assert outbox.links == []
+
+    def test_the_email_waits_until_the_answer_is_out(
+        self, db_session: Session, outbox: Outbox, clock: Clock
+    ) -> None:
+        # A slower answer would show that the account exists.
+        user = make_user(db_session, email="sita@example.com")
+        later = BackgroundTasks()
+
+        auth_service.request_password_reset(db_session, user.email or "", get_settings(), later)
+
+        assert outbox.links == []
+        assert len(later.tasks) == 1
+
+    def test_the_answer_is_the_same_when_the_email_cannot_be_sent(
+        self, client: TestClient, db_session: Session, clock: Clock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        make_user(db_session, email="sita@gmail.com")
+        tried: list[str] = []
+
+        def refuse(url: str, headers: dict[str, str], body: bytes) -> tuple[int, Any]:
+            tried.append(url)
+            raise OSError("down")
+
+        monkeypatch.setattr(email_module, "post_json", refuse)
+        monkeypatch.setattr(get_settings(), "email_sender", "resend")
+
+        known = self.forgot(client, "sita@gmail.com")
+        unknown = self.forgot(client, "nobody@gmail.com")
+
+        assert (known.status_code, known.content) == (unknown.status_code, unknown.content)
+        assert len(tried) == 1
 
     def test_stores_only_a_hash(
         self, client: TestClient, db_session: Session, outbox: Outbox, clock: Clock

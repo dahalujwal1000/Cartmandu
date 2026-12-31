@@ -316,6 +316,7 @@
       "forgotTitle": "Reset your password",
       "forgotBody": "Enter your account's email and we'll send a link to choose a new password.",
       "forgotSent": "If an account uses {{email}}, a reset link is on its way. It works for 30 minutes.",
+      "checkSpam": "No email after a few minutes? Please look in your spam folder too.",
       "demoLink": "Demo: no real email is sent. Whoever runs this demo can give you the link.",
       "noReset": "Demo: no real email is sent, so a password can't be reset here. Create a new account with another email address, or order without an account.",
       "noResetGoogle": "If your account uses a Google address, \"Continue with Google\" opens it.",

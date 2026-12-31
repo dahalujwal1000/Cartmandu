@@ -214,7 +214,11 @@ do help and terms (Account, **Help and about this app**). For the personal ones 
 
 Signing in by mobile number: enter any 10-digit number starting with 9, press "Send code", then
 read the code with `make otp`. No real SMS is sent. On the hosted demo, where nobody can read the
-code, this way is not shown, and "Forgot password?" says what to do instead of sending a link.
+code, this way is not shown.
+
+**Forgot password?** Enter your email, then open the link in the email and choose a new password. The
+link works once, for 30 minutes; look in the spam folder too. Where the shop sends no real emails,
+the page says what to do instead. Accounts with a mobile number alone have no email for a link.
 
 ## Seller
 

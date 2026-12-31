@@ -187,4 +187,5 @@ or critical issue fails the run.
 Not required for submission. Any host that runs containers can run `docker-compose.prod.yml`
 behind HTTPS. The database needs a persistent disk, and the `backups` volume should be copied off
 the machine. Keep the payment modes at sandbox, and point `SMTP_HOST` only at a mail catcher:
-AGENTS.md forbids real messaging providers.
+real messages are ruled out, except the link for a new password
+([ADR 0055](adr/0055-real-emails-for-a-new-password.md)).

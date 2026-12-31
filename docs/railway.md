@@ -64,12 +64,31 @@ headers, missing assets, the download of the Android app and all four models. It
 | GOOGLE_SITE_VERIFICATION | Optional: the `content` value of Google Search Console's HTML-tag verification; added to every page's head |
 | GOOGLE_ANDROID | true once Google Cloud Console has the app's entry ([steps](android.md#continue-with-google)); shows Google sign-in in the Android app |
 | FIREBASE_SERVICE_ACCOUNT | **Secret.** The whole key file of the Firebase service account ([steps](android.md#order-messages)); empty sends no messages to phones |
+| EMAIL_SENDER | `resend` sends the link for a new password to real mailboxes ([steps](#emails-for-a-new-password)). Unset: no emails, and the pages don't offer the link |
+| RESEND_API_KEY | **Secret.** The API key from Resend, starts with `re_` |
+| EMAIL_FROM | The sender, on the domain verified in Resend: `Cartmandu <no-reply@your-domain>` |
 | SEO_INDEX_CATALOGUE | Leave unset (false): search engines see only `/` and `/about`. Set true only when the catalogue is real |
 
 On a fresh demo database run `python start.py seed` once in the web service, then
 remove the seed variable. All seeded roles share this password. Keep it private
 and use a separate buyer account for visitors. Avoid public testing with real
 personal information. Leave payment providers off. Production rejects mocks.
+
+## Emails for a new password
+
+Without this, "Forgot password?" says that recovery is not available ([ADR 0055](adr/0055-real-emails-for-a-new-password.md)).
+
+1. In [Resend](https://resend.com), under Domains, the domain must say **Verified**. If not, add the
+   records it shows to the domain's DNS.
+2. Under API Keys, make a key with **Sending access**, for this domain only.
+3. **Only when a version from 2.8.1 on is live**, set the three variables in the `web` service
+   together: `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_SENDER=resend`. Version 2.8.0 would not start
+   with `EMAIL_SENDER=resend`.
+4. Ask for a link for an account of your own and open it.
+
+If a variable is missing, the new version doesn't start, its log names the variable, and the old one
+stays online. To turn emails off, remove `EMAIL_SENDER`. If the key was ever shown somewhere, delete
+it in Resend and make a new one.
 
 ## Deploy a new version
 

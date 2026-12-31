@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core import push
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
+from app.core.email import real as real_emails
 from app.core.email import send_email
 from app.core.errors import NotFoundError
 from app.modules.auth import service as auth_service
@@ -260,7 +261,8 @@ class StubSender:
         shown = contact if get_settings().app_env in ("development", "test") else _mask(contact)
         via = "email" if channel is Channel.EMAIL_STUB else "SMS"
         log.info("notification %s for %s by %s to %s", kind, subject, via, shown)
-        if channel is Channel.EMAIL_STUB:  # with EMAIL_SENDER=smtp, also to Mailpit (M13)
+        # With EMAIL_SENDER=smtp also to Mailpit (M13); never to real mailboxes (ADR 0055).
+        if channel is Channel.EMAIL_STUB and not real_emails():
             send_email(contact, *_email_text(kind, subject))
 
 

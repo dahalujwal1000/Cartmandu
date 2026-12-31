@@ -161,8 +161,12 @@ class TestSellerReplies:
 
 class TestPolicies:
     @pytest.mark.parametrize(
-        ("codes", "emails", "phone_sign_in", "password_reset"),
-        [("console", "smtp", True, True), ("order_page", "log", False, False)],
+        ("codes", "emails", "phone_sign_in", "password_reset", "real_emails"),
+        [
+            ("console", "smtp", True, True, False),
+            ("order_page", "log", False, False, False),
+            ("order_page", "resend", False, True, True),
+        ],
     )
     def test_only_what_can_reach_somebody_is_offered(
         self,
@@ -172,12 +176,14 @@ class TestPolicies:
         emails: str,
         phone_sign_in: bool,
         password_reset: bool,
+        real_emails: bool,
     ) -> None:
         monkeypatch.setattr(get_settings(), "otp_sender", codes)
         monkeypatch.setattr(get_settings(), "email_sender", emails)
         body = client.get(f"{API}/site/policies").json()
         assert body["phone_sign_in"] is phone_sign_in
         assert body["password_reset"] is password_reset
+        assert body["real_emails"] is real_emails
 
     def test_the_figures_come_from_the_settings(self, client: TestClient) -> None:
         body = client.get(f"{API}/site/policies").json()

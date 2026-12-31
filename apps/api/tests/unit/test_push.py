@@ -59,7 +59,7 @@ def _key(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 def send(google: Google, monkeypatch: pytest.MonkeyPatch, phones: list[str]) -> list[str]:
     """Which phones turned out to be gone."""
-    monkeypatch.setattr(push, "post", google)
+    monkeypatch.setattr(push, "post_json", google)
     gone: list[str] = []
     push.send_now(phones, DATA, gone.append)
     return gone

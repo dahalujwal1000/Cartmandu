@@ -8,11 +8,13 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from fastapi import BackgroundTasks
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.db import for_update
+from app.core.email import real as real_emails
 from app.core.email import send_email
 from app.core.errors import DomainError, NotAuthenticatedError, TooManyRequestsError
 from app.core.security import (
@@ -25,7 +27,7 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
-from app.modules.auth import totp
+from app.modules.auth import reset_email, totp
 from app.modules.auth.google import GoogleIdentity
 from app.modules.auth.models import (
     AuthSession,
@@ -335,17 +337,11 @@ class SmsSender:
             log.info("sign-in code sent to %s", _mask(phone))
 
     def send_reset_link(self, *, email: str, link: str) -> None:
-        if get_settings().app_env in ("development", "test"):
+        if get_settings().app_env in ("development", "test") and not real_emails():
             log.info("password reset link for %s: %s", email, link)
-        else:  # pragma: no cover
+        minutes = int(RESET_LIFETIME.total_seconds() // 60)
+        if send_email(email, reset_email.SUBJECT, reset_email.reset_email(link, minutes)):
             log.info("password reset link sent")
-        send_email(  # with EMAIL_SENDER=smtp, also to Mailpit (M13)
-            email,
-            "Reset your Cartmandu password",
-            "Someone asked to reset the password for this Cartmandu account.\n\n"
-            f"Choose a new password here (the link works once, for a short time):\n{link}\n\n"
-            "If it was not you, ignore this email: your password stays the same.\n",
-        )
 
 
 def _mask(phone: str) -> str:
@@ -471,8 +467,11 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def request_password_reset(session: Session, email: str, settings: Settings) -> None:
-    """Email a reset link if an active account uses `email`. Says nothing either way."""
+def request_password_reset(
+    session: Session, email: str, settings: Settings, later: BackgroundTasks
+) -> None:
+    """Email a reset link if an active account uses `email`. Says nothing either way: the email
+    goes out after the answer, because a slower answer would show that the account exists."""
     user = users_service.find_by_email(session, email)
     if user is None or user.is_guest or users_service.get_active_user(session, user.id) is None:
         return
@@ -500,11 +499,11 @@ def request_password_reset(session: Session, email: str, settings: Settings) -> 
             created_at=now,
         )
     )
-    session.commit()
     # In the fragment, so the token never reaches a server log or a Referer header.
     link = f"{settings.web_url.rstrip('/')}/reset-password#token={token}"
     assert user.email is not None  # noqa: S101 - found by email
-    sms.send_reset_link(email=user.email, link=link)
+    later.add_task(sms.send_reset_link, email=user.email, link=link)
+    session.commit()  # last: the email must not hold a database connection
 
 
 def reset_password(session: Session, token: str, password: str) -> None:

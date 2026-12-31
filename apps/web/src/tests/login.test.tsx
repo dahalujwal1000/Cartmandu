@@ -323,6 +323,27 @@ describe("sign-in popup", () => {
   });
 });
 
+describe("after asking for a reset link", () => {
+  it.each([
+    [true, /look in your spam folder too/, /Demo: no real email/],
+    [false, /Demo: no real email/, /look in your spam folder/],
+  ])("says where to look (real emails: %s)", async (real, shown, hidden) => {
+    mockApi({
+      "GET /api/v1/site/policies": () =>
+        json({ phone_sign_in: false, password_reset: true, real_emails: real }),
+      "POST /api/v1/auth/password/forgot": () => json(null, 202),
+    });
+    const user = userEvent.setup();
+
+    renderApp("/login?forgot=1");
+    await user.type(await screen.findByLabelText("Email address"), "sita@example.com");
+    await user.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    expect(await screen.findByText(shown)).toBeVisible();
+    expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+  });
+});
+
 describe("where no messages are sent", () => {
   const SILENT = {
     "GET /api/v1/site/policies": () => json({ phone_sign_in: false, password_reset: false }),

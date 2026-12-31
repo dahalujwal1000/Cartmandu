@@ -69,6 +69,7 @@ without alt text.
 - Redis with RQ or Celery for jobs: a new service and dependency for five periodic jobs.
   Advisory locks give the one guarantee needed.
 - A third-party email service: forbidden (no real messaging providers) and needs an account.
+  Changed by [ADR 0055](0055-real-emails-for-a-new-password.md), for the reset link only.
 - Workbox for the service worker: a dependency for about 60 lines.
 
 ## Consequences

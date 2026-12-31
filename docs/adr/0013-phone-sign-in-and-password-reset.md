@@ -57,7 +57,8 @@ number + SMS code as the main way in, email + password second, Google, "Keep me 
   Mobile number stays the first tab.
 - Where codes or emails reach nobody (`OTP_SENDER=order_page`, `EMAIL_SENDER=log`, as on the
   hosted demo), the phone tab and the form for a reset link are not shown; "Forgot password?" says
-  what helps instead (2026-12-29). `/site/policies` tells the website and the app.
+  what helps instead (2026-12-29). `/site/policies` tells the website and the app. With
+  `EMAIL_SENDER=resend` the link goes to real mailboxes ([ADR 0055](0055-real-emails-for-a-new-password.md)).
 - No Facebook button, no Terms/Privacy line (those pages do not exist), no separate top bar (the
   site header already has the language switch and links), Google only when configured.
 
