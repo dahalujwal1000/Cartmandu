@@ -37,6 +37,7 @@ def run(out: Path = OUT, seed: int = SEED) -> dict[str, int]:
     # Generated data stays out of git (AGENTS.md 9.4), wherever it is written.
     (out / ".gitignore").write_text("*\n", encoding="utf-8")
     items = load_catalogue()
+    first = load_catalogue(first=True)  # what the review and forecast models are trained on
     written: dict[str, int] = {}
 
     orders = cod_orders.as_dicts(cod_orders.generate(seed=seed))
@@ -55,19 +56,19 @@ def run(out: Path = OUT, seed: int = SEED) -> dict[str, int]:
         ),
     )
 
-    raw, _ = reviews.generate(listings(items), reviews.ReviewRules(), seed)
+    raw, _ = reviews.generate(listings(first), reviews.ReviewRules(), seed)
     fields = [k for k in asdict(raw[0]) if k != "recent_texts"]
     written["reviews.csv"] = _write(
         out / "reviews.csv", fields, ([asdict(r)[k] for k in fields] for r in raw)
     )
 
-    units, days, _ = sales.generate([i.category for i in items], sales.SalesRules(), seed)
+    units, days, _ = sales.generate([i.category for i in first], sales.SalesRules(), seed)
     written["daily_sales.csv"] = _write(
         out / "daily_sales.csv",
         ["product", "day", "units"],
         (
             [item.slug, day.isoformat(), int(units[p, d])]
-            for p, item in enumerate(items)
+            for p, item in enumerate(first)
             for d, day in enumerate(days)
         ),
     )

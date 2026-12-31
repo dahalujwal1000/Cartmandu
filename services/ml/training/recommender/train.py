@@ -33,7 +33,7 @@ from training.recommender.evaluate import (
 )
 
 NAME = "recommender"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ML_DIR = Path(__file__).resolve().parents[2]
 SYNTHETIC_NOTE = "synthetic data: shows the method works, not real-world accuracy"
 DAMPINGS = (0.0, 1.0, 3.0, 10.0)

@@ -61,7 +61,8 @@ def load(
     seed: int = SEED,
     items: list[CatalogueItem] | None = None,
 ) -> Dataset:
-    reviews, _ = generate(listings(items if items is not None else load_catalogue()), rules, seed)
+    items = items if items is not None else load_catalogue(first=True)
+    reviews, _ = generate(listings(items), rules, seed)
     a = int(len(reviews) * TRAIN)
     b = int(len(reviews) * (TRAIN + VALIDATION))
     return Dataset(_split(reviews[:a]), _split(reviews[a:b]), _split(reviews[b:]), rules)

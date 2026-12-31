@@ -1,0 +1,641 @@
+{
+  "model": "recommender",
+  "version": "1.1.0",
+  "seed": 42,
+  "label": "synthetic data: shows the method works, not real-world accuracy",
+  "k": 10,
+  "data": {
+    "products": 759,
+    "source": "own catalogue (data sources 6 and 8) with synthetic shoppers from training/synthetic/shoppers.py (docs/ml/synthetic-shoppers.md)",
+    "rules": {
+      "shoppers": 4000,
+      "days": 180,
+      "sessions_mean": 6.0,
+      "favourite_counts": [
+        1,
+        2,
+        3
+      ],
+      "favourite_count_p": [
+        0.4,
+        0.4,
+        0.2
+      ],
+      "favourite_share": 0.65,
+      "complement_share": 0.2,
+      "extra_views_mean": 1.5,
+      "buy_chance": 0.3,
+      "appeal_sigma": 1.0,
+      "price_fit": 3.0,
+      "brand_loyalty": 1.2,
+      "rating_mean": 3.9,
+      "quality_sd": 0.6,
+      "rating_noise_sd": 0.7,
+      "rate_chance": 0.6,
+      "new_share": 0.15
+    },
+    "complement_pairs": 66,
+    "split": "event time 70/15/15",
+    "cutoff_days": [
+      125.85,
+      152.59
+    ],
+    "events": {
+      "train": 46458,
+      "validation": 9955,
+      "test": 9956
+    },
+    "shoppers_evaluated": {
+      "validation": 2021,
+      "test": 1989
+    },
+    "products_new_in_test": 23,
+    "star_ratings": {
+      "history": 3718,
+      "test": 643
+    }
+  },
+  "validation": {
+    "popular": {
+      "precision": 0.0102,
+      "recall": 0.0372,
+      "ndcg": 0.0242,
+      "hit_rate": 0.0965,
+      "distinct_items": 15.0,
+      "shoppers": 2021.0
+    },
+    "popular_in_subcategory": {
+      "precision": 0.0769,
+      "recall": 0.3418,
+      "ndcg": 0.233,
+      "hit_rate": 0.4607,
+      "distinct_items": 656.0,
+      "shoppers": 2021.0
+    },
+    "search": {
+      "tuned_on": "validation ndcg@10",
+      "chosen": {
+        "alpha": 0.8,
+        "shrink": 20.0
+      },
+      "tried": [
+        {
+          "alpha": 0.0,
+          "shrink": 0.0,
+          "precision": 0.0616,
+          "recall": 0.2823,
+          "ndcg": 0.177,
+          "hit_rate": 0.4112,
+          "distinct_items": 748.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.1,
+          "shrink": 0.0,
+          "precision": 0.0652,
+          "recall": 0.3001,
+          "ndcg": 0.1893,
+          "hit_rate": 0.428,
+          "distinct_items": 751.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.2,
+          "shrink": 0.0,
+          "precision": 0.0679,
+          "recall": 0.3118,
+          "ndcg": 0.2,
+          "hit_rate": 0.4409,
+          "distinct_items": 750.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.3,
+          "shrink": 0.0,
+          "precision": 0.0714,
+          "recall": 0.326,
+          "ndcg": 0.2106,
+          "hit_rate": 0.4537,
+          "distinct_items": 746.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.4,
+          "shrink": 0.0,
+          "precision": 0.0742,
+          "recall": 0.3386,
+          "ndcg": 0.2201,
+          "hit_rate": 0.4681,
+          "distinct_items": 742.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.5,
+          "shrink": 0.0,
+          "precision": 0.0769,
+          "recall": 0.3485,
+          "ndcg": 0.2299,
+          "hit_rate": 0.4805,
+          "distinct_items": 740.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.6,
+          "shrink": 0.0,
+          "precision": 0.0788,
+          "recall": 0.3567,
+          "ndcg": 0.2371,
+          "hit_rate": 0.4918,
+          "distinct_items": 731.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.7,
+          "shrink": 0.0,
+          "precision": 0.0798,
+          "recall": 0.3602,
+          "ndcg": 0.2435,
+          "hit_rate": 0.4988,
+          "distinct_items": 723.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.8,
+          "shrink": 0.0,
+          "precision": 0.0808,
+          "recall": 0.3628,
+          "ndcg": 0.2461,
+          "hit_rate": 0.5017,
+          "distinct_items": 721.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.9,
+          "shrink": 0.0,
+          "precision": 0.0819,
+          "recall": 0.3655,
+          "ndcg": 0.2467,
+          "hit_rate": 0.5082,
+          "distinct_items": 694.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 1.0,
+          "shrink": 0.0,
+          "precision": 0.081,
+          "recall": 0.36,
+          "ndcg": 0.2438,
+          "hit_rate": 0.5022,
+          "distinct_items": 692.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.0,
+          "shrink": 5.0,
+          "precision": 0.0616,
+          "recall": 0.2823,
+          "ndcg": 0.177,
+          "hit_rate": 0.4112,
+          "distinct_items": 748.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.1,
+          "shrink": 5.0,
+          "precision": 0.0654,
+          "recall": 0.3,
+          "ndcg": 0.1897,
+          "hit_rate": 0.43,
+          "distinct_items": 749.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.2,
+          "shrink": 5.0,
+          "precision": 0.0686,
+          "recall": 0.3143,
+          "ndcg": 0.201,
+          "hit_rate": 0.4429,
+          "distinct_items": 750.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.3,
+          "shrink": 5.0,
+          "precision": 0.0721,
+          "recall": 0.3299,
+          "ndcg": 0.2138,
+          "hit_rate": 0.4582,
+          "distinct_items": 747.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.4,
+          "shrink": 5.0,
+          "precision": 0.0757,
+          "recall": 0.3422,
+          "ndcg": 0.2241,
+          "hit_rate": 0.4755,
+          "distinct_items": 744.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.5,
+          "shrink": 5.0,
+          "precision": 0.0771,
+          "recall": 0.3498,
+          "ndcg": 0.2328,
+          "hit_rate": 0.4839,
+          "distinct_items": 736.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.6,
+          "shrink": 5.0,
+          "precision": 0.08,
+          "recall": 0.3597,
+          "ndcg": 0.242,
+          "hit_rate": 0.4983,
+          "distinct_items": 728.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.7,
+          "shrink": 5.0,
+          "precision": 0.0813,
+          "recall": 0.3682,
+          "ndcg": 0.2479,
+          "hit_rate": 0.5077,
+          "distinct_items": 706.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.8,
+          "shrink": 5.0,
+          "precision": 0.0822,
+          "recall": 0.3712,
+          "ndcg": 0.2498,
+          "hit_rate": 0.5121,
+          "distinct_items": 697.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.9,
+          "shrink": 5.0,
+          "precision": 0.0825,
+          "recall": 0.3687,
+          "ndcg": 0.2494,
+          "hit_rate": 0.5126,
+          "distinct_items": 687.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 1.0,
+          "shrink": 5.0,
+          "precision": 0.0832,
+          "recall": 0.3668,
+          "ndcg": 0.2468,
+          "hit_rate": 0.5136,
+          "distinct_items": 659.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.0,
+          "shrink": 20.0,
+          "precision": 0.0616,
+          "recall": 0.2823,
+          "ndcg": 0.177,
+          "hit_rate": 0.4112,
+          "distinct_items": 748.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.1,
+          "shrink": 20.0,
+          "precision": 0.0654,
+          "recall": 0.2998,
+          "ndcg": 0.19,
+          "hit_rate": 0.43,
+          "distinct_items": 749.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.2,
+          "shrink": 20.0,
+          "precision": 0.0682,
+          "recall": 0.3133,
+          "ndcg": 0.2003,
+          "hit_rate": 0.4414,
+          "distinct_items": 748.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.3,
+          "shrink": 20.0,
+          "precision": 0.0719,
+          "recall": 0.3292,
+          "ndcg": 0.2138,
+          "hit_rate": 0.4587,
+          "distinct_items": 744.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.4,
+          "shrink": 20.0,
+          "precision": 0.075,
+          "recall": 0.3392,
+          "ndcg": 0.2246,
+          "hit_rate": 0.475,
+          "distinct_items": 742.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.5,
+          "shrink": 20.0,
+          "precision": 0.0768,
+          "recall": 0.3482,
+          "ndcg": 0.2332,
+          "hit_rate": 0.4834,
+          "distinct_items": 737.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.6,
+          "shrink": 20.0,
+          "precision": 0.0798,
+          "recall": 0.36,
+          "ndcg": 0.2424,
+          "hit_rate": 0.4963,
+          "distinct_items": 733.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.7,
+          "shrink": 20.0,
+          "precision": 0.0819,
+          "recall": 0.3706,
+          "ndcg": 0.2494,
+          "hit_rate": 0.5121,
+          "distinct_items": 718.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.8,
+          "shrink": 20.0,
+          "precision": 0.0835,
+          "recall": 0.3762,
+          "ndcg": 0.2509,
+          "hit_rate": 0.521,
+          "distinct_items": 693.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 0.9,
+          "shrink": 20.0,
+          "precision": 0.0833,
+          "recall": 0.3718,
+          "ndcg": 0.2501,
+          "hit_rate": 0.519,
+          "distinct_items": 680.0,
+          "shoppers": 2021.0
+        },
+        {
+          "alpha": 1.0,
+          "shrink": 20.0,
+          "precision": 0.0833,
+          "recall": 0.3676,
+          "ndcg": 0.2469,
+          "hit_rate": 0.5161,
+          "distinct_items": 643.0,
+          "shoppers": 2021.0
+        }
+      ]
+    },
+    "damping_rmse": {
+      "0.0": 0.8505,
+      "1.0": 0.7604,
+      "3.0": 0.7594,
+      "10.0": 0.7592
+    }
+  },
+  "test": {
+    "popular": {
+      "precision": 0.0095,
+      "recall": 0.0333,
+      "ndcg": 0.023,
+      "hit_rate": 0.0885,
+      "distinct_items": 16.0,
+      "shoppers": 1989.0
+    },
+    "popular_in_subcategory": {
+      "precision": 0.072,
+      "recall": 0.344,
+      "ndcg": 0.2343,
+      "hit_rate": 0.4575,
+      "distinct_items": 652.0,
+      "shoppers": 1989.0
+    },
+    "text_only": {
+      "precision": 0.0598,
+      "recall": 0.2809,
+      "ndcg": 0.1766,
+      "hit_rate": 0.4082,
+      "distinct_items": 746.0,
+      "shoppers": 1989.0
+    },
+    "behaviour_only": {
+      "precision": 0.0764,
+      "recall": 0.3478,
+      "ndcg": 0.2417,
+      "hit_rate": 0.4972,
+      "distinct_items": 647.0,
+      "shoppers": 1989.0
+    },
+    "hybrid": {
+      "precision": 0.078,
+      "recall": 0.3605,
+      "ndcg": 0.2484,
+      "hit_rate": 0.5058,
+      "distinct_items": 689.0,
+      "shoppers": 1989.0
+    }
+  },
+  "new_product_recall": {
+    "popular": 0.0,
+    "popular_in_subcategory": 0.2379,
+    "text_only": 0.4059,
+    "behaviour_only": 0.0,
+    "hybrid": 0.1613
+  },
+  "star_rmse": {
+    "bias_baseline": 0.7631,
+    "item_neighbours": 0.7633,
+    "damping": 10.0
+  },
+  "seed_check": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "popular_in_subcategory": {
+      "precision": {
+        "mean": 0.0719,
+        "sd": 0.0021
+      },
+      "recall": {
+        "mean": 0.3367,
+        "sd": 0.007
+      },
+      "ndcg": {
+        "mean": 0.2283,
+        "sd": 0.0035
+      }
+    },
+    "behaviour_only": {
+      "precision": {
+        "mean": 0.0784,
+        "sd": 0.002
+      },
+      "recall": {
+        "mean": 0.3615,
+        "sd": 0.0091
+      },
+      "ndcg": {
+        "mean": 0.2458,
+        "sd": 0.0064
+      }
+    },
+    "hybrid": {
+      "precision": {
+        "mean": 0.0791,
+        "sd": 0.0019
+      },
+      "recall": {
+        "mean": 0.3683,
+        "sd": 0.0107
+      },
+      "ndcg": {
+        "mean": 0.2499,
+        "sd": 0.0065
+      }
+    },
+    "hybrid_better_than_popular_in_subcategory_in": {
+      "precision": 5,
+      "recall": 5,
+      "ndcg": 5
+    },
+    "hybrid_better_than_behaviour_only_in": {
+      "precision": 4,
+      "recall": 5,
+      "ndcg": 5
+    }
+  },
+  "example_recommendations": [
+    {
+      "history": [
+        "himalaya-neem-soap-pack-of-4",
+        "generic-baby-chunky-knit-sweater",
+        "solimo-anti-dandruff-shampoo-with-tulsi-and-lemon-extract-and-solimo-conditioner-500-ml-each"
+      ],
+      "recommended": [
+        {
+          "slug": "generic-baby-white-short-sleeve-bodysuit",
+          "reason": "chosen_together",
+          "because": "generic-baby-chunky-knit-sweater"
+        },
+        {
+          "slug": "generic-baby-long-sleeve-cotton-romper",
+          "reason": "chosen_together",
+          "because": "generic-baby-chunky-knit-sweater"
+        },
+        {
+          "slug": "solimo-hair-fall-control-shampoo-and-solimo-conditioner-500-ml-each",
+          "reason": "chosen_together",
+          "because": "himalaya-neem-soap-pack-of-4"
+        },
+        {
+          "slug": "solimo-handwash-liquid-orange-ginger-250-ml-pack-of-2",
+          "reason": "chosen_together",
+          "because": "himalaya-neem-soap-pack-of-4"
+        },
+        {
+          "slug": "solimo-glycerine-bathing-bar-pack-of-3",
+          "reason": "chosen_together",
+          "because": "himalaya-neem-soap-pack-of-4"
+        }
+      ]
+    },
+    {
+      "history": [
+        "bourge-mens-canton-45-navy-sliders",
+        "symbol-mens-tan-pu-formal-shoes",
+        "amazon-basics-yoga-and-exercise-mat-with-carrying-strap-1-4-inch"
+      ],
+      "recommended": [
+        {
+          "slug": "symbol-mens-tan-formal-derby-shoes-with-handmade-sole",
+          "reason": "chosen_together",
+          "because": "bourge-mens-canton-45-navy-sliders"
+        },
+        {
+          "slug": "symbol-mens-brown-sandals",
+          "reason": "chosen_together",
+          "because": "bourge-mens-canton-45-navy-sliders"
+        },
+        {
+          "slug": "symbol-mens-tan-sandals",
+          "reason": "chosen_together",
+          "because": "bourge-mens-canton-45-navy-sliders"
+        },
+        {
+          "slug": "symbol-mens-red-sneakers",
+          "reason": "chosen_together",
+          "because": "bourge-mens-canton-45-navy-sliders"
+        },
+        {
+          "slug": "symbol-mens-leather-boat-shoes",
+          "reason": "chosen_together",
+          "because": "bourge-mens-canton-45-navy-sliders"
+        }
+      ]
+    },
+    {
+      "history": [
+        "solimo-eclectic-queen-size-engineered-wood-bed",
+        "solimo-bliss-leatherette-1-seater-sofa",
+        "rivet-cliff-mid-century-modern-round-tufted-velvet-pouf-ottoman-39-w"
+      ],
+      "recommended": [
+        {
+          "slug": "solimo-felix-engineered-wood-computer-table",
+          "reason": "chosen_together",
+          "because": "solimo-eclectic-queen-size-engineered-wood-bed"
+        },
+        {
+          "slug": "solimo-rigel-engineered-wood-bed-side-table",
+          "reason": "chosen_together",
+          "because": "solimo-eclectic-queen-size-engineered-wood-bed"
+        },
+        {
+          "slug": "solimo-dual-toned-leatherette-1-seater-sofa",
+          "reason": "chosen_together",
+          "because": "solimo-eclectic-queen-size-engineered-wood-bed"
+        },
+        {
+          "slug": "solimo-uno-engineered-wood-bedside-table",
+          "reason": "chosen_together",
+          "because": "solimo-eclectic-queen-size-engineered-wood-bed"
+        },
+        {
+          "slug": "solimo-xxl-bean-bag-cover",
+          "reason": "chosen_together",
+          "because": "rivet-cliff-mid-century-modern-round-tufted-velvet-pouf-ottoman-39-w"
+        }
+      ]
+    }
+  ],
+  "run_id": "recommender-1.1.0-e2caf71c"
+}

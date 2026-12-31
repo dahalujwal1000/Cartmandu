@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| Model | `recommender` 1.0.0: item-based collaborative filtering mixed with TF-IDF content similarity, `alpha` = 0.8 (behaviour) and shrinkage 20, both chosen on validation |
+| Model | `recommender` 1.1.0: item-based collaborative filtering mixed with TF-IDF content similarity, `alpha` = 0.8 (behaviour) and shrinkage 20, both chosen on validation |
 | Baselines | Popularity (most touched products overall); popularity in the shopper's own subcategories (the API's fallback) |
 | Code | `services/ml/training/recommender/` (training), `services/ml/app/recommender.py` (scoring and reasons, shared with serving) |
-| Report | `services/ml/reports/recommender/recommender-1.0.0-ee14dbec.json` |
+| Report | `services/ml/reports/recommender/recommender-1.1.0-e2caf71c.json` |
 | Decision record | ADR 0018 |
 | Requirement | R23 (and R27 for the fallback) |
 
@@ -21,12 +21,12 @@ change prices, stock or order state.
 
 ## Data
 
-- **Products:** 695 (195 own, 500 from Amazon Berkeley Objects), with title, brand, category,
+- **Products:** 759 (259 own, 500 from Amazon Berkeley Objects), with title, brand, category,
   subcategory, type, search tags and description.
-- **Shoppers:** 4,000 synthetic shoppers over 180 days, 67,700 views and purchases, 4,503 star
+- **Shoppers:** 4,000 synthetic shoppers over 180 days, 66,369 views and purchases, 4,361 star
   ratings (rules and their limits in `docs/ml/synthetic-shoppers.md`).
 - **Split:** by event time, 70/15/15. A test case is one shopper with a history before the window
-  and at least one product new to them inside it: 2,038 shoppers on validation, 1,982 on test.
+  and at least one product new to them inside it: 2,021 shoppers on validation, 1,989 on test.
 
 ## How it works
 
@@ -46,40 +46,46 @@ as a person is used or sent.
 
 | | Precision@10 | Recall@10 | NDCG@10 | Hit rate | Recall of new products |
 | --- | --- | --- | --- | --- | --- |
-| Popular | 0.012 | 0.037 | 0.023 | 0.108 | 0.000 |
-| Popular in your subcategories (fallback) | 0.074 | 0.337 | 0.238 | 0.469 | 0.253 |
-| Text only (`alpha` 0) | 0.057 | 0.264 | 0.166 | 0.401 | 0.347 |
-| Behaviour only (`alpha` 1) | 0.084 | 0.378 | 0.260 | 0.540 | 0.000 |
-| **Hybrid (`alpha` 0.8)** | **0.083** | **0.379** | **0.260** | **0.536** | **0.093** |
+| Popular | 0.010 | 0.033 | 0.023 | 0.089 | 0.000 |
+| Popular in your subcategories (fallback) | 0.072 | 0.344 | 0.234 | 0.458 | 0.238 |
+| Text only (`alpha` 0) | 0.060 | 0.281 | 0.177 | 0.408 | 0.406 |
+| Behaviour only (`alpha` 1) | 0.076 | 0.348 | 0.242 | 0.497 | 0.000 |
+| **Hybrid (`alpha` 0.8)** | **0.078** | **0.361** | **0.248** | **0.506** | **0.161** |
 
-"Recall of new products" counts only products nobody had touched before the test window (15 of
+"Recall of new products" counts only products nobody had touched before the test window (23 of
 them): behaviour alone can never suggest those.
 
 **Robustness.** The same settings on five more generated datasets (seeds 1 to 5):
 
 | | Precision@10 | Recall@10 | NDCG@10 |
 | --- | --- | --- | --- |
-| Fallback | 0.071 ± 0.003 | 0.331 ± 0.017 | 0.226 ± 0.012 |
-| Behaviour only | 0.079 ± 0.003 | 0.362 ± 0.014 | 0.247 ± 0.010 |
-| Hybrid | 0.079 ± 0.003 | 0.367 ± 0.016 | 0.249 ± 0.011 |
+| Fallback | 0.072 ± 0.002 | 0.337 ± 0.007 | 0.228 ± 0.004 |
+| Behaviour only | 0.078 ± 0.002 | 0.362 ± 0.009 | 0.246 ± 0.006 |
+| Hybrid | 0.079 ± 0.002 | 0.368 ± 0.011 | 0.250 ± 0.007 |
 
 The hybrid beat the fallback on all three metrics in 5 of 5 datasets, and beat behaviour alone on
-NDCG in 5 of 5, recall in 4 of 5 and precision in 3 of 5.
+NDCG and recall in 5 of 5 and precision in 4 of 5, by a small margin.
 
-**Star ratings (RMSE, 664 test ratings).** Bias baseline 0.754, item neighbours 0.754 (damping 10,
-chosen on validation; without damping it was 0.893 on validation). No improvement.
+**Star ratings (RMSE, 643 test ratings).** Bias baseline 0.763, item neighbours 0.763 (damping 10,
+chosen on validation). No improvement.
 
 **Reading the results.**
 
 - The success measure is met: Precision@10 and Recall@10 are above both popularity baselines.
 - Plain popularity is weak because the generated shoppers stick to their favourite
   subcategories; the fair comparison is the subcategory fallback, and the hybrid's margin over it
-  is real but modest (about +12% precision).
+  is real but modest (about +8% precision).
 - Mixing in text costs nothing measurable in ranking and is what lets new products appear. Its
   weight is small because, on this data, behaviour already carries the subcategory signal text
   would add.
 - The neighbour model cannot beat the bias baseline on stars because the generator makes ratings
   depend on product quality and price fit, which biases capture.
+
+**Version 1.0.0 (2026-12-09)** knew the 695 products of that time and reached 0.083 / 0.379 / 0.260 against
+0.074 / 0.337 / 0.238 for the fallback (`reports/recommender/recommender-1.0.0-ee14dbec.json`). Version
+1.1.0 (2026-12-31) adds the 64 clothes and shoes for children, men and women, and four rules for which
+children's things go together. More products mean other made-up shoppers, so the two versions were not
+tested on the same data: the lower figures don't show that the model got worse, nor that it didn't.
 
 ## Fallback (R27)
 

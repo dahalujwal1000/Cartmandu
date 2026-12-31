@@ -69,3 +69,8 @@ anything in this shop.
   fallback.
 - A real-data check of the same code on Amazon Reviews 2023 (data source row 1) is not done in
   1.0.0; it is listed as a follow-up in the model card.
+
+## Note, 2026-12-31
+
+Version 1.1.0 was trained in the same way on all 759 products. The figures above are those of 1.0.0;
+the model card has the new ones. The decision stays.

@@ -3,7 +3,7 @@
 > **Synthetic data: shows the method works, not real-world accuracy.**
 
 `services/ml/training/synthetic/shoppers.py` builds the training data for the recommender
-(`docs/ml/recommender.md`). The **products are real** (the 695-product catalogue, data sources 6
+(`docs/ml/recommender.md`). The **products are real** (the 759-product catalogue, data sources 6
 and 8). The **shoppers and what they do are made up**, because the shop has no shoppers yet. The
 rules are assumptions chosen to be plausible and easy to read, not measurements. They live in one
 dataclass, `ShopperRules`, so a change is a one-line diff and shows up in the report
@@ -37,8 +37,8 @@ test checks every name is a real subcategory of the catalogue.
 
 ## What the data looks like (seed 42)
 
-67,700 events: 47,390 before day 125.7 (train), 10,155 to day 153.3 (validation), 10,155 after
-(test). 3,839 star ratings in the history and 664 in the test window.
+66,369 events: 46,458 before day 125.9 (train), 9,955 to day 152.6 (validation), 9,956 after
+(test). 3,718 star ratings in the history and 643 in the test window.
 
 ## What this data can and cannot show
 

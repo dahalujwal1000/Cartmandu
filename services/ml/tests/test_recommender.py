@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+import joblib
 import numpy as np
 import pytest
 
@@ -24,13 +25,25 @@ def products() -> list[Product]:
 
 def test_catalogue_has_unique_products_with_words() -> None:
     items = load_catalogue()
-    assert len(items) == 695
+    assert len(items) == 759
     assert len({i.slug for i in items}) == len(items)
     assert all(i.title in text_of(i) and i.subcategory in text_of(i) for i in items)
 
 
-def test_products_added_after_the_training_do_not_change_the_reports() -> None:
-    assert "Kids' Fashion" not in {i.category for i in load_catalogue()}
+def test_the_review_and_forecast_models_keep_the_products_of_their_reports() -> None:
+    first = load_catalogue(first=True)
+    assert len(first) == 695
+    assert "Kids' Fashion" not in {i.category for i in first}
+
+
+def test_children_s_clothes_are_recommended_for_children_s_clothes(
+    recommender: dict[str, Any],
+) -> None:
+    items = recommender["dataset"].items
+    served = joblib.load(recommender["root"] / "artifacts" / recommender["artifact"])["model"]
+    frock = next(n for n, i in enumerate(items) if i.slug == "generic-girls-strawberry-print-dress")
+    picks = [items[i].category for i in served.rank({frock: 1.0}, 5)]
+    assert picks.count("Kids' Fashion") >= 3
 
 
 def test_every_complement_is_a_real_subcategory(products: list[Product]) -> None:
@@ -243,10 +256,10 @@ def test_report_compares_every_ranker_on_the_same_cases(recommender: dict[str, A
 
 def test_artifact_is_named_and_described(recommender: dict[str, Any]) -> None:
     stem = recommender["artifact"].removesuffix(".joblib")
-    assert stem.startswith("recommender-1.0.0-")
+    assert stem.startswith("recommender-1.1.0-")
     meta = json.loads((recommender["root"] / "artifacts" / f"{stem}.json").read_text())
     assert meta["name"] == "recommender"
-    assert meta["products"] == 695
+    assert meta["products"] == 759
     assert meta["label"] == LABEL
 
 

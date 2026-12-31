@@ -283,7 +283,7 @@ def test_generate_synthetic_writes_every_dataset_out_of_git(tmp_path: Path) -> N
     written = generate_synthetic.run(tmp_path / "synthetic")
     assert written == {
         "cod_orders.csv": 30_000,
-        "shopper_events.csv": 67_700,
+        "shopper_events.csv": 66_369,
         "reviews.csv": 11_124,
         "daily_sales.csv": 695 * 730,
     }

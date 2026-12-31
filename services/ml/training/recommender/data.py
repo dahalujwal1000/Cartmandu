@@ -19,9 +19,9 @@ TRAIN, VALIDATION = 0.70, 0.15
 DEFAULT_RULES = ShopperRules()
 CATALOGUE = Path(__file__).resolve().parents[4] / "data" / "catalogue"
 FILES = ("products.json", "products_abo.json")
-# The saved models and reports were made with the 695 products of that time. Our own products after
-# this one came later (step K1 of docs/market-plan.md). A new training may take them in; until then
-# the reports must stay repeatable.
+# Our own products after this one came later (step K1 of docs/market-plan.md). The recommender knows
+# them since 1.1.0. The review and forecast models and their reports were made with the 695 products
+# before, and those reports must stay repeatable.
 LAST_OWN_PRODUCT = "P0195"
 
 
@@ -63,11 +63,13 @@ def _text(raw: object) -> str:
     return "" if raw is None or str(raw) == "None" else str(raw)
 
 
-def load_catalogue(directory: Path = CATALOGUE) -> list[CatalogueItem]:
+def load_catalogue(directory: Path = CATALOGUE, *, first: bool = False) -> list[CatalogueItem]:
+    """Every product, or only the 695 `first` ones."""
     items = []
     for name in FILES:
         for p in json.loads((directory / name).read_text(encoding="utf-8")):
-            if p["product_id"].startswith("P") and p["product_id"] > LAST_OWN_PRODUCT:
+            ref = p["product_id"]
+            if first and ref.startswith("P") and ref > LAST_OWN_PRODUCT:
                 continue
             items.append(
                 CatalogueItem(

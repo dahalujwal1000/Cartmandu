@@ -22,7 +22,7 @@ SMALL = ReviewRules(
 
 @pytest.fixture(scope="module")
 def shop() -> list[Any]:
-    return listings(load_catalogue())
+    return listings(load_catalogue(first=True))
 
 
 def facts(**overrides: Any) -> ReviewFacts:

@@ -41,7 +41,7 @@ class Series:
 def synthetic(
     rules: SalesRules | None = None, seed: int = SEED
 ) -> tuple[Series, dict[str, object]]:
-    items = load_catalogue()
+    items = load_catalogue(first=True)
     y, days, hidden = generate([i.category for i in items], rules or SalesRules(), seed)
     source = (
         "own catalogue (data sources 6 and 8) with synthetic daily sales from "

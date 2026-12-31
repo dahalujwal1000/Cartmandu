@@ -92,6 +92,14 @@ COMPLEMENTS: dict[str, tuple[str, ...]] = {
         "Watches, Bags & Jewellery/Eyewear & Jewellery",
         "Women's Fashion/Bags & Footwear",
     ),
+    "Kids' Fashion/Girls' Clothes": ("Kids' Fashion/Footwear", "Babies & Toys/Toys"),
+    "Kids' Fashion/Boys' Clothes": ("Kids' Fashion/Footwear", "Babies & Toys/Toys"),
+    "Kids' Fashion/Baby Clothes": (
+        "Babies & Toys/Baby Care",
+        "Babies & Toys/Diapering",
+        "Kids' Fashion/Footwear",
+    ),
+    "Kids' Fashion/Footwear": ("Kids' Fashion/Girls' Clothes", "Kids' Fashion/Boys' Clothes"),
     "Health & Beauty/Skin Care": (
         "Health & Beauty/Makeup & Fragrance",
         "Health & Beauty/Hair & Bath",

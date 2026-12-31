@@ -174,7 +174,7 @@ performance with Nepali shoppers remains unmeasured.
 
 | Task and saved run | Test metric | Baseline | Model used by Cartmandu |
 | --- | --- | --- | --- |
-| [Recommendations](services/ml/reports/recommender/recommender-1.0.0-ee14dbec.json) | Precision@10 / Recall@10 | Subcategory popularity · 0.0740 / 0.3372 | Hybrid · **0.0831 / 0.3787** |
+| [Recommendations](services/ml/reports/recommender/recommender-1.1.0-e2caf71c.json) | Precision@10 / Recall@10 | Subcategory popularity · 0.0720 / 0.3440 | Hybrid · **0.0780 / 0.3605** |
 | [COD risk](services/ml/reports/cod_risk/cod_risk-1.0.0-b6090544.json) | Recall for flagged orders | Logistic regression · 0.7955 | Random forest · **0.8291** |
 | [Review screening](services/ml/reports/review_fraud/review_fraud-1.0.0-9aa7ac69.json) | F1 score | Text-only logistic regression · 0.8000 | Text and reviewer behaviour · **0.8583** |
 | [Demand forecasting](services/ml/reports/forecast/forecast-1.0.0-c6480c80.json) | Mean absolute error, units per day (lower is better) | Seasonal naive · 1.9174 | Holt-Winters · **1.4900** |
