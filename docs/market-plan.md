@@ -412,7 +412,7 @@ Six open points from the owner. Nothing here is live yet; new photos reach the l
 
 ## Women, Men and Kids, from 2026-12-31
 
-Branch `feat/women-men-kids`. Nothing here is live yet: push, version 2.8.0 of the app and deploy wait for the owner's yes.
+Branch `feat/women-men-kids`. Live since 2026-12-31 with version 2.8.0 of the app. Not on GitHub yet: the push waits for the owner's yes.
 
 | # | Work | Status |
 | --- | --- | --- |
@@ -425,7 +425,7 @@ Branch `feat/women-men-kids`. Nothing here is live yet: push, version 2.8.0 of t
 | K7 | Children's sizes in Nepali: "१–२ वर्ष", "६–९ महिना", wherever a size is shown, in the website and the app. Links, filters and orders keep the stored name, and a seller can type either | **Done** 2026-12-31 |
 | K8 | Category page on a phone: an arrow and a fading edge where more parts are hidden, in the website and the app | **Done** 2026-12-31 |
 | K9 | Laptop: photo and word of the three tiles are on the first screen at 1366×768 | **Done** 2026-12-31 |
-| K10 | Recommender 1.1.0, trained on all 759 products | **Done** 2026-12-31. The live shop needs a deploy of the `ml` service too |
+| K10 | Recommender 1.1.0, trained on all 759 products | **Done** 2026-12-31, live too |
 
 Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong UK size for children's shoes until it is
 updated. The review and forecast models are not trained again; their results were made with 695 products. Not included:
@@ -433,7 +433,14 @@ watches, bags and jewellery sorted by women and men, and gift ideas for children
 
 ## Log
 
-- **2026-12-31, four points from a review of these sections (K7 to K10), not live yet.** Branch `feat/women-men-kids`.
+- **2026-12-31, version 2.8.0 is live (K1 to K10).** Commit `c425d09`, website and ML service. Not pushed to GitHub yet.
+  - Backup of the live database first, restored once: every table had the same number of rows.
+  - The deploy added 64 products, 5 categories and 502 offers. The 1,896 offers, 2 orders and 23 accounts from before are
+    unchanged.
+  - The app file on the shop is the one built here. The live shop answers with recommender 1.1.0 for new products.
+  - The smoke test stopped with a broken pipe, because the deploy step now prints one line more. The script is fixed.
+  - Not tried: the update from 2.7.2 on a phone.
+- **2026-12-31, four points from a review of these sections (K7 to K10).** Live, see above. Branch `feat/women-men-kids`.
   - Children's sizes are Nepali in the Nepali shop, also in the filter, cart, orders and seller pages.
   - A row of subcategories that runs off the screen has an arrow and a fading edge.
   - At 1366×768 the words Women, Men and Kids stood at 801 to 845px, below the screen; now at 661 to 705px.
@@ -441,7 +448,7 @@ watches, bags and jewellery sorted by women and men, and gift ideas for children
     Precision at 10 is 0.0780 against 0.0720 for the fallback (synthetic data).
   - Checks: 1,974 API, 1,223 web, 109 ML, 543 app and 31 end-to-end tests, lint and types. Looked at in the browser and
     in the emulator. Not tried: a real phone.
-- **2026-12-31, sections for women, men and kids (K1 to K6), not live yet.** Branch `feat/women-men-kids`.
+- **2026-12-31, sections for women, men and kids (K1 to K6).** Branch `feat/women-men-kids`.
   - Added to a restored copy of the live database: 64 products, 5 categories, 502 offers. No present offer, order or
     account changed, and a second run changed nothing.
   - Found on the way: with one or two of the three categories hidden, the remaining tile filled the whole width. Fixed in
