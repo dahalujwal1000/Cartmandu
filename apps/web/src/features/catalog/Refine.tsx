@@ -5,7 +5,8 @@ import type { ProductPage } from "../../api/client";
 import { formatNumber } from "../../lib/money";
 import { type ProductFilters, useFacets } from "./api";
 
-type Sizes = NonNullable<ProductPage["sizes"]>;
+type SizeKind = NonNullable<ProductPage["sizes"]>[number]["kind"] | "age";
+type Sizes = { kind: SizeKind; sizes: string[] }[];
 type Brands = NonNullable<ProductPage["brands"]>;
 
 /** "4 stars and up", and the sizes and brands in these results. */
@@ -22,9 +23,10 @@ export function Refine({
 }) {
   const { t } = useTranslation();
   const facets = useFacets(filters);
+  const sizes: Sizes = [...(facets?.sizes ?? []), { kind: "age", sizes: facets?.ages ?? [] }];
   return (
     <div className="flex flex-col items-stretch gap-2 lg:gap-3">
-      <SizeFilter found={facets?.sizes ?? []} chosen={filters.sizes ?? []} onChange={onSize} />
+      <SizeFilter found={sizes} chosen={filters.sizes ?? []} onChange={onSize} />
       <label className="flex min-h-11 items-center gap-2.5">
         <input
           type="checkbox"
@@ -72,8 +74,9 @@ function Fold({
   );
 }
 
-function kindOf(size: string): Sizes[number]["kind"] {
+function kindOf(size: string): SizeKind {
   if (size.startsWith("EU ")) return "shoes";
+  if (/ (months|years)$/.test(size)) return "age";
   return /^\d+$/.test(size) ? "waist" : "clothes";
 }
 
@@ -89,7 +92,7 @@ function SizeFilter({
 }) {
   const { t } = useTranslation();
   // A chosen size stays, also when the results no longer have it: it must be possible to undo.
-  const groups = (["shoes", "clothes", "waist"] as const)
+  const groups = (["shoes", "clothes", "waist", "age"] as const)
     .map((kind) => {
       const sizes = found.find((group) => group.kind === kind)?.sizes ?? [];
       const gone = chosen.filter((size) => kindOf(size) === kind && !sizes.includes(size));

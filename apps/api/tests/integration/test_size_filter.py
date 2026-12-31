@@ -14,6 +14,7 @@ from app.modules.search.models import SearchMiss
 from tests.factories.catalog import offer, product, seller
 
 API = "/api/v1/products"
+S1 = offer("S1", 1000, stock=60)
 
 
 def stock_of(session: Session, ref: str, size: str) -> list[Offer]:
@@ -118,6 +119,23 @@ def test_lists_the_sizes_by_kind_from_small_to_large(client: TestClient, shop: S
         {"kind": "clothes", "sizes": ["S", "M", "XL"]},
         {"kind": "waist", "sizes": ["30", "32"]},
     ]
+
+
+def test_children_are_found_by_their_age(client: TestClient, shop: Session) -> None:
+    frock = replace(
+        product("FROCK", category="Kids' Fashion", subcategory="Girls' Clothes", offers=[S1]),
+        sizes=("2-3 years", "4-5 years"),
+    )
+    import_catalogue(shop, [seller("S1")], [frock], demo_password="test-password-123")
+    [small] = stock_of(shop, "FROCK", "2-3 years")
+    [large] = stock_of(shop, "FROCK", "4-5 years")
+    small.stock, large.stock = 0, 5
+    shop.commit()
+
+    assert search(client)["ages"] == ["4-5 years"]
+    assert "4-5 years" not in str(search(client)["sizes"])
+    assert len(search(client, size="4-5 years")["items"]) == 1
+    assert search(client, size="2-3 years")["items"] == []
 
 
 def test_the_sizes_are_those_of_the_results(client: TestClient, shop: Session) -> None:

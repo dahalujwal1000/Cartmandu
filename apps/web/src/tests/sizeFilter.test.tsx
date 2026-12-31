@@ -98,6 +98,24 @@ describe("the size filter", () => {
     expect(screen.getByRole("checkbox", { name: "XL" })).toBeVisible();
   });
 
+  it("lets parents choose by age", async () => {
+    const page = { items: [RUNNER], next_cursor: null, brands: [], match: "none", sizes: [] };
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ ...page, ages: ["6-9 months", "2-3 years"] }),
+    });
+    const user = userEvent.setup();
+    renderApp("/products?size=8-9+years");
+
+    const ages = within(await screen.findByRole("group", { name: "Children's clothes, by age" }));
+    // The age chosen before stays, although nothing here has it, so that it can be undone.
+    expect(ages.getByRole("checkbox", { name: "8-9 years" })).toBeChecked();
+    await user.click(await ages.findByRole("checkbox", { name: "2-3 years" }));
+
+    const asked = () => new URL(requests.at(-1)!.url).searchParams.getAll("size");
+    await waitFor(() => expect(asked()).toEqual(["8-9 years", "2-3 years"]));
+  });
+
   it("is not there when nothing in the list has a size", async () => {
     open("/products", []);
 

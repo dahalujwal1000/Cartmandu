@@ -10,7 +10,11 @@ export type SizeRow = {
   uk?: number;
   soldOut: boolean;
 };
-export type SizeChart = { measure: Measure; rows: SizeRow[] };
+export type SizeChart = {
+  measure: Measure;
+  rows: SizeRow[];
+  least: number; // in cm; a smaller number was read off a tape in inches
+};
 
 type Range = Pick<SizeRow, "label" | "from" | "to" | "uk">;
 
@@ -41,6 +45,9 @@ const LETTERS: Record<"chest" | "bust", Record<string, [number, number]>> = {
 /** Below this nobody's measure is in cm, so the number was read off a tape in inches. */
 const LEAST_CM: Record<Measure, number> = { foot: 15, chest: 60, bust: 60, waist: 50 };
 
+/** A baby's foot is 9 cm, and 9 inches are more than any child's. */
+const LEAST_CHILDS_FOOT = 9;
+
 const EU_SHOE = /^EU (\d{2}(?:\.5)?)$/;
 const WAIST_INCHES = /^\d{2}$/;
 
@@ -49,12 +56,14 @@ const footOf = (eu: number) => (eu - 2) / 1.5;
 /** UK adult size = 3 x foot length in inches - 23, to the half size. */
 const ukOf = (foot: number) => Math.round(((3 * foot) / CM_PER_INCH - 23) * 2) / 2;
 
-function shoes(sizes: string[]): Range[] | null {
+/** Children have UK sizes of their own, which this formula doesn't give, so theirs has none. */
+function shoes(sizes: string[], forChildren: boolean): Range[] | null {
   const numbers = sizes.map((size) => Number(EU_SHOE.exec(size)?.[1]));
   if (numbers.some(Number.isNaN)) return null;
   return numbers.map((eu) => {
     const to = footOf(eu);
-    return { label: String(eu), from: footOf(eu - 1), to, uk: ukOf(to) };
+    const range = { label: String(eu), from: footOf(eu - 1), to };
+    return forChildren ? range : { ...range, uk: ukOf(to) };
   });
 }
 
@@ -90,6 +99,7 @@ export function sizeChart(product: ProductDetail): SizeChart | null {
   const { variants, parent_category } = product;
   const sizes = variants.map((variant) => variant.attributes.size);
   if (!sizes.every((size) => typeof size === "string") || sizes.length === 0) return null;
+  const forChildren = parent_category?.slug === "kids-fashion";
   const letters =
     parent_category?.slug === "mens-fashion"
       ? "chest"
@@ -98,7 +108,7 @@ export function sizeChart(product: ProductDetail): SizeChart | null {
         : null;
 
   const charts: [Measure, Range[] | null][] = [
-    ["foot", shoes(sizes)],
+    ["foot", shoes(sizes, forChildren)],
     ["waist", isGarment(product) ? jeans(sizes) : null],
     ...(letters ? [[letters, clothes(sizes, letters)] as [Measure, Range[] | null]] : []),
   ];
@@ -110,7 +120,8 @@ export function sizeChart(product: ProductDetail): SizeChart | null {
     size: sizes[i]!,
     soldOut: !variants[i]!.offers.some((offer) => offer.stock > 0),
   }));
-  return { measure, rows: rows.sort((a, b) => a.to - b.to) };
+  const least = measure === "foot" && forChildren ? LEAST_CHILDS_FOOT : LEAST_CM[measure];
+  return { measure, rows: rows.sort((a, b) => a.to - b.to), least };
 }
 
 /** The size for this measure, or that every size here is larger or smaller than needed. */
@@ -122,7 +133,7 @@ export function sizeFor({ measure, rows }: SizeChart, cm: number): SizeRow | "sm
 }
 
 /** A measure as people type it: cm or inches, a comma or a point, English or Nepali digits. */
-export function inCentimetres({ measure }: SizeChart, text: string) {
+export function inCentimetres({ least }: SizeChart, text: string) {
   const plain = text
     .trim()
     .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - "०".charCodeAt(0)))
@@ -130,6 +141,6 @@ export function inCentimetres({ measure }: SizeChart, text: string) {
   if (!/^\d{1,3}(\.\d{0,2})?$/.test(plain)) return null;
   const value = Number(plain);
   if (value === 0) return null;
-  const inches = value < LEAST_CM[measure] ? value : null;
+  const inches = value < least ? value : null;
   return { cm: inches ? Math.round(inches * CM_PER_INCH * 10) / 10 : value, inches };
 }

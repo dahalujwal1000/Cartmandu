@@ -57,7 +57,7 @@ fun SizeGuide(chart: SizeChart, onChoose: (Variant) -> Unit, onClose: () -> Unit
     val t = LocalTexts.current
     val measure = chart.measure
     var typed by rememberSaveable { mutableStateOf("") }
-    val measured = inCentimetres(measure, typed)
+    val measured = inCentimetres(chart, typed)
     val found = measured?.let { sizeFor(chart, it.cm) }
     Sheet(t("sizeGuide.title"), onClose) {
         Column(
@@ -107,11 +107,11 @@ private fun Answer(found: SizeFound, onChoose: (Variant) -> Unit) {
 private fun SizeTable(chart: SizeChart, found: SizeRow?) {
     val t = LocalTexts.current
     Column {
-        TableLine(headings(chart.measure, t), Shop.type.small, Colours.inkSoft)
+        TableLine(headings(chart, t), Shop.type.small, Colours.inkSoft)
         for (row in chart.rows) {
             HorizontalDivider(color = Colours.rule)
             TableLine(
-                cells(chart.measure, row, t.language),
+                cells(chart, row, t.language),
                 if (row == found) Shop.type.label else Shop.type.lead,
                 if (row == found) Colours.navyAction else Colours.ink,
                 if (row == found) Modifier.background(Colours.navyWash) else Modifier,
@@ -120,20 +120,20 @@ private fun SizeTable(chart: SizeChart, found: SizeRow?) {
     }
 }
 
-/** Shoes also say the UK size, clothes the inches on a tape. Jeans are in inches already. */
-private fun headings(measure: Measure, t: Texts): List<String> {
-    val body = t("sizeGuide.column.${measure.key}")
-    return when (measure) {
-        Measure.FOOT -> listOf(t("options.sizeEu"), t("sizeGuide.uk"), body)
+/** Adults' shoes also say the UK size, clothes the inches on a tape. Jeans are in inches already. */
+private fun headings(chart: SizeChart, t: Texts): List<String> {
+    val body = t("sizeGuide.column.${chart.measure.key}")
+    return when (chart.measure) {
+        Measure.FOOT -> listOfNotNull(t("options.sizeEu"), t("sizeGuide.uk").takeIf { chart.rows.any { it.uk != null } }, body)
         Measure.WAIST -> listOf(t("options.sizeWaist"), body)
         Measure.CHEST, Measure.BUST -> listOf(t("options.size"), body, t("sizeGuide.inInches"))
     }
 }
 
-private fun cells(measure: Measure, row: SizeRow, language: Language): List<String> {
+private fun cells(chart: SizeChart, row: SizeRow, language: Language): List<String> {
     fun range(unit: Double) = listOf(row.from, row.to).joinToString("–") { formatNumber((it / unit).roundToLong(), language) }
-    return when (measure) {
-        Measure.FOOT -> listOf(row.label, row.uk?.let { formatMeasure(it, language) }.orEmpty(), formatTenths(row.to, language))
+    return when (chart.measure) {
+        Measure.FOOT -> listOfNotNull(row.label, row.uk?.let { formatMeasure(it, language) }, formatTenths(row.to, language))
         Measure.WAIST -> listOf(row.label, range(1.0))
         Measure.CHEST, Measure.BUST -> listOf(row.label, range(1.0), range(CM_PER_INCH))
     }

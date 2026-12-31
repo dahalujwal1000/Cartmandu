@@ -68,6 +68,9 @@ class FakeShop : Dispatcher() {
     var shelf = listOf(shoes, khukuri)
     var pageSize = 100
 
+    /** The sizes of children's clothes in every list. */
+    var ages = emptyList<String>()
+
     /** The start of a list comes, what follows it doesn't. */
     @Volatile var onlyFirstPages = false
     var categories = listOf(
@@ -166,7 +169,7 @@ class FakeShop : Dispatcher() {
         if (from > 0 && onlyFirstPages) return MockResponse(code = 503)
         val next = (from + pageSize).takeIf { it < shelf.size }?.toString()
         val sizes = listOf(SizeGroup("shoes", listOf("EU 41", "EU 42")))
-        return json(ProductPage(shelf.drop(from).take(pageSize), next, sizes = sizes))
+        return json(ProductPage(shelf.drop(from).take(pageSize), next, sizes = sizes, ages = ages))
     }
 
     fun summary(slug: String, nameEn: String, nameNe: String, price: Long) = ProductSummary(

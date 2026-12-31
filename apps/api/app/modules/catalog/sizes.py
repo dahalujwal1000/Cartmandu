@@ -23,6 +23,7 @@ _SAME_LETTERS = {"2XS": "XXS", "2XL": "XXL", "XXXL": "3XL", "XXXXL": "4XL"}
 _EU_SHOE = re.compile(r"EU \d+(?:\.\d+)?")
 _WAIST = re.compile(r"\d{2}")
 _WITH_SYSTEM = re.compile(r"^(eu|uk|us)\s*(\d+(?:\.\d+)?)$", re.IGNORECASE)
+_AGE = re.compile(r"^(\d+)\s*[-\u2013]\s*(\d+)\s*(month|year)s?$", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _NEPALI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
@@ -33,10 +34,21 @@ def clean_size(text: str, category_slug: str) -> str:
     name = " ".join(text.translate(_NEPALI_DIGITS).split())
     if with_system := _WITH_SYSTEM.match(name):
         return f"{with_system[1].upper()} {with_system[2]}"
+    if age := _AGE.match(name):
+        return f"{age[1]}-{age[2]} {age[3].lower()}s"
     if _NUMBER.fullmatch(name) and "footwear" in category_slug and float(name) >= SMALLEST_EU_SHOE:
         return f"EU {name}"
     letters = _SAME_LETTERS.get(name.upper(), name.upper())
     return letters if letters in _LETTERS else name
+
+
+def _months(size: str) -> tuple[int, int]:
+    """From when to when an age is, "6-9 months" or "2-3 years"."""
+    age = _AGE.match(size)
+    if not age:
+        raise ValueError(f"not an age: {size}")
+    unit = 12 if age[3].lower() == "year" else 1
+    return int(age[1]) * unit, int(age[2]) * unit
 
 
 def in_size_order(sizes: Sequence[str]) -> list[str]:
@@ -44,6 +56,8 @@ def in_size_order(sizes: Sequence[str]) -> list[str]:
     nothing says which is larger, and they stay in the order they were given."""
     if all(size in _LETTERS for size in sizes):
         return sorted(sizes, key=_LETTERS.index)
+    if all(_AGE.match(size) for size in sizes):
+        return sorted(sizes, key=_months)
     if len({_NUMBER.sub("#", size) for size in sizes}) == 1 and _NUMBER.search(sizes[0]):
         return sorted(sizes, key=lambda size: [float(n) for n in _NUMBER.findall(size)])
     return list(sizes)
@@ -67,6 +81,12 @@ def by_kind(found: Iterable[tuple[str, str]]) -> list[tuple[SizeKind, list[str]]
         if kind := size_kind(size, category_slug):
             kinds[kind].add(size)
     return [(kind, in_size_order(sorted(sizes))) for kind, sizes in kinds.items() if sizes]
+
+
+def ages_of(found: Iterable[tuple[str, str]]) -> list[str]:
+    """The ages among these (size, category slug), youngest first. They are not one of the kinds
+    above, because the apps that are out have no heading for a kind they don't know."""
+    return in_size_order(sorted({size for size, _ in found if _AGE.match(size)}))
 
 
 def sized_sku(base: str, size: str) -> str | None:

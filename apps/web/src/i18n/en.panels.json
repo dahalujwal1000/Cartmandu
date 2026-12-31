@@ -179,7 +179,8 @@
       "groups": {
         "eu": "EU shoe sizes",
         "letters": "Letters",
-        "waist": "Waist in inches"
+        "waist": "Waist in inches",
+        "age": "Age"
       },
       "own": "A size in your own words",
       "ownHint": "Such as 500 ml, 6-7 years or Free size.",

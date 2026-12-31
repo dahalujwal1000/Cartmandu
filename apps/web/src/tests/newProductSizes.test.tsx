@@ -31,6 +31,10 @@ const CATEGORIES = [
     category("mens-fashion-footwear", "Footwear"),
     category("mens-fashion-clothing", "Clothing"),
   ]),
+  category("kids-fashion", "Kids", [
+    category("kids-fashion-girls-clothes", "Girls' Clothes"),
+    category("kids-fashion-baby-clothes", "Baby Clothes"),
+  ]),
   category("home", "Home", [category("home-kitchen", "Kitchen")]),
 ];
 const BOOT = {
@@ -137,6 +141,18 @@ describe("a new product that comes in sizes", () => {
     expect(size("XL")).toBeVisible();
     expect(size("32")).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "EU 41" })).toBeNull();
+  });
+
+  it("offers ages for children's clothes, and small shoe sizes", async () => {
+    seller();
+    const user = userEvent.setup();
+    await startProduct(user, "Baby Clothes");
+    expect(comesInSizes()).toBeChecked();
+    expect(size("3-6 months")).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Girls' Clothes");
+    expect(size("2-3 years")).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: "XL" })).toBeNull();
   });
 
   it("names the system of a shoe size that is left after another category is chosen", async () => {

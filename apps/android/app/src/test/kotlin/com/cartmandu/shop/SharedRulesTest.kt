@@ -267,7 +267,7 @@ class SharedRulesTest {
     fun `finds the same size for a measure as the website`() {
         for (example in examples.list("sizeAnswers")) {
             val chart = checkNotNull(sizeChart(inSizes(example)))
-            val measured = inCentimetres(chart.measure, example.text("text"))
+            val measured = inCentimetres(chart, example.text("text"))
             assertEquals("$example", number(example, "cm") to number(example, "inches"), measured?.cm to measured?.inches)
             val fits = when (val found = measured?.let { sizeFor(chart, it.cm) }) {
                 null -> null

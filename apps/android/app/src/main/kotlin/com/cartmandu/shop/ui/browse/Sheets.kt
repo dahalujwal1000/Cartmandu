@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.cartmandu.shop.data.ProductPage
 import com.cartmandu.shop.data.ProductQuery
+import com.cartmandu.shop.data.SizeGroup
 import com.cartmandu.shop.rules.nprInput
 import com.cartmandu.shop.rules.parseNpr
 import com.cartmandu.shop.ui.parts.ButtonRow
@@ -72,7 +73,8 @@ fun FilterSheet(query: ProductQuery, first: ProductPage?, onApply: (ProductQuery
             ChipCloud(DISCOUNTS, listOfNotNull(draft.minDiscount), { t("app.discountFrom", "percent" to it) }) {
                 draft = draft.copy(minDiscount = (it - draft.minDiscount).firstOrNull())
             }
-            for (group in first?.sizes.orEmpty()) {
+            val ages = first?.ages.orEmpty().ifEmpty { null }?.let { SizeGroup("age", it) }
+            for (group in first?.sizes.orEmpty() + listOfNotNull(ages)) {
                 Part(t("catalog.sizes.${group.kind}"))
                 ChipCloud(group.sizes, draft.sizes, { it.removePrefix("EU ") }) { draft = draft.copy(sizes = it) }
             }

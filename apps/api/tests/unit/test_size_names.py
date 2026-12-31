@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.modules.catalog.sizes import by_kind, clean_size, in_size_order, sized_sku
+from app.modules.catalog.sizes import ages_of, by_kind, clean_size, in_size_order, sized_sku
 
 SHOES = "mens-fashion-footwear"
 CLOTHES = "mens-fashion-clothing"
@@ -20,6 +20,8 @@ CLOTHES = "mens-fashion-clothing"
         ("7", SHOES, "7"),  # no shoe has EU 7: this is a UK size
         ("uk 7.5", SHOES, "UK 7.5"),
         ("32", CLOTHES, "32"),  # the waist of a pair of jeans
+        ("6 \u2013 7 Years", CLOTHES, "6-7 years"),
+        ("3-6 month", CLOTHES, "3-6 months"),
         ("xl", CLOTHES, "XL"),
         ("2xl", CLOTHES, "XXL"),
         ("xxxl", CLOTHES, "3XL"),
@@ -37,6 +39,7 @@ def test_a_size_gets_the_name_it_has_everywhere(typed: str, category: str, name:
         (["EU 10", "EU 9", "EU 41"], ["EU 9", "EU 10", "EU 41"]),
         (["XL", "S", "3XL", "M", "XXL"], ["S", "M", "XL", "XXL", "3XL"]),
         (["8-9 years", "6-7 years"], ["6-7 years", "8-9 years"]),
+        (["1-2 years", "12-18 months", "3-6 months"], ["3-6 months", "12-18 months", "1-2 years"]),
         (["EU 42.5", "EU 42"], ["EU 42", "EU 42.5"]),
         # Nothing says which of these is larger, so they stay as the seller gave them.
         (["500 ml", "1 L"], ["500 ml", "1 L"]),
@@ -74,6 +77,20 @@ def test_a_buyers_size_is_a_shoe_a_letter_or_a_waist() -> None:
         ("clothes", ["S", "XL"]),
         ("waist", ["30", "32"]),
     ]
+
+
+def test_the_ages_of_children_are_a_list_of_their_own() -> None:
+    """Released apps have no heading for a new kind of size, so it is not among the kinds."""
+    found = [
+        ("2-3 years", "kids-fashion-girls-clothes"),
+        ("6-9 months", "kids-fashion-baby-clothes"),
+        ("2-3 years", "kids-fashion-boys-clothes"),
+        ("EU 24", "kids-fashion-footwear"),
+        ("500 ml", "groceries-drinks"),
+    ]
+
+    assert ages_of(found) == ["6-9 months", "2-3 years"]
+    assert by_kind(found) == [("shoes", ["EU 24"])]
 
 
 def test_other_sizes_are_nobodys_size() -> None:

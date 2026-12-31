@@ -117,6 +117,11 @@ class ProductPage(BaseModel):
         description="First page only: the sizes these results have in stock (before the size "
         "filter)",
     )
+    ages: list[str] = Field(
+        default_factory=list,
+        description='First page only: the ages of children\'s clothes in stock, "2-3 years", '
+        "youngest first. The size filter takes them too",
+    )
     categories: list[str] = Field(
         default_factory=list,
         description="First page only: slugs of the categories and subcategories that have "

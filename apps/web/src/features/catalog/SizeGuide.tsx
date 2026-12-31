@@ -110,8 +110,9 @@ function Table({ chart, found }: { chart: Chart; found: SizeRow | null }) {
   });
   const range = (row: SizeRow, unit = 1) =>
     `${whole.format(row.from / unit)}–${whole.format(row.to / unit)}`;
-  // Shoes also say the UK size, clothes the inches on a tape. Jeans are in inches already.
-  const second = measure === "foot" ? "uk" : measure === "waist" ? null : "inches";
+  // Adults' shoes also say the UK size, clothes the inches on a tape. Jeans are in inches already.
+  const uk = rows.some((row) => row.uk !== undefined) ? "uk" : null;
+  const second = measure === "foot" ? uk : measure === "waist" ? null : "inches";
   return (
     <table className="w-full text-sm tabular-nums [&_td]:pr-4 [&_th]:pr-4">
       <caption className="sr-only">{t("sizeGuide.title")}</caption>

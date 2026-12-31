@@ -17923,6 +17923,14 @@
             "title": "Sizes",
             "description": "First page only: the sizes these results have in stock (before the size filter)"
           },
+          "ages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ages",
+            "description": "First page only: the ages of children's clothes in stock, \"2-3 years\", youngest first. The size filter takes them too"
+          },
           "categories": {
             "items": {
               "type": "string"

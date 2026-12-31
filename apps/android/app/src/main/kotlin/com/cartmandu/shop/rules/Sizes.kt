@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  * website's own test read the same examples.
  */
 
-/** What is measured, and the [least] in cm that anybody has. A smaller number was read in inches. */
+/** What is measured, and the [least] in cm that any adult has. A smaller number was read in inches. */
 enum class Measure(val key: String, val least: Int) {
     FOOT("foot", least = 15),
     CHEST("chest", least = 60),
@@ -33,7 +33,8 @@ data class SizeRow(
     val soldOut: Boolean get() = variant.offers.none { it.stock > 0 }
 }
 
-data class SizeChart(val measure: Measure, val rows: List<SizeRow>)
+/** A number below [least], in cm, was read off a tape in inches. */
+data class SizeChart(val measure: Measure, val rows: List<SizeRow>, val least: Int)
 
 const val CM_PER_INCH = 2.54
 
@@ -61,6 +62,10 @@ private val BUSTS = mapOf(
 
 private val EU_SHOE = Regex("""EU ([0-9]{2}(?:\.5)?)""")
 private val WAIST_INCHES = Regex("""[0-9]{2}""")
+private const val KIDS = "kids-fashion"
+
+/** A baby's foot is 9 cm, and 9 inches are more than any child's. */
+private const val LEAST_CHILDS_FOOT = 9
 private val FASHION = setOf("mens-fashion", "womens-fashion")
 
 /** Paris points: size = 3/2 x foot length + 2, so this is the longest foot a size takes. */
@@ -69,12 +74,13 @@ private fun footOf(eu: Double) = (eu - 2) / 1.5
 /** UK adult size = 3 x foot length in inches - 23, to the half size. */
 private fun ukOf(foot: Double) = ((3 * foot / CM_PER_INCH - 23) * 2).roundToInt() / 2.0
 
-private fun shoes(sizes: List<String>): List<Fits>? {
+/** Children have UK sizes of their own, which this formula doesn't give, so theirs has none. */
+private fun shoes(sizes: List<String>, forChildren: Boolean): List<Fits>? {
     val numbers = sizes.map { EU_SHOE.matchEntire(it)?.groupValues?.get(1) ?: return null }
     return numbers.map {
         val eu = it.toDouble()
         val to = footOf(eu)
-        Fits(it, footOf(eu - 1), to, ukOf(to))
+        Fits(it, footOf(eu - 1), to, if (forChildren) null else ukOf(to))
     }
 }
 
@@ -99,7 +105,8 @@ fun isGarment(category: CategoryRef, parent: CategoryRef?): Boolean =
 fun sizeChart(product: ProductDetail): SizeChart? {
     val variants = product.variants.ifEmpty { return null }
     val sizes = variants.map { it.attributes["size"]?.content ?: return null }
-    val (measure, fits) = shoes(sizes)?.let { Measure.FOOT to it }
+    val forChildren = product.parentCategory?.slug == KIDS
+    val (measure, fits) = shoes(sizes, forChildren)?.let { Measure.FOOT to it }
         ?: jeans(sizes)?.takeIf { isGarment(product.category, product.parentCategory) }?.let { Measure.WAIST to it }
         ?: when (product.parentCategory?.slug) {
             "mens-fashion" -> clothes(sizes, CHESTS)?.let { Measure.CHEST to it }
@@ -108,7 +115,8 @@ fun sizeChart(product: ProductDetail): SizeChart? {
         }
         ?: return null
     val rows = fits.mapIndexed { i, fit -> SizeRow(variants[i], sizes[i], fit.label, fit.from, fit.to, fit.uk) }
-    return SizeChart(measure, rows.sortedBy { it.to })
+    val least = if (measure == Measure.FOOT && forChildren) LEAST_CHILDS_FOOT else measure.least
+    return SizeChart(measure, rows.sortedBy { it.to }, least)
 }
 
 /** The size for a measure, or that every size here is smaller or larger than needed. */
@@ -132,13 +140,13 @@ data class Measured(val cm: Double, val inches: Double?)
 private val TYPED_MEASURE = Regex("""[0-9]{1,3}(\.[0-9]{0,2})?""")
 
 /** A measure as people type it: cm or inches, a comma or a point, English or Nepali digits. */
-fun inCentimetres(measure: Measure, text: String): Measured? {
+fun inCentimetres(chart: SizeChart, text: String): Measured? {
     val plain = latinDigits(text.trim()).replaceFirst(',', '.')
     if (!TYPED_MEASURE.matches(plain)) return null
     val value = plain.toDouble()
     return when {
         value == 0.0 -> null
-        value < measure.least -> Measured((value * CM_PER_INCH * 10).roundToInt() / 10.0, inches = value)
+        value < chart.least -> Measured((value * CM_PER_INCH * 10).roundToInt() / 10.0, inches = value)
         else -> Measured(value, inches = null)
     }
 }

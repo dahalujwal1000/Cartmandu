@@ -70,6 +70,7 @@ from app.modules.catalog.search_match import SearchMatch, starts_a_word
 from app.modules.catalog.searching import Reading, first_that_finds, readings, same_reading
 from app.modules.catalog.sizes import (
     MAX_SIZES,
+    ages_of,
     by_kind,
     carry_price_history,
     clean_size,
@@ -264,10 +265,9 @@ def _add_facets(
         BrandCount(brand=b, count=n)
         for b, n in repository.brand_counts(session, filters, limit=20, at=now)
     ]
-    page.sizes = [
-        SizeGroup(kind=kind, sizes=found)
-        for kind, found in by_kind(repository.sizes_in_stock(session, filters, at=now))
-    ]
+    in_stock = list(repository.sizes_in_stock(session, filters, at=now))
+    page.sizes = [SizeGroup(kind=kind, sizes=found) for kind, found in by_kind(in_stock)]
+    page.ages = ages_of(in_stock)
     page.categories = repository.categories_with_results(session, filters, at=now)
 
 

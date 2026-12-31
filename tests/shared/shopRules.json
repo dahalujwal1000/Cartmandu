@@ -1367,6 +1367,26 @@
   ],
   "sizeCharts": [
     {
+      "sizes": ["EU 20", "EU 24", "EU 30"],
+      "parent": "kids-fashion",
+      "category": "kids-fashion-footwear",
+      "sold_out": ["EU 24"],
+      "measure": "foot",
+      "rows": [
+        { "label": "20", "from": 11.3, "to": 12.0 },
+        { "label": "24", "from": 14.0, "to": 14.7 },
+        { "label": "30", "from": 18.0, "to": 18.7 }
+      ]
+    },
+    {
+      "sizes": ["2-3 years", "4-5 years"],
+      "parent": "kids-fashion",
+      "category": "kids-fashion-girls-clothes",
+      "sold_out": [],
+      "measure": null,
+      "rows": []
+    },
+    {
       "sizes": ["EU 36", "EU 39", "EU 41", "EU 44"],
       "parent": "mens-fashion",
       "category": "mens-footwear",
@@ -1487,6 +1507,24 @@
     }
   ],
   "sizeAnswers": [
+    {
+      "sizes": ["EU 20", "EU 21", "EU 22"],
+      "parent": "kids-fashion",
+      "category": "kids-fashion-footwear",
+      "text": "12.5",
+      "cm": 12.5,
+      "inches": null,
+      "fits": "21"
+    },
+    {
+      "sizes": ["EU 20", "EU 21", "EU 22"],
+      "parent": "kids-fashion",
+      "category": "kids-fashion-footwear",
+      "text": "5",
+      "cm": 12.7,
+      "inches": 5,
+      "fits": "22"
+    },
     {
       "sizes": ["EU 40", "EU 41", "EU 42"],
       "parent": "mens-fashion",

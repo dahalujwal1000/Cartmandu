@@ -559,7 +559,8 @@
     "sizes": {
       "shoes": "Shoes (EU)",
       "clothes": "Clothes",
-      "waist": "Waist in inches"
+      "waist": "Waist in inches",
+      "age": "Children's clothes, by age"
     },
     "ratingLabel": "Rated {{average}} out of 5 from {{count}} reviews",
     "filters": "Filters",

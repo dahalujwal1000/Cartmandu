@@ -6851,6 +6851,11 @@ export interface components {
        */
       sizes?: components["schemas"]["SizeGroup"][];
       /**
+       * Ages
+       * @description First page only: the ages of children's clothes in stock, "2-3 years", youngest first. The size filter takes them too
+       */
+      ages?: string[];
+      /**
        * Categories
        * @description First page only: slugs of the categories and subcategories that have products in these results (before the category filter)
        */

@@ -145,6 +145,17 @@ class ListsTest : ScreenTest() {
     }
 
     @Test
+    fun `children's clothes are found by age`() {
+        fake.ages = listOf("6-9 months", "2-3 years")
+        start("/products")
+        tap("Filters")
+        sees("Children's clothes, by age")
+        tap("2-3 years")
+        tap("Show results")
+        until("the age asked for") { fake.asked.any { "size=2-3" in it } }
+    }
+
+    @Test
     fun `a list can be ordered by the discount, and leave out the small ones`() {
         start("/products")
         tap("Newest")

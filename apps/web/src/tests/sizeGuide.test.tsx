@@ -173,6 +173,13 @@ describe("the size guide on the product page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("shows no UK size for children's shoes, which count differently", async () => {
+    const { dialog } = await open(wear(["EU 24", "EU 26"], "kids-fashion"));
+
+    expect(dialog.getByRole("row", { name: "24 14.7" })).toBeVisible();
+    expect(dialog.queryByRole("columnheader", { name: "UK" })).toBeNull();
+  });
+
   it("says what inches are in centimetres", async () => {
     const { user, dialog } = await open(wear(["M", "L"]));
 
