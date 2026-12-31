@@ -15,7 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.ui.Screen
+import com.cartmandu.shop.ui.openWebsite
 import com.cartmandu.shop.ui.parts.GAP
 import com.cartmandu.shop.ui.parts.LinkRow
 import com.cartmandu.shop.ui.parts.Part
@@ -57,6 +59,12 @@ fun LicencesScreen(onBack: () -> Unit) {
             Part(null) {
                 for ((work, file) in WORKS) Work(work, file, context)
                 Text(JAVA, style = Shop.type.lead)
+            }
+            Part(t("site.about.photosTitle")) {
+                Text(t("site.about.photos"), style = Shop.type.lead)
+                for (tile in LocalShop.current.shopFor.tiles) {
+                    LinkRow("${t(tile.name)}: ${tile.creditName}", { openWebsite(context, tile.creditUrl) })
+                }
             }
         }
     }

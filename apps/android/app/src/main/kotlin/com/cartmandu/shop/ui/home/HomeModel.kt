@@ -53,6 +53,9 @@ class HomeModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewM
         catalogue.sales().firstOrNull { it.status == "running" && OffsetDateTime.parse(it.endsAt).toInstant() > now }
     }.load()
 
+    /** Which of the tiles for women, men and children there are. */
+    val categories = Loader(viewModelScope) { catalogue.categories() }.load()
+
     val newest = Pager(viewModelScope, kept, "newest", ProductSummary::id) { cursor ->
         val page = catalogue.products(ProductQuery(sort = "newest"), cursor)
         Page(page.items, page.nextCursor)
@@ -80,7 +83,7 @@ class HomeModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewM
 
     /** No row comes in any more above the new arrivals: a place on the page can be found again. */
     val settled: Boolean
-        get() = newest.whole && listOf(picked, dealsAnswer, craftsAnswer).none { it.state is Load.Waiting }
+        get() = newest.whole && listOf(picked, dealsAnswer, craftsAnswer, categories).none { it.state is Load.Waiting }
 
     val refreshing: Boolean get() = picked.refreshing
 
@@ -98,12 +101,13 @@ class HomeModel(private val shop: ShopContainer, kept: SavedStateHandle) : ViewM
         dealsAnswer.refresh()
         craftsAnswer.refresh()
         sale.refresh()
+        categories.refresh()
         newest.load(keep = true)
     }
 
     /** The same without a sign of it, and without cutting the list to its first page. */
     fun lookAgain() {
-        for (row in listOf(picked, dealsAnswer, craftsAnswer, sale)) row.lookAgain()
+        for (row in listOf(picked, dealsAnswer, craftsAnswer, sale, categories)) row.lookAgain()
         newest.lookAgain()
     }
 

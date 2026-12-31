@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cartmandu.shop.LocalShop
 import com.cartmandu.shop.data.Load
 import com.cartmandu.shop.data.Recommendation
 import com.cartmandu.shop.ui.Go
@@ -79,6 +80,7 @@ private fun HomePage(model: HomeModel, state: LazyGridState, go: Go) {
         wide("banners") { Banners(model, go) }
         wide("promise") { PromiseStrip() }
         wide("shortcuts") { Shortcuts(go) }
+        wide("shop-for") { ShopForTiles(model.categories.state, go) }
         if (model.recent.isNotEmpty()) wide("recent") { RecentRow(model.recent) }
         when (picked) {
             Load.Waiting -> waitingCards()
@@ -142,12 +144,15 @@ private fun LazyGridScope.picked(items: List<Recommendation>, go: Go, arrival: S
     }
 }
 
+private const val GROCERIES = "groceries-pets"
+
 /** Five ways into the shop in one row. */
 @Composable
 private fun Shortcuts(go: Go) {
     val t = LocalTexts.current
+    val groceries = LocalShop.current.categoryIcons.of(GROCERIES, GROCERIES)
     fun category(slug: String) = { go(Route.Products(category = slug)) }
-    val words = listOf("nav.deals", "home.tech", "home.women", "home.living", "catalog.all").map { t(it) }
+    val words = listOf("nav.deals", "home.tech", "home.groceries", "home.living", "catalog.all").map { t(it) }
     Tile {
         BoxWithConstraints(Modifier.padding(4.dp)) {
             val style = Shop.type.smallBold.fitting(words, maxWidth / words.size - WORD_MARGIN)
@@ -155,7 +160,7 @@ private fun Shortcuts(go: Go) {
                 val part = Modifier.weight(1f)
                 Shortcut(Icons.tag, words[0], style, { go(Route.Deals) }, part, tint = Colours.goldStar)
                 Shortcut(Icons.phone, words[1], style, category("electronic-devices"), part)
-                Shortcut(Icons.shirt, words[2], style, category("womens-fashion"), part)
+                Shortcut(groceries, words[2], style, category(GROCERIES), part)
                 Shortcut(Icons.sofa, words[3], style, category("home-lifestyle"), part)
                 Shortcut(Icons.layers, words[4], style, { go(Route.Products()) }, part, spoken = t("catalog.allProducts"))
             }

@@ -71,6 +71,23 @@ class CategoriesTest : ScreenTest() {
     }
 
     @Test
+    fun `children's clothes lead to toys, but not to a hidden category`() {
+        val kids = Category("kids-fashion", "Kids' Fashion")
+        fake.categories = listOf(kids, Category("babies-toys", "Babies & Toys"))
+        open("Kids' Fashion")
+        tap("See also: Babies & Toys")
+        until("the products of the other category") { asked("/products", "category=babies-toys", "sort=newest").isNotEmpty() }
+    }
+
+    @Test
+    fun `there is no way to a category that an admin has hidden`() {
+        fake.categories = listOf(Category("kids-fashion", "Kids' Fashion"), Category("health-beauty", "Health & Beauty"))
+        open("Kids' Fashion")
+        sees("New in Kids' Fashion")
+        seesNot("See also: Babies & Toys")
+    }
+
+    @Test
     fun `the parts of a category say how much is in them, the fullest first`() {
         open("Health & Beauty")
         chosen("Health & Beauty")

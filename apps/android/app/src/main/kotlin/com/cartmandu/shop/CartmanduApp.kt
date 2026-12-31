@@ -50,6 +50,7 @@ import com.cartmandu.shop.data.TokenBox
 import com.cartmandu.shop.data.Updater
 import com.cartmandu.shop.data.Vault
 import com.cartmandu.shop.data.WishKeeper
+import com.cartmandu.shop.data.readShopFor
 import com.cartmandu.shop.data.value
 import com.cartmandu.shop.rules.Language
 import com.cartmandu.shop.texts.Texts
@@ -190,6 +191,7 @@ class ShopContainer(
     private val districts by lazy { names("districtNames.ne") }
     private val shortNames by lazy { names("categoryShort") }
     val categoryIcons by lazy { CategoryIcons(asset("categoryIcons.json")) }
+    val shopFor by lazy { readShopFor(asset("shopFor.json")) }
 
     fun texts(language: Language): Texts = when (language) {
         Language.EN -> Texts(language, english, english, districts = districts, shortNames = shortNames)

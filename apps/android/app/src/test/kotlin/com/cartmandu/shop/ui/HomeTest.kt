@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.cartmandu.shop.data.Category
 import com.cartmandu.shop.data.SaleEvent
 import com.cartmandu.shop.json
 import java.time.Instant
@@ -44,6 +45,30 @@ class HomeTest : ScreenTest() {
         start()
         sees("Khukuri")
         seesNot(RECENT)
+    }
+
+    @Test
+    fun `women, men and children have tiles that lead to their categories`() {
+        fake.categories = listOf(
+            Category("kids-fashion", "Kids' Fashion", "बालबालिका फेसन"),
+            Category("mens-fashion", "Men's Fashion", "पुरुष फेसन"),
+            Category("womens-fashion", "Women's Fashion", "महिला फेसन"),
+        )
+        start()
+        scrollTo("Kids")
+        sees("Women")
+        sees("Men")
+        tap("Kids")
+        until("the products for children") { fake.asked.any { it.startsWith("/products?") && "category=kids-fashion" in it } }
+    }
+
+    @Test
+    fun `a category that an admin has hidden has no tile`() {
+        fake.categories = listOf(Category("mens-fashion", "Men's Fashion", "पुरुष फेसन"))
+        start()
+        scrollTo("Men")
+        seesNot("Women")
+        seesNot("Kids")
     }
 
     @Test

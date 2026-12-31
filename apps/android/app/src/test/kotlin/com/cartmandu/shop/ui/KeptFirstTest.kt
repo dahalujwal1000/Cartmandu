@@ -136,7 +136,7 @@ class KeptFirstTest : ScreenTest() {
         start()
         sees("This page did not load")
         sees("Gifts from Nepal")
-        sees("Women")
+        sees("Groceries")
         repaired()
         sees("Khukuri")
         seesNot("This page did not load")

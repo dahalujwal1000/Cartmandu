@@ -80,11 +80,13 @@ fun CategoriesScreen(model: CategoriesModel, go: Go) {
                 val all = aisles(state.value)
                 val chosen = all.chosen(key)
                 val shelf = model.shelf(chosen)
+                val other = LocalShop.current.shopFor.seeAlso[chosen.key]
+                val also = state.value.firstOrNull { it.slug == other }
                 LaunchedEffect(shelf) { if (shelf.state !is Load.Ready) shelf.lookAgain() }
                 Row(Modifier.fillMaxSize().arriving(arrival)) {
                     Rail(all, chosen, { key = it.key }, Modifier.rail())
                     // Another category starts at its top.
-                    key(chosen.key) { AisleView(chosen, shelf, go, Modifier.weight(1f)) }
+                    key(chosen.key) { AisleView(chosen, shelf, also, go, Modifier.weight(1f)) }
                 }
             }
         }

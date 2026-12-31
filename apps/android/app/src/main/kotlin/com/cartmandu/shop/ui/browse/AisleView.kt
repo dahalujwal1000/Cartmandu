@@ -68,9 +68,9 @@ private val TILE_LEAST = 100.dp
 private val ICON_BOX = 72.dp
 private const val WAITING_TILES = 2
 
-/** What is in the chosen entry of the rail: its parts, and products. */
+/** What is in the chosen entry of the rail: its parts, products, and a category that goes with it ([also]). */
 @Composable
-fun AisleView(aisle: Aisle, shelf: Loader<List<OnShelf>>, go: Go, modifier: Modifier) {
+fun AisleView(aisle: Aisle, shelf: Loader<List<OnShelf>>, also: Category?, go: Go, modifier: Modifier) {
     val t = LocalTexts.current
     val arrival = rememberArrival(shelf.state is Load.Waiting)
     val main = (aisle as? Aisle.Main)?.category
@@ -88,6 +88,7 @@ fun AisleView(aisle: Aisle, shelf: Loader<List<OnShelf>>, go: Go, modifier: Modi
         if (main != null) {
             items(main.fullestFirst, key = { it.slug }, contentType = { "part" }) { PartTile(it, main, go) }
         }
+        if (also != null) wide("also") { SeeAlso(also) { go(Route.Products(category = also.slug)) } }
         when (val state = shelf.state) {
             Load.Waiting -> {
                 if (main != null) wide("new") { NewIn(aisle.title(t), line = main.children.isNotEmpty()) }
@@ -143,6 +144,16 @@ private fun Title(name: String, seeAll: String, onSeeAll: () -> Unit) {
         TextButton(onSeeAll, contentPadding = PaddingValues(end = 4.dp)) {
             Text(seeAll, style = Shop.type.label, color = Colours.navyAction)
         }
+    }
+}
+
+/** From children's clothes to toys and baby care, and back: parents look in both. */
+@Composable
+private fun SeeAlso(other: Category, onOpen: () -> Unit) {
+    val t = LocalTexts.current
+    TextButton(onOpen, contentPadding = PaddingValues(horizontal = 2.dp)) {
+        val name = t.categoryName(other.nameEn, other.nameNe)
+        Text(t("categoryPage.seeAlso", "name" to name), Modifier.weight(1f), style = Shop.type.label, color = Colours.navyAction)
     }
 }
 
