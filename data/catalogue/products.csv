@@ -194,3 +194,67 @@ P0192,CM-NEP-0192,Lokta Paper Notebook Handmade,Local Artisan,Nepali Handicrafts
 P0193,CM-NEP-0193,Felt Ball Coaster Set of 6,Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,599,630,5,3.3,10,26,True,True,handicraft|hastakala|home & spiritual|local artisan,2,720
 P0194,CM-NEP-0194,Thangka Wall Painting Small,Local Artisan,Nepali Handicrafts,Home & Spiritual,हस्तकला,4999,5550,10,3.2,15,19,True,True,handicraft|hastakala|home & spiritual|local artisan,3,5270
 P0195,CM-NEP-0195,Decorative Khukuri 10 inch with Sheath,Local Artisan,Nepali Handicrafts,Home & Spiritual,खुकुरी,3999,4540,12,5.0,31,19,True,True,home & spiritual|khukri|khukuri|local artisan,2,3830
+P0196,CM-KID-0196,Girls' Blue Floral Sleeveless Dress,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1299,1299,0,4.6,8,17,True,False,dress|generic|girls' clothes,1,1530
+P0197,CM-KID-0197,Girls' Strawberry Print Dress,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1199,1199,0,4.6,8,20,True,False,dress|generic|girls' clothes,1,1390
+P0198,CM-KID-0198,Girls' Party Dress with Ruffled Cape,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1799,1890,5,3.8,10,80,True,False,dress|generic|girls' clothes,2,1910
+P0199,CM-KID-0199,Girls' Pink Polka Dot Dress,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1399,1399,0,4.4,12,138,True,False,dress|generic|girls' clothes,1,1520
+P0200,CM-KID-0200,Girls' Green Summer Playsuit,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,999,1250,20,4.0,32,19,True,False,dress|generic|girls' clothes,2,1035
+P0201,CM-KID-0201,Girls' Lace Sleeveless Frock,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1599,2130,25,4.5,13,25,True,False,dress|generic|girls' clothes,1,1695
+P0202,CM-KID-0202,Girls' White Top and Red Shorts Set,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1149,1530,25,4.2,19,19,True,False,dress|generic|girls' clothes,2,1210
+P0203,CM-KID-0203,Girls' White Embroidered Collar Dress,Generic,Kids' Fashion,Girls' Clothes,ड्रेस,1499,1870,20,3.2,9,20,True,False,dress|generic|girls' clothes,3,1580
+P0204,CM-KID-0204,Girls' Flamingo Print Top,Generic,Kids' Fashion,Girls' Clothes,टिसर्ट,699,1000,30,4.0,9,29,True,False,generic|girls' clothes|t-shirt|tisart|tshirt,3,765
+P0205,CM-KID-0205,Girls' Knitted Yoke Cardigan,Generic,Kids' Fashion,Girls' Clothes,स्वेटर,1899,2110,10,4.8,19,37,True,False,generic|girls' clothes|sweater|swetar,3,2000
+P0206,CM-KID-0206,Boys' Striped Turtle T-Shirt,Generic,Kids' Fashion,Boys' Clothes,टिसर्ट,649,870,25,3.6,26,21,True,False,boys' clothes|generic|t-shirt|tisart|tshirt,3,730
+P0207,CM-KID-0207,Boys' Tropical Print Bomber Jacket,Generic,Kids' Fashion,Boys' Clothes,ज्याकेट,1999,2270,12,3.7,14,24,True,False,boys' clothes|generic|jacket|jyaket,1,2110
+P0208,CM-KID-0208,Boys' Grey Sweatshirt and Joggers Set,Generic,Kids' Fashion,Boys' Clothes,पाइन्ट,1699,1790,5,3.8,25,27,True,False,boys' clothes|generic|pant|trousers,1,1980
+P0209,CM-KID-0209,Boys' Striped Hooded Coat,Generic,Kids' Fashion,Boys' Clothes,ज्याकेट,2199,2310,5,4.0,21,228,True,False,boys' clothes|generic|jacket|jyaket,2,2295
+P0210,CM-KID-0210,Boys' Little Horse Graphic T-Shirt,Generic,Kids' Fashion,Boys' Clothes,टिसर्ट,599,700,15,4.2,21,34,True,False,boys' clothes|generic|t-shirt|tisart|tshirt,3,655
+P0211,CM-KID-0211,Boys' Patterned Knit Sweater Vest,Generic,Kids' Fashion,Boys' Clothes,स्वेटर,1299,1530,15,3.5,8,18,False,False,boys' clothes|generic|sweater|swetar,1,1390
+P0212,CM-KID-0212,Boys' Reindeer Winter Sweater,Generic,Kids' Fashion,Boys' Clothes,स्वेटर,1499,1580,5,4.4,24,36,True,False,boys' clothes|generic|sweater|swetar,1,1505
+P0213,CM-KID-0213,Boys' Mustard Fleece Joggers,Generic,Kids' Fashion,Boys' Clothes,पाइन्ट,899,899,0,3.8,9,42,True,False,boys' clothes|generic|pant|trousers,1,975
+P0214,CM-KID-0214,Boys' Printed Short Sleeve Shirt,Generic,Kids' Fashion,Boys' Clothes,सर्ट,899,899,0,3.5,13,35,True,False,boys' clothes|generic|sart|shirt,1,1020
+P0215,CM-KID-0215,Boys' Plain T-Shirt Pack of 3,Generic,Kids' Fashion,Boys' Clothes,टिसर्ट,1199,1360,12,4.3,9,30,True,False,boys' clothes|generic|t-shirt|tisart|tshirt,1,1370
+P0216,CM-KID-0216,Baby White Short Sleeve Bodysuit,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,499,550,10,4.2,48,38,True,False,baby clothes|bachha ko luga|generic,2,545
+P0217,CM-KID-0217,Baby Plain White T-Shirt,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,399,530,25,4.5,8,17,True,False,baby clothes|bachha ko luga|generic,2,495
+P0218,CM-KID-0218,Baby Chunky Knit Sweater,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,1199,1260,5,4.1,8,23,True,False,baby clothes|bachha ko luga|generic,1,1245
+P0219,CM-KID-0219,Baby Raglan Knit Sweater,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,1099,1470,25,4.0,36,103,True,False,baby clothes|bachha ko luga|generic,3,1125
+P0220,CM-KID-0220,Baby Socks Pack of 5,Generic,Kids' Fashion,Baby Clothes,मोजा,449,470,5,4.5,12,48,True,False,baby clothes|generic|moja|socks,2,540
+P0221,CM-KID-0221,Baby Ruffle Top and Bloomers Set,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,1099,1470,25,3.7,10,20,True,False,baby clothes|bachha ko luga|generic,2,1140
+P0222,CM-KID-0222,Baby Animal Print Romper,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,699,1000,30,4.7,8,28,True,False,baby clothes|bachha ko luga|generic,1,815
+P0223,CM-KID-0223,Baby Long Sleeve Cotton Romper,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,799,940,15,4.5,11,15,True,False,baby clothes|bachha ko luga|generic,2,885
+P0224,CM-KID-0224,Baby Nordic Pattern Knit Cardigan,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,1499,1670,10,4.5,13,71,True,False,baby clothes|bachha ko luga|generic,3,1640
+P0225,CM-KID-0225,Baby Flower Patch Sweatshirt,Generic,Kids' Fashion,Baby Clothes,बच्चाको लुगा,999,1250,20,4.6,8,37,True,False,baby clothes|bachha ko luga|generic,1,1070
+P0226,CM-KID-0226,Baby Turquoise Soft Sole Shoes,Generic,Kids' Fashion,Footwear,जुत्ता,799,799,0,4.5,11,34,True,False,footwear|generic|juta|jutta|shoes,3,930
+P0227,CM-KID-0227,Kids' Red Canvas High Tops,Generic,Kids' Fashion,Footwear,जुत्ता,1199,1410,15,3.7,19,151,True,False,footwear|generic|juta|jutta|shoes,3,1270
+P0228,CM-KID-0228,Kids' Blue Denim Sneakers,Generic,Kids' Fashion,Footwear,जुत्ता,1299,1370,5,4.1,9,52,True,False,footwear|generic|juta|jutta|shoes,3,1395
+P0229,CM-KID-0229,Baby Star Print Shoes,Generic,Kids' Fashion,Footwear,जुत्ता,749,790,5,4.8,16,41,True,False,footwear|generic|juta|jutta|shoes,1,805
+P0230,CM-KID-0230,Baby Knitted Booties,Generic,Kids' Fashion,Footwear,जुत्ता,499,710,30,4.0,23,30,True,False,footwear|generic|juta|jutta|shoes,3,610
+P0231,CM-KID-0231,Kids' Cross Strap Leather Look Sandals,Generic,Kids' Fashion,Footwear,चप्पल,1099,1220,10,4.3,8,20,True,False,chappal|footwear|generic|sandal,1,1160
+P0232,CM-KID-0232,Kids' Brown Two Strap Sandals,Generic,Kids' Fashion,Footwear,चप्पल,899,1020,12,3.0,9,21,False,False,chappal|footwear|generic|sandal,1,1000
+P0233,CM-KID-0233,Girls' Bow Mary Jane Shoes,Generic,Kids' Fashion,Footwear,जुत्ता,1299,1299,0,4.2,10,20,True,False,footwear|generic|juta|jutta|shoes,3,1340
+P0234,CM-KID-0234,Kids' Yellow Rain Boots,Generic,Kids' Fashion,Footwear,बुट,1099,1570,30,3.5,11,30,False,False,boots|but|footwear|generic|jutta,2,1290
+P0235,CM-KID-0235,Baby Fleece Lined Winter Boots,Generic,Kids' Fashion,Footwear,बुट,1199,1360,12,4.6,37,24,True,False,boots|but|footwear|generic|jutta,3,1285
+P0236,CM-WOM-0236,Yellow Embroidered Tiered Kurti,Generic,Women's Fashion,Ethnic Wear,कुर्ता,2299,2299,0,4.2,12,21,True,False,ethnic wear|generic|kurta|kurtha,1,2485
+P0237,CM-WOM-0237,Navy Paisley Print Kurti,Generic,Women's Fashion,Ethnic Wear,कुर्ता,1999,1999,0,4.4,12,15,True,False,ethnic wear|generic|kurta|kurtha,1,2280
+P0238,CM-WOM-0238,Red Floral Straight Cut Kurti,Generic,Women's Fashion,Ethnic Wear,कुर्ता,1899,1899,0,4.2,11,72,True,False,ethnic wear|generic|kurta|kurtha,2,1980
+P0239,CM-WOM-0239,Maroon V-Neck Festive Kurta,Generic,Women's Fashion,Ethnic Wear,कुर्ता,3299,3299,0,3.6,90,15,True,False,ethnic wear|generic|kurta|kurtha,1,3540
+P0240,CM-WOM-0240,Red Embroidered Bridal Lehenga,Generic,Women's Fashion,Ethnic Wear,लेहेंगा,14999,21430,30,4.2,9,128,True,False,ethnic wear|generic|lahenga|lehenga,1,15350
+P0241,CM-WOM-0241,Palm Print Wide Leg Trousers,Generic,Women's Fashion,Western Wear,पाइन्ट,1699,2430,30,4.3,8,48,True,False,generic|pant|trousers|western wear,2,1825
+P0242,CM-WOM-0242,Women's Belted Mom Fit Jeans,Generic,Women's Fashion,Western Wear,जिन्स,2199,2930,25,4.3,26,46,True,False,generic|jeans|pant|western wear,3,2175
+P0243,CM-WOM-0243,Women's Green Cable Knit Sweater,Generic,Women's Fashion,Western Wear,स्वेटर,2299,2870,20,4.0,44,18,True,False,generic|sweater|swetar|western wear,2,2420
+P0244,CM-WOM-0244,Women's White Turtleneck Sweater,Generic,Women's Fashion,Western Wear,स्वेटर,1999,1999,0,4.5,11,112,True,False,generic|sweater|swetar|western wear,2,2180
+P0245,CM-WOM-0245,Women's Sleeveless Black Shift Dress,Generic,Women's Fashion,Western Wear,ड्रेस,1899,2160,12,4.5,9,32,True,False,dress|generic|western wear,1,2060
+P0246,CM-WOM-0246,Pink Floral Three-Quarter Sleeve Dress,Generic,Women's Fashion,Western Wear,ड्रेस,2599,2740,5,4.5,11,145,True,False,dress|generic|western wear,2,2630
+P0247,CM-WOM-0247,Women's Herringbone Long Coat,Generic,Women's Fashion,Western Wear,ज्याकेट,4999,4999,0,4.7,11,23,True,False,generic|jacket|jyaket|western wear,1,5400
+P0248,CM-MEN-0248,Colour Block Zip Polo Shirt,Generic,Men's Fashion,Clothing,टिसर्ट,1499,1499,0,4.3,13,20,True,False,clothing|generic|t-shirt|tisart|tshirt,2,1600
+P0249,CM-MEN-0249,Classic Cotton Polo T-Shirt,Generic,Men's Fashion,Clothing,टिसर्ट,1199,1260,5,4.3,9,16,True,False,clothing|generic|t-shirt|tisart|tshirt,2,1260
+P0250,CM-MEN-0250,Pullover Fleece Hoodie,Generic,Men's Fashion,Clothing,स्वेटर,1999,2100,5,4.5,16,31,False,False,clothing|generic|sweater|swetar,1,2020
+P0251,CM-MEN-0251,Navy Slim Fit Blazer,Generic,Men's Fashion,Clothing,ज्याकेट,5999,5999,0,4.6,11,17,True,False,clothing|generic|jacket|jyaket,3,5930
+P0252,CM-MEN-0252,Checked Formal Blazer,Generic,Men's Fashion,Clothing,ज्याकेट,6499,6499,0,3.6,40,29,True,False,clothing|generic|jacket|jyaket,1,6805
+P0253,CM-MEN-0253,Beige Drawstring Chinos,Generic,Men's Fashion,Clothing,पाइन्ट,1899,1899,0,4.7,24,134,True,False,clothing|generic|pant|trousers,3,1955
+P0254,CM-MEN-0254,Dark Blue Straight Fit Jeans,Generic,Men's Fashion,Clothing,जिन्स,2499,2499,0,4.5,15,16,True,False,clothing|generic|jeans|pant,1,2515
+P0255,CM-MEN-0255,Cotton Lounge Shorts,Generic,Men's Fashion,Clothing,पाइन्ट,899,899,0,3.9,10,20,True,False,clothing|generic|pant|trousers,3,1040
+P0256,CM-MEN-0256,Denim Jacket with Corduroy Collar,Generic,Men's Fashion,Clothing,ज्याकेट,3499,4120,15,4.3,8,18,True,False,clothing|generic|jacket|jyaket,3,3610
+P0257,CM-MEN-0257,Tan Leather Look Belt,Generic,Men's Fashion,Accessories,पेटी,899,899,0,3.5,139,16,True,False,accessories|belt|generic|peti,3,990
+P0258,CM-MEN-0258,Black Bifold Wallet,Generic,Men's Fashion,Accessories,पर्स,999,1140,12,3.6,10,24,True,False,accessories|generic|parsa|purse|wallet,3,1070
+P0259,CM-MEN-0259,Grey Knitted Winter Socks,Generic,Men's Fashion,Accessories,मोजा,399,399,0,3.6,15,57,True,False,accessories|generic|moja|socks,1,550

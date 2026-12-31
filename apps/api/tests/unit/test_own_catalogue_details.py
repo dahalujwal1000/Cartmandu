@@ -1,4 +1,4 @@
-"""The 195 products of our own catalogue: descriptions and openly licensed photos."""
+"""The 259 products of our own catalogue: descriptions and openly licensed photos."""
 
 import importlib.util
 import json
@@ -46,7 +46,7 @@ def own(catalogue: list[Any]) -> list[Any]:
 def test_every_product_has_a_nepali_name_of_its_own(catalogue: list[Any]) -> None:
     names = {p.ref: p.name_ne or "" for p in catalogue}
 
-    assert len(names) == 695
+    assert len(names) == 759
     shared = [name for name, times in Counter(names.values()).items() if times > 1]
     assert shared == []
     for ref, name in names.items():
@@ -82,11 +82,34 @@ def test_a_brand_is_not_a_kind_of_product(catalogue: list[Any]) -> None:
 
 
 def test_every_own_product_has_a_description(own: list[Any]) -> None:
-    assert len(own) == 195
+    assert len(own) == 259
     for product in own:
         lines = (product.description or "").splitlines()
         assert len(lines) >= 2, product.ref
         assert all(line.strip() for line in lines), product.ref
+
+
+def test_women_men_and_kids_each_have_enough_to_look_through(own: list[Any]) -> None:
+    """The home page sends buyers to these three, so none of their parts may look empty."""
+    kids = Counter(p.subcategory_slug for p in own if p.category_slug == "kids-fashion")
+
+    assert kids == {
+        "kids-fashion-girls-clothes": 10,
+        "kids-fashion-boys-clothes": 10,
+        "kids-fashion-baby-clothes": 10,
+        "kids-fashion-footwear": 10,
+    }
+    others = Counter(p.category_slug for p in own)
+    assert (others["womens-fashion"], others["mens-fashion"]) == (25, 26)
+
+
+def test_the_later_products_have_a_photo_of_their_own(own: list[Any]) -> None:
+    later = [p for p in own if p.ref > "P0195"]
+    photos = [p.images[0]["url"].split("?")[0] for p in later]
+    earlier = {i["url"].split("?")[0] for p in own if p.ref <= "P0195" for i in p.images}
+
+    assert len(photos) == len(set(photos)) == 64
+    assert not set(photos) & earlier
 
 
 def test_every_own_photo_has_an_open_licence_and_a_credit(own: list[Any]) -> None:

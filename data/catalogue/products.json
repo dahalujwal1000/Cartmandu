@@ -8875,5 +8875,2946 @@
     "is_local_product": true,
     "image_query": "khukuri home & spiritual",
     "images": []
+  },
+  {
+    "product_id": "P0196",
+    "sku": "CM-KID-0196",
+    "title": "Girls' Blue Floral Sleeveless Dress",
+    "slug": "generic-girls-blue-floral-sleeveless-dress",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1299,
+    "mrp_npr": 1299,
+    "discount_pct": 0,
+    "rating": 4.6,
+    "review_count": 8,
+    "sold_count": 17,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1380,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1530,
+        "stock": 117,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0197",
+    "sku": "CM-KID-0197",
+    "title": "Girls' Strawberry Print Dress",
+    "slug": "generic-girls-strawberry-print-dress",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1199,
+    "discount_pct": 0,
+    "rating": 4.6,
+    "review_count": 8,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1270,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1390,
+        "stock": 49,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0198",
+    "sku": "CM-KID-0198",
+    "title": "Girls' Party Dress with Ruffled Cape",
+    "slug": "generic-girls-party-dress-with-ruffled-cape",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1799,
+    "mrp_npr": 1890,
+    "discount_pct": 5,
+    "rating": 3.8,
+    "review_count": 10,
+    "sold_count": 80,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1790,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1910,
+        "stock": 88,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1920,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 2040,
+        "stock": 2,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0199",
+    "sku": "CM-KID-0199",
+    "title": "Girls' Pink Polka Dot Dress",
+    "slug": "generic-girls-pink-polka-dot-dress",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1399,
+    "mrp_npr": 1399,
+    "discount_pct": 0,
+    "rating": 4.4,
+    "review_count": 12,
+    "sold_count": 138,
+    "offers": [
+      {
+        "seller_id": "S005",
+        "price_npr": 1370,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1520,
+        "stock": 77,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0200",
+    "sku": "CM-KID-0200",
+    "title": "Girls' Green Summer Playsuit",
+    "slug": "generic-girls-green-summer-playsuit",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 999,
+    "mrp_npr": 1250,
+    "discount_pct": 20,
+    "rating": 4.0,
+    "review_count": 32,
+    "sold_count": 19,
+    "offers": [
+      {
+        "seller_id": "S003",
+        "price_npr": 960,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1035,
+        "stock": 22,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 1010,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1110,
+        "stock": 8,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0201",
+    "sku": "CM-KID-0201",
+    "title": "Girls' Lace Sleeveless Frock",
+    "slug": "generic-girls-lace-sleeveless-frock",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1599,
+    "mrp_npr": 2130,
+    "discount_pct": 25,
+    "rating": 4.5,
+    "review_count": 13,
+    "sold_count": 25,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1620,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1695,
+        "stock": 87,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0202",
+    "sku": "CM-KID-0202",
+    "title": "Girls' White Top and Red Shorts Set",
+    "slug": "generic-girls-white-top-and-red-shorts-set",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1149,
+    "mrp_npr": 1530,
+    "discount_pct": 25,
+    "rating": 4.2,
+    "review_count": 19,
+    "sold_count": 19,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1110,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1210,
+        "stock": 109,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1200,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1275,
+        "stock": 36,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0203",
+    "sku": "CM-KID-0203",
+    "title": "Girls' White Embroidered Collar Dress",
+    "slug": "generic-girls-white-embroidered-collar-dress",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "girls' clothes"
+    ],
+    "price_npr": 1499,
+    "mrp_npr": 1870,
+    "discount_pct": 20,
+    "rating": 3.2,
+    "review_count": 9,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S003",
+        "price_npr": 1460,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1580,
+        "stock": 91,
+        "cod_available": false,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 1500,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1650,
+        "stock": 109,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1600,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1700,
+        "stock": 76,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0204",
+    "sku": "CM-KID-0204",
+    "title": "Girls' Flamingo Print Top",
+    "slug": "generic-girls-flamingo-print-top",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "generic",
+      "girls' clothes",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 699,
+    "mrp_npr": 1000,
+    "discount_pct": 30,
+    "rating": 4.0,
+    "review_count": 9,
+    "sold_count": 29,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 690,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 765,
+        "stock": 61,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 660,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 780,
+        "stock": 71,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S003",
+        "price_npr": 720,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 840,
+        "stock": 33,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0205",
+    "sku": "CM-KID-0205",
+    "title": "Girls' Knitted Yoke Cardigan",
+    "slug": "generic-girls-knitted-yoke-cardigan",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Girls' Clothes",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "generic",
+      "girls' clothes",
+      "sweater",
+      "swetar"
+    ],
+    "price_npr": 1899,
+    "mrp_npr": 2110,
+    "discount_pct": 10,
+    "rating": 4.8,
+    "review_count": 19,
+    "sold_count": 37,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 1850,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2000,
+        "stock": 51,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 1940,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 2040,
+        "stock": 43,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1970,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2045,
+        "stock": 83,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "sweater girls' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0206",
+    "sku": "CM-KID-0206",
+    "title": "Boys' Striped Turtle T-Shirt",
+    "slug": "generic-boys-striped-turtle-t-shirt",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 649,
+    "mrp_npr": 870,
+    "discount_pct": 25,
+    "rating": 3.6,
+    "review_count": 26,
+    "sold_count": 21,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 630,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 730,
+        "stock": 95,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 680,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 780,
+        "stock": 87,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 690,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 790,
+        "stock": 37,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0207",
+    "sku": "CM-KID-0207",
+    "title": "Boys' Tropical Print Bomber Jacket",
+    "slug": "generic-boys-tropical-print-bomber-jacket",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "jacket",
+      "jyaket"
+    ],
+    "price_npr": 1999,
+    "mrp_npr": 2270,
+    "discount_pct": 12,
+    "rating": 3.7,
+    "review_count": 14,
+    "sold_count": 24,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 2010,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 2110,
+        "stock": 64,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0208",
+    "sku": "CM-KID-0208",
+    "title": "Boys' Grey Sweatshirt and Joggers Set",
+    "slug": "generic-boys-grey-sweatshirt-and-joggers-set",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "trousers",
+    "name_ne": "पाइन्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "pant",
+      "trousers"
+    ],
+    "price_npr": 1699,
+    "mrp_npr": 1790,
+    "discount_pct": 5,
+    "rating": 3.8,
+    "review_count": 25,
+    "sold_count": 27,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1830,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1980,
+        "stock": 18,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "trousers boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0209",
+    "sku": "CM-KID-0209",
+    "title": "Boys' Striped Hooded Coat",
+    "slug": "generic-boys-striped-hooded-coat",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "jacket",
+      "jyaket"
+    ],
+    "price_npr": 2199,
+    "mrp_npr": 2310,
+    "discount_pct": 5,
+    "rating": 4.0,
+    "review_count": 21,
+    "sold_count": 228,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 2220,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2295,
+        "stock": 16,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 2190,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2340,
+        "stock": 49,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0210",
+    "sku": "CM-KID-0210",
+    "title": "Boys' Little Horse Graphic T-Shirt",
+    "slug": "generic-boys-little-horse-graphic-t-shirt",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 599,
+    "mrp_npr": 700,
+    "discount_pct": 15,
+    "rating": 4.2,
+    "review_count": 21,
+    "sold_count": 34,
+    "offers": [
+      {
+        "seller_id": "S003",
+        "price_npr": 580,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 655,
+        "stock": 38,
+        "cod_available": false,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S004",
+        "price_npr": 590,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 665,
+        "stock": 49,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 620,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 720,
+        "stock": 28,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0211",
+    "sku": "CM-KID-0211",
+    "title": "Boys' Patterned Knit Sweater Vest",
+    "slug": "generic-boys-patterned-knit-sweater-vest",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "sweater",
+      "swetar"
+    ],
+    "price_npr": 1299,
+    "mrp_npr": 1530,
+    "discount_pct": 15,
+    "rating": 3.5,
+    "review_count": 8,
+    "sold_count": 18,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 1290,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1390,
+        "stock": 21,
+        "cod_available": false,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": false,
+    "is_local_product": false,
+    "image_query": "sweater boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0212",
+    "sku": "CM-KID-0212",
+    "title": "Boys' Reindeer Winter Sweater",
+    "slug": "generic-boys-reindeer-winter-sweater",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "sweater",
+      "swetar"
+    ],
+    "price_npr": 1499,
+    "mrp_npr": 1580,
+    "discount_pct": 5,
+    "rating": 4.4,
+    "review_count": 24,
+    "sold_count": 36,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1430,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1505,
+        "stock": 48,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "sweater boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0213",
+    "sku": "CM-KID-0213",
+    "title": "Boys' Mustard Fleece Joggers",
+    "slug": "generic-boys-mustard-fleece-joggers",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "trousers",
+    "name_ne": "पाइन्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "pant",
+      "trousers"
+    ],
+    "price_npr": 899,
+    "mrp_npr": 899,
+    "discount_pct": 0,
+    "rating": 3.8,
+    "review_count": 9,
+    "sold_count": 42,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 900,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 975,
+        "stock": 70,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "trousers boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0214",
+    "sku": "CM-KID-0214",
+    "title": "Boys' Printed Short Sleeve Shirt",
+    "slug": "generic-boys-printed-short-sleeve-shirt",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "shirt",
+    "name_ne": "सर्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "sart",
+      "shirt"
+    ],
+    "price_npr": 899,
+    "mrp_npr": 899,
+    "discount_pct": 0,
+    "rating": 3.5,
+    "review_count": 13,
+    "sold_count": 35,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 920,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1020,
+        "stock": 53,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shirt boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0215",
+    "sku": "CM-KID-0215",
+    "title": "Boys' Plain T-Shirt Pack of 3",
+    "slug": "generic-boys-plain-t-shirt-pack-of-3",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Boys' Clothes",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "boys' clothes",
+      "generic",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1360,
+    "discount_pct": 12,
+    "rating": 4.3,
+    "review_count": 9,
+    "sold_count": 30,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1270,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1370,
+        "stock": 45,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt boys' clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0216",
+    "sku": "CM-KID-0216",
+    "title": "Baby White Short Sleeve Bodysuit",
+    "slug": "generic-baby-white-short-sleeve-bodysuit",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 499,
+    "mrp_npr": 550,
+    "discount_pct": 10,
+    "rating": 4.2,
+    "review_count": 48,
+    "sold_count": 38,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 470,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 545,
+        "stock": 116,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 480,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 555,
+        "stock": 99,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0217",
+    "sku": "CM-KID-0217",
+    "title": "Baby Plain White T-Shirt",
+    "slug": "generic-baby-plain-white-t-shirt",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 399,
+    "mrp_npr": 530,
+    "discount_pct": 25,
+    "rating": 4.5,
+    "review_count": 8,
+    "sold_count": 17,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 420,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 495,
+        "stock": 108,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 420,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 540,
+        "stock": 102,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0218",
+    "sku": "CM-KID-0218",
+    "title": "Baby Chunky Knit Sweater",
+    "slug": "generic-baby-chunky-knit-sweater",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1260,
+    "discount_pct": 5,
+    "rating": 4.1,
+    "review_count": 8,
+    "sold_count": 23,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1170,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1245,
+        "stock": 47,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0219",
+    "sku": "CM-KID-0219",
+    "title": "Baby Raglan Knit Sweater",
+    "slug": "generic-baby-raglan-knit-sweater",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 1099,
+    "mrp_npr": 1470,
+    "discount_pct": 25,
+    "rating": 4.0,
+    "review_count": 36,
+    "sold_count": 103,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 1050,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1125,
+        "stock": 120,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S003",
+        "price_npr": 1060,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1210,
+        "stock": 99,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S004",
+        "price_npr": 1100,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1250,
+        "stock": 102,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0220",
+    "sku": "CM-KID-0220",
+    "title": "Baby Socks Pack of 5",
+    "slug": "generic-baby-socks-pack-of-5",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "socks",
+    "name_ne": "मोजा",
+    "search_tags": [
+      "baby clothes",
+      "generic",
+      "moja",
+      "socks"
+    ],
+    "price_npr": 449,
+    "mrp_npr": 470,
+    "discount_pct": 5,
+    "rating": 4.5,
+    "review_count": 12,
+    "sold_count": 48,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 420,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 540,
+        "stock": 83,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 480,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 600,
+        "stock": 66,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "socks baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0221",
+    "sku": "CM-KID-0221",
+    "title": "Baby Ruffle Top and Bloomers Set",
+    "slug": "generic-baby-ruffle-top-and-bloomers-set",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 1099,
+    "mrp_npr": 1470,
+    "discount_pct": 25,
+    "rating": 3.7,
+    "review_count": 10,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1040,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1140,
+        "stock": 64,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1170,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1245,
+        "stock": 96,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0222",
+    "sku": "CM-KID-0222",
+    "title": "Baby Animal Print Romper",
+    "slug": "generic-baby-animal-print-romper",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 699,
+    "mrp_npr": 1000,
+    "discount_pct": 30,
+    "rating": 4.7,
+    "review_count": 8,
+    "sold_count": 28,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 740,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 815,
+        "stock": 58,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0223",
+    "sku": "CM-KID-0223",
+    "title": "Baby Long Sleeve Cotton Romper",
+    "slug": "generic-baby-long-sleeve-cotton-romper",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 799,
+    "mrp_npr": 940,
+    "discount_pct": 15,
+    "rating": 4.5,
+    "review_count": 11,
+    "sold_count": 15,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 810,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 885,
+        "stock": 105,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 850,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 950,
+        "stock": 83,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0224",
+    "sku": "CM-KID-0224",
+    "title": "Baby Nordic Pattern Knit Cardigan",
+    "slug": "generic-baby-nordic-pattern-knit-cardigan",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 1499,
+    "mrp_npr": 1670,
+    "discount_pct": 10,
+    "rating": 4.5,
+    "review_count": 13,
+    "sold_count": 71,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 1520,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1640,
+        "stock": 89,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1570,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1670,
+        "stock": 0,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 1560,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1680,
+        "stock": 91,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0225",
+    "sku": "CM-KID-0225",
+    "title": "Baby Flower Patch Sweatshirt",
+    "slug": "generic-baby-flower-patch-sweatshirt",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Baby Clothes",
+    "type": "babywear",
+    "name_ne": "बच्चाको लुगा",
+    "search_tags": [
+      "baby clothes",
+      "bachha ko luga",
+      "generic"
+    ],
+    "price_npr": 999,
+    "mrp_npr": 1250,
+    "discount_pct": 20,
+    "rating": 4.6,
+    "review_count": 8,
+    "sold_count": 37,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 970,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1070,
+        "stock": 91,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "baby clothes baby clothes",
+    "images": []
+  },
+  {
+    "product_id": "P0226",
+    "sku": "CM-KID-0226",
+    "title": "Baby Turquoise Soft Sole Shoes",
+    "slug": "generic-baby-turquoise-soft-sole-shoes",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 799,
+    "mrp_npr": 799,
+    "discount_pct": 0,
+    "rating": 4.5,
+    "review_count": 11,
+    "sold_count": 34,
+    "offers": [
+      {
+        "seller_id": "S004",
+        "price_npr": 830,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 930,
+        "stock": 93,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 860,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 935,
+        "stock": 67,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 840,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 990,
+        "stock": 118,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0227",
+    "sku": "CM-KID-0227",
+    "title": "Kids' Red Canvas High Tops",
+    "slug": "generic-kids-red-canvas-high-tops",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1410,
+    "discount_pct": 15,
+    "rating": 3.7,
+    "review_count": 19,
+    "sold_count": 151,
+    "offers": [
+      {
+        "seller_id": "S004",
+        "price_npr": 1150,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1270,
+        "stock": 107,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1190,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1310,
+        "stock": 37,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 1250,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1350,
+        "stock": 25,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0228",
+    "sku": "CM-KID-0228",
+    "title": "Kids' Blue Denim Sneakers",
+    "slug": "generic-kids-blue-denim-sneakers",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 1299,
+    "mrp_npr": 1370,
+    "discount_pct": 5,
+    "rating": 4.1,
+    "review_count": 9,
+    "sold_count": 52,
+    "offers": [
+      {
+        "seller_id": "S005",
+        "price_npr": 1320,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1395,
+        "stock": 48,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S004",
+        "price_npr": 1340,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1460,
+        "stock": 112,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1350,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1470,
+        "stock": 71,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0229",
+    "sku": "CM-KID-0229",
+    "title": "Baby Star Print Shoes",
+    "slug": "generic-baby-star-print-shoes",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 749,
+    "mrp_npr": 790,
+    "discount_pct": 5,
+    "rating": 4.8,
+    "review_count": 16,
+    "sold_count": 41,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 730,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 805,
+        "stock": 45,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0230",
+    "sku": "CM-KID-0230",
+    "title": "Baby Knitted Booties",
+    "slug": "generic-baby-knitted-booties",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 499,
+    "mrp_npr": 710,
+    "discount_pct": 30,
+    "rating": 4.0,
+    "review_count": 23,
+    "sold_count": 30,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 490,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 610,
+        "stock": 88,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 500,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 620,
+        "stock": 70,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 480,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 630,
+        "stock": 106,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0231",
+    "sku": "CM-KID-0231",
+    "title": "Kids' Cross Strap Leather Look Sandals",
+    "slug": "generic-kids-cross-strap-leather-look-sandals",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "sandal",
+    "name_ne": "चप्पल",
+    "search_tags": [
+      "chappal",
+      "footwear",
+      "generic",
+      "sandal"
+    ],
+    "price_npr": 1099,
+    "mrp_npr": 1220,
+    "discount_pct": 10,
+    "rating": 4.3,
+    "review_count": 8,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1060,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1160,
+        "stock": 94,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "sandal footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0232",
+    "sku": "CM-KID-0232",
+    "title": "Kids' Brown Two Strap Sandals",
+    "slug": "generic-kids-brown-two-strap-sandals",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "sandal",
+    "name_ne": "चप्पल",
+    "search_tags": [
+      "chappal",
+      "footwear",
+      "generic",
+      "sandal"
+    ],
+    "price_npr": 899,
+    "mrp_npr": 1020,
+    "discount_pct": 12,
+    "rating": 3.0,
+    "review_count": 9,
+    "sold_count": 21,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 850,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1000,
+        "stock": 90,
+        "cod_available": false,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": false,
+    "is_local_product": false,
+    "image_query": "sandal footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0233",
+    "sku": "CM-KID-0233",
+    "title": "Girls' Bow Mary Jane Shoes",
+    "slug": "generic-girls-bow-mary-jane-shoes",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "shoes",
+    "name_ne": "जुत्ता",
+    "search_tags": [
+      "footwear",
+      "generic",
+      "juta",
+      "jutta",
+      "shoes"
+    ],
+    "price_npr": 1299,
+    "mrp_npr": 1299,
+    "discount_pct": 0,
+    "rating": 4.2,
+    "review_count": 10,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1240,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1340,
+        "stock": 113,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S005",
+        "price_npr": 1230,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1350,
+        "stock": 67,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 1320,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1420,
+        "stock": 53,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "shoes footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0234",
+    "sku": "CM-KID-0234",
+    "title": "Kids' Yellow Rain Boots",
+    "slug": "generic-kids-yellow-rain-boots",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "boot",
+    "name_ne": "बुट",
+    "search_tags": [
+      "boots",
+      "but",
+      "footwear",
+      "generic",
+      "jutta"
+    ],
+    "price_npr": 1099,
+    "mrp_npr": 1570,
+    "discount_pct": 30,
+    "rating": 3.5,
+    "review_count": 11,
+    "sold_count": 30,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1140,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1290,
+        "stock": 30,
+        "cod_available": false,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1180,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1300,
+        "stock": 48,
+        "cod_available": false,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": false,
+    "is_local_product": false,
+    "image_query": "boots footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0235",
+    "sku": "CM-KID-0235",
+    "title": "Baby Fleece Lined Winter Boots",
+    "slug": "generic-baby-fleece-lined-winter-boots",
+    "brand": "Generic",
+    "category": "Kids' Fashion",
+    "subcategory": "Footwear",
+    "type": "boot",
+    "name_ne": "बुट",
+    "search_tags": [
+      "boots",
+      "but",
+      "footwear",
+      "generic",
+      "jutta"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1360,
+    "discount_pct": 12,
+    "rating": 4.6,
+    "review_count": 37,
+    "sold_count": 24,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1210,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1285,
+        "stock": 21,
+        "cod_available": false,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1210,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1330,
+        "stock": 114,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 1230,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1330,
+        "stock": 85,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "boots footwear",
+    "images": []
+  },
+  {
+    "product_id": "P0236",
+    "sku": "CM-WOM-0236",
+    "title": "Yellow Embroidered Tiered Kurti",
+    "slug": "generic-yellow-embroidered-tiered-kurti",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Ethnic Wear",
+    "type": "kurta",
+    "name_ne": "कुर्ता",
+    "search_tags": [
+      "ethnic wear",
+      "generic",
+      "kurta",
+      "kurtha"
+    ],
+    "price_npr": 2299,
+    "mrp_npr": 2299,
+    "discount_pct": 0,
+    "rating": 4.2,
+    "review_count": 12,
+    "sold_count": 21,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 2410,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2485,
+        "stock": 95,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "kurta ethnic wear",
+    "images": []
+  },
+  {
+    "product_id": "P0237",
+    "sku": "CM-WOM-0237",
+    "title": "Navy Paisley Print Kurti",
+    "slug": "generic-navy-paisley-print-kurti",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Ethnic Wear",
+    "type": "kurta",
+    "name_ne": "कुर्ता",
+    "search_tags": [
+      "ethnic wear",
+      "generic",
+      "kurta",
+      "kurtha"
+    ],
+    "price_npr": 1999,
+    "mrp_npr": 1999,
+    "discount_pct": 0,
+    "rating": 4.4,
+    "review_count": 12,
+    "sold_count": 15,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 2130,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2280,
+        "stock": 49,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "kurta ethnic wear",
+    "images": []
+  },
+  {
+    "product_id": "P0238",
+    "sku": "CM-WOM-0238",
+    "title": "Red Floral Straight Cut Kurti",
+    "slug": "generic-red-floral-straight-cut-kurti",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Ethnic Wear",
+    "type": "kurta",
+    "name_ne": "कुर्ता",
+    "search_tags": [
+      "ethnic wear",
+      "generic",
+      "kurta",
+      "kurtha"
+    ],
+    "price_npr": 1899,
+    "mrp_npr": 1899,
+    "discount_pct": 0,
+    "rating": 4.2,
+    "review_count": 11,
+    "sold_count": 72,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1860,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1980,
+        "stock": 77,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1970,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2045,
+        "stock": 45,
+        "cod_available": false,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "kurta ethnic wear",
+    "images": []
+  },
+  {
+    "product_id": "P0239",
+    "sku": "CM-WOM-0239",
+    "title": "Maroon V-Neck Festive Kurta",
+    "slug": "generic-maroon-v-neck-festive-kurta",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Ethnic Wear",
+    "type": "kurta",
+    "name_ne": "कुर्ता",
+    "search_tags": [
+      "ethnic wear",
+      "generic",
+      "kurta",
+      "kurtha"
+    ],
+    "price_npr": 3299,
+    "mrp_npr": 3299,
+    "discount_pct": 0,
+    "rating": 3.6,
+    "review_count": 90,
+    "sold_count": 15,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 3540,
+        "delivery_fee_npr": 0,
+        "landed_price_npr": 3540,
+        "stock": 86,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "kurta ethnic wear",
+    "images": []
+  },
+  {
+    "product_id": "P0240",
+    "sku": "CM-WOM-0240",
+    "title": "Red Embroidered Bridal Lehenga",
+    "slug": "generic-red-embroidered-bridal-lehenga",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Ethnic Wear",
+    "type": "lehenga",
+    "name_ne": "लेहेंगा",
+    "search_tags": [
+      "ethnic wear",
+      "generic",
+      "lahenga",
+      "lehenga"
+    ],
+    "price_npr": 14999,
+    "mrp_npr": 21430,
+    "discount_pct": 30,
+    "rating": 4.2,
+    "review_count": 9,
+    "sold_count": 128,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 15230,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 15350,
+        "stock": 26,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "lehenga ethnic wear",
+    "images": []
+  },
+  {
+    "product_id": "P0241",
+    "sku": "CM-WOM-0241",
+    "title": "Palm Print Wide Leg Trousers",
+    "slug": "generic-palm-print-wide-leg-trousers",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "trousers",
+    "name_ne": "पाइन्ट",
+    "search_tags": [
+      "generic",
+      "pant",
+      "trousers",
+      "western wear"
+    ],
+    "price_npr": 1699,
+    "mrp_npr": 2430,
+    "discount_pct": 30,
+    "rating": 4.3,
+    "review_count": 8,
+    "sold_count": 48,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1750,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1825,
+        "stock": 37,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1760,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1835,
+        "stock": 108,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "trousers western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0242",
+    "sku": "CM-WOM-0242",
+    "title": "Women's Belted Mom Fit Jeans",
+    "slug": "generic-women-s-belted-mom-fit-jeans",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "jeans",
+    "name_ne": "जिन्स",
+    "search_tags": [
+      "generic",
+      "jeans",
+      "pant",
+      "western wear"
+    ],
+    "price_npr": 2199,
+    "mrp_npr": 2930,
+    "discount_pct": 25,
+    "rating": 4.3,
+    "review_count": 26,
+    "sold_count": 46,
+    "offers": [
+      {
+        "seller_id": "S005",
+        "price_npr": 2100,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2175,
+        "stock": 115,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S004",
+        "price_npr": 2210,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 2330,
+        "stock": 88,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 2320,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2470,
+        "stock": 21,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jeans western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0243",
+    "sku": "CM-WOM-0243",
+    "title": "Women's Green Cable Knit Sweater",
+    "slug": "generic-women-s-green-cable-knit-sweater",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "generic",
+      "sweater",
+      "swetar",
+      "western wear"
+    ],
+    "price_npr": 2299,
+    "mrp_npr": 2870,
+    "discount_pct": 20,
+    "rating": 4.0,
+    "review_count": 44,
+    "sold_count": 18,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 2300,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 2420,
+        "stock": 62,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 2370,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2445,
+        "stock": 107,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "sweater western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0244",
+    "sku": "CM-WOM-0244",
+    "title": "Women's White Turtleneck Sweater",
+    "slug": "generic-women-s-white-turtleneck-sweater",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "generic",
+      "sweater",
+      "swetar",
+      "western wear"
+    ],
+    "price_npr": 1999,
+    "mrp_npr": 1999,
+    "discount_pct": 0,
+    "rating": 4.5,
+    "review_count": 11,
+    "sold_count": 112,
+    "offers": [
+      {
+        "seller_id": "S003",
+        "price_npr": 2030,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2180,
+        "stock": 83,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 2110,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2260,
+        "stock": 98,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "sweater western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0245",
+    "sku": "CM-WOM-0245",
+    "title": "Women's Sleeveless Black Shift Dress",
+    "slug": "generic-women-s-sleeveless-black-shift-dress",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "western wear"
+    ],
+    "price_npr": 1899,
+    "mrp_npr": 2160,
+    "discount_pct": 12,
+    "rating": 4.5,
+    "review_count": 9,
+    "sold_count": 32,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1960,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 2060,
+        "stock": 96,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0246",
+    "sku": "CM-WOM-0246",
+    "title": "Pink Floral Three-Quarter Sleeve Dress",
+    "slug": "generic-pink-floral-three-quarter-sleeve-dress",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "dress",
+    "name_ne": "ड्रेस",
+    "search_tags": [
+      "dress",
+      "generic",
+      "western wear"
+    ],
+    "price_npr": 2599,
+    "mrp_npr": 2740,
+    "discount_pct": 5,
+    "rating": 4.5,
+    "review_count": 11,
+    "sold_count": 145,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 2530,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 2630,
+        "stock": 66,
+        "cod_available": false,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 2520,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2670,
+        "stock": 29,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "dress western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0247",
+    "sku": "CM-WOM-0247",
+    "title": "Women's Herringbone Long Coat",
+    "slug": "generic-women-s-herringbone-long-coat",
+    "brand": "Generic",
+    "category": "Women's Fashion",
+    "subcategory": "Western Wear",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "generic",
+      "jacket",
+      "jyaket",
+      "western wear"
+    ],
+    "price_npr": 4999,
+    "mrp_npr": 4999,
+    "discount_pct": 0,
+    "rating": 4.7,
+    "review_count": 11,
+    "sold_count": 23,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 5280,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 5400,
+        "stock": 74,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket western wear",
+    "images": []
+  },
+  {
+    "product_id": "P0248",
+    "sku": "CM-MEN-0248",
+    "title": "Colour Block Zip Polo Shirt",
+    "slug": "generic-colour-block-zip-polo-shirt",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 1499,
+    "mrp_npr": 1499,
+    "discount_pct": 0,
+    "rating": 4.3,
+    "review_count": 13,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1480,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1600,
+        "stock": 62,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1510,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1610,
+        "stock": 56,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0249",
+    "sku": "CM-MEN-0249",
+    "title": "Classic Cotton Polo T-Shirt",
+    "slug": "generic-classic-cotton-polo-t-shirt",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "tshirt",
+    "name_ne": "टिसर्ट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "t-shirt",
+      "tisart",
+      "tshirt"
+    ],
+    "price_npr": 1199,
+    "mrp_npr": 1260,
+    "discount_pct": 5,
+    "rating": 4.3,
+    "review_count": 9,
+    "sold_count": 16,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 1160,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1260,
+        "stock": 82,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 1260,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1335,
+        "stock": 61,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "tshirt clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0250",
+    "sku": "CM-MEN-0250",
+    "title": "Pullover Fleece Hoodie",
+    "slug": "generic-pullover-fleece-hoodie",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "sweater",
+    "name_ne": "स्वेटर",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "sweater",
+      "swetar"
+    ],
+    "price_npr": 1999,
+    "mrp_npr": 2100,
+    "discount_pct": 5,
+    "rating": 4.5,
+    "review_count": 16,
+    "sold_count": 31,
+    "offers": [
+      {
+        "seller_id": "S014",
+        "price_npr": 1920,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 2020,
+        "stock": 33,
+        "cod_available": false,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": false,
+    "is_local_product": false,
+    "image_query": "sweater clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0251",
+    "sku": "CM-MEN-0251",
+    "title": "Navy Slim Fit Blazer",
+    "slug": "generic-navy-slim-fit-blazer",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "jacket",
+      "jyaket"
+    ],
+    "price_npr": 5999,
+    "mrp_npr": 5999,
+    "discount_pct": 0,
+    "rating": 4.6,
+    "review_count": 11,
+    "sold_count": 17,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 5780,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 5930,
+        "stock": 76,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S007",
+        "price_npr": 6310,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 6410,
+        "stock": 79,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S004",
+        "price_npr": 6470,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 6570,
+        "stock": 28,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0252",
+    "sku": "CM-MEN-0252",
+    "title": "Checked Formal Blazer",
+    "slug": "generic-checked-formal-blazer",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "jacket",
+      "jyaket"
+    ],
+    "price_npr": 6499,
+    "mrp_npr": 6499,
+    "discount_pct": 0,
+    "rating": 3.6,
+    "review_count": 40,
+    "sold_count": 29,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 6730,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 6805,
+        "stock": 22,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0253",
+    "sku": "CM-MEN-0253",
+    "title": "Beige Drawstring Chinos",
+    "slug": "generic-beige-drawstring-chinos",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "trousers",
+    "name_ne": "पाइन्ट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "pant",
+      "trousers"
+    ],
+    "price_npr": 1899,
+    "mrp_npr": 1899,
+    "discount_pct": 0,
+    "rating": 4.7,
+    "review_count": 24,
+    "sold_count": 134,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 1880,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1955,
+        "stock": 89,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S014",
+        "price_npr": 1940,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2015,
+        "stock": 54,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 2030,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 2180,
+        "stock": 101,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "trousers clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0254",
+    "sku": "CM-MEN-0254",
+    "title": "Dark Blue Straight Fit Jeans",
+    "slug": "generic-dark-blue-straight-fit-jeans",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "jeans",
+    "name_ne": "जिन्स",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "jeans",
+      "pant"
+    ],
+    "price_npr": 2499,
+    "mrp_npr": 2499,
+    "discount_pct": 0,
+    "rating": 4.5,
+    "review_count": 15,
+    "sold_count": 16,
+    "offers": [
+      {
+        "seller_id": "S007",
+        "price_npr": 2440,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 2515,
+        "stock": 90,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jeans clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0255",
+    "sku": "CM-MEN-0255",
+    "title": "Cotton Lounge Shorts",
+    "slug": "generic-cotton-lounge-shorts",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "trousers",
+    "name_ne": "पाइन्ट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "pant",
+      "trousers"
+    ],
+    "price_npr": 899,
+    "mrp_npr": 899,
+    "discount_pct": 0,
+    "rating": 3.9,
+    "review_count": 10,
+    "sold_count": 20,
+    "offers": [
+      {
+        "seller_id": "S014",
+        "price_npr": 920,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1040,
+        "stock": 87,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 930,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1050,
+        "stock": 33,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 900,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 1050,
+        "stock": 22,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "trousers clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0256",
+    "sku": "CM-MEN-0256",
+    "title": "Denim Jacket with Corduroy Collar",
+    "slug": "generic-denim-jacket-with-corduroy-collar",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Clothing",
+    "type": "jacket",
+    "name_ne": "ज्याकेट",
+    "search_tags": [
+      "clothing",
+      "generic",
+      "jacket",
+      "jyaket"
+    ],
+    "price_npr": 3499,
+    "mrp_npr": 4120,
+    "discount_pct": 15,
+    "rating": 4.3,
+    "review_count": 8,
+    "sold_count": 18,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 3510,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 3610,
+        "stock": 12,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      },
+      {
+        "seller_id": "S014",
+        "price_npr": 3670,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 3745,
+        "stock": 20,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 3680,
+        "delivery_fee_npr": 150,
+        "landed_price_npr": 3830,
+        "stock": 118,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "jacket clothing",
+    "images": []
+  },
+  {
+    "product_id": "P0257",
+    "sku": "CM-MEN-0257",
+    "title": "Tan Leather Look Belt",
+    "slug": "generic-tan-leather-look-belt",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Accessories",
+    "type": "belt",
+    "name_ne": "पेटी",
+    "search_tags": [
+      "accessories",
+      "belt",
+      "generic",
+      "peti"
+    ],
+    "price_npr": 899,
+    "mrp_npr": 899,
+    "discount_pct": 0,
+    "rating": 3.5,
+    "review_count": 139,
+    "sold_count": 16,
+    "offers": [
+      {
+        "seller_id": "S012",
+        "price_npr": 870,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 990,
+        "stock": 24,
+        "cod_available": true,
+        "delivery_days": "2-3"
+      },
+      {
+        "seller_id": "S010",
+        "price_npr": 920,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 995,
+        "stock": 46,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S014",
+        "price_npr": 960,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1060,
+        "stock": 81,
+        "cod_available": true,
+        "delivery_days": "1-2"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "belt accessories",
+    "images": []
+  },
+  {
+    "product_id": "P0258",
+    "sku": "CM-MEN-0258",
+    "title": "Black Bifold Wallet",
+    "slug": "generic-black-bifold-wallet",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Accessories",
+    "type": "wallet",
+    "name_ne": "पर्स",
+    "search_tags": [
+      "accessories",
+      "generic",
+      "parsa",
+      "purse",
+      "wallet"
+    ],
+    "price_npr": 999,
+    "mrp_npr": 1140,
+    "discount_pct": 12,
+    "rating": 3.6,
+    "review_count": 10,
+    "sold_count": 24,
+    "offers": [
+      {
+        "seller_id": "S010",
+        "price_npr": 970,
+        "delivery_fee_npr": 100,
+        "landed_price_npr": 1070,
+        "stock": 58,
+        "cod_available": false,
+        "delivery_days": "1-2"
+      },
+      {
+        "seller_id": "S012",
+        "price_npr": 1010,
+        "delivery_fee_npr": 75,
+        "landed_price_npr": 1085,
+        "stock": 117,
+        "cod_available": true,
+        "delivery_days": "3-5"
+      },
+      {
+        "seller_id": "S014",
+        "price_npr": 1040,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 1160,
+        "stock": 44,
+        "cod_available": false,
+        "delivery_days": "3-5"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "wallet accessories",
+    "images": []
+  },
+  {
+    "product_id": "P0259",
+    "sku": "CM-MEN-0259",
+    "title": "Grey Knitted Winter Socks",
+    "slug": "generic-grey-knitted-winter-socks",
+    "brand": "Generic",
+    "category": "Men's Fashion",
+    "subcategory": "Accessories",
+    "type": "socks",
+    "name_ne": "मोजा",
+    "search_tags": [
+      "accessories",
+      "generic",
+      "moja",
+      "socks"
+    ],
+    "price_npr": 399,
+    "mrp_npr": 399,
+    "discount_pct": 0,
+    "rating": 3.6,
+    "review_count": 15,
+    "sold_count": 57,
+    "offers": [
+      {
+        "seller_id": "S014",
+        "price_npr": 430,
+        "delivery_fee_npr": 120,
+        "landed_price_npr": 550,
+        "stock": 88,
+        "cod_available": true,
+        "delivery_days": "5-7"
+      }
+    ],
+    "cod_available": true,
+    "is_local_product": false,
+    "image_query": "socks accessories",
+    "images": []
   }
 ]

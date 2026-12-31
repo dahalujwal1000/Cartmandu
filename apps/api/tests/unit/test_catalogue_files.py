@@ -15,6 +15,7 @@ from typing import Any, get_args
 import pytest
 
 from app.modules.catalog.schemas import Festival
+from app.modules.catalog.sizes import in_size_order
 from app.modules.festival.shelves import SHELVES
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -49,7 +50,7 @@ def records() -> tuple[list[Any], list[Any]]:
 def test_every_product_has_a_unique_ref_sku_and_slug(records: tuple[list[Any], list[Any]]) -> None:
     _, products = records
 
-    assert len(products) >= 600  # 195 hand-written plus about 500 from ABO
+    assert len(products) >= 600  # 259 hand-written plus about 500 from ABO
     for field in ("ref", "sku", "slug"):
         values = [getattr(p, field) for p in products]
         assert len(values) == len(set(values)), f"duplicate {field}"
@@ -155,7 +156,10 @@ def test_every_kind_on_a_festival_shelf_exists_in_the_catalogue(
 
 # --- Sizes (ADR 0040) ----------------------------------------------------------------------------
 
-WORN = {"shoes", "boot", "sandal", "tshirt", "shirt", "jeans", "jacket", "kurta", "dress"}
+WORN = {
+    *("shoes", "boot", "sandal", "tshirt", "shirt", "jeans", "jacket", "kurta", "dress"),
+    *("lehenga", "sweater", "trousers", "babywear"),
+}
 SKU_LENGTH = 60  # the column
 
 
@@ -193,6 +197,16 @@ def test_shoes_say_which_system_their_size_is_in(records: tuple[list[Any], list[
             assert all(re.fullmatch(r"EU \d\d", size) for size in p.sizes), p.ref
         assert len(p.sizes) == len(set(p.sizes))
         assert all(len(f"{p.sku}-{size}") <= SKU_LENGTH for size in p.sizes), p.ref
+
+
+def test_childrens_clothes_are_sized_by_age(records: tuple[list[Any], list[Any]]) -> None:
+    _, products = records
+    clothes = [p for p in products if p.category_slug == "kids-fashion" and p.sizes]
+
+    for p in clothes:
+        if "footwear" not in p.subcategory_slug:
+            assert all(re.fullmatch(r"\d+-\d+ (months|years)", s) for s in p.sizes), p.ref
+            assert in_size_order(p.sizes) == list(p.sizes), p.ref
 
 
 # --- What goes with what (ADR 0045) --------------------------------------------------------------

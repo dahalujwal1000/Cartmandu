@@ -1,8 +1,13 @@
 [
   {"group": "Men's shoes", "sizes": ["EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44"], "products": ["P0134", "P0135", "P0136", "P0137", "P0138", "P0139", "P0160", "A0371", "A0372", "A0373", "A0374", "A0375", "A0376", "A0377", "A0378", "A0379", "A0380", "A0381", "A0382", "A0383", "A0384", "A0385", "A0386", "A0387", "A0388", "A0389", "A0390", "A0391", "A0392", "A0393", "A0394", "A0395", "A0396"]},
   {"group": "Women's shoes", "sizes": ["EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41"], "products": ["P0124", "P0125", "A0329", "A0338", "A0339", "A0340", "A0341", "A0342", "A0343", "A0344", "A0345", "A0346", "A0347", "A0349", "A0350", "A0353", "A0354", "A0355", "A0359", "A0360", "A0361", "A0362", "A0363", "A0364"]},
-  {"group": "Women's clothes", "sizes": ["S", "M", "L", "XL"], "products": ["P0113", "P0114", "P0117", "P0118", "P0120", "P0121"]},
-  {"group": "Men's clothes", "sizes": ["S", "M", "L", "XL", "XXL"], "products": ["P0126", "P0127", "P0128", "P0129", "P0131", "P0132", "P0133"]},
-  {"group": "Women's jeans, waist in inches", "sizes": ["26", "28", "30", "32", "34"], "products": ["P0119"]},
-  {"group": "Men's jeans, waist in inches", "sizes": ["28", "30", "32", "34", "36"], "products": ["P0130"]}
+  {"group": "Women's clothes", "sizes": ["S", "M", "L", "XL"], "products": ["P0113", "P0114", "P0117", "P0118", "P0120", "P0121", "P0236", "P0237", "P0238", "P0239", "P0240", "P0241", "P0243", "P0244", "P0245", "P0246", "P0247"]},
+  {"group": "Men's clothes", "sizes": ["S", "M", "L", "XL", "XXL"], "products": ["P0126", "P0127", "P0128", "P0129", "P0131", "P0132", "P0133", "P0248", "P0249", "P0250", "P0251", "P0252", "P0255", "P0256"]},
+  {"group": "Women's jeans, waist in inches", "sizes": ["26", "28", "30", "32", "34"], "products": ["P0119", "P0242"]},
+  {"group": "Men's jeans, waist in inches", "sizes": ["28", "30", "32", "34", "36"], "products": ["P0130", "P0253", "P0254"]},
+  {"group": "Kids' clothes, 4 to 11 years", "sizes": ["4-5 years", "6-7 years", "8-9 years", "10-11 years"], "products": ["P0196", "P0198", "P0200", "P0204", "P0205", "P0207", "P0208", "P0210", "P0211", "P0212", "P0213", "P0214", "P0215"]},
+  {"group": "Kids' clothes, 1 to 5 years", "sizes": ["1-2 years", "2-3 years", "3-4 years", "4-5 years"], "products": ["P0197", "P0199", "P0201", "P0202", "P0203", "P0206", "P0209"]},
+  {"group": "Baby clothes", "sizes": ["0-3 months", "3-6 months", "6-9 months", "9-12 months"], "products": ["P0216", "P0217", "P0218", "P0219", "P0221", "P0222", "P0223", "P0224", "P0225"]},
+  {"group": "Baby shoes", "sizes": ["EU 17", "EU 18", "EU 19", "EU 20", "EU 21"], "products": ["P0226", "P0229", "P0230", "P0235"]},
+  {"group": "Kids' shoes", "sizes": ["EU 24", "EU 26", "EU 28", "EU 30", "EU 32"], "products": ["P0227", "P0228", "P0231", "P0232", "P0233", "P0234"]}
 ]

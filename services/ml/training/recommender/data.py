@@ -19,6 +19,10 @@ TRAIN, VALIDATION = 0.70, 0.15
 DEFAULT_RULES = ShopperRules()
 CATALOGUE = Path(__file__).resolve().parents[4] / "data" / "catalogue"
 FILES = ("products.json", "products_abo.json")
+# The saved models and reports were made with the 695 products of that time. Our own products after
+# this one came later (step K1 of docs/market-plan.md). A new training may take them in; until then
+# the reports must stay repeatable.
+LAST_OWN_PRODUCT = "P0195"
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,8 @@ def load_catalogue(directory: Path = CATALOGUE) -> list[CatalogueItem]:
     items = []
     for name in FILES:
         for p in json.loads((directory / name).read_text(encoding="utf-8")):
+            if p["product_id"].startswith("P") and p["product_id"] > LAST_OWN_PRODUCT:
+                continue
             items.append(
                 CatalogueItem(
                     slug=p["slug"],

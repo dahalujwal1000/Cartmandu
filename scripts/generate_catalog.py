@@ -2,7 +2,7 @@
 Cartmandu seed catalogue generator.
 
 Builds a Daraz-style (Nepal marketplace) product catalogue:
-- Daraz-like category tree (14 top-level categories)
+- Daraz-like category tree (15 top-level categories)
 - Brands commonly sold in Nepal, realistic NPR prices
 - Nepali names + Romanized search tags (juta / जुत्ता)
 - Multiple sellers per product with landed price (price + delivery)
@@ -23,6 +23,8 @@ import json
 import random
 import re
 from pathlib import Path
+
+from catalogue_additions import ADDED
 
 SEED = 42
 OUT_DIR = Path("data/catalogue")
@@ -89,7 +91,15 @@ TYPES = {
     "shirt": ("सर्ट", ["shirt", "sart"]),
     "jeans": ("जिन्स", ["jeans", "pant"]),
     "jacket": ("ज्याकेट", ["jacket", "jyaket"]),
+    "sweater": ("स्वेटर", ["sweater", "swetar"]),
+    "trousers": ("पाइन्ट", ["trousers", "pant"]),
+    "lehenga": ("लेहेंगा", ["lehenga", "lahenga"]),
+    "babywear": ("बच्चाको लुगा", ["baby clothes", "bachha ko luga"]),
+    "socks": ("मोजा", ["socks", "moja"]),
+    "belt": ("पेटी", ["belt", "peti"]),
+    "wallet": ("पर्स", ["wallet", "purse", "parsa"]),
     "shoes": ("जुत्ता", ["shoes", "juta", "jutta"]),
+    "boot": ("बुट", ["boots", "but", "jutta"]),
     "watch": ("घडी", ["watch", "ghadi"]),
     "backpack": ("झोला / ब्याग", ["backpack", "bag", "jhola"]),
     "sunglasses": ("चस्मा", ["sunglasses", "chasma"]),
@@ -267,7 +277,12 @@ CATALOG = {
     },
     "Home & Lifestyle": {
         "Bedding": [
-            ("Cotton Double Bedsheet with 2 Pillow Covers", "Generic", 1499, "bedsheet"),
+            (
+                "Cotton Double Bedsheet with 2 Pillow Covers",
+                "Generic",
+                1499,
+                "bedsheet",
+            ),
             ("Printed King Size Bedsheet Set", "Bombay Dyeing", 2799, "bedsheet"),
             ("Mink Blanket Double Bed", "Generic", 3999, "blanket"),
             ("Microfibre Comforter Double", "Generic", 3499, "blanket"),
@@ -286,7 +301,12 @@ CATALOG = {
             ("Tihar Decorative LED String Lights 10m", "Generic", 499, "lamp"),
             ("Table Study Lamp with USB", "Generic", 1399, "lamp"),
             ("Solar LED Light with Panel", "Generic", 2499, "lamp"),
-            ("Cotton Floor Cushion (Gundri Style)", "Local Artisan", 1299, "handicraft"),
+            (
+                "Cotton Floor Cushion (Gundri Style)",
+                "Local Artisan",
+                1299,
+                "handicraft",
+            ),
         ],
     },
     "Women's Fashion": {
@@ -412,12 +432,22 @@ CATALOG = {
             ("Cashmere Blend Pashmina Scarf", "Himalayan Pashmina", 3499, "pashmina"),
         ],
         "Home & Spiritual": [
-            ("Handmade Tibetan Singing Bowl 5 inch", "Local Artisan", 3499, "singing_bowl"),
+            (
+                "Handmade Tibetan Singing Bowl 5 inch",
+                "Local Artisan",
+                3499,
+                "singing_bowl",
+            ),
             ("Brass Butter Lamp (Diyo)", "Local Artisan", 799, "handicraft"),
             ("Lokta Paper Notebook Handmade", "Local Artisan", 450, "handicraft"),
             ("Felt Ball Coaster Set of 6", "Local Artisan", 599, "handicraft"),
             ("Thangka Wall Painting Small", "Local Artisan", 4999, "handicraft"),
-            ("Decorative Khukuri 10 inch with Sheath", "Local Artisan", 3999, "khukuri"),
+            (
+                "Decorative Khukuri 10 inch with Sheath",
+                "Local Artisan",
+                3999,
+                "khukuri",
+            ),
         ],
     },
 }
@@ -426,7 +456,12 @@ CATALOG = {
 # Sellers (fictional)
 # ---------------------------------------------------------------------------
 ELEC = ["Electronic Devices", "Electronic Accessories", "TV & Home Appliances"]
-FASH = ["Women's Fashion", "Men's Fashion", "Watches, Bags & Jewellery"]
+FASH = [
+    "Women's Fashion",
+    "Men's Fashion",
+    "Kids' Fashion",
+    "Watches, Bags & Jewellery",
+]
 GENERAL = None  # sells anything
 SELLER_NAMES = [
     ("Kathmandu Gadget Hub", "Kathmandu", ELEC),
@@ -434,16 +469,36 @@ SELLER_NAMES = [
     ("Patan Mart", "Lalitpur", GENERAL),
     ("Bhaktapur Bazaar", "Bhaktapur", GENERAL),
     ("Pokhara Lakeside Store", "Pokhara", GENERAL),
-    ("Biratnagar Traders", "Biratnagar", ELEC + ["Home & Lifestyle", "Automotive & Motorbike"]),
+    (
+        "Biratnagar Traders",
+        "Biratnagar",
+        ELEC + ["Home & Lifestyle", "Automotive & Motorbike"],
+    ),
     ("Butwal Mega Store", "Butwal", GENERAL),
-    ("Chitwan Daily Needs", "Chitwan", ["Groceries & Pets", "Health & Beauty", "Babies & Toys", "Home & Lifestyle"]),
-    ("Thamel Handicraft House", "Kathmandu", ["Nepali Handicrafts", "Home & Lifestyle"]),
+    (
+        "Chitwan Daily Needs",
+        "Chitwan",
+        ["Groceries & Pets", "Health & Beauty", "Babies & Toys", "Home & Lifestyle"],
+    ),
+    (
+        "Thamel Handicraft House",
+        "Kathmandu",
+        ["Nepali Handicrafts", "Home & Lifestyle"],
+    ),
     ("Himalayan Fashion Point", "Kathmandu", FASH + ["Nepali Handicrafts"]),
     ("Koteshwor Home Store", "Kathmandu", ["Home & Lifestyle", "TV & Home Appliances"]),
     ("Dharan Style Corner", "Dharan", FASH + ["Health & Beauty"]),
     ("Baneshwor Book Corner", "Kathmandu", ["Books & Stationery"]),
-    ("Everest Sports Nepal", "Lalitpur", ["Sports & Outdoor", "Automotive & Motorbike", "Men's Fashion"]),
-    ("Kalimati Kirana Pasal", "Kathmandu", ["Groceries & Pets", "Babies & Toys", "Health & Beauty"]),
+    (
+        "Everest Sports Nepal",
+        "Lalitpur",
+        ["Sports & Outdoor", "Automotive & Motorbike", "Men's Fashion"],
+    ),
+    (
+        "Kalimati Kirana Pasal",
+        "Kathmandu",
+        ["Groceries & Pets", "Babies & Toys", "Health & Beauty"],
+    ),
 ]
 
 
@@ -454,36 +509,46 @@ def slugify(text: str) -> str:
 def build_sellers():
     sellers = []
     for i, (name, city, cats) in enumerate(SELLER_NAMES, start=1):
-        sellers.append({
-            "seller_id": f"S{i:03d}",
-            "name": name,
-            "city": city,
-            "verified": random.random() < 0.75,
-            "trust_score": round(random.uniform(3.2, 4.9), 2),
-            "joined_year": random.randint(2018, 2025),
-            "ships_from": city,
-            "categories": cats or "all",
-        })
+        sellers.append(
+            {
+                "seller_id": f"S{i:03d}",
+                "name": name,
+                "city": city,
+                "verified": random.random() < 0.75,
+                "trust_score": round(random.uniform(3.2, 4.9), 2),
+                "joined_year": random.randint(2018, 2025),
+                "ships_from": city,
+                "categories": cats or "all",
+            }
+        )
     return sellers
 
 
 def build_offers(price, sellers, n, category):
-    eligible = [s for s in sellers if s["categories"] == "all" or category in s["categories"]]
+    eligible = [
+        s for s in sellers if s["categories"] == "all" or category in s["categories"]
+    ]
     specialists = [s for s in eligible if s["categories"] != "all"]
     pool = specialists if len(specialists) >= n and random.random() < 0.7 else eligible
     offers = []
     for s in random.sample(pool, min(n, len(pool))):
         p = round(price * random.uniform(0.94, 1.08), -1)
-        fee = 0 if p >= 3000 and random.random() < 0.6 else random.choice([75, 100, 120, 150])
-        offers.append({
-            "seller_id": s["seller_id"],
-            "price_npr": int(p),
-            "delivery_fee_npr": fee,
-            "landed_price_npr": int(p + fee),
-            "stock": random.randint(0, 120),
-            "cod_available": random.random() < 0.9,
-            "delivery_days": random.choice(["1-2", "2-3", "3-5", "5-7"]),
-        })
+        fee = (
+            0
+            if p >= 3000 and random.random() < 0.6
+            else random.choice([75, 100, 120, 150])
+        )
+        offers.append(
+            {
+                "seller_id": s["seller_id"],
+                "price_npr": int(p),
+                "delivery_fee_npr": fee,
+                "landed_price_npr": int(p + fee),
+                "stock": random.randint(0, 120),
+                "cod_available": random.random() < 0.9,
+                "delivery_days": random.choice(["1-2", "2-3", "3-5", "5-7"]),
+            }
+        )
     offers.sort(key=lambda o: o["landed_price_npr"])
     return offers
 
@@ -494,7 +559,7 @@ def main():
     products = []
     pid = 1
 
-    for category, subs in CATALOG.items():
+    for category, subs in [*CATALOG.items(), *ADDED.items()]:
         for subcategory, items in subs.items():
             for title, brand, price, ptype in items:
                 name_ne, tags = TYPES[ptype]
@@ -504,44 +569,86 @@ def main():
                 n_offers = random.choices([1, 2, 3], weights=[0.35, 0.4, 0.25])[0]
                 offers = build_offers(price, sellers, n_offers, category)
 
-                products.append({
-                    "product_id": f"P{pid:04d}",
-                    "sku": f"CM-{slugify(category)[:3].upper()}-{pid:04d}",
-                    "title": f"{brand} {title}" if brand not in ("Generic", "Local Artisan") and not title.startswith(brand.split()[0]) else title,
-                    "slug": slugify(f"{brand} {title}"),
-                    "brand": brand,
-                    "category": category,
-                    "subcategory": subcategory,
-                    "type": ptype,
-                    "name_ne": name_ne,
-                    "search_tags": sorted(set(tags + [brand.lower(), subcategory.lower()])),
-                    "price_npr": int(price),
-                    "mrp_npr": int(mrp),
-                    "discount_pct": discount,
-                    "rating": rating,
-                    "review_count": int(random.paretovariate(1.3) * 8),
-                    "sold_count": int(random.paretovariate(1.1) * 15),
-                    "offers": offers,
-                    "cod_available": any(o["cod_available"] for o in offers),
-                    "is_local_product": category == "Nepali Handicrafts" or brand in (
-                        "Goldstar", "CG", "CG Foods", "Baltra", "Yasuda", "Himstar",
-                        "Ruchee", "Dhara", "Ghiu Tara", "Himalayan Snacks", "Mayos",
-                        "Tokla", "Kanchanjangha Tea", "Nepal Tea", "Nepal Honey",
-                        "Caliber", "Nepalaya", "FinePrint"),
-                    "image_query": f"{TYPES[ptype][1][0]} {subcategory.lower()}",
-                    "images": [],
-                })
+                products.append(
+                    {
+                        "product_id": f"P{pid:04d}",
+                        "sku": f"CM-{slugify(category)[:3].upper()}-{pid:04d}",
+                        "title": f"{brand} {title}"
+                        if brand not in ("Generic", "Local Artisan")
+                        and not title.startswith(brand.split()[0])
+                        else title,
+                        "slug": slugify(f"{brand} {title}"),
+                        "brand": brand,
+                        "category": category,
+                        "subcategory": subcategory,
+                        "type": ptype,
+                        "name_ne": name_ne,
+                        "search_tags": sorted(
+                            set(tags + [brand.lower(), subcategory.lower()])
+                        ),
+                        "price_npr": int(price),
+                        "mrp_npr": int(mrp),
+                        "discount_pct": discount,
+                        "rating": rating,
+                        "review_count": int(random.paretovariate(1.3) * 8),
+                        "sold_count": int(random.paretovariate(1.1) * 15),
+                        "offers": offers,
+                        "cod_available": any(o["cod_available"] for o in offers),
+                        "is_local_product": category == "Nepali Handicrafts"
+                        or brand
+                        in (
+                            "Goldstar",
+                            "CG",
+                            "CG Foods",
+                            "Baltra",
+                            "Yasuda",
+                            "Himstar",
+                            "Ruchee",
+                            "Dhara",
+                            "Ghiu Tara",
+                            "Himalayan Snacks",
+                            "Mayos",
+                            "Tokla",
+                            "Kanchanjangha Tea",
+                            "Nepal Tea",
+                            "Nepal Honey",
+                            "Caliber",
+                            "Nepalaya",
+                            "FinePrint",
+                        ),
+                        "image_query": f"{TYPES[ptype][1][0]} {subcategory.lower()}",
+                        "images": [],
+                    }
+                )
                 pid += 1
 
     (OUT_DIR / "products.json").write_text(
-        json.dumps(products, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(products, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     (OUT_DIR / "sellers.json").write_text(
-        json.dumps(sellers, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(sellers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
-    flat_cols = ["product_id", "sku", "title", "brand", "category", "subcategory",
-                 "name_ne", "price_npr", "mrp_npr", "discount_pct", "rating",
-                 "review_count", "sold_count", "cod_available", "is_local_product",
-                 "search_tags", "offer_count", "best_landed_price_npr"]
+    flat_cols = [
+        "product_id",
+        "sku",
+        "title",
+        "brand",
+        "category",
+        "subcategory",
+        "name_ne",
+        "price_npr",
+        "mrp_npr",
+        "discount_pct",
+        "rating",
+        "review_count",
+        "sold_count",
+        "cod_available",
+        "is_local_product",
+        "search_tags",
+        "offer_count",
+        "best_landed_price_npr",
+    ]
     with open(OUT_DIR / "products.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=flat_cols)
         w.writeheader()

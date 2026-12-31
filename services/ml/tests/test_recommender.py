@@ -29,6 +29,10 @@ def test_catalogue_has_unique_products_with_words() -> None:
     assert all(i.title in text_of(i) and i.subcategory in text_of(i) for i in items)
 
 
+def test_products_added_after_the_training_do_not_change_the_reports() -> None:
+    assert "Kids' Fashion" not in {i.category for i in load_catalogue()}
+
+
 def test_every_complement_is_a_real_subcategory(products: list[Product]) -> None:
     groups = {p.group for p in products}
     for source, targets in COMPLEMENTS.items():

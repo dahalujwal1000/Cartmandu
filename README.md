@@ -64,7 +64,7 @@ uses temporary disk for uploaded files, so they are lost with the next deploy.
 
 ### Shopping in English and Nepali
 
-- Search **695 products from 15 demo sellers** using Devanagari, Romanized Nepali or English.
+- Search **759 products from 15 demo sellers** using Devanagari, Romanized Nepali or English.
   Suggestions, fuzzy matches, synonyms and category filters help narrow the results.
   A misspelled search such as `shose` shows the results for `shoes`, and says so.
 - Compare the same product across sellers by **item price plus delivery**. Check 30-day price
@@ -251,7 +251,7 @@ For the full buyer-to-rider walkthrough, follow the [demo script](docs/report/de
 | ML health | [localhost:8001/health](http://localhost:8001/health) |
 | Captured development email | [Mailpit](http://localhost:8025) |
 
-**Catalogue photos.** The seed combines 195 original listings with 500 Amazon Berkeley Objects
+**Catalogue photos.** The seed combines 259 original listings with 500 Amazon Berkeley Objects
 products. Some photos are excluded from Git. Run `make commons-photos` for Wikimedia Commons
 images and `make abo-catalogue` to rebuild the ABO catalogue and resize its photos (about 850 MB
 to download once). Products with missing images use placeholders.

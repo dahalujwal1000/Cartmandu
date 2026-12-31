@@ -92,6 +92,7 @@ CATEGORY_NE = {
     "Home & Lifestyle": "घर र जीवनशैली",
     "Women's Fashion": "महिला फेसन",
     "Men's Fashion": "पुरुष फेसन",
+    "Kids' Fashion": "बालबालिका फेसन",
     "Watches, Bags & Jewellery": "घडी, झोला र गहना",
     "Sports & Outdoor": "खेलकुद र बाहिरी",
     "Automotive & Motorbike": "गाडी र मोटरसाइकल",
