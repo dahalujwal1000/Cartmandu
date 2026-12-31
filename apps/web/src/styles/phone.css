@@ -105,6 +105,35 @@
     flex-shrink: 0;
   }
 }
+/* The edge of such a row where more chips are hidden (components/ChipRow.tsx). */
+.chip-more {
+  position: absolute;
+  inset-block: 0;
+  right: -1rem;
+  display: flex;
+  align-items: center;
+  padding-inline: 1.75rem 0.25rem;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--color-stone-50) 45%);
+}
+.chip-more[data-side="before"] {
+  right: auto;
+  left: -1rem;
+  rotate: 180deg;
+}
+.chip-more button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-brand-900);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chip-row {
+    scroll-behavior: smooth;
+  }
+}
 
 /* --covered is the room at the bottom that fixed bars and the phone's own edge take up. What
    floats stands above it, and the footer ends above it. The bars have exactly these heights. */

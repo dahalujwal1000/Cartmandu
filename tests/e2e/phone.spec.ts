@@ -303,3 +303,21 @@ test("English pages do not load the Nepali font for the footer's language link",
   expect(fonts.filter((url) => url.includes("devanagari"))).toEqual([]);
   await page.context().close();
 });
+
+test("an arrow leads to the parts of a category that are hidden", async ({
+  browser,
+}) => {
+  const page = await open(browser, PHONES[4]!);
+  await visit(page, "/c/home-lifestyle");
+  const parts = page.locator(".chip-row > li");
+  await expect(parts.last()).not.toBeInViewport({ ratio: 1 });
+  const more = page.locator("[data-side=after] button");
+  for (let i = 0; i < 5 && (await more.isVisible()); i++) {
+    await more.click();
+    await page.waitForTimeout(100);
+  }
+  await expect(more).toBeHidden();
+  await expect(parts.last()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("[data-side=before] button")).toBeVisible();
+  await page.context().close();
+});

@@ -1,10 +1,15 @@
 package com.cartmandu.shop.ui.browse
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -37,6 +42,7 @@ import com.cartmandu.shop.ui.parts.FromTheTop
 import com.cartmandu.shop.ui.parts.InLine
 import com.cartmandu.shop.ui.parts.LoadMore
 import com.cartmandu.shop.ui.parts.MainButton
+import com.cartmandu.shop.ui.parts.MoreAside
 import com.cartmandu.shop.ui.parts.ProductCard
 import com.cartmandu.shop.ui.parts.SIDE
 import com.cartmandu.shop.ui.parts.SearchBar
@@ -159,14 +165,27 @@ private fun HowWell(words: String) = Text(
  *  the products go away under it. */
 @Composable
 private fun Choices(model: ProductsModel, stuck: () -> Boolean, onOpen: (Open) -> Unit) {
+    val row = rememberScrollState()
+    Box(
+        Modifier.outOfMargin(SIDE).background(Colours.cream).height(IntrinsicSize.Min)
+            .drawWithContent {
+                drawContent()
+                if (stuck()) drawRect(Colours.rule, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
+            },
+    ) {
+        Chips(model, row, onOpen)
+        MoreAside(row)
+    }
+}
+
+@Composable
+private fun Chips(model: ProductsModel, row: ScrollState, onOpen: (Open) -> Unit) {
     val t = LocalTexts.current
     val query = model.query
     val on = query.filtersOn()
     val (category, main) = model.place ?: (null to null)
     Row(
-        Modifier.outOfMargin(SIDE).background(Colours.cream)
-            .drawBehind { if (stuck()) drawRect(Colours.rule, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }
-            .horizontalScroll(rememberScrollState()).padding(horizontal = SIDE, vertical = 6.dp),
+        Modifier.fillMaxWidth().horizontalScroll(row).padding(horizontal = SIDE, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val number = if (on > 0) " (${formatNumber(on.toLong(), t.language)})" else ""

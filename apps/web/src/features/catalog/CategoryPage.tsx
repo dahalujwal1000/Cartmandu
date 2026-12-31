@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError, type DealItem, type ProductSummary } from "../../api/client";
+import { ChipRow } from "../../components/ChipRow";
 import { Box, Loading, TitleBox } from "../../components/Skeletons";
 import { fillRows, useColumns } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -80,7 +81,7 @@ export function CategoryPage() {
         <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{name}</h1>
         {(phone || children.length > 0) && (
           <nav aria-label={t("categoryPage.subcategories", { name })}>
-            <ul className="chip-row">
+            <ChipRow>
               {phone && (
                 <li>
                   <Link to={list} aria-label={everything} className={chip}>
@@ -95,7 +96,7 @@ export function CategoryPage() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </ChipRow>
           </nav>
         )}
         <ListControls
