@@ -433,8 +433,8 @@ watches, bags and jewellery sorted by women and men, and gift ideas for children
 
 ## Review of 31 December (X1 to X11)
 
-Branch `feat/review-of-280`. Website and backend are live since 2027-01-01. Not on GitHub. The app part needs a
-new version (2.8.1); the shop still offers 2.8.0.
+On GitHub `main`; website and backend are live since 2027-01-01. App 2.8.1 is built and handed to the owner for a test
+on their phone; the shop still offers 2.8.0.
 
 | # | Point of the review | Status |
 | --- | --- | --- |
@@ -452,6 +452,15 @@ new version (2.8.1); the shop still offers 2.8.0.
 
 ## Log
 
+- **2027-01-01, app 2.8.1 built, and the work is on GitHub.** `main` is at the live version, and the checks there passed.
+  - 2.8.1 (number 15) has the receipt and the gift slip, the price check and links to the website through its sign-in.
+  - In the emulator: the signed 2.8.1 installs over the signed 2.8.0. In the test build the buyer stayed signed in, and the
+    receipt, the gift slip (without prices) and Android's print page opened. Not tried: a real phone, a real printer.
+  - 553 app tests pass. Before that a run failed twice: build and tests together filled their memory box, and with the
+    test shop running beside them one test waited too long. That test then passed in four runs on its own.
+  - Emails for a new password (X1): the owner's domain is verified, a test email reached their inbox, and the settings are
+    saved at Railway. They need a new deployment, and Railway has paused those on trial plans
+    ([what that means](railway.md#when-railway-pauses-deployments)).
 - **2027-01-01, website and backend of the review are live (X1 to X4, X7, X8, X10, X11).** Commit `501e0fa`, service `web`
   only. Not pushed to GitHub. No new app: the file on the shop is 2.8.0, the same as before.
   - Backup of the live database first, restored once. After the deploy all 52 tables have the same number of rows.

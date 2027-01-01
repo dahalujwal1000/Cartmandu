@@ -81,9 +81,9 @@ Without this, "Forgot password?" says that recovery is not available ([ADR 0055]
 1. In [Resend](https://resend.com), under Domains, the domain must say **Verified**. If not, add the
    records it shows to the domain's DNS.
 2. Under API Keys, make a key with **Sending access**, for this domain only.
-3. **Only when a version from 2.8.1 on is live**, set the three variables in the `web` service
-   together: `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_SENDER=resend`. Version 2.8.0 would not start
-   with `EMAIL_SENDER=resend`.
+3. Set the three variables in the `web` service together: `RESEND_API_KEY`, `EMAIL_FROM` and
+   `EMAIL_SENDER=resend`. The version live since 2027-01-01 knows them; the ones before would not
+   start with `EMAIL_SENDER=resend`. Saving them changes nothing yet: a new deployment does.
 4. Ask for a link for an account of your own and open it.
 
 If a variable is missing, the new version doesn't start, its log names the variable, and the old one
@@ -141,6 +141,16 @@ The pre-deploy command, the health path and its 120-second limit are also saved 
 settings. The saved builder is Railpack, not Dockerfile, but Railway builds with a Dockerfile when it
 finds one. The first deploy after that date did so, and ran the migration and the health check.
 A change to these settings now has to be made at Railway, not in `railway.toml`.
+
+## When Railway pauses deployments
+
+On 2027-01-01 the page of the service said "Limited Access: Deploys on free and trial plans are paused
+temporarily." The shop stayed online, but a new version or a changed variable has to wait. Don't plan
+a deploy for the day of a presentation.
+
+The trial ends 30 days after the account was made. The
+[Free plan](https://docs.railway.com/pricing/free-trial) follows by itself, with $5 of use a month and
+no card. When a month's $5 is used up, the services stop until the next one.
 
 ## Search engines
 
