@@ -346,6 +346,75 @@ class TestDepartments:
         assert body["categories"][0]["name_en"] == "Kids' Fashion"
 
 
+@pytest.fixture
+def childrens_shoes(db_session: Session, departments: None) -> None:
+    """All in one category: only their names say for whom they are."""
+    place = {"category": "Kids' Fashion", "subcategory": "Footwear"}
+    pairs = [
+        ("F1", "Baby Star Print Shoes", "शिशुको तारा छापेको कालो जुत्ता", "shoes"),
+        ("F2", "Girls' Bow Mary Jane Shoes", "केटीको बो भएको जुत्ता", "shoes"),
+        ("F3", "Boys' Black School Shoes", "केटाको कालो स्कूल जुत्ता", "shoes"),
+        ("F4", "Boys' and Girls' Blue Shoes", "केटा र केटीको निलो जुत्ता", "shoes"),
+        ("F5", "Kids' Brown Shoes", "बच्चाको खैरो जुत्ता", "shoes"),
+        ("F6", "Girls' Pink Sandals", "केटीको गुलाबी स्यान्डल", "sandals"),
+        ("F7", "Kids' Strap Sandals", "बच्चाको फित्ते स्यान्डल", "sandals"),
+        ("F8", "Women's Leather Shoes", "महिलाको जुत्ता", "shoes"),
+    ]
+    women = {"category": "Women's Fashion", "subcategory": "Footwear"}
+    records = [
+        item(ref, name, name_ne, kind, **(women if ref == "F8" else place))
+        for ref, name, name_ne, kind in pairs
+    ]
+    import_catalogue(db_session, [seller("S1")], records, demo_password="test-password-123")
+
+
+@pytest.mark.usefixtures("childrens_shoes")
+class TestBoysAndGirls:
+    """Children's shoes are in one category, so the name says whose they are (ADR 0004)."""
+
+    @pytest.mark.parametrize(
+        "q", ["boys shoes", "boy shoes", "केटाको जुत्ता", "keta ko jutta", "shoes for boys"]
+    )
+    def test_shoes_for_boys(self, client: TestClient, q: str) -> None:
+        body = search(client, q)
+        found = names(body)
+        assert body["match"] == "all"
+        assert set(found[:2]) == {"Boys' Black School Shoes", "Boys' and Girls' Blue Shoes"}
+        assert found[2] == "Kids' Brown Shoes"
+        assert set(found[3:]) == {"Baby Star Print Shoes", "Red Canvas High Tops"}
+
+    @pytest.mark.parametrize("q", ["girls shoes", "girl shoes", "केटीको जुत्ता", "keti ko jutta"])
+    def test_shoes_for_girls(self, client: TestClient, q: str) -> None:
+        found = names(search(client, q))
+        assert set(found[:2]) == {"Girls' Bow Mary Jane Shoes", "Boys' and Girls' Blue Shoes"}
+        assert found[2] == "Kids' Brown Shoes"
+        assert "Boys' Black School Shoes" not in found
+
+    def test_sandals(self, client: TestClient) -> None:
+        assert names(search(client, "boys sandals")) == ["Kids' Strap Sandals"]
+        assert names(search(client, "girls sandals")) == [
+            "Girls' Pink Sandals",
+            "Kids' Strap Sandals",
+        ]
+
+    def test_the_word_alone(self, client: TestClient) -> None:
+        boys, girls = names(search(client, "boys")), names(search(client, "girls"))
+        assert "Girls' Bow Mary Jane Shoes" not in boys
+        assert "Boys' Black School Shoes" not in girls
+        assert boys[0] == "Boys' Plain T-Shirt"
+
+    def test_also_when_not_every_word_is_found(self, client: TestClient) -> None:
+        body = search(client, "boys velvet shoes")
+        assert body["match"] == "any"
+        assert "Girls' Bow Mary Jane Shoes" not in names(body)
+
+    def test_both_or_all_children(self, client: TestClient) -> None:
+        for q in ("boys and girls shoes", "kids shoes"):
+            found = names(search(client, q))
+            assert {"Boys' Black School Shoes", "Girls' Bow Mary Jane Shoes"} <= set(found), q
+            assert "Women's Leather Shoes" not in found, q
+
+
 @pytest.mark.usefixtures("departments")
 class TestLongerNames:
     """A rice cooker is no rice, and a bean bag is no bag."""

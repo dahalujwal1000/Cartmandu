@@ -44,6 +44,7 @@ from app.modules.catalog.models import (
 from app.modules.catalog.schemas import ProductSort
 from app.modules.catalog.search_match import (
     SearchMatch,
+    for_whom,
     is_none_of,
     telling,
     term_matches,
@@ -241,6 +242,7 @@ def _filtered(
             (term_score(terms, starts=f.typing or similar) for terms in f.search),
             start=literal(0.0),
         )
+        query = query.where(*for_whom(f.search))
         if f.not_meant and not f.typing and not similar:
             query = query.where(is_none_of(f.not_meant))
     if f.category_ids is not None:

@@ -29,6 +29,10 @@ from app.modules.search.spelling import fold
 
 MAX_QUERY_LENGTH = 80
 MAX_TOKENS = 5
+# They hold a search together ("keta ko jutta", "shoes for boys") and are in few product names.
+LITTLE_WORDS = frozenset(
+    ["ko", "ka", "ki", "lai", "ra", "for", "and", "the", "को", "का", "की", "लाई", "र"]
+)
 
 # Each group lists words that mean the same thing: Nepali (Devanagari), English and the
 # Romanized Nepali spellings people type. Searching any word also searches the others.
@@ -200,7 +204,8 @@ def parse_query(text: str | None, extra: Mapping[str, frozenset[str]] | None = N
             del rest[at : at + len(phrase)]
             tokens.append(typed)
             expansions.append(_synonyms(typed, extra))
-    for token in rest:
+    telling = [token for token in rest if token not in LITTLE_WORDS]
+    for token in telling if telling or tokens else rest:
         if token not in tokens:
             tokens.append(token)
             expansions.append(_synonyms(token, extra))

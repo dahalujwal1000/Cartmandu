@@ -431,7 +431,7 @@ Good to know: app 2.7.2 shows Kids' Fashion with a box as its icon and a wrong U
 updated. The review and forecast models are not trained again; their results were made with 695 products. Not included:
 watches, bags and jewellery sorted by women and men, and gift ideas for children on the festival pages.
 
-## Review of 31 December (X1 to X9)
+## Review of 31 December (X1 to X11)
 
 Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a new version (2.8.1).
 
@@ -446,6 +446,8 @@ Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a ne
 | X7 | "jhola" and "झोला" rank differently | **Done** 2026-12-31. The same products in the same order |
 | X8 | "rice" also finds rice cookers | **Done** 2026-12-31. Only when "rice" is searched alone; "rice cooker" finds them |
 | X9 | Google sign-in mixes languages | **Can't be fixed here.** The button follows the shop. Google's own window follows the browser or Google account ([ADR 0012](adr/0012-sign-in-with-google.md)) |
+| X10 | "boys shoes" shows a girls' pair, "girls shoes" finds one | **Done** 2027-01-01. 7 and 8 children's shoes, in three spellings; names for that child first ([ADR 0004](adr/0004-search.md)) |
+| X11 | A shared link skips the price check | **Done** 2027-01-01. The page says what is wrong and shows the products without the price range. What is no price is ignored. Website only: the app doesn't read prices from links |
 
 ## Log
 

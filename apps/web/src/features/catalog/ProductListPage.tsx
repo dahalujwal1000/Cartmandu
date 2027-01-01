@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -7,7 +7,7 @@ import { formatNumber } from "../../lib/money";
 import { Drawer } from "../../components/Drawer";
 import { usePageSize } from "../../hooks/useColumns";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { AS_TYPED, readFilters, toggled, wantsFilters, withParams } from "./browse";
+import { AS_TYPED, readFilters, readPrices, toggled, wantsFilters, withParams } from "./browse";
 import { CategoryNav, FilterColumn, FilterFields } from "./FilterColumn";
 import { ProductGrid } from "./ProductGrid";
 import { usePageTitle } from "../../hooks/usePageTitle";
@@ -23,7 +23,8 @@ export function ProductListPage() {
   // What the search was read as when a word of it is misspelled; from the request of the list below.
   const corrected = useProducts(filters, usePageSize(PAGE_SIZE, "filtered")).data?.pages[0]
     ?.corrected;
-  const hasPrice = Boolean(params.get("min") || params.get("max"));
+  const prices = readPrices(params);
+  const priceNote = useId();
   const phone = useMediaQuery("(width < 64rem)", false);
   const asked = wantsFilters(useLocation().state);
   const [filterOpen, setFilterOpen] = useState(asked);
@@ -55,15 +56,10 @@ export function ProductListPage() {
   const categoriesNav = <CategoryNav filters={filters} hrefOf={categoryHref} />;
   const applied = [
     ...(selected ? [{ label: categoryTitle, remove: () => update({ category: undefined }) }] : []),
-    ...(hasPrice
+    ...(!prices.reversed && (prices.min || prices.max)
       ? [
           {
-            label:
-              t("catalog.priceFilter") +
-              " · " +
-              (params.get("min") || "0") +
-              "–" +
-              (params.get("max") || "∞"),
+            label: `${t("catalog.priceFilter")} · ${prices.min || "0"}–${prices.max || "∞"}`,
             remove: () => update({ min: undefined, max: undefined }),
           },
         ]
@@ -96,7 +92,11 @@ export function ProductListPage() {
 
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-7">
         {!phone && (
-          <FilterColumn params={params} onChange={setParams}>
+          <FilterColumn
+            params={params}
+            onChange={setParams}
+            priceNote={prices.reversed ? priceNote : undefined}
+          >
             {categoriesNav}
           </FilterColumn>
         )}
@@ -181,6 +181,15 @@ export function ProductListPage() {
               </Drawer>
             </>
           ) : null}
+          {prices.reversed && (
+            <p
+              id={priceNote}
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800"
+            >
+              {t("catalog.priceOrder")}
+            </p>
+          )}
           <h2 className="sr-only">{t("catalog.results")}</h2>
           <ProductGrid filters={filters} room="filtered" />
         </div>

@@ -3,13 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { categoryName, findCategory, type ProductFilters, useCategories, useFacets } from "./api";
-import { readFilters, toggled, withParams } from "./browse";
+import { isReversed, readFilters, readPrices, toggled, withParams } from "./browse";
 import { Refine } from "./Refine";
 
-/** The full list's address, and where a changed one goes. */
+/** The full list's address, and where a changed one goes. `priceNote`: the id of the words on the
+ * page that already say what is wrong with its prices. */
 interface Narrowing {
   params: URLSearchParams;
   onChange: (next: URLSearchParams) => void;
+  priceNote?: string;
 }
 
 /** From 1024px: the filters beside the products, the same on the full list and on a category's
@@ -32,10 +34,22 @@ export function FilterColumn({ children, ...narrowing }: Narrowing & { children:
 }
 
 /** Price, sizes, stars and brands. `onPrice` is called when a price range is taken over. */
-export function FilterFields({ params, onChange, onPrice }: Narrowing & { onPrice?: () => void }) {
+export function FilterFields({
+  params,
+  onChange,
+  priceNote,
+  onPrice,
+}: Narrowing & { onPrice?: () => void }) {
+  const { min, max } = readPrices(params);
   return (
     <>
-      <PriceFilter params={params} onChange={onChange} onPrice={onPrice} />
+      <PriceFilter
+        key={`${min}-${max}`}
+        params={params}
+        onChange={onChange}
+        priceNote={priceNote}
+        onPrice={onPrice}
+      />
       <Refine
         filters={readFilters(params).filters}
         onRating={(on) => onChange(withParams(params, { rating: on ? "4" : undefined }))}
@@ -46,17 +60,25 @@ export function FilterFields({ params, onChange, onPrice }: Narrowing & { onPric
   );
 }
 
-function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () => void }) {
+function PriceFilter({
+  params,
+  onChange,
+  priceNote,
+  onPrice,
+}: Narrowing & { onPrice?: () => void }) {
   const { t } = useTranslation();
-  const [reversed, setReversed] = useState(false);
-  const errorId = useId();
-  const [min, max] = [params.get("min") ?? "", params.get("max") ?? ""];
+  const { min, max, ...link } = readPrices(params);
+  const [reversed, setReversed] = useState(link.reversed);
+  const [applied, setApplied] = useState(false);
+  const ownNote = useId();
+  const noted = priceNote !== undefined && !applied;
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const [from, to] = [String(form.get("min") ?? ""), String(form.get("max") ?? "")];
-    if (from && to && Number(from) > Number(to)) {
+    setApplied(true);
+    if (isReversed(from, to)) {
       setReversed(true); // useShowFirstError then takes the reader to the field
       return;
     }
@@ -65,12 +87,7 @@ function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () =
   }
 
   return (
-    <form
-      id="price-filter"
-      key={`${min}-${max}`}
-      onSubmit={apply}
-      className="flex flex-wrap items-end gap-2"
-    >
+    <form id="price-filter" onSubmit={apply} className="flex flex-wrap items-end gap-2">
       {(["min", "max"] as const).map((name) => (
         <label key={name} className="flex min-w-0 flex-col text-sm max-sm:flex-1 lg:flex-1">
           <span className="text-stone-600">{t(`catalog.${name}Price`)}</span>
@@ -82,13 +99,13 @@ function PriceFilter({ params, onChange, onPrice }: Narrowing & { onPrice?: () =
             defaultValue={name === "min" ? min : max}
             onChange={() => setReversed(false)}
             aria-invalid={reversed || undefined}
-            aria-describedby={reversed ? errorId : undefined}
+            aria-describedby={reversed ? (noted ? priceNote : ownNote) : undefined}
             className="field mt-1 sm:w-32 lg:w-full"
           />
         </label>
       ))}
-      {reversed && (
-        <p id={errorId} role="alert" className="w-full text-sm text-red-700">
+      {reversed && !noted && (
+        <p id={ownNote} role="alert" className="w-full text-sm text-red-700">
           {t("catalog.priceOrder")}
         </p>
       )}

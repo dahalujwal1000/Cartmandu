@@ -133,3 +133,17 @@ def test_one_word_is_not_what_a_longer_name_means() -> None:
     assert parse_query("cooker").not_meant == ()
     # With more words the shopper has said more, in whatever order.
     assert parse_query("cooker for rice").not_meant == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "tokens"),
+    [
+        ("keta ko jutta", ("keta", "jutta")),
+        ("shoes for boys", ("shoes", "boys")),
+        ("boys and girls shoes", ("boys", "girls", "shoes")),
+        ("केटा र केटीको जुत्ता", ("केटा", "केटीको", "जुत्ता")),
+        ("ko", ("ko",)),
+    ],
+)
+def test_little_words_are_not_searched_for(text: str, tokens: tuple[str, ...]) -> None:
+    assert parse_query(text).tokens == tokens

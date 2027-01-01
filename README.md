@@ -193,8 +193,8 @@ See [Run the checks](#run-the-checks) for prerequisites.
 
 | Suite | Passed | Run locally |
 | --- | ---: | --- |
-| API unit and PostgreSQL integration tests | 2,041 | `make test-api` |
-| Web components and flows (Vitest and Testing Library) | 1,233 | `make test-web` |
+| API unit and PostgreSQL integration tests | 2,059 | `make test-api` |
+| Web components and flows (Vitest and Testing Library) | 1,243 | `make test-web` |
 | ML service and training tests | 109 | `make test-ml` |
 | Browser flows (Playwright, including phone layouts and accessibility checks) | 31 | `make e2e` |
 | Android app (rules, data and screens, without a phone) | 553 | `make test-android` |

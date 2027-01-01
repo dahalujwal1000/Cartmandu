@@ -10,11 +10,15 @@ from app.modules.search.spelling import fold
 @dataclass(frozen=True)
 class Department:
     """`home` comes first in the results, and `beside` after it. The `words` are looked for in the
-    names of all other products, as words of their own."""
+    names of all other products, as words of their own. A product whose name has one of the
+    `others` instead is for somebody else: children's shoes are all in one category. A name for
+    everybody (`shared`) comes after one with the words, and before one that names nobody."""
 
     words: tuple[str, ...]
     home: str
     beside: tuple[str, ...] = ()
+    others: tuple[str, ...] = ()
+    shared: tuple[str, ...] = ()
 
 
 def _words(text: str) -> tuple[str, ...]:
@@ -22,23 +26,15 @@ def _words(text: str) -> tuple[str, ...]:
 
 
 _KIDS_SHOES = "kids-fashion-footwear"
+_KIDS = _words("बालबालिका बच्चा केटाकेटी kids kid children childrens child") + _words(
+    "balbalika bachcha bachha baccha ketaketi"
+)
+_BOYS = _words("केटा boys boy keta")
+_GIRLS = _words("केटी girls girl keti")
 DEPARTMENTS = (
-    Department(
-        _words("बालबालिका बच्चा केटाकेटी kids kid children childrens child")
-        + _words("balbalika bachcha bachha baccha ketaketi"),
-        "kids-fashion",
-        ("babies-toys",),
-    ),
-    Department(
-        _words("केटा boys boy keta"),
-        "kids-fashion-boys-clothes",
-        (_KIDS_SHOES,),
-    ),
-    Department(
-        _words("केटी girls girl keti"),
-        "kids-fashion-girls-clothes",
-        (_KIDS_SHOES,),
-    ),
+    Department(_KIDS, "kids-fashion", ("babies-toys",)),
+    Department(_BOYS, "kids-fashion-boys-clothes", (_KIDS_SHOES,), others=_GIRLS, shared=_KIDS),
+    Department(_GIRLS, "kids-fashion-girls-clothes", (_KIDS_SHOES,), others=_BOYS, shared=_KIDS),
     Department(
         _words("महिला women womens woman ladies lady mahila"),
         "womens-fashion",

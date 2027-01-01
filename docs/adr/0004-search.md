@@ -87,6 +87,13 @@ a few hundred products; the stack is PostgreSQL 16 and FastAPI, and new services
    cookers, and one for "bag" bean bags (`OTHER_THINGS`). With a second word, while typing, or when the
    shop has nothing else, they are there. "झोला" and "ब्याग" now have the same synonyms as "jhola", so that
    both scripts give the same products in the same order.
+11. **Boys and girls** (added 2027-01-01). All children's shoes are in one category, so "boys shoes" also
+   showed "Girls' Bow Mary Jane Shoes". A search for one now leaves out names that say the other, unless
+   the name or the search has both. Names for that child come first, then "Kids'", then names that say
+   nobody ("Baby Star Print Shoes"). On the 759 products: "boys shoes" 7, "girls shoes" 8.
+12. **Little words are not searched for** (added 2027-01-01): "ko", "for", "and", "र" and a few more
+   (`LITTLE_WORDS`). "keta ko jutta" and "shoes for boys" found no product with every word, and so showed
+   everybody's shoes. A search of nothing else still looks for them.
 
 ## Alternatives considered
 

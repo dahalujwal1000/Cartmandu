@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, and_, case, func, or_
 from sqlalchemy.orm import aliased
 
 from app.modules.catalog.models import Category, Product
-from app.modules.search.departments import Department, department_of
+from app.modules.search.departments import department_of
 from app.modules.search.spelling import fold
 
 # How a search matched: every word, some words, or only words that look alike.
@@ -24,6 +24,7 @@ SIMILAR_THRESHOLD = 0.5
 SIMILAR_MIN_LENGTH = 5
 TYPE_MATCH_BONUS = 0.5
 NAME_BONUS = 0.1
+SHARED_NAME = 0.5  # "Kids' Shoes" for "boys shoes": less than "Boys' Shoes", more than "Baby Shoes"
 
 SPELLED = (Product.spelled_name, Product.spelled_kind)
 
@@ -96,9 +97,21 @@ def _in_categories(slugs: Sequence[str]) -> ColumnElement[bool]:
     return Product.category_id.in_(ids)
 
 
-def _names_department(part: Department) -> ColumnElement[bool]:
+def _named_for(words: Sequence[str]) -> ColumnElement[bool]:
     """ "Kids' tricycle". Whole words only: no "gents" in "detergents"."""
-    return Product.spelled_name.op("~*")("|".join(_whole_word(fold(word)) for word in part.words))
+    return Product.spelled_name.op("~*")("|".join(_whole_word(fold(word)) for word in words))
+
+
+def for_whom(search: Sequence[Sequence[str]]) -> Sequence[ColumnElement[bool]]:
+    """What a search for "boys" leaves out: a name that says "Girls'" and not "Boys'". Nothing when
+    the search names both."""
+    parts = [part for terms in search if (part := department_of(terms[0]))]
+    asked = {word for part in parts for word in part.words}
+    return [
+        or_(~_named_for(part.others), _named_for(part.words))
+        for part in parts
+        if part.others and asked.isdisjoint(part.others)
+    ]
 
 
 def is_none_of(things: Sequence[str]) -> ColumnElement[bool]:
@@ -115,7 +128,7 @@ def term_matches(
     if part := department_of(terms[0]):
         added = [has_word(term) for term in terms[1:] if department_of(term) is None]  # by an admin
         there = _in_categories((part.home, *part.beside))
-        return or_(there, _names_department(part), *added)
+        return or_(there, _named_for(part.words), *added)
     typed = fold(terms[0])
     conditions = [has_word(term, starts=starts or similar) for term in terms]
     if len(typed) >= (SIMILAR_MIN_LENGTH if similar else SHORT_WORD + 1):
@@ -133,7 +146,10 @@ def term_score(terms: Sequence[str], *, starts: bool = False) -> ColumnElement[f
     what says so in its name."""
     if part := department_of(terms[0]):
         there = case((_in_categories((part.home,)), 1.0 + TYPE_MATCH_BONUS), else_=0.0)
-        return there + case((_names_department(part), 1.0 + NAME_BONUS), else_=0.0)
+        named = [(_named_for(part.words), 1.0 + NAME_BONUS)]
+        if part.shared:
+            named.append((_named_for(part.shared), SHARED_NAME))
+        return there + case(*named, else_=0.0)
     folded = [fold(term) for term in terms]
     similarity = func.greatest(
         *[func.word_similarity(term, text) for term in folded for text in SPELLED]

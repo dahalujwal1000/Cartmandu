@@ -298,6 +298,59 @@ describe("product list", () => {
     );
   });
 
+  it("says what is wrong with a shared link whose lowest price is above the highest", async () => {
+    const { requests } = mockApi({
+      "GET /api/v1/categories": () => json(CATEGORIES),
+      "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+    });
+    const user = userEvent.setup();
+    renderApp("/products?min=5000&max=1000&rating=4");
+
+    expect(await screen.findByRole("link", { name: "Running Shoe 1" })).toBeInTheDocument();
+    const said = "The lowest price is above the highest. Change one of them.";
+    expect(screen.getAllByText(said)).toHaveLength(1);
+    expect(requests.some((r) => /m(in|ax)_price/.test(r.url))).toBe(false);
+    expect(requests.some((r) => r.url.includes("min_rating=4"))).toBe(true);
+
+    const min = screen.getByLabelText("Min price (Rs.)");
+    expect(min).toHaveValue(5000);
+    expect(min).toBeInvalid();
+    expect(min).toHaveAccessibleDescription(said);
+
+    const max = screen.getByLabelText("Max price (Rs.)");
+    expect(max).toHaveValue(1000);
+    await user.type(max, "0"); // 10000
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByText(said)).toBeNull());
+    await waitFor(() =>
+      expect(
+        requests.some((r) => r.url.includes("min_price=500000") && r.url.includes("=1000000")),
+      ).toBe(true),
+    );
+  });
+
+  it.each([
+    ["min=1000&max=1000", { min_price: "100000", max_price: "100000" }],
+    ["min=1000", { min_price: "100000" }],
+    ["min=abc&max=1000", { max_price: "100000" }],
+    ["min=-5&max=1000", { max_price: "100000" }],
+    ["max=1e300", {}],
+    ["min=%20&max=abc", {}],
+  ])("reads the prices of the link %s", async (query, prices) => {
+    const { requests } = mockApi({
+      "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }),
+    });
+    renderApp(`/products?${query}`);
+    await screen.findByRole("link", { name: "Running Shoe 1" });
+
+    const list = requests.map((r) => new URL(r.url)).filter((u) => u.pathname.endsWith("products"));
+    const asked = [...list.at(-1)!.searchParams].filter(([name]) => name.endsWith("_price"));
+    expect(Object.fromEntries(asked)).toEqual(prices);
+    expect(screen.queryByText(/The lowest price is above/)).toBeNull();
+    const clear = screen.queryByRole("button", { name: "Clear" });
+    expect(Boolean(clear)).toBe(Object.keys(prices).length > 0);
+  });
+
   it("keeps the filters of a phone open while the prices are the wrong way round", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query.includes("width <"),
@@ -315,6 +368,32 @@ describe("product list", () => {
       await user.click(drawer.getByRole("button", { name: "Show results" }));
 
       expect(drawer.getByRole("alert")).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    ["min=5000&max=1000", true, "Filters"],
+    ["min=abc&max=", false, "Filters"],
+    ["min=100&max=abc", false, "Filters (1)"],
+  ])("shows on a phone what the link %s asks for", async (query, wrong, button) => {
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      matches: media.includes("width <"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      mockApi({ "GET /api/v1/products": () => json({ items: [summary(1)], next_cursor: null }) });
+      const user = userEvent.setup();
+      renderApp(`/products?${query}`);
+      const open = await screen.findByRole("button", { name: button });
+      expect(screen.queryAllByText(/The lowest price is above/)).toHaveLength(wrong ? 1 : 0);
+      expect(screen.queryByRole("button", { name: /abc|5000/ })).toBeNull();
+
+      await user.click(open);
+      const drawer = within(await screen.findByRole("dialog"));
+      expect(drawer.queryAllByText(/The lowest price is above/)).toHaveLength(wrong ? 1 : 0);
     } finally {
       vi.unstubAllGlobals();
     }

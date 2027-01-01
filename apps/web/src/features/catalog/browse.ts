@@ -15,10 +15,25 @@ export function wantsFilters(state: unknown): boolean {
 export const AS_TYPED = "as_typed";
 
 /** URL prices are whole rupees (readable, shareable); the API takes paisa. */
-function rupeesParam(value: string | null): number | undefined {
-  if (!value) return undefined;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
+function paisa(value: string): number | undefined {
+  const n = Math.round(Number(value) * 100);
+  return value && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+}
+
+/** Whether the lowest price is above the highest. */
+export function isReversed(min: string, max: string): boolean {
+  const [from, to] = [paisa(min), paisa(max)];
+  return from !== undefined && to !== undefined && from > to;
+}
+
+/** The prices in an address, "" for what is none. Anybody can write one: a shared link has not
+ * been through the form. `reversed`: the lowest is above the highest, so neither is used. */
+export function readPrices(params: URLSearchParams) {
+  const [min, max] = ["min", "max"].map((name) => {
+    const value = params.get(name)?.trim() ?? "";
+    return paisa(value) === undefined ? "" : value;
+  }) as [string, string];
+  return { min, max, reversed: isReversed(min, max) };
 }
 
 /** What the address of the full list asks for, and the sorts it can choose from. */
@@ -28,13 +43,14 @@ export function readFilters(params: URLSearchParams) {
   const sorts: ProductSort[] = q ? ["relevance", ...BROWSE_SORTS] : BROWSE_SORTS;
   const defaultSort: ProductSort = q ? "relevance" : "newest";
   const sort = params.get("sort") as ProductSort | null;
+  const prices = readPrices(params);
   const filters: ProductFilters = {
     q,
     asTyped: params.get(AS_TYPED) === "true" || undefined,
     category: params.get("category") ?? undefined,
     sort: sort && sorts.includes(sort) ? sort : defaultSort,
-    minPrice: rupeesParam(params.get("min")),
-    maxPrice: rupeesParam(params.get("max")),
+    minPrice: prices.reversed ? undefined : paisa(prices.min),
+    maxPrice: prices.reversed ? undefined : paisa(prices.max),
     minRating: params.get("rating") === "4" ? 4 : undefined,
     brands: params.getAll("brand").filter(Boolean),
     sizes: params.getAll("size").filter(Boolean),
