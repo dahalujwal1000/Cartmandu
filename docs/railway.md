@@ -138,9 +138,9 @@ old version stayed online. Keep the name `python start.py migrate`, or change it
 Railway stops reading `railway.toml` on 2027-01-01
 ([its notice](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code)).
 The pre-deploy command, the health path and its 120-second limit are also saved in the service's
-settings. The saved builder is Railpack, not Dockerfile. Railway's documentation says that it
-always builds with a Dockerfile when it finds one, but check the build log of the first deploy
-after that date.
+settings. The saved builder is Railpack, not Dockerfile, but Railway builds with a Dockerfile when it
+finds one. The first deploy after that date did so, and ran the migration and the health check.
+A change to these settings now has to be made at Railway, not in `railway.toml`.
 
 ## Search engines
 
@@ -161,8 +161,8 @@ and Bing Webmaster Tools, then submit `/sitemap.xml`.
   allowance.
 - Email and SMS remain simulated. Buyers and guests open their delivery code on the order page
   while the rider is at the door: `start.py` sets `OTP_SENDER=order_page` (ADR 0039). Phone
-  sign-in codes and password reset links still reach nobody, so visitors need an email and a
-  password, or Google. The website and the app don't offer what can't arrive: they ask
+  sign-in codes reach nobody, and password reset links only with `EMAIL_SENDER=resend` (above).
+  Visitors need an email and a password, or Google. The website and the app don't offer what can't arrive: they ask
   `/site/policies` (`phone_sign_in`, `password_reset`). Keep development logs and credentials
   private.
 - Test proxy client addresses, login cookies, cold starts, migrations, model inference,

@@ -433,11 +433,12 @@ watches, bags and jewellery sorted by women and men, and gift ideas for children
 
 ## Review of 31 December (X1 to X11)
 
-Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a new version (2.8.1).
+Branch `feat/review-of-280`. Website and backend are live since 2027-01-01. Not on GitHub. The app part needs a
+new version (2.8.1); the shop still offers 2.8.0.
 
 | # | Point of the review | Status |
 | --- | --- | --- |
-| X1 | Password recovery is unavailable | **Built** 2027-01-01, not live. The link goes out through Resend, on the owner's domain, and only the link ([ADR 0055](adr/0055-real-emails-for-a-new-password.md)). Needs the release and the owner's key at Railway ([steps](railway.md#emails-for-a-new-password)) |
+| X1 | Password recovery is unavailable | **Built** 2027-01-01, live but switched off. The link goes out through Resend, on the owner's domain, and only the link ([ADR 0055](adr/0055-real-emails-for-a-new-password.md)). Needs the owner's checked domain and key at Railway ([steps](railway.md#emails-for-a-new-password)) |
 | X2 | A lowest price above the highest is accepted | **Done** 2026-12-31. Website and app say what is wrong and keep the filters open. In the app also for a price that is no number |
 | X3 | "kids" finds 8 products | **Done** 2026-12-31. It finds 79, all 40 of Kids' Fashion first. The same for boys, girls, women and men, in three spellings ([ADR 0004](adr/0004-search.md)) |
 | X4 | An empty Kids list recommends a khukuri | **Done** 2026-12-31. "More in Kids' Fashion". The app never showed products there |
@@ -451,6 +452,13 @@ Branch `feat/review-of-280`. Not on GitHub and not live. The app part needs a ne
 
 ## Log
 
+- **2027-01-01, website and backend of the review are live (X1 to X4, X7, X8, X10, X11).** Commit `501e0fa`, service `web`
+  only. Not pushed to GitHub. No new app: the file on the shop is 2.8.0, the same as before.
+  - Backup of the live database first, restored once. After the deploy all 52 tables have the same number of rows.
+  - First deploy since Railway stopped reading `railway.toml`: it built with our Dockerfile, and migration and health
+    check ran from the saved settings.
+  - Looked at on the live shop, without changing anything: nine searches, two links with prices, home page in both languages.
+  - Checks: 2,059 API, 1,243 web, 109 ML, 553 app and 31 end-to-end tests, lint and types. Memory at most 47%.
 - **2027-01-01, real emails for a new password (X1).** Branch `feat/review-of-280`, not pushed.
   - The owner chose Resend with a domain they have there, and only the reset link by email.
   - Tried on a real server with a pretend Resend that takes 3 seconds: the answer took 0.014 s for an account and 0.008 s
